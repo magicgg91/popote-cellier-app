@@ -1,4 +1,4 @@
-"""Connexion : OpenID Connect (Authelia ou autre), ou utilisateur de
+"""Connexion : OpenID Connect (OIDC), ou utilisateur de
 développement quand aucun fournisseur n'est configuré.
 """
 
@@ -27,7 +27,12 @@ def build_oauth(settings: Settings) -> OAuth | None:
         server_metadata_url=f"{settings.oidc_issuer}/.well-known/openid-configuration",
         client_id=settings.oidc_client_id,
         client_secret=settings.oidc_client_secret,
-        client_kwargs={"scope": settings.oidc_scopes, "code_challenge_method": "S256"},
+        # PKCE S256 ; secret du client envoyé en HTTP Basic (client_secret_basic).
+        client_kwargs={
+            "scope": settings.oidc_scopes,
+            "code_challenge_method": "S256",
+            "token_endpoint_auth_method": "client_secret_basic",
+        },
     )
     return oauth
 
@@ -86,7 +91,7 @@ def router(settings: Settings, oauth: OAuth | None) -> APIRouter:
         try:
             token = await oauth.oidc.authorize_access_token(request)
             claims = dict(token.get("userinfo") or {})
-            # Certains fournisseurs (dont Authelia) ne mettent les groupes que dans userinfo.
+            # Certains fournisseurs ne mettent les groupes que dans userinfo.
             claims.update(await oauth.oidc.userinfo(token=token))
         except OAuthError as error:
             log.warning("Échec de la connexion OIDC : %s", error.error)
