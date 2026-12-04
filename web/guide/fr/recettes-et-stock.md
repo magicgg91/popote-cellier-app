@@ -13,7 +13,7 @@ Sur la fiche d'une recette, choisissez le nombre de personnes, puis « Que me ma
 - **Déjà dans le stock** : avec la quantité disponible.
 - **Pas suivi dans le stock** : le sel, le poivre, l'eau… ce qui n'a pas de produit.
 
-« Copier la liste de courses » copie les ingrédients cochés avec leurs quantités, prêts à coller dans votre liste de courses.
+« Copier la liste de courses » copie les ingrédients cochés avec leurs quantités, prêts à coller dans votre liste de courses. Avec Listo relié, « Envoyer à Listo » les envoie, chacun dans sa liste : voir [Envoyer à Listo](listo.md).
 
 ### Un ingrédient mal reconnu
 

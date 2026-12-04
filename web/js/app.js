@@ -18,6 +18,7 @@ import { recipesView } from "./views/recipes.js";
 import { securityView } from "./views/security.js";
 import { settingsView } from "./views/settings.js";
 import { signedOutView } from "./views/signed-out.js";
+import { listoSettingsView } from "./views/listo-settings.js";
 import { stockProductView, stockQuickView, stockScanView, stockView } from "./views/stock.js";
 import { welcomeView } from "./views/welcome.js";
 
@@ -48,6 +49,7 @@ const ROUTES = [
   { path: /^reglages$/, view: settingsView, nav: "settings" },
   { path: /^reglages\/accueil$/, view: homeEditView, nav: "settings", title: "home.edit" },
   { path: /^reglages\/securite$/, view: securityView, nav: "settings", title: "security.title" },
+  { path: /^reglages\/listo$/, view: listoSettingsView, nav: "settings", title: "listo.title" },
   { path: /^reglages\/foyers$/, view: householdsView, nav: "settings", title: "households.title" },
   { path: /^reglages\/foyers\/(\d+)$/, view: householdView, nav: "settings", title: "households.title" },
   { path: /^reglages\/foyers\/(\d+)\/personnes\/(\d+)$/, view: memberAccessView, nav: "settings", title: "households.title" },

@@ -1,9 +1,9 @@
 // Liste des recettes : recherche, filtres rapides, tri.
-import { listRecipes } from "../api.js";
+import { listRecipes, searchStock } from "../api.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
 import { formatMinutes } from "../quantities.js";
-import { chip, loadMeta, recipePhoto, sheet, sourceLabel } from "../recipe-ui.js";
+import { chip, loadMeta, recipePhoto, sheet, sourceLabel, todayIso } from "../recipe-ui.js";
 
 // Filtres gardés tant que l'application est ouverte : on les retrouve en revenant d'une fiche.
 const filters = { q: "", quick: "all", sort: "title", tag: "" };
@@ -34,8 +34,25 @@ function card(recipe) {
   );
 }
 
+// Recherche globale (onglet Chercher) : avec le module Stock, les produits du foyer affiché
+// passent avant les recettes. Le code du stock n'est chargé que si le module est actif.
+async function stockResults(q) {
+  const [data, { productRow }] = await Promise.all([searchStock(q, todayIso()), import("./stock.js")]);
+  if (!data.total) return null;
+  const more = data.total > data.items.length;
+  return h(
+    "section",
+    { class: "stack stack--sm" },
+    h("h2", { class: "group-name" }, t("search.stock", { name: data.household.name })),
+    h("div", { class: "group" }, data.items.map(productRow)),
+    more && h("a", { class: "small tile__more", href: `#/stock?foyer=${data.household.id}&q=${encodeURIComponent(q)}` }, t("home.more.products", { n: data.total })),
+  );
+}
+
 // pane : liste affichée à côté d'une fiche (ordinateur) ; le bouton d'ajout passe dans l'en-tête.
-export async function recipesView({ search = false, query, pane = false }) {
+// search : onglet Chercher, qui cherche aussi dans le stock quand le module est actif.
+export async function recipesView({ search = false, query, pane = false, profile }) {
+  const withStock = search && profile.modules.some((module) => module.id === "stock" && module.enabled);
   // Arrivée depuis l'accueil : recherche ou filtre passés dans l'adresse.
   if (query.has("q")) filters.q = query.get("q");
   if (query.get("filtre") === "favorites") filters.quick = "favorites";
@@ -43,6 +60,7 @@ export async function recipesView({ search = false, query, pane = false }) {
   const results = h("div", { class: "stack stack--sm", "aria-live": "polite" });
   const count = h("span", { class: "muted count" });
   let timer;
+  let latest = 0;
 
   const quickFilters = [
     { id: "all", label: t("recipes.filter.all") },
@@ -79,13 +97,18 @@ export async function recipesView({ search = false, query, pane = false }) {
       favorite: filters.quick === "favorites",
       category: ["all", "favorites"].includes(filters.quick) ? "" : filters.quick,
     };
+    const asked = ++latest;
     let data;
+    let products = null;
     try {
-      data = await listRecipes(params);
+      // La recherche dans le stock n'empêche pas d'afficher les recettes si elle échoue.
+      [data, products] = await Promise.all([listRecipes(params), withStock && filters.q ? stockResults(filters.q).catch(() => null) : null]);
     } catch {
-      replaceChildren(results, h("p", { class: "card empty", role: "alert" }, t("error.server")));
+      if (asked === latest) replaceChildren(results, h("p", { class: "card empty", role: "alert" }, t("error.server")));
       return;
     }
+    // Une frappe plus récente a déjà lancé sa propre recherche.
+    if (asked !== latest) return;
     count.textContent = data.total ? `· ${data.total}` : "";
     const filtered = filters.q || filters.tag || filters.quick !== "all";
     const summary = filters.q
@@ -94,6 +117,7 @@ export async function recipesView({ search = false, query, pane = false }) {
     if (!data.total) {
       replaceChildren(
         results,
+        products,
         h(
           "div",
           { class: "card empty" },
@@ -107,6 +131,8 @@ export async function recipesView({ search = false, query, pane = false }) {
     }
     replaceChildren(
       results,
+      products,
+      products && h("h2", { class: "group-name" }, t("search.recipes")),
       summary,
       data.items.length ? data.items.map(card) : h("p", { class: "card empty" }, t(filtered ? "recipes.nomatch" : "recipes.empty")),
     );
@@ -116,8 +142,8 @@ export async function recipesView({ search = false, query, pane = false }) {
     type: "search",
     class: "search__input",
     value: filters.q,
-    placeholder: t("recipes.search.placeholder"),
-    "aria-label": t("recipes.search.label"),
+    placeholder: t(withStock ? "search.placeholder" : "recipes.search.placeholder"),
+    "aria-label": t(withStock ? "search.label" : "recipes.search.label"),
     enterkeyhint: "search",
     autofocus: search,
   });

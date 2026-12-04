@@ -4,7 +4,7 @@ Les recettes sont communes à toute la famille. Les favoris, les notes, les comm
 
 ## Trouver une recette
 
-- **Chercher** : le titre, un ingrédient ou une étiquette. La recherche est aussi sur l'accueil et dans l'onglet Chercher.
+- **Chercher** : le titre, un ingrédient ou une étiquette. La recherche est aussi sur l'accueil et dans l'onglet Chercher ; avec le module Stock, ces deux-là montrent aussi les produits du stock qui correspondent, avant les recettes.
 - **Filtres rapides** : toutes les recettes, ou seulement vos favorites ; une catégorie (entrées, plats, desserts…).
 - **Trier et filtrer** : par titre, par date d'ajout ou par votre note ; par étiquette.
 
@@ -19,6 +19,7 @@ Les recettes sont communes à toute la famille. Les favoris, les notes, les comm
 - **J'ai cuisiné cette recette** : note la date du jour dans l'historique. Une date se retire depuis l'historique.
 - **Passer en mode cuisine** : voir [Le mode cuisine](mode-cuisine.md).
 - **Que me manque-t-il ?** : avec le module Stock, voir [Recettes et stock](recettes-et-stock.md).
+- **Liste de courses** : sans le module Stock, tous les ingrédients pour le nombre de personnes choisi. Décochez ce que vous avez déjà ; « Copier la liste de courses » les copie avec leurs quantités, prêts à coller dans votre liste de courses ; avec Listo relié, « Envoyer à Listo » les envoie (voir [Envoyer à Listo](listo.md)).
 
 ## Ajouter une recette
 

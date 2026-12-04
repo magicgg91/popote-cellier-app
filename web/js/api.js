@@ -97,6 +97,7 @@ const withQuery = (path, params) => {
   return query.size ? `${path}?${query}` : path;
 };
 export const getStock = (params = {}) => api(withQuery("/api/stock", params));
+export const searchStock = (q, day, limit = 5) => api(withQuery("/api/stock/search", { q, day, limit }));
 export const getStockProduct = (id, day) => api(withQuery(`/api/stock/products/${id}`, { day }));
 export const createStockProduct = (body) => api("/api/stock/products", { method: "POST", body });
 export const updateStockProduct = (id, body) => api(`/api/stock/products/${id}`, { method: "PUT", body });
@@ -116,3 +117,11 @@ export const rememberIngredient = (household, ingredient, productId) => api("/ap
 export const forgetIngredient = (household, ingredient) => api(withQuery("/api/stock/links", { household, ingredient }), { method: "DELETE" });
 export const deductStock = (household, items) => api("/api/stock/deduct", { method: "POST", body: { household_id: household, items } });
 export const createHousehold = (name) => api("/api/households", { method: "POST", body: { name } });
+
+// --- Listo (liaison par compte ; les jetons restent sur le serveur)
+export const getListo = () => api("/api/listo");
+export const saveListoUrl = (url) => api("/api/listo/url", { method: "PUT", body: { url } });
+export const connectListo = () => api("/api/listo/connect", { method: "POST" });
+export const disconnectListo = () => api("/api/listo/disconnect", { method: "POST" });
+export const listoLists = (names) => api("/api/listo/lists", { method: "POST", body: { names } });
+export const listoSend = (items) => api("/api/listo/send", { method: "POST", body: { items } });

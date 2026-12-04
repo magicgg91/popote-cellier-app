@@ -4,8 +4,12 @@ import { h, icon } from "../dom.js";
 import { getLocale, t } from "../i18n.js";
 import { formatMinutes } from "../quantities.js";
 import { formatDay, loadMeta, recipePhoto, todayIso } from "../recipe-ui.js";
+import { dayText, quantityText } from "./stock.js";
 
-export const TILE_ICONS = { search: "search", recipe_of_day: "meal", add_recipe: "plus", import_recipe: "import", favorites: "heart", recent: "history" };
+export const TILE_ICONS = {
+  search: "search", recipe_of_day: "meal", add_recipe: "plus", import_recipe: "import", favorites: "heart", recent: "history",
+  stock_soon: "clock", stock_below: "basket", scan_product: "barcode",
+};
 
 function details(recipe) {
   return [formatMinutes(recipe.total_minutes), t("recipe.servings.count", { n: recipe.servings }), recipe.category && t(`category.${recipe.category}`)].filter(Boolean);
@@ -15,8 +19,13 @@ function tileClass(tile, extra = "") {
   return `tile tile--${tile.size} ${extra}`.trim();
 }
 
-function searchTile(tile) {
-  const input = h("input", { type: "search", class: "search__input", name: "q", placeholder: t("home.search.placeholder"), "aria-label": t("recipes.search.label"), enterkeyhint: "search" });
+// withStock : la recherche couvre aussi les produits du stock.
+function searchTile(tile, withStock) {
+  const input = h("input", {
+    type: "search", class: "search__input", name: "q", enterkeyhint: "search",
+    placeholder: t(withStock ? "home.search.placeholder.stock" : "home.search.placeholder"),
+    "aria-label": t(withStock ? "search.label" : "recipes.search.label"),
+  });
   return h(
     "form",
     {
@@ -102,6 +111,41 @@ function recentTile(tile, items) {
   return sectionTile(tile, t("home.tile.recent"), body);
 }
 
+// Tuiles du stock : produits du foyer affiché, bientôt périmés ou sous le seuil.
+function stockTile(tile, data) {
+  const kind = tile.id === "stock_soon" ? "soon" : "below";
+  const title = data.several ? `${t(`home.tile.${tile.id}`)} · ${data.household.name}` : t(`home.tile.${tile.id}`);
+  const query = data.household ? `?foyer=${data.household.id}&filtre=${kind}` : "";
+  const more = data.total > data.items.length && h("a", { class: "small tile__more", href: `#/stock${query}` }, t("home.more.products", { n: data.total }));
+  if (!data.household) {
+    return sectionTile(tile, title, h("p", { class: "muted small" }, h("a", { href: "#/stock" }, t("home.stock.no_household"))));
+  }
+  const hint = (product) => {
+    if (kind === "below") {
+      return `${quantityText(product.quantity, product.unit)} · ${t("stock.threshold.short", { quantity: quantityText(product.threshold, product.unit) })}`;
+    }
+    return t(product.expired ? "stock.expired" : "stock.before", { date: dayText(product.next_date) });
+  };
+  const body = data.items.length
+    ? h(
+        "ul",
+        { class: "mini-list" },
+        data.items.map((product) =>
+          h(
+            "li",
+            {},
+            h(
+              "a",
+              { class: "mini-row", href: `#/stock/${product.id}` },
+              h("span", { class: "row__main" }, h("span", { class: "mini-row__title" }, product.name), h("span", { class: product.expired ? "small text-danger" : "muted small" }, hint(product))),
+            ),
+          ),
+        ),
+      )
+    : h("p", { class: "muted small" }, t(`home.${tile.id}.empty`));
+  return sectionTile(tile, title, body, more);
+}
+
 function eventText(recipe) {
   const today = todayIso();
   const yesterday = (() => {
@@ -119,7 +163,7 @@ export async function homeView({ profile }) {
   const tiles = data.tiles.map((tile) => {
     switch (tile.id) {
       case "search":
-        return searchTile(tile);
+        return searchTile(tile, profile.modules.some((module) => module.id === "stock" && module.enabled));
       case "recipe_of_day":
         return recipeOfDayTile(tile, data.data.recipe_of_day);
       case "add_recipe":
@@ -130,6 +174,11 @@ export async function homeView({ profile }) {
         return favoritesTile(tile, data.data.favorites);
       case "recent":
         return recentTile(tile, data.data.recent);
+      case "stock_soon":
+      case "stock_below":
+        return stockTile(tile, data.data[tile.id]);
+      case "scan_product":
+        return h("a", { class: tileClass(tile, "tile--action"), href: "#/stock/scanner" }, icon("barcode", "icon--lg"), h("span", { class: "tile__action-label" }, t("stock.scan.title")));
       default:
         return null;
     }

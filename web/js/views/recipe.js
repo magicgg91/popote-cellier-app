@@ -4,6 +4,7 @@ import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
 import { formatMinutes, scaleIngredient } from "../quantities.js";
 import { confirmAction, formatDay, isUrl, loadMeta, recipePhoto, sheet, sourceLabel, starRating, todayIso } from "../recipe-ui.js";
+import { shoppingActions } from "../shopping.js";
 
 // Nombre de personnes choisi, gardé par recette le temps de la session.
 const chosenServings = new Map();
@@ -164,6 +165,36 @@ export async function recipeView({ params, profile, toast, pane = false }) {
   // Le stock n'est proposé que si la personne a ce module.
   const stockEnabled = profile.modules.some((module) => module.id === "stock" && module.enabled);
   const missingLink = stockEnabled && recipe.ingredients.length > 0 && h("a", { class: "btn btn--secondary btn--block", href: `#/recettes/${id}/stock` }, icon("basket"), t("stock.recipe.title"));
+  // Sans le module Stock : la liste de courses de tous les ingrédients, sans comparaison.
+  const shoppingButton = !stockEnabled && recipe.ingredients.length > 0 && h("button", { type: "button", class: "btn btn--secondary btn--block", onClick: () => openShopping() }, icon("basket"), t("shopping.title"));
+  function openShopping() {
+    const factor = servings / recipe.servings;
+    const items = recipe.ingredients.map((ingredient, index) => ({ index, name: ingredient.name, amount: scaleIngredient(ingredient, factor).text, quantity: ingredient.quantity }));
+    // Cochés d'office : les ingrédients qui ont une quantité (pas le sel ni le poivre).
+    const picked = new Set(items.filter((item) => item.quantity != null).map((item) => item.index));
+    const list = h("div", { class: "group" });
+    const actions = shoppingActions(() => items.filter((item) => picked.has(item.index)).map(({ name, amount }) => ({ name, amount })), { profile, toast });
+    const draw = () => {
+      replaceChildren(list, items.map((item) => {
+        const box = h("button", {
+          type: "button", role: "checkbox", class: "pick-box", "aria-checked": String(picked.has(item.index)),
+          "aria-label": t("shopping.pick", { name: item.name }),
+          onClick: () => {
+            if (picked.has(item.index)) picked.delete(item.index);
+            else picked.add(item.index);
+            draw();
+          },
+        }, icon("check", "icon--sm"));
+        return h("div", { class: "pick-row" }, box, h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, item.name), item.amount && h("span", { class: "muted small" }, item.amount)));
+      }));
+      for (const button of actions.buttons) button.disabled = picked.size === 0;
+    };
+    draw();
+    sheet(
+      t("shopping.recipe.title", { n: servings }),
+      h("div", { class: "stack" }, h("p", { class: "muted small" }, t("shopping.recipe.help")), list, actions.node, h("p", { class: "muted small center" }, t("shopping.copy.hint"))),
+    );
+  }
   const minus = h("button", { type: "button", class: "stepper__btn", "aria-label": t("recipe.servings.less"), "data-focus-key": "less" }, icon("minus"));
   const plus = h("button", { type: "button", class: "stepper__btn", "aria-label": t("recipe.servings.more"), "data-focus-key": "more" }, icon("plus"));
 
@@ -309,6 +340,7 @@ export async function recipeView({ params, profile, toast, pane = false }) {
       ),
       (recipe.steps.length > 0 || recipe.ingredients.length > 0) && cookLink,
       missingLink,
+      shoppingButton,
       h(
         "div",
         { class: "recipe-columns" },

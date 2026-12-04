@@ -37,9 +37,14 @@ export function isUrl(text) {
   return /^https?:\/\//i.test(text ?? "");
 }
 
+// Un formateur par langue et par jeu d'options : en créer un est coûteux (listes de 1 000 produits).
+const dayFormats = new Map();
+
 export function formatDay(isoDate, options = { day: "numeric", month: "short" }) {
   const [year, month, day] = isoDate.split("-").map(Number);
-  return new Intl.DateTimeFormat(getLocale(), options).format(new Date(year, month - 1, day));
+  const key = `${getLocale()}|${JSON.stringify(options)}`;
+  if (!dayFormats.has(key)) dayFormats.set(key, new Intl.DateTimeFormat(getLocale(), options));
+  return dayFormats.get(key).format(new Date(year, month - 1, day));
 }
 
 export function todayIso() {

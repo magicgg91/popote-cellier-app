@@ -20,6 +20,7 @@ Ce guide suit la version installée de l'application et se lit aussi sans résea
 - [Les foyers](foyers.md) : le foyer qui possède le stock, les personnes qui y entrent et leurs accès.
 - [Le stock](stock.md) : produits, lots et dates, alertes, scan du code-barres, saisie rapide.
 - [Recettes et stock](recettes-et-stock.md) : ce qui manque pour une recette, et le retrait des ingrédients après la cuisson.
+- [Envoyer à Listo](listo.md) : relier votre Listo et y envoyer les produits à racheter, chacun dans sa liste.
 
 ## Pour l'administrateur
 

@@ -16,7 +16,11 @@ Les produits sont rangés par emplacement (Frigo, Congélateur, Placard, Cellier
 - **Sous le seuil** : moins que la quantité « Prévenir sous » du produit.
 - **Habituels** : les produits que vous rachetez toujours.
 
-Un filtre correspond à chaque alerte, et « Chercher un produit » filtre par nom.
+Un filtre correspond à chaque alerte, et « Chercher un produit » filtre par nom ou par marque. L'onglet Chercher et la recherche de l'accueil trouvent aussi les produits du foyer affiché.
+
+Avec les filtres « Sous le seuil » et « Habituels », « Copier la liste de courses » copie les produits affichés, avec la quantité qui manque pour revenir au seuil quand il est fixé. Si vous avez relié votre Listo, « Envoyer à Listo » les envoie directement, chacun dans sa liste : voir [Envoyer à Listo](listo.md). La fiche d'un produit a aussi ce bouton.
+
+Sur l'accueil, les tuiles « Bientôt périmés » et « Sous le seuil » montrent les produits du foyer affiché, les plus urgents d'abord ; « Tous » ouvre la liste filtrée. Elles s'ajoutent dans Réglages › Personnaliser l'accueil, avec le raccourci « Scanner un produit ».
 
 ## Produits et lots
 
@@ -24,7 +28,7 @@ Un produit (nom, marque, emplacement, catégorie, unité) a un ou plusieurs **lo
 
 - **Ajouter un lot** : sur la fiche du produit, pour un nouvel achat.
 - **Modifier un lot** : le toucher, changer sa quantité ou ses dates, ou le retirer.
-- **Réapprovisionnement** : « Prévenir sous » fixe le seuil d'alerte ; « Produit habituel » le range dans les habituels.
+- **Réapprovisionnement** : « Prévenir sous » fixe le seuil d'alerte ; « Produit habituel » marque un produit que vous rachetez toujours, pour le retrouver dans le filtre « Habituels ».
 
 Une recette cuisinée puise d'abord dans le lot qui périme le plus tôt.
 

@@ -197,3 +197,38 @@ def test_api_stock(logged_client):
     assert locations["locations"][-1]["name"] == "Cave"
     assert logged_client.delete(f"/api/stock/products/{pid}").status_code == 204
     assert logged_client.get(f"/api/stock/products/{pid}").status_code == 404
+
+
+def test_search(conn, home):
+    """Recherche globale : nom ou marque, sans accents, chaque mot ; foyer affiché seulement."""
+    hid, people = home
+    add(conn, hid, people["Alix"], "Crème fraîche", brand="Laiterie du Val", lots=[{"quantity": 1, "use_by": "2026-12-05"}])
+    add(conn, hid, people["Alix"], "Lait demi-écrémé", unit="l", threshold=2, lots=[{"quantity": 1}])
+    add(conn, hid, people["Alix"], "Farine 100%", unit="kg")
+    other = households.create(conn, people["Dorian"], "Ailleurs")
+    add(conn, other, people["Dorian"], "Crème dessert")
+    found = stock.search(conn, people["Basile"], "creme fraiche", TODAY, 5)
+    assert found["household"] == {"id": hid, "name": "Chez nous"}
+    assert [p["name"] for p in found["items"]] == ["Crème fraîche"] and found["total"] == 1
+    assert found["items"][0]["soon"] is True and found["items"][0]["quantity"] == 1
+    assert [p["name"] for p in stock.search(conn, people["Alix"], "LAIT", TODAY, 5)["items"]] == ["Crème fraîche", "Lait demi-écrémé"]
+    assert [p["name"] for p in stock.search(conn, people["Alix"], "lait val", TODAY, 5)["items"]] == ["Crème fraîche"]
+    assert stock.search(conn, people["Alix"], "lait", TODAY, 1)["total"] == 2
+    assert len(stock.search(conn, people["Alix"], "lait", TODAY, 1)["items"]) == 1
+    # « % » et « _ » sont cherchés tels quels.
+    assert [p["name"] for p in stock.search(conn, people["Alix"], "%", TODAY, 5)["items"]] == ["Farine 100%"]
+    assert stock.search(conn, people["Alix"], "_", TODAY, 5)["total"] == 0
+    assert stock.search(conn, people["Alix"], "  ", TODAY, 5) == {"household": None, "items": [], "total": 0}
+    # Sans accès au stock : rien.
+    assert stock.search(conn, people["Capucine"], "creme", TODAY, 5)["total"] == 0
+    assert [p["name"] for p in stock.search(conn, people["Dorian"], "creme", TODAY, 5)["items"]] == ["Crème dessert"]
+
+
+def test_api_search(logged_client):
+    assert logged_client.get("/api/stock/search?q=yaourt").json() == {"household": None, "items": [], "total": 0}
+    hid = logged_client.post("/api/households", json={"name": "Chez nous"}).json()["id"]
+    for name in ("Yaourts nature", "Yaourts aux fruits"):
+        logged_client.post("/api/stock/products", json={"household_id": hid, "name": name})
+    found = logged_client.get("/api/stock/search?q=yaourt&limit=1").json()
+    assert found["total"] == 2 and [p["name"] for p in found["items"]] == ["Yaourts aux fruits"]
+    assert logged_client.get("/api/stock/search?q=yaourt&limit=0").status_code == 422

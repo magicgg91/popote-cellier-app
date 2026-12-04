@@ -25,6 +25,10 @@ Activez ou masquez Recettes et Stock. Un module masqué garde toutes ses donnée
 
 Voir [Les foyers](foyers.md).
 
+## Listo
+
+L'adresse de votre Listo et la connexion qui permet « Envoyer à Listo ». Voir [Envoyer à Listo](listo.md).
+
 ## Mes données
 
 « Exporter mes données » télécharge un fichier ZIP : toutes les recettes et leurs photos, avec vos favoris, notes, commentaires et historique, vos foyers et le stock que vous voyez. Les données sont au format JSON, lisible par d'autres logiciels.

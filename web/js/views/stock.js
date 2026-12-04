@@ -8,12 +8,25 @@ import { h, icon, replaceChildren } from "../dom.js";
 import { getLocale, t } from "../i18n.js";
 import { confirmAction, formatDay, sheet, todayIso } from "../recipe-ui.js";
 import { cameraAvailable, startScanner, validBarcode } from "../scanner.js";
+import { shoppingActions } from "../shopping.js";
+import { listoAvailable, listoButton } from "../listo.js";
 
 const FILTERS = ["all", "soon", "below", "usual"];
+const SHOPPING_FILTERS = ["below", "usual"];
+
+// Quantité à racheter pour revenir au seuil ; rien si le seuil n'est pas fixé ou atteint.
+function toRebuy(product) {
+  if (product.threshold == null || product.quantity >= product.threshold) return "";
+  return quantityText(product.threshold - product.quantity, product.unit);
+}
 
 // --- Textes communs
 
-const number = (value) => new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 2 }).format(value);
+const numberFormats = new Map();
+const number = (value) => {
+  if (!numberFormats.has(getLocale())) numberFormats.set(getLocale(), new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 2 }));
+  return numberFormats.get(getLocale()).format(value);
+};
 
 export function unitText(unit, value) {
   if (!unit) return "";
@@ -29,7 +42,7 @@ function parseNumber(text) {
   return String(text).trim() && Number.isFinite(value) ? value : null;
 }
 
-const dayText = (iso) => formatDay(iso, { day: "numeric", month: "short", year: iso.slice(0, 4) === todayIso().slice(0, 4) ? undefined : "numeric" });
+export const dayText = (iso) => formatDay(iso, { day: "numeric", month: "short", year: iso.slice(0, 4) === todayIso().slice(0, 4) ? undefined : "numeric" });
 
 function errorText(error) {
   const code = error instanceof ApiError ? error.detail?.code : null;
@@ -64,6 +77,21 @@ function productHint(product) {
 
 // --- Liste
 
+// Une ligne de produit, aussi utilisée par la recherche globale.
+export function productRow(product) {
+  return h(
+    "a",
+    { class: "row row--link", href: `#/stock/${product.id}` },
+    h(
+      "span",
+      { class: "row__main row__main--col" },
+      h("span", { class: "row__title" }, product.name),
+      h("span", { class: product.quantity > 0 ? "muted small" : "small warn-text" }, productHint(product)),
+    ),
+    productBadge(product),
+  );
+}
+
 export async function stockView({ query, profile, toast, rerender }) {
   const requested = query.get("foyer");
   const data = await getStock({ household: requested, day: todayIso() });
@@ -88,7 +116,10 @@ export async function stockView({ query, profile, toast, rerender }) {
 
   const { household, products, locations, counts } = data;
   const canWrite = household.access === "write";
-  const state = { filter: "all", q: "" };
+  // Filtre demandé par un lien (tuile de l'accueil : ?filtre=soon).
+  const asked = query.get("filtre");
+  // Recherche passée par la recherche globale (« Tous » : ?q=…).
+  const state = { filter: FILTERS.includes(asked) ? asked : "all", q: (query.get("q") ?? "").trim() };
   const results = h("div", { class: "stack stack--lg" });
   const chips = h("div", { class: "filter-row", role: "group", "aria-label": t("stock.filters") });
 
@@ -117,19 +148,6 @@ export async function stockView({ query, profile, toast, rerender }) {
     return fold(`${product.name} ${product.brand}`).includes(fold(state.q));
   };
 
-  const row = (product) =>
-    h(
-      "a",
-      { class: "row row--link", href: `#/stock/${product.id}` },
-      h(
-        "span",
-        { class: "row__main row__main--col" },
-        h("span", { class: "row__title" }, product.name),
-        h("span", { class: product.quantity > 0 ? "muted small" : "small warn-text" }, productHint(product)),
-      ),
-      productBadge(product),
-    );
-
   function draw() {
     const shown = products.filter(matches);
     if (!products.length) {
@@ -155,8 +173,13 @@ export async function stockView({ query, profile, toast, rerender }) {
     replaceChildren(
       results,
       groups.map((group) =>
-        h("section", { class: "stack stack--sm" }, h("h2", { class: "group-name" }, group.name), h("div", { class: "group" }, group.items.map(row))),
+        h("section", { class: "stack stack--sm" }, h("h2", { class: "group-name" }, group.name), h("div", { class: "group" }, group.items.map(productRow))),
       ),
+      // Sous le seuil ou habituels : les produits affichés, à coller dans une liste de courses.
+      SHOPPING_FILTERS.includes(state.filter) &&
+        h("div", { class: "stack stack--sm" },
+          shoppingActions(() => shown.map((product) => ({ name: product.name, amount: toRebuy(product) })), { profile, toast }).node,
+          h("p", { class: "muted small center" }, t("shopping.copy.hint"))),
     );
   }
 
@@ -187,6 +210,7 @@ export async function stockView({ query, profile, toast, rerender }) {
     placeholder: t("stock.search"),
     "aria-label": t("stock.search"),
     enterkeyhint: "search",
+    value: state.q,
   });
   searchInput.addEventListener("input", () => {
     state.q = searchInput.value.trim();
@@ -529,7 +553,7 @@ function lotText(lot) {
   return parts.join(" · ");
 }
 
-export async function stockProductView({ params, query, mode, toast }) {
+export async function stockProductView({ params, query, mode, profile, toast }) {
   const isNew = mode === "new";
   let product;
   let context;
@@ -743,14 +767,15 @@ export async function stockProductView({ params, query, mode, toast }) {
 
   // Lecture seule : un résumé, sans champs.
   const detailRow = (label, value) => value && h("div", { class: "detail-row" }, h("dt", { class: "muted small" }, label), h("dd", {}, value));
-  const location = context.locations.find((loc) => loc.id === values.location_id);
+  // « place » et non « location » : ce nom cacherait window.location (retour après l'enregistrement).
+  const place = context.locations.find((loc) => loc.id === values.location_id);
   const readOnly = h(
     "dl",
     { class: "card stack stack--sm detail-list" },
     values.photo_id && h("img", { class: "product-photo__img", src: photoUrl(values.photo_id, "thumb"), alt: "" }),
     detailRow(t("stock.brand"), values.brand),
     detailRow(t("stock.barcode"), values.barcode),
-    detailRow(t("stock.location"), location ? location.name : t("stock.no_location")),
+    detailRow(t("stock.location"), place ? place.name : t("stock.no_location")),
     detailRow(t("stock.category"), t(`stock.category.${values.category}`)),
     detailRow(t("stock.threshold"), values.threshold != null && quantityText(values.threshold, values.unit)),
     values.usual && detailRow(t("stock.usual"), t("stock.usual.hint")),
@@ -780,6 +805,8 @@ export async function stockProductView({ params, query, mode, toast }) {
     canWrite && (isNew
       ? h("section", { class: "card stack", "aria-labelledby": "first-lot" }, h("h2", { class: "card-title", id: "first-lot" }, t("stock.first_lot")), firstQty.node, firstUseBy.node, firstBestBefore.node)
       : lotsBox),
+    // Un seul produit vers Listo : la quantité qui manque pour revenir au seuil.
+    !isNew && listoAvailable(profile) && listoButton(() => [{ name: product.name, quantity: toRebuy(product) }], { profile, toast }, "btn--secondary"),
     canWrite && h(
       "section",
       { class: "card stack", "aria-labelledby": "restock" },
