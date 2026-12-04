@@ -350,12 +350,40 @@ def test_lists_and_choices(conn, sealer, fake, alix):
     found = listo.lists(conn, sealer, alix, ["Lait", "Beurre"])
     # Listes de courses modifiables seulement, identifiants en minuscules ; repli sur le texte.
     assert found["lists"] == [{"id": COURSES, "name": "Courses"}, {"id": DRIVE, "name": "Drive"}]
-    assert found["choices"] == {"Lait": COURSES, "Beurre": COURSES}
+    assert found["choices"] == {"Lait": COURSES, "Beurre": COURSES} and found["names"] == {}
     listo.send(conn, sealer, alix, [{"name": "Lait", "quantity": "1 l", "list_id": DRIVE}])
     listo.send(conn, sealer, alix, [{"name": "Beurre", "quantity": "", "list_id": COURSES}])
     # Dernière liste de chaque produit ; un produit jamais envoyé : la dernière liste utilisée.
     found = listo.lists(conn, sealer, alix, ["LAIT", "Beurre", "Riz"])
     assert found["choices"] == {"LAIT": DRIVE, "Beurre": COURSES, "Riz": COURSES}
+
+
+def test_renamed_item_keeps_its_list(conn, sealer, fake, alix):
+    connected(conn, sealer, fake, alix)
+    # « Oignon émincé » renommé « Oignons » dans la fenêtre d'envoi : Listo reçoit « Oignons »,
+    # et la liste est retenue pour « Oignon émincé », le nom proposé la prochaine fois.
+    sent = listo.send(conn, sealer, alix, [{"name": "Oignons", "quantity": "1", "list_id": DRIVE, "key": "Oignon émincé"}])
+    assert sent["results"][0]["status"] == "created"
+    assert "oignons" in fake.items[DRIVE] and "oignon emince" not in fake.items[DRIVE]
+    keys = [row["item_key"] for row in conn.execute("SELECT item_key FROM listo_last_lists WHERE user_id = ?", (alix,))]
+    assert keys == ["oignon emince"]
+    # La prochaine fois : même liste, et le nom changé proposé d'office.
+    found = listo.lists(conn, sealer, alix, ["Oignon émincé", "Riz"])
+    assert found["choices"]["Oignon émincé"] == DRIVE
+    assert found["names"] == {"Oignon émincé": "Oignons"}
+    # Revenu au nom d'origine (à la casse et aux accents près) : plus de nom changé retenu.
+    listo.send(conn, sealer, alix, [{"name": "OIGNON EMINCE", "quantity": "", "list_id": DRIVE, "key": "Oignon émincé"}])
+    assert listo.lists(conn, sealer, alix, ["Oignon émincé"])["names"] == {}
+
+
+def test_forgotten_list_keeps_the_new_name(conn, sealer, fake, alix):
+    connected(conn, sealer, fake, alix)
+    listo.send(conn, sealer, alix, [{"name": "Oignons", "quantity": "", "list_id": DRIVE, "key": "Oignon émincé"}])
+    fake.lists = [entry for entry in fake.lists if entry["id"] != DRIVE]
+    fake.items.pop(DRIVE, None)
+    listo.send(conn, sealer, alix, [{"name": "Oignons", "quantity": "", "list_id": DRIVE, "key": "Oignon émincé"}])
+    found = listo.lists(conn, sealer, alix, ["Oignon émincé"])
+    assert found["choices"]["Oignon émincé"] == COURSES and found["names"] == {"Oignon émincé": "Oignons"}
 
 
 def test_send(conn, sealer, fake, alix):
@@ -411,7 +439,7 @@ def test_tool_errors(conn, sealer, fake, alix):
     del fake.items[DRIVE]
     sent = listo.send(conn, sealer, alix, [{"name": "Lait", "quantity": "", "list_id": DRIVE}])
     assert sent["results"] == [{"name": "Lait", "status": "error", "code": "list_not_found", "message": "Liste introuvable."}]
-    assert conn.execute("SELECT count(*) FROM listo_last_lists").fetchone()[0] == 0
+    assert conn.execute("SELECT count(*) FROM listo_last_lists WHERE list_id != ''").fetchone()[0] == 0
     # Une liste refuse, l'autre accepte : résultat produit par produit.
     sent = listo.send(conn, sealer, alix, [
         {"name": "Œufs", "quantity": "6", "list_id": DRIVE},

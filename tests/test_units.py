@@ -77,6 +77,33 @@ def test_french_unit_labels_round_trip():
 @pytest.mark.parametrize(
     ("line", "expected"),
     [
+        # Préparation sans virgule : dans la note, pour que la liste de courses dise « oignon ».
+        ("1 oignon émincé", ("oignon", "émincé")),
+        ("2 oignons pelés et émincés", ("oignons", "pelés et émincés")),
+        ("1 bouquet de persil finement haché", ("persil", "finement haché")),
+        ("125 g de beurre en dés", ("beurre", "en dés")),
+        ("1 courgette coupée en petits dés", ("courgette", "coupée en petits dés")),
+        ("50 g de beurre à température ambiante", ("beurre", "à température ambiante")),
+        ("2 gousses d'ail écrasées", ("ail", "écrasées")),
+        ("1 piment épépiné et haché finement", ("piment", "épépiné et haché finement")),
+        ("1 oignon émincé (gros)", ("oignon", "émincé, gros")),
+        # Produits achetés tels quels : le nom reste entier.
+        ("100 g de gruyère râpé", ("gruyère râpé", "")),
+        ("1 boîte de tomates pelées (400 g)", ("tomates pelées", "400 g")),
+        ("100 g d'amandes effilées", ("amandes effilées", "")),
+        ("500 g de viande hachée", ("viande hachée", "")),
+        ("300 g de bœuf haché", ("bœuf haché", "")),
+        ("Haché", ("Haché", "")),
+    ],
+)
+def test_preparation_goes_to_note(line, expected):
+    item = parse_line(line)
+    assert (item["name"], item["note"]) == expected
+
+
+@pytest.mark.parametrize(
+    ("line", "expected"),
+    [
         ("400 g Champignon(s) de paris", (400, "g", "Champignon de paris", "")),
         ("3 Blanc(s) de poireau(x)", (3, "", "Blanc de poireau", "")),
         ("3 gousse(s) Ail", (3, "clove", "Ail", "")),

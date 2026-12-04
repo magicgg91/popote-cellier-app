@@ -28,6 +28,7 @@ Popote ne voit que les listes que vous avez cochées. Pour en ajouter une, recon
 Une fenêtre montre ce qui va partir. Pour chaque produit :
 
 - **la case** : décochez ce que vous ne voulez pas envoyer ;
+- **le nom** : modifiable. Une recette demande « Oignon émincé », vous achetez des « Oignons » : changez le nom avant d'envoyer. Popote s'en souvient : la prochaine fois, « Oignons » et la liste choisie sont proposés d'office ;
 - **la quantité** : préremplie (ce qui manque pour revenir au seuil, ou la quantité de la recette), modifiable. Laissée vide, Listo garde la quantité qu'il connaissait ;
 - **la liste** : si vous en avez plusieurs. Popote propose la dernière liste choisie pour ce produit ; « Tout vers » met tous les produits dans la même liste.
 
