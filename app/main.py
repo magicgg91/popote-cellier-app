@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import __version__, api, api_home, api_import, api_recipes, auth, photos
+from . import __version__, api, api_export, api_home, api_import, api_recipes, auth, photos
 from .config import Settings
 from .db import connect, get_db, migrate
 
@@ -77,6 +77,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(api_recipes.router)
     app.include_router(api_import.router)
     app.include_router(api_home.router)
+    app.include_router(api_export.router)
 
     # Les pages statiques en dernier : l'API reste prioritaire.
     app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
