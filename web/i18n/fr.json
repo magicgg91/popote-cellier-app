@@ -1,0 +1,6 @@
+{
+  "app.name": "Popote & Cellier",
+  "app.under_construction": "Application en construction.",
+  "health.ok": "Serveur joignable, version {version}.",
+  "health.error": "Le serveur ne répond pas."
+}
