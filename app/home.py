@@ -6,7 +6,7 @@ import random
 import sqlite3
 from datetime import date, timedelta
 
-from . import users
+from . import stock, users
 
 # Tuiles connues : module dont elles dépendent, tailles permises, taille par défaut.
 TILES: dict[str, dict] = {
@@ -16,10 +16,18 @@ TILES: dict[str, dict] = {
     "import_recipe": {"module": "recipes", "sizes": ("small", "wide"), "default": "small"},
     "favorites": {"module": "recipes", "sizes": ("wide", "large"), "default": "wide"},
     "recent": {"module": "recipes", "sizes": ("wide", "large"), "default": "wide"},
+    "stock_soon": {"module": "stock", "sizes": ("wide", "large"), "default": "wide"},
+    "stock_below": {"module": "stock", "sizes": ("wide", "large"), "default": "wide"},
+    "scan_product": {"module": "stock", "sizes": ("small", "wide"), "default": "small"},
 }
-DEFAULT_LAYOUT = ["search", "recipe_of_day", "add_recipe", "favorites", "recent"]
+DEFAULT_LAYOUT = ["search", "recipe_of_day", "add_recipe", "stock_soon", "stock_below", "favorites", "recent"]
 # Nombre d'éléments montrés selon la taille.
-LIMITS = {"favorites": {"wide": 3, "large": 6}, "recent": {"wide": 3, "large": 5}}
+LIMITS = {
+    "favorites": {"wide": 3, "large": 6},
+    "recent": {"wide": 3, "large": 5},
+    "stock_soon": {"wide": 3, "large": 6},
+    "stock_below": {"wide": 3, "large": 6},
+}
 # La recette du jour évite celles tirées ces derniers jours.
 NO_REPEAT_DAYS = 30
 
@@ -170,4 +178,7 @@ def home(conn: sqlite3.Connection, user_id: int, today: date) -> dict:
             data["favorites"] = favorites(conn, user_id, LIMITS["favorites"][tile["size"]])
         elif tile["id"] == "recent":
             data["recent"] = recent(conn, user_id, LIMITS["recent"][tile["size"]])
+        elif tile["id"] in ("stock_soon", "stock_below"):
+            kind = tile["id"].removeprefix("stock_")
+            data[tile["id"]] = stock.alerts(conn, user_id, kind, today, LIMITS[tile["id"]][tile["size"]])
     return {"tiles": tiles, "data": data}

@@ -178,6 +178,7 @@ button { cursor: pointer; }
 .icon--xs { width: 16px; height: 16px; }
 .icon--lg { width: 32px; height: 32px; }
 .muted { color: var(--color-text-2); }
+.text-danger { color: var(--color-danger-ink); }
 .small { font-size: var(--text-sm); }
 .stack { display: flex; flex-direction: column; gap: var(--space-2); }
 .stack--lg { gap: var(--space-3); }

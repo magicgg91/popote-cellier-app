@@ -29,7 +29,11 @@ def test_default_layout(logged_client):
 
 def test_home_without_recipes(logged_client):
     data = logged_client.get("/api/home").json()
-    assert data["data"] == {"recipe_of_day": None, "favorites": {"items": [], "total": 0}, "recent": []}
+    empty_stock = {"household": None, "several": False, "items": [], "total": 0}
+    assert data["data"] == {
+        "recipe_of_day": None, "favorites": {"items": [], "total": 0}, "recent": [],
+        "stock_soon": empty_stock, "stock_below": empty_stock,
+    }
 
 
 def test_save_and_reset_layout(logged_client):
@@ -57,6 +61,7 @@ def test_invalid_layout(logged_client, tiles):
 def test_tiles_of_disabled_module_are_hidden_but_kept(logged_client):
     logged_client.put("/api/me/tiles", json={"tiles": [{"id": "favorites", "size": "large"}]})
     logged_client.put("/api/me/modules/recipes", json={"enabled": False})
+    logged_client.put("/api/me/modules/stock", json={"enabled": False})
     assert logged_client.get("/api/me/tiles").json() == {"tiles": [], "catalog": [], "default": home.DEFAULT_LAYOUT}
     logged_client.put("/api/me/tiles", json={"tiles": []})
     logged_client.put("/api/me/modules/recipes", json={"enabled": True})
@@ -123,3 +128,57 @@ def test_recipe_of_day_is_the_same_for_everyone(conn):
         recipes.save_recipe(conn, alice, {"title": f"Essai {n}", "servings": 2})
     day = date(2026, 12, 4)
     assert home.home(conn, alice, day)["data"]["recipe_of_day"] == home.home(conn, bob, day)["data"]["recipe_of_day"]
+
+
+def test_stock_tiles_need_the_stock_module(logged_client):
+    ids = [t["id"] for t in logged_client.get("/api/me/tiles").json()["catalog"]]
+    assert {"stock_soon", "stock_below", "scan_product"} <= set(ids)
+    logged_client.put("/api/me/modules/stock", json={"enabled": False})
+    data = logged_client.get("/api/me/tiles").json()
+    assert not {t["id"] for t in data["catalog"]} & {"stock_soon", "stock_below", "scan_product"}
+    assert [t["id"] for t in data["tiles"]] == [t for t in home.DEFAULT_LAYOUT if not t.startswith("stock_")]
+    assert "stock_soon" not in logged_client.get("/api/home").json()["data"]
+
+
+def test_stock_tiles_content(conn):
+    """Foyer affiché, tri, nombre limité par la taille ; lecture seule. Produits inventés."""
+    from app import households, stock
+
+    alix = add_user(conn, "alix", "Alix")
+    basile = add_user(conn, "basile", "Basile")
+    hid = households.create(conn, alix, "Chez nous")
+    day = date(2026, 12, 4)
+    plus = lambda n: (day + timedelta(days=n)).isoformat()  # noqa: E731
+    new = lambda name, lots=(), **f: stock.create_product(conn, alix, hid, {"name": name, **f}, list(lots))  # noqa: E731
+    new("Yaourts", [{"quantity": 4, "use_by": plus(2)}])
+    new("Jambon", [{"quantity": 1, "use_by": plus(-1)}])
+    new("Biscuits", [{"quantity": 1, "best_before": plus(6)}])
+    new("Riz", [{"quantity": 1, "best_before": plus(30)}])
+    new("Lait", [{"quantity": 1}], unit="l", threshold=2)
+    new("Café", [{"quantity": 100}], unit="g", threshold=500)
+    new("Lessive", threshold=1)
+    conn.execute("DELETE FROM stock_locations")  # la tuile n'en crée pas
+    home.save_layout(conn, alix, [{"id": "stock_soon", "size": "wide"}, {"id": "stock_below", "size": "large"}])
+    data = home.home(conn, alix, day)["data"]
+    soon, below = data["stock_soon"], data["stock_below"]
+    assert soon["household"] == {"id": hid, "name": "Chez nous"} and soon["several"] is False
+    assert [p["name"] for p in soon["items"]] == ["Jambon", "Yaourts", "Biscuits"] and soon["total"] == 3
+    assert soon["items"][0]["expired"] is True
+    # Du plus manquant au moins manquant : rien, un cinquième, la moitié.
+    assert [p["name"] for p in below["items"]] == ["Lessive", "Café", "Lait"]
+    lait = below["items"][2]
+    assert (lait["quantity"], lait["threshold"], lait["unit"]) == (1, 2, "l")
+    assert conn.execute("SELECT count(*) FROM stock_locations").fetchone()[0] == 0
+    # Taille large : six au plus.
+    for n in range(8):
+        new(f"Fromage {n}", [{"quantity": 1, "use_by": plus(1)}])
+    home.save_layout(conn, alix, [{"id": "stock_soon", "size": "large"}])
+    soon = home.home(conn, alix, day)["data"]["stock_soon"]
+    assert len(soon["items"]) == 6 and soon["total"] == 11
+    # Sans foyer : la tuile le dit, sans erreur.
+    home.save_layout(conn, basile, [{"id": "stock_soon", "size": "wide"}])
+    assert home.home(conn, basile, day)["data"]["stock_soon"] == {"household": None, "several": False, "items": [], "total": 0}
+    # Deux foyers : le nom du foyer affiché est donné.
+    households.create(conn, alix, "Maison de vacances")
+    assert home.home(conn, alix, day)["data"]["stock_soon"]["several"] is True
+

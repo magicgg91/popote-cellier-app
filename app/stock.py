@@ -341,6 +341,38 @@ def overview(conn: sqlite3.Connection, user_id: int, requested: int | None, toda
     }
 
 
+ALERTS = ("soon", "below")
+
+
+def alerts(conn: sqlite3.Connection, user_id: int, kind: str, today: date, limit: int) -> dict:
+    """Tuile d'accueil : produits bientôt périmés ou sous le seuil du foyer affiché.
+
+    Lecture seule (ne crée ni emplacement ni choix de foyer). Les bientôt périmés
+    vont du plus proche au plus lointain ; les sous le seuil, du plus manquant au moins.
+    """
+    if kind not in ALERTS:
+        raise ValueError(kind)
+    readable = readable_households(conn, user_id)
+    household_id = current_household(conn, user_id)
+    if household_id is None:
+        return {"household": None, "several": False, "items": [], "total": 0}
+    rows = conn.execute("SELECT * FROM stock_products WHERE household_id = ?", (household_id,)).fetchall()
+    lots = _lots(conn, [row["id"] for row in rows])
+    found = [p for p in (_summary(row, lots[row["id"]], today) for row in rows) if p[kind]]
+    if kind == "soon":
+        found.sort(key=lambda p: (p["next_date"] or "9999", p["name"].casefold(), p["id"]))
+    else:
+        found.sort(key=lambda p: (p["quantity"] / p["threshold"] if p["threshold"] else 0, p["name"].casefold(), p["id"]))
+    keys = ("id", "name", "unit", "quantity", "threshold", "next_date", "next_kind", "expired")
+    household = next(h for h in readable if h["id"] == household_id)
+    return {
+        "household": {"id": household["id"], "name": household["name"]},
+        "several": len(readable) > 1,
+        "items": [{k: p[k] for k in keys} for p in found[:limit]],
+        "total": len(found),
+    }
+
+
 def product(conn: sqlite3.Connection, product_id: int, user_id: int, today: date) -> dict:
     household_id = _product_household(conn, product_id)
     access = require(conn, household_id, user_id)

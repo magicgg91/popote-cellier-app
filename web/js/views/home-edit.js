@@ -5,7 +5,7 @@ import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
 import { TILE_ICONS } from "./home.js";
 
-const MODULE_NAMES = { recipes: "module.recipes" };
+const MODULE_NAMES = { recipes: "module.recipes", stock: "module.stock" };
 
 export async function homeEditView({ toast }) {
   let { tiles, catalog } = await getTiles();

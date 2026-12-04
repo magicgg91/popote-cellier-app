@@ -18,6 +18,8 @@ Les produits sont rangés par emplacement (Frigo, Congélateur, Placard, Cellier
 
 Un filtre correspond à chaque alerte, et « Chercher un produit » filtre par nom.
 
+Sur l'accueil, les tuiles « Bientôt périmés » et « Sous le seuil » montrent les produits du foyer affiché, les plus urgents d'abord ; « Tous » ouvre la liste filtrée. Elles s'ajoutent dans Réglages › Personnaliser l'accueil, avec le raccourci « Scanner un produit ».
+
 ## Produits et lots
 
 Un produit (nom, marque, emplacement, catégorie, unité) a un ou plusieurs **lots** : ce qui a été acheté ensemble, avec sa quantité et ses dates (achat, à consommer avant, de préférence avant).

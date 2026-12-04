@@ -29,7 +29,7 @@ function parseNumber(text) {
   return String(text).trim() && Number.isFinite(value) ? value : null;
 }
 
-const dayText = (iso) => formatDay(iso, { day: "numeric", month: "short", year: iso.slice(0, 4) === todayIso().slice(0, 4) ? undefined : "numeric" });
+export const dayText = (iso) => formatDay(iso, { day: "numeric", month: "short", year: iso.slice(0, 4) === todayIso().slice(0, 4) ? undefined : "numeric" });
 
 function errorText(error) {
   const code = error instanceof ApiError ? error.detail?.code : null;
@@ -88,7 +88,9 @@ export async function stockView({ query, profile, toast, rerender }) {
 
   const { household, products, locations, counts } = data;
   const canWrite = household.access === "write";
-  const state = { filter: "all", q: "" };
+  // Filtre demandé par un lien (tuile de l'accueil : ?filtre=soon).
+  const asked = query.get("filtre");
+  const state = { filter: FILTERS.includes(asked) ? asked : "all", q: "" };
   const results = h("div", { class: "stack stack--lg" });
   const chips = h("div", { class: "filter-row", role: "group", "aria-label": t("stock.filters") });
 
