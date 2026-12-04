@@ -1,0 +1,68 @@
+# CLAUDE.md — conventions techniques
+
+Ce dépôt est **public** et ne contient que le code. Ce fichier se limite aux conventions techniques.
+
+## Règle de confidentialité
+
+Rien de confidentiel dans ce dépôt :
+
+- ni clé, ni mot de passe, ni jeton, ni fichier `.env` ;
+- ni donnée personnelle (recettes, stock, cave, comptes), même dans les tests : jeux d'essai inventés seulement ;
+- ni document de conception ou de suivi du projet (ils vivent ailleurs).
+
+Toute configuration passe par des variables d'environnement, documentées dans `.env.example`. Rien de propre à une installation (domaine, adresse d'un serveur, nom d'un groupe) n'est écrit en dur.
+
+## Pile
+
+| Couche | Choix |
+| --- | --- |
+| Serveur | Python 3.12, FastAPI, uvicorn : un seul processus sert l'API JSON (`/api/…`) et les pages statiques |
+| Base | SQLite par le module standard `sqlite3`, sans ORM |
+| Pages | HTML, CSS et JavaScript natifs (modules ES), sans cadriciel ni étape de construction |
+| Tests | pytest (`tests/`) |
+| Livraison | Un conteneur Docker (`Dockerfile`, `compose.yaml`), image amd64 sur `ghcr.io/magicgg91/popote-cellier-app` |
+
+**Aucun nouveau langage, cadriciel ou dépendance notable sans accord préalable du mainteneur**, arguments à l'appui. Les dépendances sont figées (`==`) dans `requirements.txt` (production) et `requirements-dev.txt` (tests).
+
+## Arborescence
+
+```
+app/                 serveur Python
+  main.py            création de l'application, routes
+  config.py          lecture des variables d'environnement
+  db.py              connexion SQLite et migrations
+  migrations/        fichiers SQL numérotés
+web/                 pages servies telles quelles
+  css/popote.css     variables de thème et composants
+  js/                modules ES
+  i18n/fr.json       textes de l'interface
+tests/               tests pytest
+```
+
+## Commandes
+
+```bash
+python3.12 -m venv .venv && . .venv/bin/activate
+pip install -r requirements-dev.txt
+python -m pytest
+DATA_DIR=./data uvicorn app.main:app --reload
+docker build -t popote-cellier .
+```
+
+## Conventions
+
+- **Base de données** : chaque changement de schéma est une nouvelle migration `app/migrations/NNNN_description.sql`. On ne modifie jamais une migration déjà fusionnée dans `main`. Clés étrangères actives, dates en texte ISO 8601 UTC.
+- **API** : routes sous `/api/`, JSON en entrée et en sortie. Les pages statiques sont montées en dernier.
+- **Interface** : français par défaut, prête pour l'anglais. Aucun texte en dur dans le HTML ou le JavaScript : une clé dans `web/i18n/fr.json`, posée par `data-i18n` ou `t("clé")`. Mobile-first, zones tactiles d'au moins 44 px, contraste AA, thèmes clair, sombre et auto (`data-theme`).
+- **Sécurité des pages** : `textContent`, jamais `innerHTML` avec une donnée. Un `aria-label` sur chaque bouton-icône.
+- **Données importées** : chaque champ importé garde sa provenance (source, date, confiance) et reste modifiable.
+- **Validation** : aucune action à effet de bord sur des données (déduction, envoi vers un service tiers) sans confirmation de l'utilisateur.
+- **Modules** : chaque module fonctionnel peut être désactivé par utilisateur ; le code d'un module ne suppose jamais qu'un autre est actif.
+- **Tests** : toute fonction ou route nouvelle a ses tests ; `python -m pytest` passe avant chaque PR.
+- **Langue du code** : noms en anglais, commentaires, messages de commit et PR en français.
+
+## Git
+
+- Travail sur la branche `dev`, **une PR par étape** vers `main`. Jamais de push direct sur `main`.
+- Le workflow `Tests` tourne sur chaque PR ; le workflow `Image Docker` construit et publie l'image à chaque merge sur `main`.
+- La description de PR dit ce qui a changé, comment le vérifier, et les gestes manuels restants.

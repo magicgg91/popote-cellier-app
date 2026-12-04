@@ -1,0 +1,10 @@
+[project]
+name = "popote-cellier"
+version = "0.1.0"
+description = "Application web auto-hébergée : recettes, stock, cave à vin et cave à spiritueux."
+license = "Apache-2.0"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
