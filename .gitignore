@@ -1,0 +1,23 @@
+# Secrets et configuration locale
+.env
+*.env.local
+
+# Données de l'application (base SQLite, photos, exports)
+data/
+*.sqlite3
+*.db
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Éditeurs et systèmes
+.DS_Store
+.idea/
+.vscode/
