@@ -1,0 +1,41 @@
+# Les recettes
+
+Les recettes sont communes à toute la famille. Les favoris, les notes, les commentaires et l'historique, eux, sont propres à chacun.
+
+## Trouver une recette
+
+- **Chercher** : le titre, un ingrédient ou une étiquette. La recherche est aussi sur l'accueil et dans l'onglet Chercher.
+- **Filtres rapides** : toutes les recettes, ou seulement vos favorites ; une catégorie (entrées, plats, desserts…).
+- **Trier et filtrer** : par titre, par date d'ajout ou par votre note ; par étiquette.
+
+## La fiche d'une recette
+
+![Une fiche recette](images/recette.webp)
+
+- **Pour combien ?** : les boutons − et + recalculent toutes les quantités. La recette d'origine ne change pas.
+- **Favorite** : le cœur la range dans vos favorites et sur la tuile de l'accueil.
+- **Ma note** : de une demi-étoile à cinq étoiles. Elle sert au tri « Mieux notées par moi ».
+- **Mon commentaire** : une astuce, un réglage du four ; vous seul le voyez.
+- **J'ai cuisiné cette recette** : note la date du jour dans l'historique. Une date se retire depuis l'historique.
+- **Passer en mode cuisine** : voir [Le mode cuisine](mode-cuisine.md).
+- **Que me manque-t-il ?** : avec le module Stock, voir [Recettes et stock](recettes-et-stock.md).
+
+## Ajouter une recette
+
+Bouton « Ajouter une recette » (ou + dans la liste) :
+
+- **Titre, personnes, catégorie, temps** (préparation, cuisson, repos) et **étiquettes**.
+- **Ingrédients** : la quantité (2, 1/2, 2-3), l'unité, puis l'ingrédient ; une précision après une virgule (« beurre, en dés »). « + Groupe » sépare par exemple la pâte et la garniture. « Coller une liste » ajoute plusieurs ingrédients d'un coup, une ligne par ingrédient.
+- **Étapes** : une photo et un minuteur par étape si besoin. Le minuteur se lance ensuite d'un geste en cuisine.
+- **Photo** : prise avec le téléphone, glissée ou collée.
+- **Source** : recette maison, livre ou lien d'origine.
+
+> Sur un ordinateur, Ctrl + Entrée enregistre.
+
+## Modifier, créer une variante, supprimer
+
+Le menu ⋯ de la fiche propose :
+
+- **Modifier la recette** : pour toute la famille.
+- **Créer une variante** : une nouvelle recette reliée à l'originale (sans gluten, pour 2, version de mamie…). L'originale ne change pas, et chacune affiche le lien vers l'autre.
+- **Supprimer la recette** : pour toute la famille, avec les notes et commentaires de chacun. Une confirmation est demandée.

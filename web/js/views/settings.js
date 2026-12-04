@@ -116,6 +116,12 @@ export function settingsView({ profile, changeSettings, changeModule, signOut })
         ),
         h("p", { class: "muted small", style: "margin: 8px 4px 0" }, t("settings.export.help")),
       ),
+      h(
+        "section",
+        { "aria-labelledby": "s-help" },
+        h("h2", { class: "section-title", id: "s-help" }, t("help.title")),
+        h("div", { class: "group" }, linkRow("#/aide", "help", t("help.guide"), t("help.guide.hint"))),
+      ),
       h("button", { type: "button", class: "btn btn--danger-outline btn--block btn--lg", onClick: signOut }, icon("logout"), t("settings.logout")),
     ),
   ];

@@ -21,6 +21,16 @@ const SHELL = [
   "/",
   "/manifest.webmanifest",
   "/css/popote.css",
+  "/guide/fr/comptes.md",
+  "/guide/fr/foyers.md",
+  "/guide/fr/importer.md",
+  "/guide/fr/index.md",
+  "/guide/fr/mode-cuisine.md",
+  "/guide/fr/premiers-pas.md",
+  "/guide/fr/recettes-et-stock.md",
+  "/guide/fr/recettes.md",
+  "/guide/fr/reglages.md",
+  "/guide/fr/stock.md",
   "/i18n/fr.json",
   "/icons/icon.svg",
   "/icons/icon-192.png",
@@ -39,6 +49,7 @@ const SHELL = [
   "/js/timers.js",
   "/js/views/accounts.js",
   "/js/views/cooking.js",
+  "/js/views/guide.js",
   "/js/views/home-edit.js",
   "/js/views/home.js",
   "/js/views/households.js",
@@ -56,13 +67,23 @@ const SHELL = [
 ];
 
 // Fichiers lourds et rarement utiles, gardés au premier usage seulement : le lecteur
-// de codes-barres pour les navigateurs qui n'en ont pas (iPhone, ordinateur).
+// de codes-barres pour les navigateurs qui n'en ont pas (iPhone, ordinateur), les
+// captures du guide d'utilisation.
 // Un test vérifie que SHELL et LAZY couvrent ensemble tous les fichiers de web/.
 const LAZY = [
   "/vendor/barcode-detector/LICENSE.txt",
   "/vendor/barcode-detector/ponyfill.js",
   "/vendor/barcode-detector/zxing-exported.js",
   "/vendor/barcode-detector/zxing_reader.wasm",
+  "/guide/fr/images/acces.webp",
+  "/guide/fr/images/accueil.webp",
+  "/guide/fr/images/cuisine.webp",
+  "/guide/fr/images/import.webp",
+  "/guide/fr/images/manque.webp",
+  "/guide/fr/images/recette.webp",
+  "/guide/fr/images/retrait.webp",
+  "/guide/fr/images/saisie.webp",
+  "/guide/fr/images/stock.webp",
 ];
 
 // Lectures de l'API gardées pour la consultation hors ligne.

@@ -5,6 +5,7 @@ import { loadMessages, t, translatePage } from "./i18n.js";
 import * as timers from "./timers.js";
 import { accountNewView, accountView, accountsView } from "./views/accounts.js";
 import { cookingView } from "./views/cooking.js";
+import { guideView } from "./views/guide.js";
 import { homeEditView } from "./views/home-edit.js";
 import { importView } from "./views/import.js";
 import { loginView } from "./views/login.js";
@@ -51,6 +52,8 @@ const ROUTES = [
   { path: /^reglages\/foyers\/(\d+)$/, view: householdView, nav: "settings", title: "households.title" },
   { path: /^reglages\/foyers\/(\d+)\/personnes\/(\d+)$/, view: memberAccessView, nav: "settings", title: "households.title" },
   { path: /^reglages\/foyers\/(\d+)\/demande\/(\d+)$/, view: requestAccessView, nav: "settings", title: "households.title" },
+  { path: /^aide$/, view: guideView, nav: "settings", title: "help.title" },
+  { path: /^aide\/([a-z0-9-]+)$/, view: guideView, nav: "settings", title: "help.title" },
   { path: /^reglages\/comptes$/, view: accountsView, nav: "settings", admin: true, title: "accounts.title" },
   { path: /^reglages\/comptes\/nouveau$/, view: accountNewView, nav: "settings", admin: true, title: "accounts.add" },
   { path: /^reglages\/comptes\/(\d+)$/, view: accountView, nav: "settings", admin: true, title: "accounts.account" },

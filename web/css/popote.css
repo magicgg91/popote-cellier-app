@@ -888,3 +888,18 @@ select.field { padding-right: 8px; }
 .deduct-qty { flex: none; display: flex; align-items: center; gap: 6px; padding-right: var(--space-2); }
 .field--qty { width: 5.5rem; text-align: right; }
 .deduct-qty__unit { width: 2.2rem; }
+
+/* Guide d'utilisation (pages Markdown de web/guide/). */
+.guide { max-width: 40rem; line-height: 1.55; }
+.guide p, .guide__list { margin: 0 0 var(--space-2); }
+.guide__list { padding-left: 1.3rem; list-style: disc; }
+ol.guide__list { list-style: decimal; }
+.guide__list li + li { margin-top: 6px; }
+.guide__title { font-size: var(--text-lg); margin: var(--space-3) 0 var(--space-1); }
+h3.guide__title { font-size: var(--text-item); }
+.guide a { color: var(--color-accent-ink); text-decoration: underline; text-underline-offset: 2px; }
+.guide code { font-size: 0.92em; padding: 1px 5px; border-radius: 6px; background: var(--color-neutral-soft); }
+.guide__note { padding: var(--space-1) var(--space-2); border-left: 3px solid var(--color-accent); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: var(--color-surface); }
+.guide__figure { margin: 0 0 var(--space-2); }
+.guide__figure img { display: block; width: 100%; max-width: 20rem; height: auto; border-radius: var(--radius-md); box-shadow: var(--shadow-1); border: 1px solid var(--color-border); }
+.guide__footer { margin-top: var(--space-3); }

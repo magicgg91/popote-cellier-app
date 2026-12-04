@@ -2,7 +2,9 @@
 
 Application web auto-hébergée pour la cuisine et la maison : recettes, garde-manger et cave (vins et spiritueux). Pensée pour le téléphone, installable comme application (PWA), en français.
 
-> Le projet démarre : cette version contient le socle (comptes, connexion par mot de passe ou fournisseur OIDC, modules, préférences), les recettes (saisie, import par lien ou copier-coller, export), l'accueil à tuiles et le mode cuisine. Le garde-manger et la cave arrivent ensuite.
+> Cette version contient le socle (comptes, connexion par mot de passe ou fournisseur OIDC, modules, préférences), les recettes (saisie, import par lien ou copier-coller, export), l'accueil à tuiles, le mode cuisine, les foyers et le stock. La cave arrive ensuite.
+
+Le [guide d'utilisation](web/guide/fr/index.md) est servi par l'application (Réglages › Aide) et se lit aussi ici.
 
 ## Installation (Docker Compose)
 
@@ -138,6 +140,10 @@ Chaque foyer a son stock (onglet Stock). Avec plusieurs foyers, on choisit celui
 - **Après la cuisson** (fin du mode cuisine) : la liste des ingrédients à retirer du stock, quantités modifiables, le lot qui périme le plus tôt d'abord. Rien n'est retiré avant de valider.
 
 Pour Open Food Facts, le serveur doit pouvoir joindre `world.openfoodfacts.org` et `images.openfoodfacts.org` ; seul le code-barres est envoyé. Sans réseau, on complète la fiche à la main. Sur les navigateurs sans lecteur de codes-barres intégré (iPhone, ordinateur), la lecture passe par [barcode-detector](https://github.com/Sec-ant/barcode-detector), servi par l'application elle-même (`web/vendor/`).
+
+## Guide d'utilisation
+
+Les pages du guide sont des fichiers Markdown de `web/guide/fr/`, affichés par l'application (Réglages › Aide, route `#/aide`) et disponibles hors ligne ; leurs captures, en WebP, ne sont gardées qu'à la première lecture. L'application n'en lit qu'un sous-ensemble : titres, paragraphes, listes, encadrés (`>`), images seules sur leur ligne, liens vers une autre page (`stock.md`), un écran (`#/stock`) ou une adresse https, gras et code.
 
 ## Sauvegarde
 

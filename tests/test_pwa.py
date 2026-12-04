@@ -27,7 +27,7 @@ def test_service_worker_caches_every_page_file():
     shell, lazy = sw_list("SHELL"), sw_list("LAZY")
     assert len(shell) == len(set(shell)) and not set(shell) & set(lazy)
     assert set(shell) | set(lazy) == expected
-    assert all(path.startswith("/vendor/") for path in lazy)
+    assert all(path.startswith("/vendor/") or re.fullmatch(r"/guide/[a-z]+/images/[a-z0-9-]+\.webp", path) for path in lazy)
 
 
 def test_manifest_and_icons():

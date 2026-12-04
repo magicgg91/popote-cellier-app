@@ -1,0 +1,45 @@
+# Les foyers
+
+Le stock (et bientôt la cave) appartient à un **foyer** : la maison, l'appartement, la maison de vacances… Une personne peut faire partie de plusieurs foyers, avec des accès différents dans chacun.
+
+Les foyers se gèrent dans **Réglages › Foyers**.
+
+## Créer son foyer
+
+Depuis le stock vide, « Créer mon foyer » crée « Chez {votre prénom} » d'un geste ; le nom se change ensuite. Dans Réglages › Foyers, « Créer un foyer » permet de choisir le nom tout de suite.
+
+La personne qui crée un foyer en est le **propriétaire**.
+
+## Rejoindre un foyer
+
+La liste « Autres foyers » montre les foyers dont vous ne faites pas partie, avec leur seul nom et leur propriétaire. « Demander à rejoindre » envoie une demande au propriétaire ; vous pouvez l'annuler tant qu'elle attend.
+
+## Accepter une demande
+
+Le propriétaire (ou un copropriétaire) voit les demandes en attente sur la fiche du foyer. « Choisir ses accès » ouvre les accès de la personne, puis « Accepter » la fait entrer ; « Refuser » écarte la demande.
+
+![Les accès d'une personne](images/acces.webp)
+
+## Les accès
+
+Chaque module se règle séparément, pour chaque personne :
+
+- **Aucun** : le module de ce foyer n'apparaît pas pour elle.
+- **Lire** : elle voit le stock sans pouvoir le modifier.
+- **Modifier** : elle ajoute, change et retire des produits, et règle les emplacements du stock.
+
+Pour la cave, l'accès peut se limiter à certains types de bouteilles (vins, whiskys, rhums…).
+
+## Les rôles
+
+- **Propriétaire** : règle les personnes et leurs accès, et le nom du foyer. Il peut « Donner la propriété » à une autre personne du foyer : il reste alors dans le foyer, avec le droit de modifier le stock et la cave.
+- **Copropriétaire** : le propriétaire peut en nommer ; ils règlent aussi les personnes et leurs accès.
+- **Personne du foyer** : voit qui fait partie du foyer, mais pas les accès des autres ni les demandes.
+
+## Quitter ou supprimer
+
+- **Retirer une personne** : elle ne voit plus le stock ni la cave du foyer, et peut redemander à entrer.
+- **Quitter ce foyer** : pour revenir, il faudra le redemander.
+- **Supprimer le foyer** (propriétaire) : le foyer, son stock et sa cave disparaissent pour tout le monde. C'est définitif.
+
+Chacune de ces actions demande une confirmation.
