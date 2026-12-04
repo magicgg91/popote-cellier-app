@@ -7,7 +7,7 @@ Ce guide suit la version installée de l'application et se lit aussi sans résea
 ## Pour commencer
 
 - [Premiers pas](premiers-pas.md) : se connecter, se repérer, installer l'application sur le téléphone, s'en servir hors ligne.
-- [Réglages](reglages.md) : apparence, accueil, modules, sécurité du compte, export des données.
+- [Réglages](reglages.md) : mon compte (sécurité, apparence, langue, export de mes données), accueil, modules, à propos.
 
 ## Recettes
 
@@ -24,4 +24,4 @@ Ce guide suit la version installée de l'application et se lit aussi sans résea
 
 ## Pour l'administrateur
 
-- [Les comptes de la famille](comptes.md) : créer les comptes, répondre aux demandes, dépanner une personne.
+- [Les comptes de la famille](comptes.md) : créer les comptes, répondre aux demandes, fonctions autorisées, dépanner une personne.

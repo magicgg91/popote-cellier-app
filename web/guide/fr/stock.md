@@ -20,7 +20,7 @@ Un filtre correspond à chaque alerte, et « Chercher un produit » filtre par n
 
 Avec les filtres « Sous le seuil » et « Habituels », « Copier la liste de courses » copie les produits affichés, avec la quantité qui manque pour revenir au seuil quand il est fixé. Si vous avez relié votre Listo, « Envoyer à Listo » les envoie directement, chacun dans sa liste : voir [Envoyer à Listo](listo.md). La fiche d'un produit a aussi ce bouton.
 
-Sur l'accueil, les tuiles « Bientôt périmés » et « Sous le seuil » montrent les produits du foyer affiché, les plus urgents d'abord ; « Tous » ouvre la liste filtrée. Elles s'ajoutent dans Réglages › Personnaliser l'accueil, avec le raccourci « Scanner un produit ».
+Sur l'accueil, les tuiles « Bientôt périmés » et « Sous le seuil » montrent les produits du foyer affiché, les plus urgents d'abord ; « Tous » ouvre la liste filtrée. Elles s'ajoutent dans Réglages › Accueil, avec le raccourci « Scanner un produit ».
 
 ## Produits et lots
 

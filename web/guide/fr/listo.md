@@ -4,7 +4,7 @@ Popote envoie les produits à racheter vers vos listes de courses Listo : chaque
 
 ## Relier votre Listo
 
-Dans Réglages › Listo :
+Dans Réglages › Mon compte › Listo :
 
 1. **Adresse de votre Listo** : par exemple `https://listo.exemple.fr`, puis « Enregistrer ». Chaque compte Popote choisit son Listo.
 2. **Connecter Listo** : Listo s'ouvre sur l'écran « Autoriser un assistant IA ». C'est normal : c'est ainsi que Listo appelle toutes les applications qui s'y connectent. Choisissez « Lecture et écriture », puis « Certaines listes » et cochez vos listes de courses. Confirmez avec votre mot de passe Listo, puis « Autoriser ».
@@ -40,7 +40,7 @@ Rien ne part avant « Envoyer ». Ensuite, chaque produit indique ce qui s'est p
 
 ## Couper la connexion
 
-- Dans Popote : Réglages › Listo › « Déconnecter Listo ».
+- Dans Popote : Réglages › Mon compte › Listo › « Déconnecter Listo ».
 - Dans Listo : Mon compte › Assistants IA › « Déconnecter ».
 
 Si Listo coupe la connexion (mot de passe changé, connexion retirée), Popote affiche « La connexion à Listo a été coupée » : reconnectez Listo dans les réglages. Popote garde la connexion vivante d'elle-même, même si vous n'envoyez rien pendant des semaines.

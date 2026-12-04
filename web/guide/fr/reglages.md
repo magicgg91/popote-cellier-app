@@ -1,40 +1,41 @@
 # Réglages
 
-Les réglages ne concernent que votre compte, sauf mention contraire.
+Les réglages s'ouvrent sur la carte de votre compte, puis deux groupes : **Général** et **Informations**.
 
-## Apparence
+![Les réglages sur un téléphone](images/reglages.webp)
 
-- **Thème** : clair, sombre, ou auto (suit le téléphone).
-- **Couleur d'accent** : terracotta, olive, bleu, prune ou sapin ; elle teinte toute l'application, pour vous seul.
+## Mon compte
+
+La carte en haut des réglages ouvre **Mon compte**. Tout ce qui s'y trouve ne concerne que vous.
+
+- **Mot de passe** : le changer ferme vos sessions ouvertes sur les autres appareils. Si le serveur a un fournisseur d'identité, cette page dit aussi si votre compte y est relié : il s'y relie à votre première connexion avec lui, avec le même identifiant.
+- **Double authentification** (facultative) : le badge dit si elle est activée. En plus du mot de passe, un code à 6 chiffres donné par une application d'authentification (Aegis, 2FAS, Google Authenticator, Bitwarden…). Scannez le QR code, saisissez un code pour vérifier, puis gardez précieusement les **codes de secours** : ils ne s'affichent qu'une fois, et chacun remplace une fois le code du téléphone.
+- **Apparence** : le thème (clair, sombre, ou auto, qui suit le téléphone) et la couleur d'accent (terracotta, olive, bleu, prune ou sapin), qui teinte toute l'application.
+- **Langue** : français ou anglais. « Automatique » suit la langue du navigateur. Le guide reste en français.
+- **Listo** : l'adresse de votre Listo et la connexion qui permet « Envoyer à Listo ». Voir [Envoyer à Listo](listo.md).
+- **Mes données** : « Exporter mes données » télécharge un fichier ZIP : toutes les recettes et leurs photos, avec vos favoris, notes, commentaires et historique, vos foyers et le stock que vous voyez. Les données sont au format JSON, lisible par d'autres logiciels.
+- **Se déconnecter**, en bas de la page, ferme la session sur cet appareil.
+
+![Mon compte](images/mon-compte.webp)
 
 ## Accueil
 
-« Personnaliser l'accueil » choisit les tuiles, leur ordre et leur taille (petite, large, grande). Glissez une tuile par sa poignée pour la déplacer, ou utilisez les flèches. Tout est enregistré au fur et à mesure ; retirer une tuile n'efface rien. « Revenir à la disposition par défaut » remet l'accueil de départ.
+Choisit les tuiles, leur ordre et leur taille (petite, large, grande). Glissez une tuile par sa poignée pour la déplacer, ou utilisez les flèches. Tout est enregistré au fur et à mesure ; retirer une tuile n'efface rien. « Revenir à la disposition par défaut » remet l'accueil de départ.
 
-## Mes modules
+## Modules
 
-Activez ou masquez Recettes et Stock. Un module masqué garde toutes ses données, et ce choix ne change rien pour les autres comptes. La Cave arrivera plus tard.
+Affichez ou masquez Recettes et Stock. Un module masqué garde toutes ses données, et ce choix ne change rien pour les autres comptes. La Cave arrivera plus tard.
 
-## Connexion et sécurité
-
-- **Mot de passe** : le changer ferme vos sessions ouvertes sur les autres appareils.
-- **Double authentification** (facultative) : en plus du mot de passe, un code à 6 chiffres donné par une application d'authentification (Aegis, 2FAS, Google Authenticator, Bitwarden…). Scannez le QR code, saisissez un code pour vérifier, puis gardez précieusement les **codes de secours** : ils ne s'affichent qu'une fois, et chacun remplace une fois le code du téléphone.
-- **Fournisseur d'identité** : si le serveur en a un, votre compte s'y relie à votre première connexion avec lui, avec le même identifiant.
+Seuls les modules que l'administrateur vous autorise apparaissent ici (voir [Les comptes de la famille](comptes.md)).
 
 ## Foyers
 
 Voir [Les foyers](foyers.md).
 
-## Listo
+## Administration
 
-L'adresse de votre Listo et la connexion qui permet « Envoyer à Listo ». Voir [Envoyer à Listo](listo.md).
+Pour l'administrateur seulement : les comptes de la famille et l'export des données de toute la famille. Voir [Les comptes de la famille](comptes.md).
 
-## Mes données
+## Aide et À propos
 
-« Exporter mes données » télécharge un fichier ZIP : toutes les recettes et leurs photos, avec vos favoris, notes, commentaires et historique, vos foyers et le stock que vous voyez. Les données sont au format JSON, lisible par d'autres logiciels.
-
-L'administrateur peut aussi exporter les données de toute la famille.
-
-## Se déconnecter
-
-« Se déconnecter », en bas des réglages, ferme la session sur cet appareil.
+**Aide** ouvre ce guide. **À propos** donne la version de Popote & Cellier, l'identifiant de sa construction (utile pour signaler un problème) et sa licence.

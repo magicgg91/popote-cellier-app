@@ -11,7 +11,7 @@ Saisissez votre identifiant et votre mot de passe. Si le serveur est relié à u
 
 ## La première fois
 
-Deux écrans vous accueillent : le choix de vos modules (Recettes, Stock), puis le thème et la couleur. Ces choix ne concernent que vous et se changent à tout moment dans les [réglages](reglages.md).
+Deux écrans vous accueillent : le choix de vos modules (Recettes, Stock), puis le thème et la couleur. Ces choix ne concernent que vous et se changent à tout moment dans les [réglages](reglages.md) (Modules, et Mon compte pour l'apparence et la langue).
 
 ## Se repérer
 
