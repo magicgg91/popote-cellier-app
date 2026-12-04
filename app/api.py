@@ -7,7 +7,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict
 
-from . import __version__, users
+from . import updates, users
 from .auth import current_user_id
 from .db import get_db
 
@@ -34,8 +34,20 @@ def me(user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
 
 @router.get("/about")
 def about(request: Request, user_id: int = Depends(current_user_id)) -> dict:
-    """Réglages › À propos : version de l'application et empreinte des pages servies."""
-    return {"name": "Popote & Cellier", "version": __version__, "build": request.app.state.build, "license": "Apache-2.0"}
+    """Réglages › À propos : version (commit de l'image), liens vers le projet, empreinte des pages."""
+    return {**updates.about(), "build": request.app.state.build}
+
+
+@router.get("/about/update")
+def update_state(request: Request, user_id: int = Depends(current_user_id)) -> dict:
+    """Mise à jour disponible ? Réponse gardée quelques heures pour toute l'instance."""
+    return updates.check(request.app.state.settings.update_check)
+
+
+@router.post("/about/update")
+def update_check_now(request: Request, user_id: int = Depends(current_user_id)) -> dict:
+    """« Vérifier » : redemande à GitHub (au plus une fois par minute)."""
+    return updates.check(request.app.state.settings.update_check, force=True)
 
 
 @router.patch("/me/settings")

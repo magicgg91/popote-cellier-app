@@ -38,4 +38,4 @@ Pour l'administrateur seulement : les comptes de la famille et l'export des donn
 
 ## Aide et À propos
 
-**Aide** ouvre ce guide. **À propos** donne la version de Popote & Cellier, l'identifiant de sa construction (utile pour signaler un problème) et sa licence.
+**Aide** ouvre ce guide. **À propos** donne la version en service (un lien vers son code), et dit si une mise à jour est disponible : la vérification se fait toute seule, au plus toutes les six heures, et le bouton à côté la refait tout de suite. Pour mettre à jour, récupérez la nouvelle image et relancez le conteneur. La page mène aussi au projet sur GitHub, et donne la licence et la source des données des produits scannés (Open Food Facts).

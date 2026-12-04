@@ -48,6 +48,7 @@ class Settings:
     oidc_name: str = "SSO"
     local_login: bool = True
     dev_user: str = ""
+    update_check: bool = True
     renamed: tuple[str, ...] = ()
     invalid: tuple[str, ...] = ()
 
@@ -90,6 +91,7 @@ class Settings:
             oidc_name=env.get("POPOTE_OIDC_NAME", "").strip() or "SSO",
             local_login=_on(env.get("POPOTE_LOCAL_LOGIN"), True),
             dev_user=env.get("POPOTE_DEV_USER", "").strip(),
+            update_check=_on(env.get("POPOTE_UPDATE_CHECK"), True),
             renamed=tuple(name for name in RENAMED if env.get(name)),
             invalid=tuple(invalid),
         )

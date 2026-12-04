@@ -24,6 +24,7 @@ def test_about(logged_client):
 
     about = logged_client.get("/api/about").json()
     assert about["version"] == __version__ and about["license"] == "Apache-2.0" and about["build"]
+    assert about["project_url"].startswith("https://github.com/")
 
 
 def test_stock_locations_in_the_browser_language(logged_client):

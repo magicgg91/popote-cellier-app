@@ -38,4 +38,4 @@ For the administrator only: the family's accounts and the export of the whole fa
 
 ## Help and About
 
-**Help** opens this guide. **About** gives the version of Popote & Cellier, its build identifier (useful for reporting a problem) and its licence.
+**Help** opens this guide. **About** gives the version running (a link to its code) and says whether an update is available: the check happens on its own, at most every six hours, and the button next to it runs it again straight away. To update, pull the new image and restart the container. The page also links to the project on GitHub, and gives the licence and the source of scanned product data (Open Food Facts).

@@ -248,6 +248,19 @@ button { cursor: pointer; }
 .row--profile .row__title { font-size: var(--text-item); font-weight: 600; }
 .badge--icon { gap: 4px; }
 .section-help { margin-top: var(--space-1); padding: 0 var(--space-1); }
+/* À propos : version et mise à jour sur une ligne (deux sur un petit écran), liens côte à côte. */
+.about-version { flex-wrap: wrap; row-gap: 0; }
+.about-version > .row__main { flex: 1 0 auto; white-space: nowrap; }
+.about-version a, .about-links a { color: var(--color-accent-ink); }
+.about-update { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; font-size: var(--text-sm); }
+.about-update__ok { color: var(--color-success-ink); font-weight: 600; }
+.about-update__new { color: var(--color-warn-ink); font-weight: 600; }
+.about-links { padding: 0; gap: 0; }
+.about-links a {
+  flex: 1; min-width: 0; min-height: 56px; display: flex; align-items: center; justify-content: center; gap: var(--space-1);
+  font-weight: 600; text-decoration: none;
+}
+.about-links a + a { border-left: 1px solid var(--color-border); }
 .module-icon {
   width: 44px; height: 44px; flex: none; display: grid; place-items: center;
   border-radius: var(--radius-sm); background: var(--color-neutral-soft); color: var(--color-text-2);
