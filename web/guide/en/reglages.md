@@ -1,0 +1,41 @@
+# Settings
+
+Settings open on your account card, followed by two groups: **General** and **Information**.
+
+![Settings on a phone](images/reglages.webp)
+
+## My account
+
+The card at the top of the settings opens **My account**. Everything in it only affects you.
+
+- **Password**: changing it closes your open sessions on other devices. If the server has an identity provider, this page also says whether your account is linked to it: it gets linked the first time you sign in with it, with the same username.
+- **Two-factor authentication** (optional): the badge shows whether it's on. As well as the password, a 6-digit code from an authenticator app (Aegis, 2FAS, Google Authenticator, Bitwarden…). Scan the QR code, enter a code to check, then keep the **recovery codes** somewhere safe: they're only shown once, and each one replaces the phone code once.
+- **Appearance**: the theme (light, dark, or auto, which follows your phone) and the accent colour (terracotta, olive, blue, plum or fir), which tints the whole app.
+- **Language**: French or English. “Automatic” follows your browser's language. This guide follows the same choice.
+- **Listo**: your Listo address and the connection that enables “Send to Listo”. See [Send to Listo](listo.md).
+- **My data**: “Export my data” downloads a ZIP file: all the recipes and their photos, with your favourites, ratings, comments and history, your households and the stock you can see. The data is in JSON format, readable by other software.
+- **Sign out**, at the bottom of the page, ends the session on this device.
+
+![My account](images/mon-compte.webp)
+
+## Home
+
+Chooses the tiles, their order and their size (small, wide, large). Drag a tile by its handle to move it, or use the arrows. Everything is saved as you go; removing a tile deletes nothing. “Restore the default layout” puts the original home page back.
+
+## Modules
+
+Show or hide Recipes and Stock. A hidden module keeps all its data, and this choice changes nothing for other accounts. The Cellar will come later.
+
+Only the modules the administrator allows you appear here (see [Family accounts](comptes.md)).
+
+## Households
+
+See [Households](foyers.md).
+
+## Administration
+
+For the administrator only: the family's accounts and the export of the whole family's data. See [Family accounts](comptes.md).
+
+## Help and About
+
+**Help** opens this guide. **About** gives the version of Popote & Cellier, its build identifier (useful for reporting a problem) and its licence.

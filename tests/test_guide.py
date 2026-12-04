@@ -6,7 +6,8 @@ from pathlib import Path
 from PIL import Image
 
 GUIDE = Path(__file__).resolve().parent.parent / "web" / "guide"
-PAGES = sorted((GUIDE / "fr").glob("*.md"))
+LANGUAGES = sorted(folder.name for folder in GUIDE.iterdir() if folder.is_dir())
+PAGES = sorted(GUIDE.glob("*/*.md"))
 LINK = re.compile(r"(?<!!)\[[^\]]+\]\(([^)\s]+)\)")
 IMAGE = re.compile(r"^!\[([^\]]*)\]\(([^)\s]+)\)$", re.M)
 
@@ -36,9 +37,23 @@ def test_links_lead_to_existing_pages_or_screens():
 
 
 def test_every_page_is_reachable_from_the_contents():
-    index = GUIDE / "fr" / "index.md"
-    linked = {href for href in _links(index) if href.endswith(".md")}
-    assert linked == {page.name for page in PAGES if page.name != "index.md"}
+    for language in LANGUAGES:
+        index = GUIDE / language / "index.md"
+        linked = {href for href in _links(index) if href.endswith(".md")}
+        assert linked == {page.name for page in (GUIDE / language).glob("*.md") if page.name != "index.md"}, language
+
+
+def test_each_language_has_the_same_pages_and_images():
+    """Une page garde son nom (sa route #/aide/<nom>) dans chaque langue."""
+    assert "fr" in LANGUAGES and "en" in LANGUAGES
+    reference = GUIDE / "fr"
+    for language in LANGUAGES:
+        folder = GUIDE / language
+        assert {p.name for p in folder.glob("*.md")} == {p.name for p in reference.glob("*.md")}, language
+        for page in folder.glob("*.md"):
+            same = reference / page.name
+            assert [src for _, src in IMAGE.findall(page.read_text(encoding="utf-8"))] == [src for _, src in IMAGE.findall(same.read_text(encoding="utf-8"))], page
+            assert sorted(_links(page)) == sorted(_links(same)), page
 
 
 def test_images_exist_are_used_and_stay_light():
@@ -48,11 +63,11 @@ def test_images_exist_are_used_and_stay_light():
             assert alt.strip(), f"{page.name} : texte de remplacement manquant pour {src}"
             assert re.fullmatch(r"images/[a-z0-9-]+\.webp", src), f"{page.name} : {src}"
             assert (page.parent / src).is_file(), f"{page.name} : {src}"
-            used.add(src)
-    files = {f"images/{file.name}" for file in (GUIDE / "fr" / "images").iterdir()}
+            used.add(f"{page.parent.name}/{src}")
+    files = {f"{language}/images/{file.name}" for language in LANGUAGES for file in (GUIDE / language / "images").iterdir()}
     assert files == used, "image orpheline ou manquante"
     for name in files:
-        file = GUIDE / "fr" / name
+        file = GUIDE / name
         assert file.stat().st_size < 120_000, name
         assert Image.open(file).width <= 800, name
 

@@ -1,0 +1,42 @@
+# Recipes
+
+Recipes are shared by the whole family. Favourites, ratings, comments and history, on the other hand, are personal to each person.
+
+## Finding a recipe
+
+- **Search**: the title, an ingredient or a tag. Search is also on the home page and in the Search tab; with the Stock module, these two also show matching products from the stock, before the recipes.
+- **Quick filters**: all recipes, or just your favourites; a category (starters, mains, desserts…).
+- **Sort and filter**: by title, by date added or by your rating; by tag.
+
+## A recipe page
+
+![A recipe page](images/recette.webp)
+
+- **How many people?**: the − and + buttons recalculate all the quantities. The original recipe doesn't change.
+- **Favourite**: the heart adds it to your favourites and to the home page tile.
+- **My rating**: from half a star to five stars. It's used by the “My highest rated” sort.
+- **My comment**: a tip, an oven setting; only you can see it.
+- **I cooked this recipe**: records today's date in the history. A date can be removed from the history.
+- **Switch to cooking mode**: see [Cooking mode](mode-cuisine.md).
+- **What am I missing?**: with the Stock module, see [Recipes and stock](recettes-et-stock.md).
+- **Shopping list**: without the Stock module, all the ingredients for the chosen number of people. Untick what you already have; “Copy the shopping list” copies them with their quantities, ready to paste into your shopping list; with Listo linked, “Send to Listo” sends them (see [Send to Listo](listo.md)).
+
+## Adding a recipe
+
+The “Add a recipe” button (or + in the list):
+
+- **Title, servings, category, times** (prep, cooking, resting) and **tags**.
+- **Ingredients**: the quantity (2, 1/2, 2-3), the unit, then the ingredient; a detail after a comma (“butter, diced”). When importing and pasting, a preparation written after the name in French (“oignon émincé”, sliced onion; “persil finement haché”, finely chopped parsley) also becomes a detail: the shopping list says “oignon”. “+ Group” separates, for example, the pastry and the filling. “Paste a list” adds several ingredients at once, one line per ingredient. Units are recognised in French and as metric abbreviations (g, kg, ml, cl, l).
+- **Steps**: a photo and a timer per step if needed. The timer can then be started with one tap while cooking.
+- **Photo**: taken with your phone, dragged or pasted.
+- **Source**: home recipe, book or original link.
+
+> On a computer, Ctrl + Enter saves.
+
+## Editing, creating a variant, deleting
+
+The ⋯ menu on the recipe page offers:
+
+- **Edit the recipe**: for the whole family.
+- **Create a variant**: a new recipe linked to the original (gluten-free, for 2, Grandma's version…). The original doesn't change, and each one shows the link to the other.
+- **Delete the recipe**: for the whole family, along with everyone's ratings and comments. You're asked to confirm.
