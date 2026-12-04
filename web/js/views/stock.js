@@ -8,8 +8,16 @@ import { h, icon, replaceChildren } from "../dom.js";
 import { getLocale, t } from "../i18n.js";
 import { confirmAction, formatDay, sheet, todayIso } from "../recipe-ui.js";
 import { cameraAvailable, startScanner, validBarcode } from "../scanner.js";
+import { copyButton, shoppingLine } from "../shopping.js";
 
 const FILTERS = ["all", "soon", "below", "usual"];
+const SHOPPING_FILTERS = ["below", "usual"];
+
+// Quantité à racheter pour revenir au seuil ; rien si le seuil n'est pas fixé ou atteint.
+function toRebuy(product) {
+  if (product.threshold == null || product.quantity >= product.threshold) return "";
+  return quantityText(product.threshold - product.quantity, product.unit);
+}
 
 // --- Textes communs
 
@@ -159,6 +167,11 @@ export async function stockView({ query, profile, toast, rerender }) {
       groups.map((group) =>
         h("section", { class: "stack stack--sm" }, h("h2", { class: "group-name" }, group.name), h("div", { class: "group" }, group.items.map(row))),
       ),
+      // Sous le seuil ou habituels : les produits affichés, à coller dans une liste de courses.
+      SHOPPING_FILTERS.includes(state.filter) &&
+        h("div", { class: "stack stack--sm" },
+          copyButton(() => shown.map((product) => shoppingLine(product.name, toRebuy(product))), toast, "btn--secondary"),
+          h("p", { class: "muted small center" }, t("shopping.copy.hint"))),
     );
   }
 

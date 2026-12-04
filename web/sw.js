@@ -46,6 +46,7 @@ const SHELL = [
   "/js/quantities.js",
   "/js/recipe-ui.js",
   "/js/scanner.js",
+  "/js/shopping.js",
   "/js/timers.js",
   "/js/views/accounts.js",
   "/js/views/cooking.js",

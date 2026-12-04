@@ -5,6 +5,7 @@ import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
 import { scaleIngredient } from "../quantities.js";
 import { formatDay, loadMeta, sheet, todayIso } from "../recipe-ui.js";
+import { copyButton, shoppingLine } from "../shopping.js";
 import { quantityText, unitText } from "./stock.js";
 
 const servingsOf = (query) => {
@@ -14,7 +15,6 @@ const servingsOf = (query) => {
 
 // Quantité d'un ingrédient dans l'unité de la recette (« 20 cl », « 3 »).
 const recipeAmount = (quantity, unit) => (quantity == null ? "" : scaleIngredient({ quantity, quantity_max: null, unit }, 1).text);
-const lower = (name) => name.charAt(0).toLocaleLowerCase() + name.slice(1);
 const cap = (name) => name.charAt(0).toLocaleUpperCase() + name.slice(1);
 
 function errorText(error) {
@@ -137,19 +137,10 @@ export async function recipeMissingView({ params, query, toast, rerender }) {
     copy.disabled = picked.size === 0;
   }
 
-  // Liste de courses : « crème fraîche 20 cl ; lardons 200 g », pour la saisie multi-articles de Listo.
-  const shoppingText = () => toBuy
+  // Liste de courses : ce qui manque, pour la saisie multi-articles de Listo.
+  const copy = copyButton(() => toBuy
     .filter((item) => picked.has(item.position))
-    .map((item) => [lower(item.name), recipeAmount(item.status === "partial" ? item.missing : item.quantity, item.unit)].filter(Boolean).join(" "))
-    .join(" ; ");
-  const copy = h("button", { type: "button", class: "btn btn--primary btn--block btn--lg", onClick: async () => {
-    try {
-      await navigator.clipboard.writeText(shoppingText());
-      toast(t("stock.recipe.copied"));
-    } catch {
-      toast(t("stock.recipe.copy_failed"));
-    }
-  } }, icon("copy"), t("stock.recipe.copy"));
+    .map((item) => shoppingLine(item.name, recipeAmount(item.status === "partial" ? item.missing : item.quantity, item.unit))), toast);
   drawBuy();
 
   const stockRows = inStock.map((item) => {
@@ -184,7 +175,7 @@ export async function recipeMissingView({ params, query, toast, rerender }) {
       // Ingrédients non suivis : on peut quand même leur donner un produit.
       canWrite && untracked.length > 0 && h("div", { class: "filter-row filter-row--wrap" },
         untracked.map((item) => h("button", { type: "button", class: "filter-chip filter-chip--tap", "aria-label": t("stock.recipe.link.edit", { name: item.name }), onClick: () => chooseProduct(item) }, cap(item.name)))),
-      toBuy.length > 0 && h("div", { class: "stack stack--sm" }, copy, h("p", { class: "muted small center" }, t("stock.recipe.copy.hint"))),
+      toBuy.length > 0 && h("div", { class: "stack stack--sm" }, copy, h("p", { class: "muted small center" }, t("shopping.copy.hint"))),
       canWrite && h("a", { class: "btn btn--ghost btn--block", href: `#/recettes/${id}/retrait?personnes=${data.servings}&foyer=${data.household.id}` }, t("stock.deduct.open")),
     ),
   ];
