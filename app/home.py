@@ -10,7 +10,7 @@ from . import stock, users
 
 # Tuiles connues : module dont elles dépendent, tailles permises, taille par défaut.
 TILES: dict[str, dict] = {
-    "search": {"module": "recipes", "sizes": ("wide",), "default": "wide"},
+    "search": {"module": "recipes", "sizes": ("small", "wide"), "default": "wide"},
     "recipe_of_day": {"module": "recipes", "sizes": ("small", "wide", "large"), "default": "large"},
     "add_recipe": {"module": "recipes", "sizes": ("small", "wide"), "default": "wide"},
     "import_recipe": {"module": "recipes", "sizes": ("small", "wide"), "default": "small"},

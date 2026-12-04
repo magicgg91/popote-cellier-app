@@ -24,7 +24,7 @@ def test_default_layout(logged_client):
     data = logged_client.get("/api/me/tiles").json()
     assert [t["id"] for t in data["tiles"]] == home.DEFAULT_LAYOUT
     assert {t["id"]: t["size"] for t in data["tiles"]}["recipe_of_day"] == "large"
-    assert {"id": "search", "module": "recipes", "sizes": ["wide"], "default": "wide"} in data["catalog"]
+    assert {"id": "search", "module": "recipes", "sizes": ["small", "wide"], "default": "wide"} in data["catalog"]
 
 
 def test_home_without_recipes(logged_client):
@@ -182,3 +182,10 @@ def test_stock_tiles_content(conn):
     households.create(conn, alix, "Maison de vacances")
     assert home.home(conn, alix, day)["data"]["stock_soon"]["several"] is True
 
+
+
+def test_search_can_be_small(logged_client):
+    # Comme les autres tuiles, la recherche se règle en petite (moitié de ligne) ou en large.
+    response = logged_client.put("/api/me/tiles", json={"tiles": [{"id": "search", "size": "small"}]})
+    assert response.status_code == 200
+    assert response.json()["tiles"][0] == {"id": "search", "size": "small"}
