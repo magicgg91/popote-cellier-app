@@ -8,7 +8,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import importer, openfoodfacts, photos, stock
+from . import importer, openfoodfacts, photos, stock, stock_quick
 from .auth import current_user_id, refuse
 from .db import get_db
 from .stock import StockError
@@ -151,6 +151,43 @@ def barcode(code: str, household: int, request: Request, user_id: int = Depends(
         except (importer.ImportFailed, photos.InvalidImage):
             pass
     return {"barcode": code, "product_id": None, "found": True, "fields": fields, "origin": origin}
+
+
+# --- Saisie rapide : aperçu sans rien écrire, puis ajout de la liste relue.
+
+
+class QuickTextIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    household_id: int
+    text: str = Field(max_length=stock_quick.MAX_TEXT)
+
+
+class QuickItemIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    product_id: int | None = None
+    name: str = Field(default="", max_length=500)
+    quantity: float
+    unit: str = ""
+    location_id: int | None = None
+
+
+class QuickAddIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    household_id: int
+    items: list[QuickItemIn] = Field(max_length=stock_quick.MAX_ITEMS)
+
+
+@router.post("/quick/preview")
+def quick_preview(body: QuickTextIn, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    return _run(lambda: stock_quick.preview(conn, user_id, body.household_id, body.text))
+
+
+@router.post("/quick")
+def quick_add(
+    body: QuickAddIn, day: str | None = Query(default=None, max_length=10), user_id: int = Depends(current_user_id), conn=Depends(get_db),
+) -> dict:
+    today = _day(day).isoformat()
+    return _run(lambda: stock_quick.apply(conn, user_id, body.household_id, [item.model_dump() for item in body.items], today))
 
 
 # --- Emplacements : chaque réponse renvoie la liste à jour du foyer.

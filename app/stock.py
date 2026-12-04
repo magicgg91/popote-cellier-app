@@ -381,7 +381,7 @@ def create_product(
              values["unit"], values["threshold"], int(values["usual"]), values["barcode"], values["photo_id"]),
         ).lastrowid
         for lot in clean_lots:
-            _insert_lot(conn, product_id, lot)
+            insert_lot(conn, product_id, lot)
         filled = {"name": values["name"], "brand": values["brand"], "unit": values["unit"], "photo": values["photo_id"]}
         conn.executemany(
             "INSERT INTO stock_provenance (product_id, field, source, confidence) VALUES (?, ?, ?, ?)",
@@ -427,21 +427,21 @@ def delete_product(conn: sqlite3.Connection, product_id: int, user_id: int) -> i
     return household_id
 
 
-def _insert_lot(conn: sqlite3.Connection, product_id: int, lot: dict) -> int:
+def insert_lot(conn: sqlite3.Connection, product_id: int, lot: dict) -> int:
     return conn.execute(
         "INSERT INTO stock_lots (product_id, quantity, purchased_on, use_by, best_before) VALUES (?, ?, ?, ?, ?)",
         (product_id, lot["quantity"], lot["purchased_on"], lot["use_by"], lot["best_before"]),
     ).lastrowid
 
 
-def _touch(conn: sqlite3.Connection, product_id: int) -> None:
+def touch(conn: sqlite3.Connection, product_id: int) -> None:
     conn.execute("UPDATE stock_products SET updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ?", (product_id,))
 
 
 def add_lot(conn: sqlite3.Connection, product_id: int, user_id: int, lot: dict) -> int:
     require(conn, _product_household(conn, product_id), user_id, write=True)
-    lot_id = _insert_lot(conn, product_id, clean_lot(lot))
-    _touch(conn, product_id)
+    lot_id = insert_lot(conn, product_id, clean_lot(lot))
+    touch(conn, product_id)
     return lot_id
 
 
@@ -453,7 +453,7 @@ def update_lot(conn: sqlite3.Connection, lot_id: int, user_id: int, lot: dict) -
         "UPDATE stock_lots SET quantity = ?, purchased_on = ?, use_by = ?, best_before = ? WHERE id = ?",
         (values["quantity"], values["purchased_on"], values["use_by"], values["best_before"], lot_id),
     )
-    _touch(conn, product_id)
+    touch(conn, product_id)
     return product_id
 
 
@@ -461,7 +461,7 @@ def delete_lot(conn: sqlite3.Connection, lot_id: int, user_id: int) -> int:
     product_id = _lot_product(conn, lot_id)
     require(conn, _product_household(conn, product_id), user_id, write=True)
     conn.execute("DELETE FROM stock_lots WHERE id = ?", (lot_id,))
-    _touch(conn, product_id)
+    touch(conn, product_id)
     return product_id
 
 

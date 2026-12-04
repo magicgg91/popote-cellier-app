@@ -133,6 +133,7 @@ Chaque foyer a son stock (onglet Stock). Avec plusieurs foyers, on choisit celui
 - **Alertes** : « Bientôt périmés » (3 jours pour « à consommer avant », 7 pour « de préférence avant ») et « Sous le seuil » quand la quantité passe sous le seuil choisi.
 - **Habituels** : les produits qu'on veut toujours avoir.
 - **Scanner** (bouton +) : la caméra lit le code-barres, ou on le tape. Un produit déjà en stock s'ouvre pour ajouter un lot ; sinon la fiche est préremplie depuis [Open Food Facts](https://world.openfoodfacts.org) (nom, marque, quantité du paquet, photo), avec une pastille sur chaque champ lu, qui part dès qu'on le change.
+- **Saisie rapide** (depuis l'écran du scanner) : « 6 œufs, 1 kg farine », un produit par ligne ou par virgule. L'aperçu rapproche chaque ligne d'un produit du foyer (singulier ou pluriel, début du nom, grammes et kilos…) et montre la quantité après ajout ; quand plusieurs produits conviennent, on choisit. Rien n'est ajouté avant de valider.
 
 Pour Open Food Facts, le serveur doit pouvoir joindre `world.openfoodfacts.org` et `images.openfoodfacts.org` ; seul le code-barres est envoyé. Sans réseau, on complète la fiche à la main. Sur les navigateurs sans lecteur de codes-barres intégré (iPhone, ordinateur), la lecture passe par [barcode-detector](https://github.com/Sec-ant/barcode-detector), servi par l'application elle-même (`web/vendor/`).
 

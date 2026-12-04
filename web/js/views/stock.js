@@ -1,7 +1,7 @@
 // Stock du foyer : liste par emplacement avec filtres, fiche produit et ses lots.
 import {
-  ApiError, addStockLot, createHousehold, createStockProduct, deleteStockLot, deleteStockProduct, getStock, getStockProduct,
-  lookupBarcode, photoUrl, updateStockLot, updateStockProduct, uploadPhoto,
+  ApiError, addQuickStock, addStockLot, createHousehold, createStockProduct, deleteStockLot, deleteStockProduct, getStock, getStockProduct,
+  lookupBarcode, photoUrl, previewQuickStock, updateStockLot, updateStockProduct, uploadPhoto,
 } from "../api.js";
 import { field } from "../auth-ui.js";
 import { h, icon, replaceChildren } from "../dom.js";
@@ -301,7 +301,158 @@ export async function stockScanView({ query, toast, onLeave }) {
       camera,
       status,
       form,
-      h("a", { class: "btn btn--ghost btn--block", href: `#/stock/nouveau?foyer=${household.id}` }, t("stock.scan.without")),
+      h(
+        "div",
+        { class: "stack stack--sm" },
+        h("a", { class: "btn btn--soft btn--block", href: `#/stock/saisie?foyer=${household.id}` }, icon("pencil"), t("stock.quick.title")),
+        h("a", { class: "btn btn--ghost btn--block", href: `#/stock/nouveau?foyer=${household.id}` }, t("stock.scan.without")),
+      ),
+    ),
+  ];
+}
+
+// --- Saisie rapide : « 6 œufs, 1 kg farine », aperçu relu avant l'ajout.
+
+export async function stockQuickView({ query, toast }) {
+  const data = await getStock({ household: query.get("foyer"), day: todayIso() });
+  if (!data.household || data.household.access !== "write") return [h("p", { class: "card empty" }, t("error.notfound"))];
+  const household = data.household;
+  const back = `#/stock?foyer=${household.id}`;
+  let items = [];
+  let locations = data.locations;
+  // Choix de la personne, gardés par ligne tapée quand l'aperçu se recalcule.
+  const choices = new Map();
+  const choiceFor = (item) => {
+    if (!choices.has(item.key)) choices.set(item.key, { product_id: item.product_id, location_id: null, removed: false });
+    return choices.get(item.key);
+  };
+
+  const input = h("textarea", {
+    class: "field quick-text", id: "quick-text", rows: "4", maxlength: "4000",
+    placeholder: t("stock.quick.placeholder"), autocomplete: "off", spellcheck: "false",
+  });
+  const list = h("div", { class: "group" });
+  const preview = h("section", { class: "stack stack--sm", "aria-labelledby": "quick-preview", hidden: true },
+    h("h2", { class: "section-title", id: "quick-preview" }, t("stock.quick.preview")), list,
+    h("p", { class: "muted small" }, t("stock.quick.note")));
+  const add = h("button", { type: "button", class: "btn btn--primary btn--block btn--lg", disabled: true }, t("stock.quick.add.none"));
+
+  // Ce qu'une ligne ajoute : un lot sur un produit existant, ou un nouveau produit.
+  function resolve(item) {
+    const choice = choiceFor(item);
+    if (choice.removed) return null;
+    if (item.problem) return { ok: false, text: t(`stock.error.${item.problem}`) };
+    if (choice.product_id) {
+      const product = item.choices.find((c) => c.id === choice.product_id);
+      if (product.quantity == null) return { ok: false, product, text: product.unit ? t("stock.quick.unit_mismatch", { unit: unitText(product.unit, 2) }) : t("stock.quick.unit_mismatch.piece") };
+      const hint = [t("stock.quick.known"), product.location, `${quantityText(product.before, product.unit)} → ${quantityText(product.before + product.quantity, product.unit)}`].filter(Boolean).join(" · ");
+      return { ok: true, product, quantity: product.quantity, unit: product.unit, name: product.name, text: hint, body: { product_id: product.id, quantity: product.quantity } };
+    }
+    if (item.choices.length > 1 && choice.product_id === undefined) return { ok: false, text: t("stock.quick.choose") };
+    if (!item.new) return { ok: false, text: t("stock.quick.unit_unknown") };
+    return {
+      ok: true, quantity: item.new.quantity, unit: item.new.unit, name: item.name, text: t("stock.quick.new"),
+      body: { name: item.name, quantity: item.new.quantity, unit: item.new.unit, location_id: choice.location_id },
+    };
+  }
+
+  function draw() {
+    const rows = items.filter((item) => !choiceFor(item).removed);
+    preview.hidden = rows.length === 0;
+    const resolved = rows.map((item) => [item, resolve(item)]);
+    replaceChildren(
+      list,
+      resolved.map(([item, result]) => {
+        const choice = choiceFor(item);
+        const ambiguous = item.choices.length > 1;
+        return h(
+          "div",
+          { class: "quick-row" },
+          h("span", { class: "quick-row__qty" }, result.quantity != null ? quantityText(result.quantity, result.unit) : quantityText(item.typed_quantity, item.typed_unit)),
+          h(
+            "div",
+            { class: "quick-row__main" },
+            h("span", { class: "row__title" }, result.name ?? item.name),
+            h("span", { class: result.ok ? "muted small" : "small warn-text" }, result.text),
+            ambiguous && chipChoice(t("stock.quick.which", { name: item.name }), [...item.choices.map((c) => ({ id: c.id, label: c.name })), { id: null, label: t("stock.quick.new.short") }],
+              choice.product_id === undefined ? undefined : choice.product_id, (id) => {
+                choice.product_id = id;
+                draw();
+              }),
+            !choice.product_id && result.ok && locations.length > 0 && chipChoice(t("stock.location"), locations.map((loc) => ({ id: loc.id, label: loc.name })), choice.location_id, (id) => {
+              choice.location_id = id;
+            }, { optional: true }),
+          ),
+          h("button", { type: "button", class: "icon-btn icon-btn--flat", "aria-label": t("stock.quick.remove", { name: result.name ?? item.name }), onClick: () => {
+            choice.removed = true;
+            draw();
+          } }, icon("close")),
+        );
+      }),
+    );
+    const ready = resolved.filter(([, result]) => result.ok);
+    const blocked = resolved.length > ready.length;
+    add.disabled = ready.length === 0 || blocked;
+    add.textContent = blocked ? t("stock.quick.fix") : ready.length === 0 ? t("stock.quick.add.none") : t(ready.length > 1 ? "stock.quick.add.other" : "stock.quick.add.one", { count: ready.length });
+    add.onclick = async () => {
+      add.disabled = true;
+      // Relu au moment de valider : l'emplacement choisi ne redessine pas la liste.
+      const body = items.map(resolve).filter((result) => result?.ok).map((result) => result.body);
+      const done = await attempt(() => addQuickStock(household.id, body, todayIso()), toast);
+      if (!done) {
+        add.disabled = false;
+        return;
+      }
+      const count = done.added + done.created;
+      toast(t(count > 1 ? "stock.quick.done.other" : "stock.quick.done.one", { count }));
+      location.hash = back;
+    };
+  }
+
+  // Aperçu recalculé peu après la frappe.
+  let timer = null;
+  let asked = 0;
+  input.addEventListener("input", () => {
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      const ticket = ++asked;
+      const text = input.value;
+      if (!text.trim()) {
+        items = [];
+        draw();
+        return;
+      }
+      const result = await attempt(() => previewQuickStock(household.id, text), toast);
+      if (!result || ticket !== asked) return;
+      // Pour plusieurs produits possibles, rien n'est choisi d'office.
+      // Clé d'une ligne : son texte, et son rang s'il revient plusieurs fois.
+      const seen = new Map();
+      items = result.items.map((item) => {
+        seen.set(item.raw, (seen.get(item.raw) ?? 0) + 1);
+        return { ...item, key: `${item.raw}#${seen.get(item.raw)}`, product_id: item.choices.length > 1 ? undefined : item.product_id };
+      });
+      locations = result.locations;
+      draw();
+    }, 350);
+  });
+  draw();
+
+  return [
+    h(
+      "header",
+      { class: "page-head" },
+      h("a", { class: "icon-btn icon-btn--flat", href: `#/stock/scanner?foyer=${household.id}`, "aria-label": t("common.back") }, icon("chev-l")),
+      h("div", { class: "page-head__text" }, h("p", { class: "muted small" }, household.name), h("h1", { class: "title" }, t("stock.quick.title"))),
+    ),
+    h(
+      "div",
+      { class: "stack stack--lg" },
+      h("div", { class: "card stack stack--sm" },
+        h("label", { class: "label", for: "quick-text" }, t("stock.quick.label")),
+        input,
+        h("p", { class: "muted small field-hint" }, t("stock.quick.hint"))),
+      preview,
+      add,
     ),
   ];
 }
