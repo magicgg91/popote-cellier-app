@@ -918,6 +918,8 @@
   "stock.deduct.uncheck": "Untick what you didn't take from the stock.",
   "stock.deduct.unchecked": "unticked",
   "stock.deduct.quantity_needed": "enter the quantity",
+  "stock.deduct.other_unit": "the recipe says {amount}: how much in {unit}?",
+  "stock.deduct.other_unit.count": "the recipe says {amount}: how many?",
   "stock.deduct.all": "all the stock ({quantity})",
   "stock.deduct.lot_first": "“before {date}” batch first",
   "stock.deduct.left": "{quantity} will be left",

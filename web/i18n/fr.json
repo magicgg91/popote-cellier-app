@@ -918,6 +918,8 @@
   "stock.deduct.uncheck": "Décochez ce que vous n'avez pas pris dans le stock.",
   "stock.deduct.unchecked": "décoché",
   "stock.deduct.quantity_needed": "indiquez la quantité",
+  "stock.deduct.other_unit": "la recette dit {amount} : combien en {unit} ?",
+  "stock.deduct.other_unit.count": "la recette dit {amount} : combien de pièces ?",
   "stock.deduct.all": "tout le stock ({quantity})",
   "stock.deduct.lot_first": "lot «\u00a0avant le {date}\u00a0» d'abord",
   "stock.deduct.left": "il en restera {quantity}",
