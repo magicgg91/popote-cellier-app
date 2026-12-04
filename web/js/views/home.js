@@ -5,7 +5,7 @@ import { getLocale, t } from "../i18n.js";
 import { formatMinutes } from "../quantities.js";
 import { formatDay, loadMeta, recipePhoto, todayIso } from "../recipe-ui.js";
 
-export const TILE_ICONS = { search: "search", recipe_of_day: "meal", add_recipe: "plus", favorites: "heart", recent: "history" };
+export const TILE_ICONS = { search: "search", recipe_of_day: "meal", add_recipe: "plus", import_recipe: "import", favorites: "heart", recent: "history" };
 
 function details(recipe) {
   return [formatMinutes(recipe.total_minutes), t("recipe.servings.count", { n: recipe.servings }), recipe.category && t(`category.${recipe.category}`)].filter(Boolean);
@@ -124,6 +124,8 @@ export async function homeView({ profile }) {
         return recipeOfDayTile(tile, data.data.recipe_of_day);
       case "add_recipe":
         return addTile(tile);
+      case "import_recipe":
+        return h("a", { class: tileClass(tile, "tile--action"), href: "#/importer" }, icon("import", "icon--lg"), h("span", { class: "tile__action-label" }, t("import.title")));
       case "favorites":
         return favoritesTile(tile, data.data.favorites);
       case "recent":

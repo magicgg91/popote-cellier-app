@@ -67,6 +67,19 @@ identity_providers:
 - **Saisie** : l'édition d'une recette se fait sur deux colonnes. On peut glisser une photo sur la zone prévue ou la coller (Ctrl + V), et enregistrer avec Ctrl + Entrée. La touche « / » place le curseur dans la recherche.
 - **Accueil** : ses tuiles se choisissent dans Réglages, « Personnaliser l'accueil ».
 
+## Importer une recette
+
+Depuis la liste des recettes, le bouton d'import (ou « Importez-la » sur la page de création) propose deux façons :
+
+- **Depuis un lien** : l'application lit les données de recette que publient la plupart des sites (format schema.org : Marmiton, 750g, Cuisine AZ…), et télécharge la photo.
+- **Copier-coller** : le texte collé est découpé par des règles simples (titre, « Pour 6 personnes », durées, intertitres « Ingrédients » et « Préparation », étapes numérotées). Aucun service extérieur ni modèle de langue.
+
+Rien n'est enregistré avant la relecture : chaque champ y porte une pastille (« Lu sur la page », « Déduit », « À vérifier ») et les lignes d'ingrédients douteuses montrent le texte d'origine. Une recette déjà importée depuis la même page est signalée. Après l'enregistrement, chaque champ garde sa provenance (source, date) tant qu'il n'est pas modifié.
+
+Une fois l'application installée sur Android, elle apparaît dans le menu « Partager » du navigateur : partager une page de recette ouvre directement la relecture.
+
+Le serveur ne lit que des sites publics (http ou https, ports standard) : les adresses du réseau local sont refusées. Il doit pouvoir joindre ces sites ; derrière un pare-feu sortant, autorisez les domaines des sites et de leurs images.
+
 ## Sauvegarde
 
 Tout l'état de l'application est dans le dossier `data/` (base SQLite et dossier `photos/`) : sauvegardez-le.

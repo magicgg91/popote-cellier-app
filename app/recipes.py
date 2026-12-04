@@ -7,7 +7,7 @@ import re
 import sqlite3
 from datetime import datetime, timezone
 
-from . import cooking
+from . import cooking, provenance
 from .units import fold
 
 CATEGORIES = ("starter", "main", "side", "dessert", "sauce", "drink", "other")
@@ -154,6 +154,7 @@ def get_recipe(conn: sqlite3.Connection, user_id: int, recipe_id: int) -> dict |
         "created_at": row["created_at"],
         "updated_at": row["updated_at"],
         "me": personal(conn, user_id, recipe_id),
+        "provenance": provenance.of(conn, recipe_id),
     }
 
 

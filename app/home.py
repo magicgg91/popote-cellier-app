@@ -13,6 +13,7 @@ TILES: dict[str, dict] = {
     "search": {"module": "recipes", "sizes": ("wide",), "default": "wide"},
     "recipe_of_day": {"module": "recipes", "sizes": ("small", "wide", "large"), "default": "large"},
     "add_recipe": {"module": "recipes", "sizes": ("small", "wide"), "default": "wide"},
+    "import_recipe": {"module": "recipes", "sizes": ("small", "wide"), "default": "small"},
     "favorites": {"module": "recipes", "sizes": ("wide", "large"), "default": "wide"},
     "recent": {"module": "recipes", "sizes": ("wide", "large"), "default": "wide"},
 }

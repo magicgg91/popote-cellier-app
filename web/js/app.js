@@ -5,6 +5,7 @@ import { loadMessages, t, translatePage } from "./i18n.js";
 import * as timers from "./timers.js";
 import { cookingView } from "./views/cooking.js";
 import { homeEditView } from "./views/home-edit.js";
+import { importView } from "./views/import.js";
 import { homeView } from "./views/home.js";
 import { recipeEditView } from "./views/recipe-edit.js";
 import { recipeView } from "./views/recipe.js";
@@ -23,6 +24,8 @@ const ROUTES = [
   { path: /^accueil\/modifier$/, redirect: "#/reglages/accueil" },
   { path: /^recettes$/, view: recipesView, nav: "recipes", module: "recipes", split: "list" },
   { path: /^chercher$/, view: (context) => recipesView({ ...context, search: true }), nav: "search", module: "recipes", split: "list" },
+  { path: /^importer$/, view: importView, nav: "recipes", module: "recipes", title: "import.title" },
+  { path: /^importer\/relecture$/, view: (context) => recipeEditView({ ...context, mode: "import" }), nav: "recipes", module: "recipes", layout: "bare", rail: true, wide: true, title: "edit.title.import" },
   { path: /^recettes\/nouvelle$/, view: (context) => recipeEditView({ ...context, mode: "new" }), nav: "recipes", module: "recipes", layout: "bare", rail: true, wide: true, title: "edit.title.new" },
   { path: /^recettes\/(\d+)$/, view: recipeView, nav: "recipes", module: "recipes", layout: "flush", wide: true, split: "detail", title: "nav.recipes" },
   { path: /^recettes\/(\d+)\/cuisine$/, view: cookingView, module: "recipes", layout: "full", title: "cook.title" },
@@ -358,7 +361,17 @@ window.addEventListener("hashchange", () => {
   lastPath = path;
 });
 
+// Lien partagé depuis une autre appli (manifeste, « share_target ») : ouvert dans l'import.
+function receiveShare() {
+  const shared = new URLSearchParams(location.search);
+  if (!["url", "text", "title"].some((key) => shared.has(key))) return;
+  const query = new URLSearchParams();
+  for (const key of ["url", "text"]) if (shared.get(key)) query.set(key, shared.get(key));
+  history.replaceState(null, "", `${location.pathname}#/importer?${query}`);
+}
+
 async function start() {
+  receiveShare();
   restoreAppearance();
   showConnectivity();
   registerServiceWorker();

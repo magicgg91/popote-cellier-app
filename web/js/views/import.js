@@ -1,0 +1,221 @@
+// Import d'une recette : depuis le lien d'une page, ou par copier-coller.
+// Le serveur renvoie un brouillon, relu ensuite dans le formulaire (#/importer/relecture).
+import { ApiError, importFromText, importFromUrl, recentImports } from "../api.js";
+import { h, icon, replaceChildren } from "../dom.js";
+import { t } from "../i18n.js";
+
+export const DRAFT_KEY = "popote.import.draft";
+const TAB_KEY = "popote.import.tab";
+const ERROR_CODES = [
+  "address", "private", "unknown_host", "refused", "http", "too_big", "timeout", "unreachable",
+  "redirects", "not_html", "no_recipe", "incomplete", "empty", "nothing",
+];
+
+// Brouillon gardé le temps de la relecture (onglet en cours seulement).
+export function storeDraft(draft) {
+  try {
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function loadDraft() {
+  try {
+    return JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? "null");
+  } catch {
+    return null;
+  }
+}
+
+export function clearDraft() {
+  try {
+    sessionStorage.removeItem(DRAFT_KEY);
+  } catch {
+    // Stockage indisponible : rien à effacer.
+  }
+}
+
+// Premier lien http(s) d'un texte partagé (« Regardez cette recette https://… »).
+export function firstLink(text) {
+  return (text ?? "").match(/https?:\/\/[^\s<>"]+/i)?.[0] ?? "";
+}
+
+function errorMessage(error) {
+  const code = error instanceof ApiError ? error.detail?.code : null;
+  if (ERROR_CODES.includes(code)) return t(`import.error.${code}`);
+  if (error instanceof ApiError && error.status === 422) return t("import.error.invalid");
+  return t("error.server");
+}
+
+function remember(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Préférence d'affichage seulement.
+  }
+}
+
+export async function importView({ query }) {
+  const shared = firstLink(query.get("url")) || firstLink(query.get("text"));
+  let tab = "url";
+  try {
+    if (!shared && localStorage.getItem(TAB_KEY) === "text") tab = "text";
+  } catch {
+    // Onglet par défaut.
+  }
+  let busy = false;
+
+  const status = h("div", { class: "form-errors", role: "alert", tabindex: "-1" });
+  const urlInput = h("input", {
+    class: "field", id: "import-url", type: "url", inputmode: "url", autocomplete: "off", spellcheck: "false",
+    placeholder: t("import.url.placeholder"), value: shared, enterkeyhint: "go",
+  });
+  const textArea = h("textarea", { class: "field import-text", id: "import-text", rows: "12", placeholder: t("import.text.placeholder") });
+  const urlButton = h("button", { type: "submit", class: "btn btn--primary btn--block" }, t("import.url.read"));
+  const textButton = h("button", { type: "submit", class: "btn btn--primary btn--block" }, t("import.text.read"));
+
+  async function read(request, button) {
+    if (busy) return;
+    replaceChildren(status);
+    busy = true;
+    const label = button.textContent;
+    button.disabled = true;
+    button.textContent = t("import.reading");
+    try {
+      const draft = await request();
+      if (!storeDraft(draft)) throw new Error("storage");
+      location.hash = "#/importer/relecture";
+    } catch (error) {
+      replaceChildren(status, h("p", {}, error.message === "storage" ? t("import.error.storage") : errorMessage(error)));
+      status.focus();
+    } finally {
+      busy = false;
+      button.disabled = false;
+      button.textContent = label;
+    }
+  }
+
+  const urlForm = h(
+    "form",
+    {
+      class: "stack stack--sm",
+      novalidate: true,
+      onSubmit: (event) => {
+        event.preventDefault();
+        const url = urlInput.value.trim();
+        if (!url) {
+          replaceChildren(status, h("p", {}, t("import.error.address")));
+          urlInput.focus();
+          return;
+        }
+        read(() => importFromUrl(/^https?:\/\//i.test(url) ? url : `https://${url}`), urlButton);
+      },
+    },
+    h("label", { class: "label", for: "import-url" }, t("import.url.label")),
+    urlInput,
+    h("p", { class: "muted small" }, t("import.url.help")),
+    urlButton,
+  );
+  const textForm = h(
+    "form",
+    {
+      class: "stack stack--sm",
+      novalidate: true,
+      onSubmit: (event) => {
+        event.preventDefault();
+        if (!textArea.value.trim()) {
+          replaceChildren(status, h("p", {}, t("import.error.empty")));
+          textArea.focus();
+          return;
+        }
+        read(() => importFromText(textArea.value), textButton);
+      },
+    },
+    h("label", { class: "label", for: "import-text" }, t("import.text.label")),
+    h("p", { class: "muted small" }, t("import.text.help")),
+    textArea,
+    textButton,
+  );
+
+  const panel = h("div", { class: "card stack", role: "tabpanel", id: "import-panel" });
+  const tabButton = (id, iconName) =>
+    h("button", {
+      type: "button",
+      role: "tab",
+      id: `import-tab-${id}`,
+      "aria-controls": "import-panel",
+      onClick: () => select(id, true),
+    }, icon(iconName, "icon--sm"), t(`import.tab.${id}`));
+  const tabs = h("div", { class: "segmented", role: "tablist", "aria-label": t("import.title") }, tabButton("url", "link"), tabButton("text", "copy"));
+
+  function select(id, focus = false) {
+    tab = id;
+    remember(TAB_KEY, id);
+    for (const button of tabs.children) {
+      const on = button.id === `import-tab-${id}`;
+      button.setAttribute("aria-selected", String(on));
+      button.tabIndex = on ? 0 : -1;
+    }
+    panel.setAttribute("aria-labelledby", `import-tab-${id}`);
+    replaceChildren(status);
+    replaceChildren(panel, id === "url" ? urlForm : textForm);
+    if (focus) (id === "url" ? urlInput : textArea).focus();
+  }
+  // Flèches gauche et droite entre les onglets.
+  tabs.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    select(tab === "url" ? "text" : "url");
+    tabs.querySelector('[aria-selected="true"]').focus();
+  });
+  select(tab);
+
+  const recentBox = h("section", { class: "stack stack--sm", hidden: true, "aria-labelledby": "import-recent" });
+  recentImports()
+    .then(({ items }) => {
+      if (!items.length) return;
+      recentBox.hidden = false;
+      replaceChildren(
+        recentBox,
+        h("h2", { class: "section-title", id: "import-recent" }, t("import.recent")),
+        h(
+          "div",
+          { class: "group" },
+          items.map((item) =>
+            h(
+              "a",
+              { class: "row row--link", href: `#/recettes/${item.id}` },
+              h("span", { class: "row__main" }, h("span", { class: "row__title" }, item.title), h("span", { class: "muted small" }, sourceLabel(item.source))),
+              icon("chev-r", "icon--sm"),
+            ),
+          ),
+        ),
+      );
+    })
+    .catch(() => {});
+
+  // Un lien partagé depuis une autre appli est lu tout de suite.
+  if (shared) read(() => importFromUrl(shared), urlButton);
+
+  return [
+    h(
+      "header",
+      { class: "page-head" },
+      h("a", { class: "icon-btn icon-btn--flat", href: "#/recettes", "aria-label": t("import.back") }, icon("chev-l")),
+      h("div", { class: "page-head__text" }, h("p", { class: "muted small" }, t("nav.recipes")), h("h1", { class: "title" }, t("import.title"))),
+    ),
+    h("div", { class: "stack import" }, tabs, status, panel, h("p", { class: "muted small" }, t("import.privacy")), recentBox),
+  ];
+}
+
+// « https://www.site.fr/recette/… » → « site.fr » ; texte collé → « Texte collé ».
+export function sourceLabel(source) {
+  if (!source || source === "paste") return t("import.source.paste");
+  try {
+    return new URL(source).hostname.replace(/^www\./, "");
+  } catch {
+    return source;
+  }
+}

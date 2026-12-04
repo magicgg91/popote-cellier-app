@@ -41,6 +41,11 @@ export const addCooked = (id, date) => api(`/api/recipes/${id}/cooked`, { method
 export const deleteCooked = (id, entry) => api(`/api/recipes/${id}/cooked/${entry}`, { method: "DELETE" });
 export const parseIngredients = (text) => api("/api/recipes/parse-ingredients", { method: "POST", body: { text } });
 
+// --- Import : renvoie un brouillon à relire, rien n'est enregistré.
+export const importFromUrl = (url) => api("/api/import/url", { method: "POST", body: { url } });
+export const importFromText = (text) => api("/api/import/text", { method: "POST", body: { text } });
+export const recentImports = () => api("/api/import/recent");
+
 // --- Photos : le fichier est envoyé tel quel, le serveur le redimensionne.
 export async function uploadPhoto(file) {
   const response = await fetch("/api/photos", {
