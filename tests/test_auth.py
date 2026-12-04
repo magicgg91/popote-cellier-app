@@ -102,3 +102,16 @@ def test_oidc_requires_complete_configuration(tmp_path):
     settings = make_settings(tmp_path, AUTH_DEV_USER="", OIDC_ISSUER="https://auth.example")
     with pytest.raises(RuntimeError):
         create_app(settings)
+
+
+def test_oidc_client_uses_pkce_and_basic_secret(tmp_path):
+    from app.auth import build_oauth
+    from tests.conftest import make_settings
+
+    settings = make_settings(
+        tmp_path, AUTH_DEV_USER=None, APP_URL="https://popote.exemple.fr",
+        OIDC_ISSUER="https://oidc.exemple.fr", OIDC_CLIENT_ID="popote", OIDC_CLIENT_SECRET="secret",
+    )
+    kwargs = build_oauth(settings).oidc.client_kwargs
+    assert kwargs["code_challenge_method"] == "S256"
+    assert kwargs["token_endpoint_auth_method"] == "client_secret_basic"

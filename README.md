@@ -12,7 +12,7 @@ curl -O https://raw.githubusercontent.com/magicgg91/popote-cellier-app/main/comp
 mkdir data && sudo chown 10001:10001 data
 ```
 
-Remplissez les quatre variables de `compose.yaml` (adresse publique et client Authelia, voir plus bas), puis :
+Remplissez les quatre variables de `compose.yaml` (adresse publique et client OIDC, voir plus bas), puis :
 
 ```bash
 docker compose up -d
@@ -29,8 +29,8 @@ Toute la configuration passe par des variables d'environnement. Seules les quatr
 | Variable | Rôle | Défaut |
 | --- | --- | --- |
 | `APP_URL` | **À remplir.** Adresse publique, sans `/` final | vide |
-| `OIDC_ISSUER` | **À remplir.** Adresse d'Authelia (émetteur OpenID Connect), sans `/` final | vide |
-| `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | **À remplir.** Identifiants du client déclaré dans Authelia | vides |
+| `OIDC_ISSUER` | **À remplir.** Émetteur OIDC (adresse du fournisseur d'identité), sans `/` final | vide |
+| `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | **À remplir.** Identifiants du client déclaré chez le fournisseur OIDC | vides |
 | `OIDC_ADMIN_GROUP` | Facultatif. Groupe des administrateurs | vide : le premier compte connecté |
 | `OIDC_ALLOWED_GROUPS` | Facultatif. Groupes autorisés, séparés par des virgules | vide : tous |
 | `OIDC_SCOPES` | Portées demandées | `openid profile email groups` |
@@ -41,31 +41,17 @@ Toute la configuration passe par des variables d'environnement. Seules les quatr
 
 Sans `OIDC_ISSUER` ni `AUTH_DEV_USER`, personne ne peut se connecter.
 
-### Exemple de client Authelia
+### Client OIDC
 
-Pour générer le secret du client et son condensé :
+Déclarez chez le fournisseur d'identité un client confidentiel avec :
 
-```bash
-docker run --rm authelia/authelia:latest authelia crypto hash generate pbkdf2 --variant sha512 --random --random.length 72 --random.charset rfc3986
-```
+- **Adresse de retour** : `{APP_URL}/auth/callback` (ex. `https://popote.exemple.fr/auth/callback`) ;
+- **Portées** : `openid profile email groups` (`groups` seulement si vous utilisez `OIDC_ADMIN_GROUP` ou `OIDC_ALLOWED_GROUPS`) ;
+- **PKCE** obligatoire, méthode `S256` ;
+- **Authentification du client** : `client_secret_basic` (secret envoyé en HTTP Basic) ;
+- **Secret** : une longue chaîne au hasard, par exemple `openssl rand -base64 48`, mise dans `OIDC_CLIENT_SECRET`.
 
-Le mot de passe affiché (« Random Password ») va dans `OIDC_CLIENT_SECRET` ; le condensé (« Digest ») dans la configuration d'Authelia ci-dessous.
-
-```yaml
-identity_providers:
-  oidc:
-    clients:
-      - client_id: popote-cellier
-        client_name: Popote & Cellier
-        client_secret: '$pbkdf2-sha512$...'   # condensé du secret mis dans OIDC_CLIENT_SECRET
-        authorization_policy: two_factor
-        redirect_uris:
-          - https://popote.exemple.fr/auth/callback   # {APP_URL}/auth/callback
-        scopes: [openid, profile, email, groups]
-        require_pkce: true
-        pkce_challenge_method: S256
-        token_endpoint_auth_method: client_secret_basic
-```
+L'application n'a pas de mot de passe local : la connexion passe toujours par le fournisseur. Un compte est reconnu par l'identifiant stable `sub` du fournisseur, jamais par son adresse e-mail ni son nom d'utilisateur. Toute personne que le fournisseur laisse passer obtient un compte à sa première connexion : limitez l'accès avec `OIDC_ALLOWED_GROUPS` ou une règle d'accès du fournisseur.
 
 ## Sur le téléphone
 

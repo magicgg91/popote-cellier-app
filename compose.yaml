@@ -8,8 +8,8 @@ services:
     environment:
       # Adresse publique de l'application, sans « / » final.
       APP_URL: https://popote.exemple.fr
-      # Connexion par Authelia (ou un autre fournisseur OpenID Connect).
-      OIDC_ISSUER: https://auth.exemple.fr
+      # Connexion par un fournisseur d'identité OpenID Connect (OIDC).
+      OIDC_ISSUER: https://oidc.exemple.fr
       OIDC_CLIENT_ID: popote-cellier
       OIDC_CLIENT_SECRET: secret-en-clair-du-client
       # Facultatif : groupe des administrateurs (sinon, le premier compte connecté).
