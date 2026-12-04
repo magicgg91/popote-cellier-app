@@ -1,0 +1,131 @@
+// Service worker : l'application s'ouvre sans réseau et les recettes déjà
+// consultées restent lisibles (exigence « hors ligne » de la phase 1).
+// Le réseau passe toujours en premier : en ligne, on voit la dernière version ;
+// le cache ne sert que si le réseau manque ou tarde trop.
+// Les modifications hors ligne ne sont pas prises en charge : elles échouent et le disent.
+
+const SHELL_CACHE = "popote-shell-v1";
+const DATA_CACHE = "popote-data-v1";
+const PHOTO_CACHE = "popote-photos-v1";
+const CACHES = [SHELL_CACHE, DATA_CACHE, PHOTO_CACHE];
+const NETWORK_TIMEOUT_MS = 4000;
+const MAX_PHOTOS = 400;
+
+// Fichiers de l'application, mis en cache à l'installation.
+// Un test vérifie que cette liste couvre tous les fichiers de web/.
+const SHELL = [
+  "/",
+  "/manifest.webmanifest",
+  "/css/popote.css",
+  "/i18n/fr.json",
+  "/icons/icon.svg",
+  "/icons/icon-192.png",
+  "/icons/icon-512.png",
+  "/icons/icon-maskable-512.png",
+  "/icons/apple-touch-icon.png",
+  "/js/api.js",
+  "/js/app.js",
+  "/js/components.js",
+  "/js/dom.js",
+  "/js/i18n.js",
+  "/js/quantities.js",
+  "/js/recipe-ui.js",
+  "/js/timers.js",
+  "/js/views/cooking.js",
+  "/js/views/home-edit.js",
+  "/js/views/home.js",
+  "/js/views/recipe-edit.js",
+  "/js/views/recipe.js",
+  "/js/views/recipes.js",
+  "/js/views/settings.js",
+  "/js/views/signed-out.js",
+  "/js/views/welcome.js",
+];
+
+// Lectures de l'API gardées pour la consultation hors ligne.
+// L'accueil change de paramètre chaque jour : on le range sous une seule clé.
+const DATA = [
+  { pattern: /^\/api\/me$/ },
+  { pattern: /^\/api\/me\/tiles$/ },
+  { pattern: /^\/api\/recipes\/meta$/ },
+  { pattern: /^\/api\/recipes\/\d+$/ },
+  { pattern: /^\/api\/recipes$/ },
+  { pattern: /^\/api\/home$/, key: "/api/home" },
+];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches
+      .open(SHELL_CACHE)
+      .then((cache) => cache.addAll(SHELL))
+      .then(() => self.skipWaiting()),
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((key) => key.startsWith("popote-") && !CACHES.includes(key)).map((key) => caches.delete(key))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+
+  if (request.mode === "navigate") {
+    // Navigation de l'application (routes après « # ») ; /auth/… va toujours au réseau.
+    if (url.pathname === "/" || url.pathname === "/index.html") event.respondWith(networkFirst(request, SHELL_CACHE, "/"));
+    return;
+  }
+  if (url.pathname.startsWith("/api/photos/")) {
+    event.respondWith(cacheFirst(request, PHOTO_CACHE));
+    return;
+  }
+  if (url.pathname.startsWith("/api/")) {
+    const rule = DATA.find((r) => r.pattern.test(url.pathname));
+    // Les recherches ne sont pas gardées : seule la liste sans texte cherché l'est.
+    if (!rule || url.searchParams.has("q")) return;
+    event.respondWith(networkFirst(request, DATA_CACHE, rule.key ?? url.pathname + url.search));
+    return;
+  }
+  if (url.pathname.startsWith("/auth/")) return;
+  event.respondWith(networkFirst(request, SHELL_CACHE, url.pathname));
+});
+
+// Réseau d'abord ; s'il échoue ou tarde, la copie gardée, si elle existe.
+async function networkFirst(request, cacheName, key) {
+  const cache = await caches.open(cacheName);
+  const network = fetch(request).then(async (response) => {
+    // On ne garde que les vraies réponses : ni erreur, ni redirection vers la connexion.
+    if (response.ok && response.type === "basic" && !response.redirected) await cache.put(key, response.clone());
+    return response;
+  });
+  network.catch(() => {});
+  const timeout = new Promise((resolve) => setTimeout(resolve, NETWORK_TIMEOUT_MS, null));
+  try {
+    const first = await Promise.race([network, timeout]);
+    if (first) return first;
+    return (await cache.match(key)) ?? (await network);
+  } catch {
+    return (await cache.match(key)) ?? Response.error();
+  }
+}
+
+// Les photos ne changent jamais (nouvel identifiant à chaque envoi) : le cache d'abord.
+async function cacheFirst(request, cacheName) {
+  const cache = await caches.open(cacheName);
+  const cached = await cache.match(request);
+  if (cached) return cached;
+  const response = await fetch(request);
+  if (response.ok && response.type === "basic") {
+    await cache.put(request, response.clone());
+    const keys = await cache.keys();
+    await Promise.all(keys.slice(0, Math.max(0, keys.length - MAX_PHOTOS)).map((old) => cache.delete(old)));
+  }
+  return response;
+}

@@ -2,7 +2,7 @@
 
 Application web auto-hébergée pour la cuisine et la maison : recettes, garde-manger, cave à vin et cave à spiritueux. Pensée pour le téléphone, installable comme application (PWA), en français.
 
-> Le projet démarre : cette version contient le socle (connexion, comptes, modules, préférences) les recettes saisies à la main et l'accueil à tuiles. Le mode cuisine et l'import arrivent ensuite.
+> Le projet démarre : cette version contient le socle (connexion, comptes, modules, préférences), les recettes saisies à la main, l'accueil à tuiles et le mode cuisine. L'import de recettes arrive ensuite.
 
 ## Installation (Docker Compose)
 
@@ -53,6 +53,12 @@ identity_providers:
         pkce_challenge_method: S256
         token_endpoint_auth_method: client_secret_basic
 ```
+
+## Sur le téléphone
+
+- **Installer** : ouvrez l'application dans le navigateur du téléphone, puis « Ajouter à l'écran d'accueil ». L'installation, l'écran maintenu allumé du mode cuisine et la consultation hors ligne demandent une adresse en HTTPS.
+- **Mode cuisine** : depuis une fiche, « Passer en mode cuisine » affiche les étapes une par une en grand, avec les ingrédients à cocher et les minuteurs. L'écran reste allumé tant que le mode est ouvert. Les minuteurs continuent si l'on change d'étape ou de page ; l'avancement est gardé un jour sur l'appareil.
+- **Hors ligne** : les recettes déjà ouvertes restent consultables sans réseau, mode cuisine compris. Les modifications demandent le réseau. Les données gardées sur l'appareil sont effacées à la déconnexion.
 
 ## Sauvegarde
 

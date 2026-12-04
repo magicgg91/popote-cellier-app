@@ -7,6 +7,7 @@ import re
 import sqlite3
 from datetime import datetime, timezone
 
+from . import cooking
 from .units import fold
 
 CATEGORIES = ("starter", "main", "side", "dessert", "sauce", "drink", "other")
@@ -117,6 +118,7 @@ def get_recipe(conn: sqlite3.Connection, user_id: int, recipe_id: int) -> dict |
         "SELECT text, photo_id, timer_minutes FROM recipe_steps WHERE recipe_id = ? ORDER BY position",
         (recipe_id,),
     ).fetchall()
+    names = [i["name"] for i in ingredients]
     parent = None
     if row["parent_id"]:
         found = conn.execute("SELECT id, title FROM recipes WHERE id = ?", (row["parent_id"],)).fetchone()
@@ -144,7 +146,7 @@ def get_recipe(conn: sqlite3.Connection, user_id: int, recipe_id: int) -> dict |
             }
             for i in ingredients
         ],
-        "steps": [dict(s) for s in steps],
+        "steps": [{**dict(s), "ingredients": cooking.step_ingredients(s["text"], names)} for s in steps],
         "parent": parent,
         "versions": [dict(v) for v in versions],
         "created_by": row["created_by"],
