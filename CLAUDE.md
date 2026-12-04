@@ -63,6 +63,6 @@ docker build -t popote-cellier .
 
 ## Git
 
-- Travail sur la branche `dev`, **une PR par étape** vers `main`. Jamais de push direct sur `main`.
+- Travail sur la branche `dev`, **une PR par phase** vers `main`, découpée en commits (un par étape, qui passe les tests). Jamais de push direct sur `main`.
 - Le workflow `Tests` tourne sur chaque PR ; le workflow `Image Docker` construit et publie l'image à chaque merge sur `main`.
 - La description de PR dit ce qui a changé, comment le vérifier, et les gestes manuels restants.
