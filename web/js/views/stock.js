@@ -1,0 +1,466 @@
+// Stock du foyer : liste par emplacement avec filtres, fiche produit et ses lots.
+import {
+  ApiError, addStockLot, createHousehold, createStockProduct, deleteStockLot, deleteStockProduct, getStock, getStockProduct,
+  updateStockLot, updateStockProduct,
+} from "../api.js";
+import { field } from "../auth-ui.js";
+import { h, icon, replaceChildren } from "../dom.js";
+import { getLocale, t } from "../i18n.js";
+import { confirmAction, formatDay, sheet, todayIso } from "../recipe-ui.js";
+
+const FILTERS = ["all", "soon", "below", "usual"];
+
+// --- Textes communs
+
+const number = (value) => new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 2 }).format(value);
+
+function unitText(unit, value) {
+  if (!unit) return "";
+  return t(value > 1 ? `unit.${unit}.other` : `unit.${unit}`);
+}
+
+export function quantityText(value, unit) {
+  return [number(value), unitText(unit, value)].filter(Boolean).join(" ");
+}
+
+function parseNumber(text) {
+  const value = Number(String(text).trim().replace(",", "."));
+  return String(text).trim() && Number.isFinite(value) ? value : null;
+}
+
+const dayText = (iso) => formatDay(iso, { day: "numeric", month: "short", year: iso.slice(0, 4) === todayIso().slice(0, 4) ? undefined : "numeric" });
+
+function errorText(error) {
+  const code = error instanceof ApiError ? error.detail?.code : null;
+  return code && t(`stock.error.${code}`) !== `stock.error.${code}` ? t(`stock.error.${code}`) : t("error.server");
+}
+
+async function attempt(action, toast) {
+  try {
+    return await action();
+  } catch (error) {
+    toast(errorText(error));
+    return null;
+  }
+}
+
+// Badge de droite : sous le seuil, périmé, bientôt périmé, ou la date la plus proche.
+function productBadge(product) {
+  if (product.below) return h("span", { class: "badge badge--warn" }, t("stock.below"));
+  if (!product.next_date) return null;
+  const date = dayText(product.next_date);
+  if (product.expired) return h("span", { class: "badge badge--danger" }, t("stock.expired", { date }));
+  return h("span", { class: product.soon ? "badge badge--warn" : "muted small nowrap" }, t("stock.before", { date }));
+}
+
+function productHint(product) {
+  const parts = [product.quantity > 0 ? quantityText(product.quantity, product.unit) : t("stock.out")];
+  if (product.lots_count > 1) parts.push(t("stock.lots", { count: product.lots_count }));
+  if (product.threshold != null) parts.push(t("stock.threshold.short", { quantity: quantityText(product.threshold, product.unit) }));
+  if (product.usual) parts.push(t("stock.usual.short"));
+  return parts.join(" · ");
+}
+
+// --- Liste
+
+export async function stockView({ query, profile, toast, rerender }) {
+  const requested = query.get("foyer");
+  const data = await getStock({ household: requested, day: todayIso() });
+  const head = (...extra) => h("header", { class: "page-head" }, h("h1", { class: "title page-head__text" }, t("stock.title")), ...extra);
+
+  if (!data.household) {
+    const firstName = (profile.user.name || "").split(" ")[0];
+    return [
+      head(),
+      h(
+        "div",
+        { class: "card empty" },
+        icon("basket", "icon--lg"),
+        h("p", {}, t(data.households.length ? "stock.no_access" : "stock.no_household")),
+        h("button", { type: "button", class: "btn btn--primary", onClick: async () => {
+          if (await attempt(() => createHousehold(t("stock.household.default", { name: firstName || profile.user.name })), toast)) rerender();
+        } }, icon("plus"), t("stock.household.create")),
+        h("a", { class: "btn btn--secondary", href: "#/reglages/foyers" }, t("stock.household.join")),
+      ),
+    ];
+  }
+
+  const { household, products, locations, counts } = data;
+  const canWrite = household.access === "write";
+  const state = { filter: "all", q: "" };
+  const results = h("div", { class: "stack stack--lg" });
+  const chips = h("div", { class: "filter-row", role: "group", "aria-label": t("stock.filters") });
+
+  function drawChips() {
+    replaceChildren(
+      chips,
+      FILTERS.map((filter) =>
+        h("button", {
+          type: "button",
+          class: "filter-chip filter-chip--tap",
+          "aria-pressed": String(state.filter === filter),
+          onClick: () => {
+            state.filter = filter;
+            drawChips();
+            draw();
+          },
+        }, filter === "all" ? t("stock.filter.all") : t(`stock.filter.${filter}`, { count: counts[filter] })),
+      ),
+    );
+  }
+
+  const matches = (product) => {
+    if (state.filter !== "all" && !product[state.filter]) return false;
+    if (!state.q) return true;
+    const fold = (text) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+    return fold(`${product.name} ${product.brand}`).includes(fold(state.q));
+  };
+
+  const row = (product) =>
+    h(
+      "a",
+      { class: "row row--link", href: `#/stock/${product.id}` },
+      h(
+        "span",
+        { class: "row__main row__main--col" },
+        h("span", { class: "row__title" }, product.name),
+        h("span", { class: product.quantity > 0 ? "muted small" : "small warn-text" }, productHint(product)),
+      ),
+      productBadge(product),
+    );
+
+  function draw() {
+    const shown = products.filter(matches);
+    if (!products.length) {
+      replaceChildren(
+        results,
+        h(
+          "div",
+          { class: "card empty" },
+          icon("basket", "icon--lg"),
+          h("p", {}, t("stock.empty")),
+          canWrite && h("a", { class: "btn btn--primary", href: `#/stock/nouveau?foyer=${household.id}` }, icon("plus"), t("stock.add")),
+        ),
+      );
+      return;
+    }
+    if (!shown.length) {
+      replaceChildren(results, h("p", { class: "card empty" }, t("stock.nomatch")));
+      return;
+    }
+    const groups = [...locations.map((loc) => ({ name: loc.name, id: loc.id })), { name: t("stock.no_location"), id: null }]
+      .map((group) => ({ ...group, items: shown.filter((p) => (p.location_id ?? null) === group.id) }))
+      .filter((group) => group.items.length);
+    replaceChildren(
+      results,
+      groups.map((group) =>
+        h("section", { class: "stack stack--sm" }, h("h2", { class: "group-name" }, group.name), h("div", { class: "group" }, group.items.map(row))),
+      ),
+    );
+  }
+
+  function openSwitcher() {
+    const dialog = sheet(
+      t("stock.household.choose"),
+      h(
+        "div",
+        { class: "group" },
+        data.households.map((item) =>
+          h("a", {
+            class: "row row--link",
+            href: `#/stock?foyer=${item.id}`,
+            "aria-current": item.id === household.id ? "true" : null,
+            onClick: () => dialog.close(),
+          },
+          h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, item.name), item.access === "read" && h("span", { class: "muted small" }, t("stock.read_only"))),
+          item.id === household.id && icon("check", "accent-text")),
+        ),
+      ),
+      h("a", { class: "btn btn--ghost btn--block", href: "#/reglages/foyers", onClick: () => dialog.close() }, t("households.title")),
+    );
+  }
+
+  const searchInput = h("input", {
+    type: "search",
+    class: "search__input",
+    placeholder: t("stock.search"),
+    "aria-label": t("stock.search"),
+    enterkeyhint: "search",
+  });
+  searchInput.addEventListener("input", () => {
+    state.q = searchInput.value.trim();
+    draw();
+  });
+
+  drawChips();
+  draw();
+  const switcher =
+    data.households.length > 1
+      ? h("button", { type: "button", class: "household-switch", onClick: openSwitcher, "aria-label": t("stock.household.current", { name: household.name }) }, icon("home", "icon--sm"), household.name, icon("chev-d", "icon--sm"))
+      : h("span", { class: "household-switch household-switch--static" }, icon("home", "icon--sm"), household.name);
+
+  return [
+    head(),
+    h(
+      "div",
+      { class: "stack stack--sm list-head" },
+      switcher,
+      !canWrite && h("p", { class: "notice", role: "status" }, h("span", {}, h("strong", {}, t("stock.read_only")), " ", t("stock.read_only.text"))),
+      products.length > 0 && [h("label", { class: "search" }, icon("search", "icon--sm"), searchInput), chips],
+    ),
+    results,
+    // Réserve sous la liste : le bouton flottant ne cache pas la dernière ligne.
+    canWrite && products.length > 0 && h("div", { class: "fab-space", "aria-hidden": "true" }),
+    canWrite && products.length > 0 && h("a", { class: "fab", href: `#/stock/nouveau?foyer=${household.id}`, "aria-label": t("stock.add") }, icon("plus")),
+  ];
+}
+
+// --- Fiche produit (nouveau ou existant)
+
+// Choix unique parmi des pastilles ; un second appui sur la pastille choisie l'enlève si « optional ».
+function chipChoice(label, items, current, onChoose, { optional = false, disabled = false } = {}) {
+  const root = h("div", { class: "filter-row filter-row--wrap", role: "radiogroup", "aria-label": label });
+  let value = current;
+  const draw = () =>
+    replaceChildren(
+      root,
+      items.map((item) =>
+        h("button", {
+          type: "button",
+          role: "radio",
+          class: "filter-chip filter-chip--tap",
+          "aria-checked": String(item.id === value),
+          disabled,
+          onClick: () => {
+            value = optional && item.id === value ? null : item.id;
+            onChoose(value);
+            draw();
+          },
+        }, item.label),
+      ),
+    );
+  draw();
+  return root;
+}
+
+function labelled(label, control) {
+  return h("div", { class: "form-row" }, h("p", { class: "label" }, label), control);
+}
+
+function lotSheet({ title, lot, unit, onSave, onDelete }) {
+  const status = h("div", { class: "form-errors", role: "alert", tabindex: "-1" });
+  const quantity = field("lot-qty", t("stock.quantity", { unit: unitText(unit, 2) || t("stock.unit.piece.other") }), { inputmode: "decimal", value: lot ? number(lot.quantity) : "", autocomplete: "off" });
+  const useBy = field("lot-use-by", t("stock.use_by"), { type: "date", value: lot?.use_by ?? "" });
+  const bestBefore = field("lot-best-before", t("stock.best_before"), { type: "date", value: lot?.best_before ?? "" });
+  const purchased = field("lot-purchased", t("stock.purchased_on"), { type: "date", value: lot?.purchased_on ?? (lot ? "" : todayIso()) });
+  const save = h("button", { type: "submit", class: "btn btn--primary btn--block" }, t("common.save"));
+  const form = h(
+    "form",
+    { class: "stack", novalidate: true },
+    status, quantity.node, useBy.node, bestBefore.node, purchased.node, save,
+    onDelete && h("button", { type: "button", class: "btn btn--ghost btn--danger-text btn--block", onClick: async () => {
+      if (await onDelete()) dialog.close();
+    } }, t("stock.lot.delete")),
+  );
+  const dialog = sheet(title, form);
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const value = parseNumber(quantity.input.value);
+    if (!value || value <= 0) {
+      replaceChildren(status, h("p", {}, t("stock.error.quantity_invalid")));
+      status.focus();
+      return;
+    }
+    save.disabled = true;
+    const ok = await onSave({ quantity: value, use_by: useBy.input.value || null, best_before: bestBefore.input.value || null, purchased_on: purchased.input.value || null });
+    save.disabled = false;
+    if (ok) dialog.close();
+  });
+  quantity.input.focus();
+}
+
+function lotText(lot) {
+  const parts = [];
+  if (lot.use_by) parts.push(t("stock.lot.use_by", { date: dayText(lot.use_by) }));
+  if (lot.best_before) parts.push(t("stock.lot.best_before", { date: dayText(lot.best_before) }));
+  if (lot.purchased_on) parts.push(t("stock.lot.purchased", { date: dayText(lot.purchased_on) }));
+  return parts.join(" · ");
+}
+
+export async function stockProductView({ params, query, mode, toast }) {
+  const isNew = mode === "new";
+  let product;
+  let context;
+  if (isNew) {
+    const data = await getStock({ household: query.get("foyer"), day: todayIso() });
+    if (!data.household) return [h("p", { class: "card empty" }, t("error.notfound"))];
+    context = { household: data.household, locations: data.locations, units: data.units, categories: data.categories };
+    product = { name: "", brand: "", category: "other", unit: "", location_id: data.locations[0]?.id ?? null, threshold: null, usual: false };
+  } else {
+    product = await getStockProduct(Number(params[0]), todayIso());
+    context = { household: product.household, locations: product.locations, units: product.units, categories: product.categories };
+  }
+  const canWrite = context.household.access === "write";
+  const back = `#/stock?foyer=${context.household.id}`;
+  const values = { ...product };
+  const box = h("div", { class: "stack stack--lg" });
+  const lotsBox = h("section", { class: "stack stack--sm", "aria-labelledby": "lots-title" });
+  const disabled = !canWrite;
+
+  const name = field("p-name", t("stock.name"), { value: values.name, maxlength: "120", autocomplete: "off", required: true, disabled });
+  const brand = field("p-brand", t("stock.brand"), { value: values.brand, maxlength: "80", autocomplete: "off", disabled });
+  const threshold = field("p-threshold", t("stock.threshold"), { inputmode: "decimal", value: values.threshold != null ? number(values.threshold) : "", autocomplete: "off", disabled });
+  const usual = h("button", { type: "button", role: "switch", class: "switch", "aria-checked": String(values.usual), "aria-label": t("stock.usual"), disabled, onClick: () => {
+    values.usual = !values.usual;
+    usual.setAttribute("aria-checked", String(values.usual));
+  } });
+  const status = h("div", { class: "form-errors", role: "alert", tabindex: "-1" });
+
+  // Premier lot, pour un nouveau produit.
+  const firstQty = isNew && field("p-qty", t("stock.quantity.first"), { inputmode: "decimal", autocomplete: "off" });
+  const firstUseBy = isNew && field("p-use-by", t("stock.use_by"), { type: "date" });
+  const firstBestBefore = isNew && field("p-best-before", t("stock.best_before"), { type: "date" });
+
+  function drawLots() {
+    if (isNew) return;
+    const total = product.quantity;
+    replaceChildren(
+      lotsBox,
+      h("h2", { class: "section-title", id: "lots-title" }, total > 0 ? t(product.lots.length > 1 ? "stock.in_stock.lots" : "stock.in_stock", { quantity: quantityText(total, product.unit), count: product.lots.length }) : t("stock.out")),
+      product.lots.length > 0 &&
+        h(
+          "div",
+          { class: "group" },
+          product.lots.map((lot) => {
+            const content = [h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, quantityText(lot.quantity, product.unit)), h("span", { class: "muted small" }, lotText(lot)))];
+            return canWrite
+              ? h("button", { type: "button", class: "row row--link row--button", "aria-label": t("stock.lot.edit", { quantity: quantityText(lot.quantity, product.unit) }), onClick: () => lotSheet({
+                  title: t("stock.lot.edit.title"),
+                  lot,
+                  unit: product.unit,
+                  onSave: async (value) => {
+                    const next = await attempt(() => updateStockLot(lot.id, value), toast);
+                    if (next) refresh(next);
+                    return Boolean(next);
+                  },
+                  onDelete: async () => {
+                    const ok = await confirmAction({ title: t("stock.lot.delete.title"), confirm: t("stock.lot.delete"), danger: true });
+                    if (!ok) return false;
+                    const next = await attempt(() => deleteStockLot(lot.id), toast);
+                    if (next) refresh(next);
+                    return Boolean(next);
+                  },
+                }) }, content, icon("pencil", "muted"))
+              : h("div", { class: "row" }, content);
+          }),
+        ),
+      canWrite &&
+        h("button", { type: "button", class: "btn btn--soft btn--block", onClick: () => lotSheet({
+          title: t("stock.lot.add"),
+          unit: product.unit,
+          onSave: async (value) => {
+            const next = await attempt(() => addStockLot(product.id, value), toast);
+            if (next) refresh(next);
+            return Boolean(next);
+          },
+        }) }, icon("plus"), t("stock.lot.add")),
+      product.lots.length > 1 && h("p", { class: "muted small" }, t("stock.lot.order")),
+    );
+  }
+
+  function refresh(next) {
+    product = next;
+    drawLots();
+  }
+
+  async function submit() {
+    replaceChildren(status);
+    const thresholdValue = threshold.input.value.trim() ? parseNumber(threshold.input.value) : null;
+    const body = {
+      name: name.input.value.trim(),
+      brand: brand.input.value.trim(),
+      category: values.category,
+      unit: values.unit,
+      location_id: values.location_id,
+      threshold: thresholdValue,
+      usual: values.usual,
+    };
+    let problem = !body.name ? "name_invalid" : threshold.input.value.trim() && !(thresholdValue > 0) ? "threshold_invalid" : null;
+    if (isNew) {
+      const qty = firstQty.input.value.trim() ? parseNumber(firstQty.input.value) : null;
+      if (firstQty.input.value.trim() && !(qty > 0)) problem = problem ?? "quantity_invalid";
+      body.household_id = context.household.id;
+      body.lots = qty ? [{ quantity: qty, use_by: firstUseBy.input.value || null, best_before: firstBestBefore.input.value || null, purchased_on: todayIso() }] : [];
+    }
+    if (problem) {
+      replaceChildren(status, h("p", {}, t(`stock.error.${problem}`)));
+      status.focus();
+      return;
+    }
+    const saved = await attempt(() => (isNew ? createStockProduct(body) : updateStockProduct(product.id, body)), toast);
+    if (!saved) return;
+    toast(t(isNew ? "stock.added" : "stock.saved"));
+    location.hash = back;
+  }
+
+  // Lecture seule : un résumé, sans champs.
+  const detailRow = (label, value) => value && h("div", { class: "detail-row" }, h("dt", { class: "muted small" }, label), h("dd", {}, value));
+  const location = context.locations.find((loc) => loc.id === values.location_id);
+  const readOnly = h(
+    "dl",
+    { class: "card stack stack--sm detail-list" },
+    detailRow(t("stock.brand"), values.brand),
+    detailRow(t("stock.location"), location ? location.name : t("stock.no_location")),
+    detailRow(t("stock.category"), t(`stock.category.${values.category}`)),
+    detailRow(t("stock.threshold"), values.threshold != null && quantityText(values.threshold, values.unit)),
+    values.usual && detailRow(t("stock.usual"), t("stock.usual.hint")),
+  );
+
+  replaceChildren(
+    box,
+    status,
+    !canWrite && h("p", { class: "notice", role: "status" }, h("span", {}, h("strong", {}, t("stock.read_only")), " ", t("stock.read_only.text"))),
+    !canWrite && readOnly,
+    !canWrite && lotsBox,
+    canWrite && h(
+      "div",
+      { class: "card stack" },
+      name.node,
+      brand.node,
+      labelled(t("stock.location"), chipChoice(t("stock.location"), context.locations.map((loc) => ({ id: loc.id, label: loc.name })), values.location_id, (id) => (values.location_id = id), { optional: true, disabled })),
+      labelled(t("stock.category"), chipChoice(t("stock.category"), context.categories.map((id) => ({ id, label: t(`stock.category.${id}`) })), values.category, (id) => (values.category = id), { disabled })),
+      labelled(t("stock.unit"), chipChoice(t("stock.unit"), context.units.map((id) => ({ id, label: id ? t(`unit.${id}`) : t("stock.unit.piece") })), values.unit, (id) => (values.unit = id), { disabled })),
+    ),
+    canWrite && (isNew
+      ? h("section", { class: "card stack", "aria-labelledby": "first-lot" }, h("h2", { class: "card-title", id: "first-lot" }, t("stock.first_lot")), firstQty.node, firstUseBy.node, firstBestBefore.node)
+      : lotsBox),
+    canWrite && h(
+      "section",
+      { class: "card stack", "aria-labelledby": "restock" },
+      h("h2", { class: "card-title", id: "restock" }, t("stock.restock")),
+      threshold.node,
+      h("div", { class: "row row--bare" }, h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, t("stock.usual")), h("span", { class: "muted small" }, t("stock.usual.hint"))), usual),
+    ),
+    canWrite && h("button", { type: "button", class: "btn btn--primary btn--block btn--lg", onClick: submit }, t(isNew ? "stock.add.confirm" : "common.save")),
+    canWrite && !isNew &&
+      h("button", { type: "button", class: "btn btn--ghost btn--danger-text btn--block", onClick: async () => {
+        const ok = await confirmAction({ title: t("stock.delete.title", { name: product.name }), text: t("stock.delete.text"), confirm: t("stock.delete"), danger: true });
+        if (!ok) return;
+        if (await attempt(() => deleteStockProduct(product.id).then(() => true), toast)) {
+          toast(t("stock.deleted"));
+          location.hash = back;
+        }
+      } }, t("stock.delete")),
+  );
+  drawLots();
+
+  return [
+    h(
+      "header",
+      { class: "page-head" },
+      h("a", { class: "icon-btn icon-btn--flat", href: back, "aria-label": t("common.back") }, icon("chev-l")),
+      h("div", { class: "page-head__text" }, h("p", { class: "muted small" }, context.household.name), h("h1", { class: "title" }, isNew ? t("stock.add") : product.name)),
+    ),
+    box,
+  ];
+}

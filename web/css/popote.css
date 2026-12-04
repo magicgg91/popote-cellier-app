@@ -814,3 +814,22 @@ select.field { padding-right: 8px; }
 .access-title { display: flex; align-items: center; gap: var(--space-1); }
 .filter-chip--tap { min-height: var(--tap-min); }
 .row__main--col { display: flex; flex-direction: column; }
+
+/* ---------- Stock ---------- */
+.filter-chip[aria-checked="true"] { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); font-weight: 600; }
+.filter-chip:disabled { opacity: 0.6; }
+.badge--danger { background: var(--color-danger-soft); color: var(--color-danger-ink); }
+.nowrap { white-space: nowrap; }
+.accent-text { color: var(--color-accent-ink); }
+.household-switch {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: var(--tap-min); padding: 0 14px;
+  border: 1px solid var(--color-border); border-radius: var(--radius-pill); background: var(--color-surface); font-weight: 600;
+}
+.household-switch--static { border-color: transparent; background: var(--color-accent-soft); color: var(--color-accent-ink); }
+.location-chips { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.filter-chip--add { display: inline-flex; align-items: center; gap: 6px; border-style: dashed; border-color: var(--color-control); color: var(--color-accent-ink); font-weight: 600; }
+.filter-chip--tap { min-width: var(--tap-min); }
+.detail-list { margin: 0; }
+.detail-row { display: flex; justify-content: space-between; gap: var(--space-2); }
+.detail-row dd { margin: 0; text-align: right; font-weight: 500; }
+.fab-space { height: 72px; }

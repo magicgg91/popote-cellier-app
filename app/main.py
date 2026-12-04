@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import __version__, api, api_account, api_admin, api_export, api_home, api_households, api_import, api_recipes, auth, photos
+from . import __version__, api, api_account, api_admin, api_export, api_home, api_households, api_import, api_recipes, api_stock, auth, photos
 from .config import Settings
 from .db import connect, get_db, migrate
 from .limiter import Limiter
@@ -118,6 +118,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(api_home.router)
     app.include_router(api_export.router)
     app.include_router(api_households.router)
+    app.include_router(api_stock.router)
 
     # Service worker : ses caches portent l'empreinte des pages, donc une nouvelle
     # version remplace d'elle-même l'ancienne copie gardée sur les appareils.

@@ -49,11 +49,13 @@ const SHELL = [
   "/js/views/security.js",
   "/js/views/settings.js",
   "/js/views/signed-out.js",
+  "/js/views/stock.js",
   "/js/views/welcome.js",
 ];
 
 // Lectures de l'API gardées pour la consultation hors ligne.
 // L'accueil change de paramètre chaque jour : on le range sous une seule clé.
+// byPath : rangé sous le chemin seul, sans les paramètres.
 const DATA = [
   { pattern: /^\/api\/me$/ },
   { pattern: /^\/api\/me\/tiles$/ },
@@ -61,6 +63,9 @@ const DATA = [
   { pattern: /^\/api\/recipes\/\d+$/ },
   { pattern: /^\/api\/recipes$/ },
   { pattern: /^\/api\/home$/, key: "/api/home" },
+  // Stock : le dernier foyer affiché, et chaque fiche produit ouverte (le jour change chaque jour).
+  { pattern: /^\/api\/stock$/, key: "/api/stock" },
+  { pattern: /^\/api\/stock\/products\/\d+$/, byPath: true },
 ];
 
 self.addEventListener("install", (event) => {
@@ -101,7 +106,7 @@ self.addEventListener("fetch", (event) => {
     const rule = DATA.find((r) => r.pattern.test(url.pathname));
     // Les recherches ne sont pas gardées : seule la liste sans texte cherché l'est.
     if (!rule || url.searchParams.has("q")) return;
-    event.respondWith(networkFirst(request, DATA_CACHE, rule.key ?? url.pathname + url.search));
+    event.respondWith(networkFirst(request, DATA_CACHE, rule.key ?? (rule.byPath ? url.pathname : url.pathname + url.search)));
     return;
   }
   if (url.pathname.startsWith("/auth/")) return;

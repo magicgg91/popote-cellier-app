@@ -1,5 +1,5 @@
 // Réglages › Foyers : mes foyers et les autres, un foyer, accès d'une personne.
-import { ApiError, api } from "../api.js";
+import { ApiError, addStockLocation, api, deleteStockLocation, getStockLocations, renameStockLocation } from "../api.js";
 import { field, submitter } from "../auth-ui.js";
 import { segmentedChoice } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
@@ -159,6 +159,8 @@ export async function householdsView({ toast }) {
 
 export async function householdView({ params, profile, toast }) {
   const id = Number(params[0]);
+  // Les emplacements du stock ne s'affichent que si le module Stock est actif pour la personne.
+  const stockEnabled = profile.modules.some((module) => module.id === "stock" && module.enabled);
   const box = h("div", { class: "stack stack--lg" });
   let title = h("h1", { class: "title" });
 
@@ -227,6 +229,7 @@ export async function householdView({ params, profile, toast }) {
         h("h2", { class: "section-title", id: "hh-people" }, t("households.people")),
         h("div", { class: "group" }, data.members.map(memberRow)),
       ),
+      stockEnabled && data.access.stock === "write" && locationsSection(id, toast),
       isOwner
         ? h("button", { type: "button", class: "btn btn--danger-outline btn--block", onClick: async () => {
             const ok = await confirmAction({ title: t("households.delete.title", { name: data.name }), text: t("households.delete.text"), confirm: t("households.delete"), danger: true });
@@ -251,6 +254,65 @@ export async function householdView({ params, profile, toast }) {
   const header = head("", BASE, t("households.title"));
   header.querySelector("h1").replaceWith(title);
   return [header, box];
+}
+
+// --- Emplacements du stock du foyer (module Stock)
+
+function locationsSection(householdId, toast) {
+  const box = h("div", { class: "location-chips" });
+  const errorOf = (error) => {
+    const code = error instanceof ApiError ? error.detail?.code : null;
+    return code ? t(`stock.error.${code}`) : t("error.server");
+  };
+
+  function edit(location) {
+    const status = h("div", { class: "form-errors", role: "alert", tabindex: "-1" });
+    const name = field("loc-name", t("stock.location.name"), { value: location?.name ?? "", maxlength: "40", autocomplete: "off" });
+    const save = h("button", { type: "submit", class: "btn btn--primary btn--block" }, t("common.save"));
+    const form = h(
+      "form",
+      { class: "stack", novalidate: true },
+      status, name.node, save,
+      location && h("button", { type: "button", class: "btn btn--ghost btn--danger-text btn--block", onClick: async () => {
+        const ok = await confirmAction({ title: t("stock.location.delete.title", { name: location.name }), text: t("stock.location.delete.text"), confirm: t("stock.location.delete"), danger: true });
+        if (!ok) return;
+        try {
+          draw((await deleteStockLocation(location.id)).locations);
+          dialog.close();
+        } catch (error) {
+          toast(errorOf(error));
+        }
+      } }, t("stock.location.delete")),
+    );
+    const dialog = sheet(location ? t("stock.location.edit", { name: location.name }) : t("stock.location.add"), form);
+    submitter(form, status, save, async () => {
+      try {
+        const value = name.input.value;
+        draw((location ? await renameStockLocation(location.id, value) : await addStockLocation(householdId, value)).locations);
+        dialog.close();
+      } catch (error) {
+        replaceChildren(status, h("p", {}, errorOf(error)));
+        status.focus();
+      }
+    });
+    name.input.focus();
+  }
+
+  function draw(locations) {
+    replaceChildren(
+      box,
+      locations.map((location) => h("button", { type: "button", class: "filter-chip filter-chip--tap", onClick: () => edit(location) }, location.name)),
+      h("button", { type: "button", class: "filter-chip filter-chip--tap filter-chip--add", onClick: () => edit(null) }, icon("plus", "icon--sm"), t("stock.location.add")),
+    );
+  }
+
+  getStockLocations(householdId).then((data) => draw(data.locations)).catch(() => replaceChildren(box, h("p", { class: "muted small" }, t("error.server"))));
+  return h(
+    "section",
+    { class: "stack stack--sm", "aria-labelledby": "hh-locations" },
+    h("h2", { class: "section-title", id: "hh-locations" }, t("stock.locations")),
+    box,
+  );
 }
 
 // --- Accès d'une personne (ou d'une demande à accepter)

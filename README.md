@@ -124,6 +124,15 @@ Le stock et la cave appartiennent à un foyer (Réglages › Foyers). Une person
 - **Accès** : pour chaque personne, le stock et la cave se règlent séparément (aucun, lire, modifier) ; la cave peut se limiter à certains types de bouteilles.
 - **Copropriétaires** : le propriétaire peut en nommer ; ils règlent aussi les personnes et leurs accès. Il peut aussi donner la propriété à une autre personne du foyer, et reste alors dans le foyer avec le droit de modifier.
 
+## Stock
+
+Chaque foyer a son stock (onglet Stock). Avec plusieurs foyers, on choisit celui qu'on affiche ; l'application s'en souvient.
+
+- **Emplacements** : Frigo, Congélateur, Placard et Cellier au départ ; on les renomme, en ajoute ou en retire dans Réglages › Foyers.
+- **Produits et lots** : un produit peut avoir plusieurs lots, chacun avec sa quantité et ses dates (à consommer avant, de préférence avant).
+- **Alertes** : « Bientôt périmés » (3 jours pour « à consommer avant », 7 pour « de préférence avant ») et « Sous le seuil » quand la quantité passe sous le seuil choisi.
+- **Habituels** : les produits qu'on veut toujours avoir.
+
 ## Sauvegarde
 
 Tout l'état de l'application est dans le dossier `data/` (base SQLite et dossier `photos/`) : sauvegardez-le.
