@@ -1,9 +1,8 @@
-"""Comptes, préférences et modules par utilisateur."""
+"""Profil, préférences et modules par utilisateur (les comptes : accounts.py)."""
 
 from __future__ import annotations
 
 import sqlite3
-from dataclasses import dataclass
 
 # Modules fonctionnels. `available` passe à True quand le module est livré.
 MODULES: dict[str, bool] = {
@@ -14,57 +13,6 @@ MODULES: dict[str, bool] = {
 THEMES = ("light", "dark", "auto")
 ACCENTS = ("terracotta", "olive", "blue", "plum", "fir")
 LANGUAGES = ("fr",)
-
-
-@dataclass(frozen=True)
-class Identity:
-    """Ce que le fournisseur d'identité dit de la personne."""
-
-    subject: str
-    username: str = ""
-    display_name: str = ""
-    email: str = ""
-    groups: tuple[str, ...] = ()
-
-
-def login(conn: sqlite3.Connection, identity: Identity, admin_group: str = "") -> int:
-    """Crée ou met à jour le compte à chaque connexion et renvoie son id.
-
-    Rôle administrateur : si un groupe administrateur est configuré, il suit
-    l'appartenance à ce groupe à chaque connexion ; sinon le premier compte
-    créé devient administrateur.
-    """
-    name = identity.display_name or identity.username or identity.subject
-    row = conn.execute("SELECT id FROM users WHERE subject = ?", (identity.subject,)).fetchone()
-    conn.execute("BEGIN IMMEDIATE")
-    try:
-        if row is None:
-            first = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0
-            is_admin = (admin_group in identity.groups) if admin_group else first
-            cur = conn.execute(
-                "INSERT INTO users (subject, username, display_name, email, is_admin, last_login_at)"
-                " VALUES (?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))",
-                (identity.subject, identity.username, name, identity.email, int(is_admin)),
-            )
-            user_id = cur.lastrowid
-            conn.execute("INSERT INTO user_settings (user_id) VALUES (?)", (user_id,))
-        else:
-            user_id = row["id"]
-            conn.execute(
-                "UPDATE users SET username = ?, display_name = ?, email = ?,"
-                " last_login_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ?",
-                (identity.username, name, identity.email, user_id),
-            )
-            if admin_group:
-                conn.execute(
-                    "UPDATE users SET is_admin = ? WHERE id = ?",
-                    (int(admin_group in identity.groups), user_id),
-                )
-        conn.execute("COMMIT")
-    except Exception:
-        conn.execute("ROLLBACK")
-        raise
-    return user_id
 
 
 def exists(conn: sqlite3.Connection, user_id: int) -> bool:

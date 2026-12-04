@@ -1,0 +1,124 @@
+"""API d'administration des comptes (administrateurs seulement)."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, Request
+from pydantic import BaseModel, ConfigDict, Field
+
+from . import accounts, passwords, twofactor
+from .accounts import AccountError
+from .auth import current_user_id, refuse
+from .db import get_db
+
+router = APIRouter(prefix="/api/admin")
+
+
+def admin_id(user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> int:
+    if not accounts.get(conn, user_id)["is_admin"]:
+        refuse("admin_only", 403)
+    return user_id
+
+
+class AccountIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    username: str = Field(max_length=50)
+    name: str = Field(default="", max_length=200)
+    is_admin: bool = False
+    oidc_only: bool = False
+
+
+class AccountChange(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str | None = Field(default=None, max_length=200)
+    is_admin: bool | None = None
+    active: bool | None = None
+    oidc_only: bool | None = None
+
+
+class RequestAccept(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    username: str = Field(max_length=50)
+    name: str = Field(default="", max_length=200)
+    is_admin: bool = False
+
+
+def overview(request: Request, conn) -> dict:
+    settings = request.app.state.settings
+    return {
+        "accounts": accounts.list_accounts(conn),
+        "requests": accounts.list_requests(conn) if settings.oidc else [],
+        "oidc": {"name": settings.oidc_name} if settings.oidc else None,
+        "local_login": settings.local_login,
+    }
+
+
+def _run(action):
+    try:
+        return action()
+    except AccountError as error:
+        refuse(error.code, error.status)
+
+
+@router.get("/accounts")
+def list_accounts(request: Request, _: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
+    return overview(request, conn)
+
+
+@router.post("/accounts", status_code=201)
+def create_account(body: AccountIn, request: Request, _: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
+    """Compte à mot de passe provisoire (renvoyé une seule fois), ou « OIDC seulement »."""
+    settings = request.app.state.settings
+    oidc_only = body.oidc_only or not settings.local_login
+    if oidc_only and not settings.oidc:
+        refuse("oidc_off", 409)
+    temporary = None if oidc_only else passwords.random_password()
+    user_id = _run(lambda: accounts.create(
+        conn, body.username, body.name, is_admin=body.is_admin, password=temporary, must_change=True, oidc_only=oidc_only,
+    ))
+    return {"account": accounts.public(accounts.get(conn, user_id)), "temporary_password": temporary}
+
+
+@router.patch("/accounts/{account_id}")
+def change_account(account_id: int, body: AccountChange, request: Request, me: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
+    if body.oidc_only and not request.app.state.settings.oidc:
+        refuse("oidc_off", 409)
+    if account_id == me and body.active is False:
+        refuse("self", 409)
+    _run(lambda: accounts.update(
+        conn, account_id, display_name=body.name, is_admin=body.is_admin, active=body.active, oidc_only=body.oidc_only,
+    ))
+    return overview(request, conn)
+
+
+@router.post("/accounts/{account_id}/password")
+def reset_password(account_id: int, request: Request, _: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
+    if not request.app.state.settings.local_login:
+        refuse("local_login_off", 409)
+    temporary = _run(lambda: accounts.reset_password(conn, account_id))
+    return {"temporary_password": temporary, **overview(request, conn)}
+
+
+@router.delete("/accounts/{account_id}/totp")
+def disable_totp(account_id: int, request: Request, _: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
+    if accounts.get(conn, account_id) is None:
+        refuse("not_found", 404)
+    twofactor.disable(conn, account_id)
+    return overview(request, conn)
+
+
+@router.delete("/accounts/{account_id}/oidc")
+def unlink_oidc(account_id: int, request: Request, _: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
+    _run(lambda: accounts.unlink_oidc(conn, account_id))
+    return overview(request, conn)
+
+
+@router.post("/requests/{request_id}/accept", status_code=201)
+def accept_request(request_id: int, body: RequestAccept, request: Request, _: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
+    _run(lambda: accounts.accept_request(conn, request_id, body.username, body.name, body.is_admin))
+    return overview(request, conn)
+
+
+@router.post("/requests/{request_id}/refuse")
+def refuse_request(request_id: int, request: Request, _: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
+    _run(lambda: accounts.refuse_request(conn, request_id))
+    return overview(request, conn)

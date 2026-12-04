@@ -2,6 +2,16 @@ import { h, icon } from "../dom.js";
 import { t } from "../i18n.js";
 import { accentPicker, moduleSwitch, MODULE_ICONS, themePicker } from "../components.js";
 
+function linkRow(href, iconName, title, hint) {
+  return h(
+    "a",
+    { class: "row row--link", href },
+    h("span", { class: "module-icon module-icon--on" }, icon(iconName)),
+    h("span", { class: "row__main" }, h("span", { class: "row__title" }, title), h("span", { class: "muted small" }, hint)),
+    icon("chev-r", "muted"),
+  );
+}
+
 // Téléchargement direct de l'archive : le navigateur l'enregistre sous le nom donné par le serveur.
 function exportRow(href, title, hint) {
   return h(
@@ -35,9 +45,11 @@ export function settingsView({ profile, changeSettings, changeModule, signOut })
               "div",
               { class: "row__main" },
               h("p", { class: "row__title" }, user.name),
-              h("p", { class: "muted small" }, user.is_admin ? t("settings.role.admin") : t("settings.role.user")),
+              h("p", { class: "muted small" }, `@${user.username} · `, user.is_admin ? t("settings.role.admin") : t("settings.role.user")),
             ),
           ),
+          linkRow("#/reglages/securite", "lock", t("security.title"), t("security.hint")),
+          user.is_admin && linkRow("#/reglages/comptes", "users", t("accounts.title"), t("accounts.hint")),
         ),
       ),
       h(

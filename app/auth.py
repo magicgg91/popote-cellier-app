@@ -1,35 +1,44 @@
-"""Connexion : OpenID Connect (OIDC), ou utilisateur de
-développement quand aucun fournisseur n'est configuré.
+"""Connexion : identifiant et mot de passe, fournisseur OpenID Connect (OIDC)
+facultatif, double authentification facultative ; utilisateur de développement.
+
+La session (cookie signé) garde le compte, la méthode de connexion et
+l'« époque » du compte : un changement sensible (mot de passe, compte
+désactivé, liaison OIDC retirée) l'augmente et ferme les sessions plus
+anciennes. Une session par mot de passe tombe aussi quand la connexion par
+mot de passe est retirée (POPOTE_LOCAL_LOGIN=off ou compte « OIDC seulement »).
 """
 
 from __future__ import annotations
 
 import logging
+import time
 
 from authlib.integrations.starlette_client import OAuth, OAuthError
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import PlainTextResponse, RedirectResponse, Response
+from fastapi.responses import RedirectResponse, Response
+from pydantic import BaseModel, ConfigDict, Field
 
-from . import users
+from . import accounts, twofactor
+from .accounts import AccountError
 from .config import Settings
 from .db import connect, get_db
 
 log = logging.getLogger("popote.auth")
-SESSION_KEY = "uid"
+PENDING_SECONDS = 5 * 60
 
 
 def build_oauth(settings: Settings) -> OAuth | None:
-    if settings.auth_mode != "oidc":
+    if not settings.oidc:
         return None
     oauth = OAuth()
     oauth.register(
         name="oidc",
         server_metadata_url=f"{settings.oidc_issuer}/.well-known/openid-configuration",
         client_id=settings.oidc_client_id,
-        client_secret=settings.oidc_client_secret,
+        client_secret=settings.oidc_client_secret(),
         # PKCE S256 ; secret du client envoyé en HTTP Basic (client_secret_basic).
         client_kwargs={
-            "scope": settings.oidc_scopes,
+            "scope": "openid profile",
             "code_challenge_method": "S256",
             "token_endpoint_auth_method": "client_secret_basic",
         },
@@ -37,71 +46,225 @@ def build_oauth(settings: Settings) -> OAuth | None:
     return oauth
 
 
-def identity_from_claims(claims: dict) -> users.Identity:
-    groups = claims.get("groups") or []
-    if isinstance(groups, str):
-        groups = [groups]
-    return users.Identity(
-        subject=str(claims["sub"]),
-        username=claims.get("preferred_username", "") or "",
-        display_name=claims.get("name", "") or "",
-        email=claims.get("email", "") or "",
-        groups=tuple(str(g) for g in groups),
-    )
+def refuse(code: str, status: int = 400):
+    raise HTTPException(status_code=status, detail={"code": code})
+
+
+def method_allowed(settings: Settings, row, method: str) -> bool:
+    if method == "password":
+        return settings.local_login and not row["oidc_only"]
+    if method == "oidc":
+        return settings.oidc
+    if method == "dev":
+        return settings.dev
+    return False
 
 
 def current_user_id(request: Request, conn=Depends(get_db)) -> int:
     """Dépendance FastAPI : l'id de la personne connectée, sinon 401."""
-    user_id = request.session.get(SESSION_KEY)
-    if not isinstance(user_id, int) or not users.exists(conn, user_id):
-        request.session.pop(SESSION_KEY, None)
+    session = request.session
+    user_id = session.get("uid")
+    row = accounts.get(conn, user_id) if isinstance(user_id, int) else None
+    if (
+        row is None
+        or not row["active"]
+        or session.get("epoch") != row["auth_epoch"]
+        or not method_allowed(request.app.state.settings, row, session.get("method", ""))
+    ):
+        session.pop("uid", None)
         raise HTTPException(status_code=401, detail="Connexion requise")
     return user_id
 
 
-def router(settings: Settings, oauth: OAuth | None) -> APIRouter:
-    r = APIRouter(prefix="/auth")
+def open_session(request: Request, conn, user_id: int, method: str) -> None:
+    row = accounts.get(conn, user_id)
+    request.session.clear()
+    request.session.update({"uid": user_id, "method": method, "epoch": row["auth_epoch"]})
+    accounts.touch_login(conn, user_id)
 
-    def open_session(request: Request, identity: users.Identity) -> RedirectResponse:
+
+def set_pending(request: Request, user_id: int, step: str, method: str) -> None:
+    request.session.clear()
+    request.session["pending"] = {"uid": user_id, "step": step, "method": method, "exp": int(time.time()) + PENDING_SECONDS}
+
+
+def get_pending(request: Request, step: str) -> dict:
+    pending = request.session.get("pending")
+    if not isinstance(pending, dict) or pending.get("step") != step or pending.get("exp", 0) < time.time():
+        request.session.pop("pending", None)
+        refuse("expired", 401)
+    return pending
+
+
+def next_step(request: Request, conn, row, method: str) -> str | None:
+    """Après un premier facteur juste : code de double authentification, nouveau
+    mot de passe, ou session ouverte (None)."""
+    if row["totp_enabled"]:
+        set_pending(request, row["id"], "code", method)
+        return "code"
+    if row["must_change_password"] and method == "password":
+        set_pending(request, row["id"], "password", method)
+        return "password"
+    open_session(request, conn, row["id"], method)
+    return None
+
+
+def client_ip(request: Request) -> str:
+    return request.client.host if request.client else "?"
+
+
+class SetupIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    username: str = Field(max_length=50)
+    name: str = Field(default="", max_length=200)
+    password: str = Field(max_length=500)
+
+
+class LoginIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    username: str = Field(max_length=200)
+    password: str = Field(max_length=500)
+
+
+class CodeIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    code: str = Field(max_length=40)
+
+
+class NewPasswordIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    password: str = Field(max_length=500)
+
+
+def router(settings: Settings, oauth: OAuth | None) -> APIRouter:
+    r = APIRouter()
+
+    def limiter(request: Request):
+        return request.app.state.limiter
+
+    @r.get("/api/auth/status")
+    def status(request: Request, conn=Depends(get_db)) -> dict:
+        pending = request.session.get("pending")
+        step = pending.get("step") if isinstance(pending, dict) and pending.get("exp", 0) >= time.time() else None
+        return {
+            "setup": accounts.count(conn) == 0,
+            "local_login": settings.local_login,
+            "oidc": {"name": settings.oidc_name} if settings.oidc else None,
+            "dev": settings.dev,
+            "step": step,
+        }
+
+    @r.post("/api/auth/setup")
+    def setup(body: SetupIn, request: Request, conn=Depends(get_db)) -> dict:
+        try:
+            user_id = accounts.setup_first_admin(conn, body.username, body.name, body.password)
+        except AccountError as error:
+            refuse(error.code, error.status)
+        log.info("Premier compte admin créé : %s", body.username.strip().lower())
+        open_session(request, conn, user_id, "password")
+        return {"next": None}
+
+    @r.post("/api/auth/login")
+    def login(body: LoginIn, request: Request, conn=Depends(get_db)) -> dict:
+        if not settings.local_login:
+            refuse("local_login_off", 403)
+        username = body.username.strip().lower()
+        keys = [f"u:{username}", f"ip:{client_ip(request)}"]
+        if limiter(request).blocked(keys):
+            refuse("blocked", 429)
+        row = accounts.password_login(conn, username, body.password)
+        if row is None:
+            limiter(request).fail(keys)
+            log.info("Échec de connexion pour « %s » depuis %s", username, client_ip(request))
+            refuse("credentials")
+        limiter(request).reset(keys)
+        if row["oidc_only"]:
+            refuse("oidc_only", 403)
+        if not row["active"]:
+            refuse("disabled", 403)
+        return {"next": next_step(request, conn, row, "password")}
+
+    @r.post("/api/auth/code")
+    def second_factor(body: CodeIn, request: Request, conn=Depends(get_db)) -> dict:
+        pending = get_pending(request, "code")
+        keys = [f"2fa:{pending['uid']}", f"ip:{client_ip(request)}"]
+        if limiter(request).blocked(keys):
+            refuse("blocked", 429)
+        if not twofactor.check(conn, request.app.state.sealer, pending["uid"], body.code):
+            limiter(request).fail(keys)
+            refuse("code_invalid")
+        limiter(request).reset(keys[:1])
+        row = accounts.get(conn, pending["uid"])
+        if row["must_change_password"] and pending["method"] == "password":
+            set_pending(request, row["id"], "password", "password")
+            return {"next": "password"}
+        open_session(request, conn, row["id"], pending["method"])
+        return {"next": None}
+
+    @r.post("/api/auth/new-password")
+    def new_password(body: NewPasswordIn, request: Request, conn=Depends(get_db)) -> dict:
+        pending = get_pending(request, "password")
+        try:
+            accounts.set_password(conn, pending["uid"], body.password)
+        except AccountError as error:
+            refuse(error.code, error.status)
+        open_session(request, conn, pending["uid"], "password")
+        return {"next": None}
+
+    @r.get("/auth/login")
+    def dev_login(request: Request):
+        """Développement : connexion directe de POPOTE_DEV_USER. Sinon, l'écran de connexion."""
+        if not settings.dev:
+            return RedirectResponse("/#/connexion", status_code=303)
         conn = connect(settings.db_path)
         try:
-            user_id = users.login(conn, identity, settings.oidc_admin_group)
+            open_session(request, conn, accounts.ensure_dev_user(conn, settings.dev_user), "dev")
         finally:
             conn.close()
-        request.session.clear()
-        request.session[SESSION_KEY] = user_id
         return RedirectResponse("/", status_code=303)
 
-    @r.get("/login")
-    async def login(request: Request):
-        if settings.auth_mode == "dev":
-            name = settings.auth_dev_user
-            groups = (settings.oidc_admin_group,) if settings.oidc_admin_group else ()
-            return open_session(request, users.Identity(subject=f"dev:{name}", username=name, display_name=name, groups=groups))
-        if oauth is None:
-            return PlainTextResponse(
-                "Connexion impossible : aucun fournisseur d'identité n'est configuré (OIDC_ISSUER).", status_code=503
-            )
-        return await oauth.oidc.authorize_redirect(request, f"{settings.app_url}/auth/callback")
-
-    @r.get("/callback")
-    async def callback(request: Request):
+    @r.get("/auth/oidc")
+    async def oidc_start(request: Request):
         if oauth is None:
             raise HTTPException(status_code=404)
+        return await oauth.oidc.authorize_redirect(request, f"{settings.public_url}/auth/callback")
+
+    @r.get("/auth/callback")
+    async def oidc_callback(request: Request):
+        if oauth is None:
+            raise HTTPException(status_code=404)
+        back = lambda outcome: RedirectResponse(f"/#/connexion?oidc={outcome}", status_code=303)  # noqa: E731
         try:
             token = await oauth.oidc.authorize_access_token(request)
             claims = dict(token.get("userinfo") or {})
-            # Certains fournisseurs ne mettent les groupes que dans userinfo.
-            claims.update(await oauth.oidc.userinfo(token=token))
+            info = await oauth.oidc.userinfo(token=token)
         except OAuthError as error:
             log.warning("Échec de la connexion OIDC : %s", error.error)
-            return PlainTextResponse("La connexion a échoué. Réessayez depuis la page d'accueil.", status_code=400)
-        identity = identity_from_claims(claims)
-        if settings.oidc_allowed_groups and not set(identity.groups) & set(settings.oidc_allowed_groups):
-            return PlainTextResponse("Votre compte n'a pas accès à cette application.", status_code=403)
-        return open_session(request, identity)
+            return back("error")
+        amr = claims.get("amr") or []
+        claims.update({k: v for k, v in dict(info).items() if k != "sub"})
+        sub = str(claims.get("sub") or "")
+        if not sub or (info.get("sub") and str(info["sub"]) != sub):
+            return back("error")
+        conn = connect(settings.db_path)
+        try:
+            outcome, user_id = accounts.resolve_oidc(
+                conn, sub, str(claims.get("preferred_username") or ""), str(claims.get("name") or "")
+            )
+            if outcome != "ok":
+                log.info("Connexion OIDC sans compte ouvert (%s) pour « %s »", outcome, claims.get("preferred_username"))
+                return back(outcome)
+            row = accounts.get(conn, user_id)
+            # Double authentification déjà faite chez le fournisseur : pas de second code.
+            if row["totp_enabled"] and "mfa" not in amr:
+                set_pending(request, user_id, "code", "oidc")
+                return RedirectResponse("/#/connexion?step=code", status_code=303)
+            open_session(request, conn, user_id, "oidc")
+        finally:
+            conn.close()
+        return RedirectResponse("/", status_code=303)
 
-    @r.post("/logout", status_code=204)
+    @r.post("/auth/logout", status_code=204)
     async def logout(request: Request):
         request.session.clear()
         return Response(status_code=204)

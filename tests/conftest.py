@@ -1,12 +1,13 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from app import accounts
 from app.config import Settings
 from app.main import create_app
 
 
 def make_settings(tmp_path, **env):
-    base = {"DATA_DIR": str(tmp_path), "AUTH_DEV_USER": "Camille"}
+    base = {"DATA_DIR": str(tmp_path), "POPOTE_DEV_USER": "Camille"}
     base.update(env)
     return Settings.from_env({k: v for k, v in base.items() if v is not None})
 
@@ -27,3 +28,9 @@ def logged_client(client):
     response = client.get("/auth/login", follow_redirects=False)
     assert response.status_code == 303
     return client
+
+
+def add_user(conn, username, name="", admin=None, password=None):
+    """Compte d'essai ; par défaut admin seulement s'il est le premier, comme au premier lancement."""
+    is_admin = accounts.count(conn) == 0 if admin is None else admin
+    return accounts.create(conn, username, name, is_admin=is_admin, password=password)
