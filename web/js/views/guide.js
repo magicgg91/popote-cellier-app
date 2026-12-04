@@ -3,7 +3,7 @@
 // gras, code), construit avec textContent : aucun HTML du fichier n'est interprété.
 
 import { h, icon } from "../dom.js";
-import { t } from "../i18n.js";
+import { getLanguage, LANGUAGES, t } from "../i18n.js";
 
 const PAGE = /^[a-z0-9-]+$/;
 const INLINE = /\*\*(.+?)\*\*|`([^`]+)`|\[([^\]]+)\]\(([^)\s]+)\)/g;
@@ -92,12 +92,15 @@ export function render(markdown, base) {
   return { title, blocks };
 }
 
-export async function guideView({ params, profile }) {
+export async function guideView({ params }) {
   const page = params[0] ?? "index";
-  const base = `/guide/${profile.settings.language || "fr"}/`;
   const back = page === "index" ? "#/reglages" : "#/aide";
   let text = null;
-  if (PAGE.test(page)) {
+  let base = null;
+  // Le guide dans la langue de l'interface, sinon en français.
+  for (const lang of new Set([getLanguage(), LANGUAGES[0]])) {
+    if (!PAGE.test(page) || text !== null) break;
+    base = `/guide/${lang}/`;
     const response = await fetch(`${base}${page}.md`).catch(() => null);
     if (response?.ok) text = await response.text();
   }

@@ -12,7 +12,7 @@ MODULES: dict[str, bool] = {
 }
 THEMES = ("light", "dark", "auto")
 ACCENTS = ("terracotta", "olive", "blue", "plum", "fir")
-LANGUAGES = ("fr",)
+LANGUAGES = ("auto", "fr", "en")
 
 
 def exists(conn: sqlite3.Connection, user_id: int) -> bool:

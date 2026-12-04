@@ -1,7 +1,7 @@
 // Coquille de l'application : profil, apparence, navigation entre les vues.
 import { ApiError, getProfile, logout, saveModule, saveSettings } from "./api.js";
 import { h, icon, replaceChildren } from "./dom.js";
-import { loadMessages, t, translatePage } from "./i18n.js";
+import { loadMessages, rememberedLanguage, resolveLanguage, t, translatePage, useLanguage } from "./i18n.js";
 import * as timers from "./timers.js";
 import { accountNewView, accountView, accountsView } from "./views/accounts.js";
 import { cookingView } from "./views/cooking.js";
@@ -195,6 +195,7 @@ async function changeSettings(changes, { goHome = false } = {}) {
   const previous = state.profile.settings;
   state.profile.settings = { ...previous, ...changes };
   applyAppearance(state.profile.settings);
+  if (changes.language) await useLanguage(changes.language);
   render();
   try {
     state.profile = await saveSettings(changes);
@@ -202,6 +203,7 @@ async function changeSettings(changes, { goHome = false } = {}) {
   } catch (error) {
     state.profile.settings = previous;
     applyAppearance(previous);
+    await useLanguage(previous.language);
     toast(t("error.save"));
   }
   render();
@@ -220,6 +222,7 @@ async function changeModule(id, enabled) {
 async function signedIn() {
   state.profile = await getProfile();
   applyAppearance(state.profile.settings);
+  await useLanguage(state.profile.settings.language);
   await rememberUser(state.profile.user.id);
   if (location.hash === "#/") render();
   else location.hash = "#/";
@@ -442,7 +445,7 @@ async function start() {
   syncThemeColor();
   showConnectivity();
   registerServiceWorker();
-  await loadMessages("fr");
+  await loadMessages(resolveLanguage(rememberedLanguage()));
   translatePage();
   const { route } = currentRoute();
   if (route.public) {
@@ -460,6 +463,7 @@ async function start() {
     return;
   }
   applyAppearance(state.profile.settings);
+  await useLanguage(state.profile.settings.language);
   await rememberUser(state.profile.user.id);
   lastPath = currentRoute().path;
   render();

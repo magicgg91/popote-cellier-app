@@ -3,7 +3,7 @@
 import { getAbout, getAccount } from "../api.js";
 import { h, icon } from "../dom.js";
 import { t } from "../i18n.js";
-import { accentPicker, moduleSwitch, MODULE_ICONS, themePicker } from "../components.js";
+import { accentPicker, moduleSwitch, MODULE_ICONS, segmentedChoice, themePicker } from "../components.js";
 
 export function linkRow(href, iconName, title, hint, extra = null) {
   return h(
@@ -88,7 +88,7 @@ export function settingsView({ profile }) {
   ];
 }
 
-// Mon compte : identité, sécurité, apparence, Listo, mes données, déconnexion.
+// Mon compte : identité, sécurité, apparence, langue, Listo, mes données, déconnexion.
 export async function myAccountView({ profile, changeSettings, signOut }) {
   const { user, settings } = profile;
   const account = await getAccount();
@@ -129,6 +129,21 @@ export async function myAccountView({ profile, changeSettings, signOut }) {
             accentPicker(settings.accent, (accent) => changeSettings({ accent })),
           ),
         ),
+      ),
+      section(
+        "me-language",
+        t("settings.language"),
+        h(
+          "div",
+          { class: "card" },
+          segmentedChoice(
+            t("settings.language"),
+            ["auto", "fr", "en"].map((id) => ({ id, content: t(`language.${id}`) })),
+            settings.language,
+            (language) => changeSettings({ language }),
+          ),
+        ),
+        h("p", { class: "muted small section-help" }, t("settings.language.help")),
       ),
       section("me-listo", t("listo.title"), h("div", { class: "group" }, linkRow("#/reglages/listo", "send", t("listo.title"), listoHint))),
       section(

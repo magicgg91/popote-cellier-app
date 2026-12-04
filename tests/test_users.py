@@ -14,7 +14,7 @@ def conn(tmp_path):
 
 def test_default_profile(conn):
     profile = users.profile(conn, add_user(conn, "alice", "Alice"))
-    assert profile["settings"] == {"theme": "auto", "accent": "terracotta", "language": "fr", "onboarded": False}
+    assert profile["settings"] == {"theme": "auto", "accent": "terracotta", "language": "auto", "onboarded": False}
     modules = {m["id"]: m for m in profile["modules"]}
     assert modules["recipes"] == {"id": "recipes", "available": True, "allowed": True, "enabled": True}
     assert modules["cellar"] == {"id": "cellar", "available": False, "allowed": False, "enabled": False}
@@ -65,3 +65,22 @@ def test_module_grants(conn):
         users.set_allowed(conn, bob, "cellar", True)
     with pytest.raises(KeyError):
         users.set_allowed(conn, bob, "garage", True)
+
+
+def test_language_migration(tmp_path):
+    """Avant l'anglais, chacun avait « fr » sans l'avoir choisi : la migration passe à « auto »."""
+    from app.db import list_migrations
+
+    conn = connect(tmp_path / "old.sqlite3")
+    old = tmp_path / "old-migrations"
+    old.mkdir()
+    for version, file in list_migrations():
+        if version <= 13:
+            (old / file.name).write_text(file.read_text(encoding="utf-8"), encoding="utf-8")
+    migrate(conn, old)
+    uid = add_user(conn, "alice", "Alice")
+    conn.execute("UPDATE user_settings SET theme = 'dark', accent = 'olive' WHERE user_id = ?", (uid,))
+    assert migrate(conn) == [14]
+    assert users.profile(conn, uid)["settings"] == {"theme": "dark", "accent": "olive", "language": "auto", "onboarded": False}
+    with pytest.raises(Exception):
+        conn.execute("UPDATE user_settings SET language = 'de' WHERE user_id = ?", (uid,))

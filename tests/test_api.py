@@ -1,13 +1,14 @@
 def test_change_settings(logged_client):
-    response = logged_client.patch("/api/me/settings", json={"theme": "dark", "accent": "plum", "onboarded": True})
+    response = logged_client.patch("/api/me/settings", json={"theme": "dark", "accent": "plum", "language": "en", "onboarded": True})
     assert response.status_code == 200
-    assert response.json()["settings"] == {"theme": "dark", "accent": "plum", "language": "fr", "onboarded": True}
+    assert response.json()["settings"] == {"theme": "dark", "accent": "plum", "language": "en", "onboarded": True}
 
 
 def test_invalid_settings(logged_client):
     assert logged_client.patch("/api/me/settings", json={"accent": "fluo"}).status_code == 422
     assert logged_client.patch("/api/me/settings", json={"theme": "rose"}).status_code == 422
     assert logged_client.patch("/api/me/settings", json={"colour": "x"}).status_code == 422
+    assert logged_client.patch("/api/me/settings", json={"language": "de"}).status_code == 422
 
 
 def test_modules(logged_client):

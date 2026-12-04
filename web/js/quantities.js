@@ -1,6 +1,6 @@
 // Quantités : mise à l'échelle, unité la plus lisible, arrondi en fractions.
 // Les unités connues (clés « g », « tbsp »…) viennent de /api/recipes/meta.
-import { getLocale, t } from "./i18n.js";
+import { getLocale, pluralForm, t } from "./i18n.js";
 
 let UNITS = {};
 
@@ -97,7 +97,7 @@ function rounded(value, unit) {
 export function unitLabel(unit, value = 1) {
   if (!unit) return "";
   if (!isKnownUnit(unit)) return unit;
-  return value > 1 ? t(`unit.${unit}.other`) : t(`unit.${unit}`);
+  return pluralForm(value) === "one" ? t(`unit.${unit}`) : t(`unit.${unit}.other`);
 }
 
 // Ingrédient mis à l'échelle : { quantity, quantity_max, unit } arrondis, plus le texte à afficher.

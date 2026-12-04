@@ -33,6 +33,7 @@ const SHELL = [
   "/guide/fr/reglages.md",
   "/guide/fr/stock.md",
   "/i18n/fr.json",
+  "/i18n/en.json",
   "/icons/icon.svg",
   "/icons/icon-192.png",
   "/icons/icon-512.png",

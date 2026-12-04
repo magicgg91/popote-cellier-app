@@ -1,7 +1,7 @@
 // Liste des recettes : recherche, filtres rapides, tri.
 import { listRecipes, searchStock } from "../api.js";
 import { h, icon, replaceChildren } from "../dom.js";
-import { t } from "../i18n.js";
+import { t, tn } from "../i18n.js";
 import { formatMinutes } from "../quantities.js";
 import { chip, loadMeta, recipePhoto, sheet, sourceLabel, todayIso } from "../recipe-ui.js";
 
@@ -112,7 +112,7 @@ export async function recipesView({ search = false, query, pane = false, profile
     count.textContent = data.total ? `· ${data.total}` : "";
     const filtered = filters.q || filters.tag || filters.quick !== "all";
     const summary = filters.q
-      ? h("p", { class: "muted small" }, t(data.items.length === 1 ? "recipes.found.one" : "recipes.found.other", { n: data.items.length, q: filters.q }))
+      ? h("p", { class: "muted small" }, tn("recipes.found", data.items.length, { n: data.items.length, q: filters.q }))
       : filters.tag && h("p", { class: "muted small" }, t("recipes.tag.active", { tag: filters.tag }));
     if (!data.total) {
       replaceChildren(
