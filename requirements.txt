@@ -2,6 +2,10 @@
 fastapi==0.165.1
 uvicorn==0.55.0
 authlib==1.9.11
+# Chiffrement du secret de double authentification (déjà requis par authlib).
+cryptography==51.0.0
 httpx==0.29.0
 itsdangerous==2.2.0
 pillow==13.0.0
+# QR code de la double authentification (pur Python, sans dépendance).
+segno==1.6.6

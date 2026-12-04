@@ -9,6 +9,7 @@ from PIL import Image
 
 from app import photos, recipes, users
 from app.db import connect, migrate
+from tests.conftest import add_user
 
 TART = {
     "title": "Tarte d'essai aux légumes",
@@ -215,7 +216,7 @@ def conn(tmp_path):
 
 
 def test_garbage_collection(conn, tmp_path):
-    user = users.login(conn, users.Identity(subject="a", display_name="A"))
+    user = add_user(conn, "anne", "Anne")
     used = photos.store(conn, tmp_path, jpeg(), user)["id"]
     orphan = photos.store(conn, tmp_path, jpeg(), user)["id"]
     fresh = photos.store(conn, tmp_path, jpeg(), user)
@@ -228,8 +229,8 @@ def test_garbage_collection(conn, tmp_path):
 
 
 def test_personal_data_is_per_person(conn):
-    alice = users.login(conn, users.Identity(subject="alice", display_name="Alice"))
-    bob = users.login(conn, users.Identity(subject="bob", display_name="Bob"))
+    alice = add_user(conn, "alice", "Alice")
+    bob = add_user(conn, "bob", "Bob")
     recipe_id = recipes.save_recipe(conn, alice, {"title": "Essai", "servings": 2})
     recipes.update_personal(conn, alice, recipe_id, {"favorite": True, "rating": 5, "comment": "Top"})
     recipes.add_cooked(conn, alice, recipe_id, "2026-12-01")
@@ -239,9 +240,9 @@ def test_personal_data_is_per_person(conn):
 
 
 def test_only_author_or_admin_can_delete(conn):
-    admin = users.login(conn, users.Identity(subject="alice", display_name="Alice"))  # premier compte
-    author = users.login(conn, users.Identity(subject="bob", display_name="Bob"))
-    other = users.login(conn, users.Identity(subject="carol", display_name="Carol"))
+    admin = add_user(conn, "alice", "Alice")  # premier compte
+    author = add_user(conn, "bob", "Bob")
+    other = add_user(conn, "carol", "Carol")
     recipe_id = recipes.save_recipe(conn, author, {"title": "Essai", "servings": 2})
     assert recipes.can_delete(conn, author, recipe_id)
     assert recipes.can_delete(conn, admin, recipe_id)

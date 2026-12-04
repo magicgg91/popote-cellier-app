@@ -8,6 +8,7 @@ from PIL import Image
 
 from app import users
 from app.db import connect
+from tests.conftest import add_user
 
 
 def jpeg(color=(30, 120, 60)) -> bytes:
@@ -110,7 +111,7 @@ def test_missing_photo_file_is_reported(logged_client, settings):
 def test_family_export_for_admin(logged_client, settings):
     add_recipes(logged_client)
     conn = connect(settings.db_path)
-    other = users.login(conn, users.Identity(subject="dominique", display_name="Dominique"))
+    other = add_user(conn, "dominique", "Dominique")
     soup_id = conn.execute("SELECT id FROM recipes ORDER BY id LIMIT 1").fetchone()[0]
     conn.execute("INSERT INTO recipe_user (user_id, recipe_id, favorite) VALUES (?, ?, 1)", (other, soup_id))
     conn.close()
@@ -129,7 +130,7 @@ def test_family_export_for_admin(logged_client, settings):
 def test_family_export_refused_to_others(client, settings):
     # Un premier compte existe déjà : Camille n'est pas administratrice.
     conn = connect(settings.db_path)
-    users.login(conn, users.Identity(subject="dominique", display_name="Dominique"))
+    add_user(conn, "dominique", "Dominique")
     conn.close()
     client.get("/auth/login", follow_redirects=False)
     assert client.get("/api/me").json()["user"]["is_admin"] is False

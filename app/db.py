@@ -19,6 +19,7 @@ from .units import fold
 
 MIGRATIONS_DIR = Path(__file__).parent / "migrations"
 _NAME = re.compile(r"^(\d{4})_[a-z0-9_]+\.sql$")
+FOREIGN_KEYS_OFF = "-- popote: foreign_keys=off"
 
 
 def connect(path: Path | str) -> sqlite3.Connection:
@@ -61,15 +62,25 @@ def migrate(conn: sqlite3.Connection, directory: Path = MIGRATIONS_DIR) -> list[
         if version in done:
             continue
         sql = file.read_text(encoding="utf-8")
+        # Une migration qui reconstruit une table (procédure SQLite en 12 étapes)
+        # s'annonce en première ligne : clés étrangères suspendues, puis vérifiées.
+        rebuild = sql.lstrip().startswith(FOREIGN_KEYS_OFF)
+        if rebuild:
+            conn.execute("PRAGMA foreign_keys = OFF")
         conn.execute("BEGIN")
         try:
             for statement in _split(sql):
                 conn.execute(statement)
+            if rebuild and conn.execute("PRAGMA foreign_key_check").fetchone():
+                raise sqlite3.IntegrityError(f"Migration {version} : clés étrangères invalides")
             conn.execute("INSERT INTO schema_migrations (version) VALUES (?)", (version,))
             conn.execute("COMMIT")
         except Exception:
             conn.execute("ROLLBACK")
             raise
+        finally:
+            if rebuild:
+                conn.execute("PRAGMA foreign_keys = ON")
         applied.append(version)
     return applied
 

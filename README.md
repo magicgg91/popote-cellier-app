@@ -2,7 +2,7 @@
 
 Application web auto-hébergée pour la cuisine et la maison : recettes, garde-manger et cave (vins et spiritueux). Pensée pour le téléphone, installable comme application (PWA), en français.
 
-> Le projet démarre : cette version contient le socle (connexion, comptes, modules, préférences), les recettes (saisie, import par lien ou copier-coller, export), l'accueil à tuiles et le mode cuisine. Le garde-manger et la cave arrivent ensuite.
+> Le projet démarre : cette version contient le socle (comptes, connexion par mot de passe ou fournisseur OIDC, modules, préférences), les recettes (saisie, import par lien ou copier-coller, export), l'accueil à tuiles et le mode cuisine. Le garde-manger et la cave arrivent ensuite.
 
 ## Installation (Docker Compose)
 
@@ -12,46 +12,82 @@ curl -O https://raw.githubusercontent.com/magicgg91/popote-cellier-app/main/comp
 mkdir data && sudo chown 10001:10001 data
 ```
 
-Remplissez les quatre variables de `compose.yaml` (adresse publique et client OIDC, voir plus bas), puis :
+Mettez votre adresse dans `POPOTE_PUBLIC_URL` (`compose.yaml`), puis :
 
 ```bash
 docker compose up -d
 ```
 
-L'application écoute sur le port 8000. Placez-la derrière un proxy inverse en HTTPS. `compose.yaml` contient le secret du client : `chmod 600 compose.yaml`.
+L'application écoute sur le port 8000. Placez-la derrière un proxy inverse en HTTPS, puis ouvrez-la : le premier écran crée le compte administrateur. Faites-le tout de suite après le premier démarrage, avant d'ouvrir l'adresse aux autres : tant qu'aucun compte n'existe, la première personne qui arrive le crée.
 
-Mise à jour : `docker compose pull && docker compose up -d`.
+Mise à jour : `docker compose pull && docker compose up -d`. `compose.yaml` ne contient aucun secret.
 
 ## Configuration
 
-Toute la configuration passe par des variables d'environnement. Seules les quatre variables marquées « À remplir » sont nécessaires ; les autres ont une valeur par défaut qui convient. Référence complète : [`.env.example`](.env.example).
+Toute la configuration passe par des variables d'environnement, toutes visibles dans `compose.yaml`. Référence complète : [`.env.example`](.env.example).
 
 | Variable | Rôle | Défaut |
 | --- | --- | --- |
-| `APP_URL` | **À remplir.** Adresse publique, sans `/` final | vide |
-| `OIDC_ISSUER` | **À remplir.** Émetteur OIDC (adresse du fournisseur d'identité), sans `/` final | vide |
-| `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | **À remplir.** Identifiants du client déclaré chez le fournisseur OIDC | vides |
-| `OIDC_ADMIN_GROUP` | Facultatif. Groupe des administrateurs | vide : le premier compte connecté |
-| `OIDC_ALLOWED_GROUPS` | Facultatif. Groupes autorisés, séparés par des virgules | vide : tous |
-| `OIDC_SCOPES` | Portées demandées | `openid profile email groups` |
-| `SESSION_SECRET` | Clé de signature des sessions | générée dans `DATA_DIR/session.key` |
-| `LOG_LEVEL` | Niveau de journalisation | `info` |
-| `DATA_DIR` | Dossier des données (base SQLite, photos) | `/data` dans l'image |
-| `AUTH_DEV_USER` | Développement seulement : connexion automatique sans OIDC | vide |
+| `POPOTE_PUBLIC_URL` | **À remplir.** Adresse publique, avec `https://`, sans `/` final | vide : refus de démarrer |
+| `TZ` | Fuseau horaire (date du jour, heure du journal) | `UTC` |
+| `POPOTE_SESSION_DAYS` | Durée d'une session sans se reconnecter, en jours | `30` |
+| `POPOTE_OIDC` | `on` : connexion aussi par un fournisseur d'identité OIDC | désactivée |
+| `POPOTE_OIDC_ISSUER` | Émetteur OIDC (adresse du fournisseur), en https | vide |
+| `POPOTE_OIDC_CLIENT_ID` | Identifiant du client déclaré chez le fournisseur | `popote-cellier` |
+| `POPOTE_OIDC_NAME` | Nom du fournisseur sur le bouton « Se connecter avec … » | `SSO` |
+| `POPOTE_LOCAL_LOGIN` | `off` : plus de connexion par mot de passe, fournisseur seulement | activée |
+| `POPOTE_LOG_LEVEL` | Niveau du journal : `debug`, `info`, `warning`, `error` | `info` |
+| `DATA_DIR` | Dossier des données | `/data` dans l'image |
 
-Sans `OIDC_ISSUER` ni `AUTH_DEV_USER`, personne ne peut se connecter.
+Le dossier des données contient la base SQLite, les photos et les clés générées au premier lancement (`session.key`, `secret.key`). Sauvegardez-le en entier.
 
-### Client OIDC
+## Comptes et connexion
 
-Déclarez chez le fournisseur d'identité un client confidentiel avec :
+- **Premier lancement** : l'écran « Bienvenue » crée le compte administrateur (identifiant et mot de passe d'au moins 10 caractères).
+- **Autres comptes** : Réglages, « Comptes de la famille », « Ajouter un compte ». Un mot de passe provisoire s'affiche une fois ; la personne le remplace à sa première connexion.
+- **Double authentification** : facultative, pour chacun dans Réglages, « Connexion et sécurité » : un code à 6 chiffres d'une application d'authentification, et dix codes de secours à usage unique.
+- **Sécurité** : cinq erreurs de mot de passe en quinze minutes bloquent l'identifiant (ou l'adresse) quinze minutes. Changer de mot de passe ferme les sessions sur les autres appareils.
 
-- **Adresse de retour** : `{APP_URL}/auth/callback` (ex. `https://popote.exemple.fr/auth/callback`) ;
-- **Portées** : `openid profile email groups` (`groups` seulement si vous utilisez `OIDC_ADMIN_GROUP` ou `OIDC_ALLOWED_GROUPS`) ;
-- **PKCE** obligatoire, méthode `S256` ;
-- **Authentification du client** : `client_secret_basic` (secret envoyé en HTTP Basic) ;
-- **Secret** : une longue chaîne au hasard, par exemple `openssl rand -base64 48`, mise dans `OIDC_CLIENT_SECRET`.
+### Connexion avec un fournisseur d'identité (facultative)
 
-L'application n'a pas de mot de passe local : la connexion passe toujours par le fournisseur. Un compte est reconnu par l'identifiant stable `sub` du fournisseur, jamais par son adresse e-mail ni son nom d'utilisateur. Toute personne que le fournisseur laisse passer obtient un compte à sa première connexion : limitez l'accès avec `OIDC_ALLOWED_GROUPS` ou une règle d'accès du fournisseur.
+Avec un fournisseur OpenID Connect à la maison, chacun peut aussi se connecter par son compte chez ce fournisseur.
+
+1. Chez le fournisseur, déclarez un client confidentiel :
+   - **adresse de retour** : `{POPOTE_PUBLIC_URL}/auth/callback` (ex. `https://popote.exemple.fr/auth/callback`) ;
+   - **portées** : `openid profile` ;
+   - **PKCE** obligatoire, méthode `S256` ;
+   - **authentification du client** : `client_secret_basic` (secret envoyé en HTTP Basic) ;
+   - **secret** : une longue chaîne au hasard, par exemple `openssl rand -base64 48`.
+2. Mettez le secret en clair, seul sur une ligne, dans `data/oidc-client-secret`, jamais dans `compose.yaml` :
+
+   ```bash
+   sudo install -o 10001 -g 10001 -m 600 /dev/null data/oidc-client-secret
+   sudo nano data/oidc-client-secret
+   ```
+
+3. Dans `compose.yaml`, décommentez `POPOTE_OIDC`, `POPOTE_OIDC_ISSUER`, et si besoin `POPOTE_OIDC_CLIENT_ID` et `POPOTE_OIDC_NAME`, puis `docker compose up -d`. `docker logs popote-cellier` doit dire « Connexion avec … activée » ; sinon, le message dit ce qui manque.
+
+Quel compte s'ouvre :
+
+- le compte déjà relié à cette identité du fournisseur (son `sub`) ;
+- sinon, le compte Popote qui a le **même identifiant** (`preferred_username`, majuscules ignorées) et n'est relié à personne : il est relié à cette identité dès cette première connexion, et un autre compte du fournisseur portant le même nom sera ensuite refusé. Créez donc les comptes Popote avec les identifiants du fournisseur. Dans « Comptes de la famille », l'admin peut délier un compte ;
+- sinon, une **demande de compte** part à l'admin, qui l'accepte (en corrigeant l'identifiant et le nom) ou la refuse.
+
+La double authentification faite chez le fournisseur (`amr` contient `mfa`) suffit : Popote ne redemande alors pas son propre code.
+
+Pour réserver un compte au fournisseur, l'admin choisit « … seulement » dans sa fiche ; pour tout le monde, `POPOTE_LOCAL_LOGIN=off`. Dans les deux cas, les sessions ouvertes par mot de passe sont fermées. Il reste toujours au moins un administrateur actif qui se connecte par mot de passe, pour le jour où le fournisseur est en panne (avec `POPOTE_LOCAL_LOGIN=off`, retirez la ligne pour le retrouver).
+
+### Plus aucun admin ne peut se connecter
+
+```bash
+docker exec popote-cellier python -m app.rescue <identifiant>
+```
+
+Le compte redevient administrateur, actif, avec mot de passe ; sa double authentification est retirée et un mot de passe provisoire s'affiche.
+
+### Mise à jour depuis une version précédente
+
+Les anciennes variables (`APP_URL`, `OIDC_ISSUER`, `OIDC_CLIENT_SECRET`, `AUTH_DEV_USER`…) ne sont plus lues : l'application refuse de démarrer et dit laquelle remplacer. Les comptes déjà créés par OIDC restent reliés à leur identité et passent « fournisseur seulement » ; leur identifiant devient celui du fournisseur, ou `compte-<numéro>` s'il ne convient pas. Pour en faire un compte à mot de passe : `python -m app.rescue` (ci-dessus).
 
 ## Sur le téléphone
 
@@ -98,7 +134,7 @@ Voir [`CLAUDE.md`](CLAUDE.md) pour la pile, l'arborescence et les conventions.
 python3.12 -m venv .venv && . .venv/bin/activate
 pip install -r requirements-dev.txt
 python -m pytest
-AUTH_DEV_USER=dev DATA_DIR=./data uvicorn --factory app.main:create_app --reload
+POPOTE_DEV_USER=dev DATA_DIR=./data uvicorn --factory app.main:create_app --reload
 ```
 
 ## Licence

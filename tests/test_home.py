@@ -7,6 +7,7 @@ import pytest
 
 from app import home, recipes, users
 from app.db import connect, migrate
+from tests.conftest import add_user
 
 
 def today():
@@ -102,7 +103,7 @@ def conn(tmp_path):
 
 
 def test_recipe_of_day_avoids_recent_picks(conn):
-    user = users.login(conn, users.Identity(subject="a", display_name="A"))
+    user = add_user(conn, "anne", "Anne")
     ids = [recipes.save_recipe(conn, user, {"title": f"Essai {n}", "servings": 2}) for n in range(4)]
     rng = random.Random(1)
     start = date(2026, 12, 1)
@@ -116,8 +117,8 @@ def test_recipe_of_day_avoids_recent_picks(conn):
 
 
 def test_recipe_of_day_is_the_same_for_everyone(conn):
-    alice = users.login(conn, users.Identity(subject="alice", display_name="Alice"))
-    bob = users.login(conn, users.Identity(subject="bob", display_name="Bob"))
+    alice = add_user(conn, "alice", "Alice")
+    bob = add_user(conn, "bob", "Bob")
     for n in range(10):
         recipes.save_recipe(conn, alice, {"title": f"Essai {n}", "servings": 2})
     day = date(2026, 12, 4)

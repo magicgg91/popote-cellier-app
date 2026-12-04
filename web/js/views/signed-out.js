@@ -9,7 +9,7 @@ export function signedOutView() {
       icon("logout", "icon--lg"),
       h("h1", { class: "title" }, t("signedout.title")),
       h("p", {}, t("signedout.text")),
-      h("a", { class: "btn btn--primary", href: "/auth/login" }, t("signedout.login")),
+      h("a", { class: "btn btn--primary", href: "#/connexion" }, t("signedout.login")),
     ),
   ];
 }

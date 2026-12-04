@@ -1,0 +1,35 @@
+"""Chiffrement des secrets gardés en base (secret TOTP) et empreinte des codes de secours.
+
+La clé maîtresse est générée au premier lancement dans DATA_DIR/secret.key ;
+deux sous-clés en sont tirées. Une copie de la base seule ne livre donc ni
+les secrets TOTP ni de quoi deviner les codes de secours.
+"""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import hmac
+import secrets
+
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+
+class Sealer:
+    def __init__(self, master_key: bytes):
+        self._totp = hmac.new(master_key, b"popote:totp", hashlib.sha256).digest()
+        self._codes = hmac.new(master_key, b"popote:recovery", hashlib.sha256).digest()
+
+    def seal(self, secret: bytes, context: str) -> str:
+        nonce = secrets.token_bytes(12)
+        sealed = AESGCM(self._totp).encrypt(nonce, secret, context.encode())
+        return base64.b64encode(nonce + sealed).decode()
+
+    def open(self, value: str, context: str) -> bytes:
+        """Lève une exception si la valeur a été modifiée ou si la clé a changé."""
+        raw = base64.b64decode(value)
+        return AESGCM(self._totp).decrypt(raw[:12], raw[12:], context.encode())
+
+    def code_hash(self, code: str) -> str:
+        normalized = code.lower().replace("-", "").replace(" ", "")
+        return hmac.new(self._codes, normalized.encode(), hashlib.sha256).hexdigest()

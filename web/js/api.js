@@ -65,3 +65,28 @@ export const getHome = (day) => api(`/api/home?day=${encodeURIComponent(day)}`);
 export const getTiles = () => api("/api/me/tiles");
 export const saveTiles = (tiles) => api("/api/me/tiles", { method: "PUT", body: { tiles } });
 export const resetTiles = () => api("/api/me/tiles", { method: "DELETE" });
+
+// --- Connexion (sans session) : premier admin, mot de passe, code, nouveau mot de passe.
+export const authStatus = () => api("/api/auth/status");
+export const setupAdmin = (body) => api("/api/auth/setup", { method: "POST", body });
+export const passwordLogin = (username, password) => api("/api/auth/login", { method: "POST", body: { username, password } });
+export const sendCode = (code) => api("/api/auth/code", { method: "POST", body: { code } });
+export const sendNewPassword = (password) => api("/api/auth/new-password", { method: "POST", body: { password } });
+
+// --- Mon compte : mot de passe et double authentification.
+export const getAccount = () => api("/api/me/account");
+export const changePassword = (current, password) => api("/api/me/password", { method: "POST", body: { current, password } });
+export const totpSetup = () => api("/api/me/totp/setup", { method: "POST" });
+export const totpEnable = (code) => api("/api/me/totp/enable", { method: "POST", body: { code } });
+export const totpDisable = (code) => api("/api/me/totp/disable", { method: "POST", body: { code } });
+export const totpRecovery = (code) => api("/api/me/totp/recovery", { method: "POST", body: { code } });
+
+// --- Administration des comptes.
+export const adminAccounts = () => api("/api/admin/accounts");
+export const adminCreate = (body) => api("/api/admin/accounts", { method: "POST", body });
+export const adminChange = (id, changes) => api(`/api/admin/accounts/${id}`, { method: "PATCH", body: changes });
+export const adminResetPassword = (id) => api(`/api/admin/accounts/${id}/password`, { method: "POST" });
+export const adminDisableTotp = (id) => api(`/api/admin/accounts/${id}/totp`, { method: "DELETE" });
+export const adminUnlinkOidc = (id) => api(`/api/admin/accounts/${id}/oidc`, { method: "DELETE" });
+export const adminAccept = (id, body) => api(`/api/admin/requests/${id}/accept`, { method: "POST", body });
+export const adminRefuse = (id) => api(`/api/admin/requests/${id}/refuse`, { method: "POST" });

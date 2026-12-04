@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
@@ -28,7 +28,7 @@ class LayoutIn(BaseModel):
 def _day(value: str | None) -> date:
     """Date du jour de l'appareil (fuseau de la famille), à un jour près de
     celle du serveur ; sinon la date du serveur."""
-    server = datetime.now(timezone.utc).date()
+    server = date.today()  # fuseau du serveur (variable TZ)
     if value:
         try:
             day = date.fromisoformat(value)

@@ -10,7 +10,7 @@ WEB = Path(__file__).resolve().parent.parent / "web"
 def test_health(client):
     response = client.get("/api/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "version": __version__, "auth": "dev"}
+    assert response.json() == {"status": "ok", "version": __version__}
 
 
 def test_pages_served(client):

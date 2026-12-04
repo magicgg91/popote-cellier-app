@@ -3,13 +3,16 @@ import { ApiError, getProfile, logout, saveModule, saveSettings } from "./api.js
 import { h, icon, replaceChildren } from "./dom.js";
 import { loadMessages, t, translatePage } from "./i18n.js";
 import * as timers from "./timers.js";
+import { accountNewView, accountView, accountsView } from "./views/accounts.js";
 import { cookingView } from "./views/cooking.js";
 import { homeEditView } from "./views/home-edit.js";
 import { importView } from "./views/import.js";
+import { loginView } from "./views/login.js";
 import { homeView } from "./views/home.js";
 import { recipeEditView } from "./views/recipe-edit.js";
 import { recipeView } from "./views/recipe.js";
 import { recipesView } from "./views/recipes.js";
+import { securityView } from "./views/security.js";
 import { settingsView } from "./views/settings.js";
 import { signedOutView } from "./views/signed-out.js";
 import { welcomeView } from "./views/welcome.js";
@@ -33,8 +36,13 @@ const ROUTES = [
   { path: /^recettes\/(\d+)\/variante$/, view: (context) => recipeEditView({ ...context, mode: "variant" }), nav: "recipes", module: "recipes", layout: "bare", rail: true, wide: true, title: "edit.title.variant" },
   { path: /^reglages$/, view: settingsView, nav: "settings" },
   { path: /^reglages\/accueil$/, view: homeEditView, nav: "settings", title: "home.edit" },
+  { path: /^reglages\/securite$/, view: securityView, nav: "settings", title: "security.title" },
+  { path: /^reglages\/comptes$/, view: accountsView, nav: "settings", admin: true, title: "accounts.title" },
+  { path: /^reglages\/comptes\/nouveau$/, view: accountNewView, nav: "settings", admin: true, title: "accounts.add" },
+  { path: /^reglages\/comptes\/(\d+)$/, view: accountView, nav: "settings", admin: true, title: "accounts.account" },
   { path: /^bienvenue$/, view: welcomeView, layout: "bare" },
   { path: /^deconnecte$/, view: signedOutView, layout: "bare", public: true },
+  { path: /^connexion$/, view: loginView, layout: "bare", public: true, title: "auth.login.title" },
 ];
 const NAV = [
   { id: "home", href: "#/", icon: "home" },
@@ -163,6 +171,15 @@ async function changeModule(id, enabled) {
   render();
 }
 
+// Connexion réussie (écran de connexion) : profil chargé, puis l'accueil.
+async function signedIn() {
+  state.profile = await getProfile();
+  applyAppearance(state.profile.settings);
+  await rememberUser(state.profile.user.id);
+  if (location.hash === "#/") render();
+  else location.hash = "#/";
+}
+
 async function signOut() {
   try {
     await logout();
@@ -249,7 +266,7 @@ function deliver(result, target, alive, onNodes) {
     .then((nodes) => alive() && onNodes(nodes))
     .catch((error) => {
       if (!alive()) return;
-      if (error instanceof ApiError && error.status === 401) location.assign("/auth/login");
+      if (error instanceof ApiError && error.status === 401) location.replace("#/connexion");
       else replaceChildren(target, errorView(error));
     })
     .finally(() => clearTimeout(waiting));
@@ -305,6 +322,10 @@ function render() {
     location.replace("#/bienvenue");
     return;
   }
+  if (route.admin && !state.profile.user.is_admin) {
+    location.replace("#/reglages");
+    return;
+  }
   if (route.module && !moduleEnabled(route.module)) {
     location.replace("#/");
     return;
@@ -312,7 +333,7 @@ function render() {
   leaveView();
   const token = ++renderToken;
   const onLeave = (cleanup) => (token === renderToken ? cleanups.push(cleanup) : cleanup());
-  const context = { profile: state.profile, state, params, query, changeSettings, changeModule, signOut, rerender: render, toast, onLeave };
+  const context = { profile: state.profile, state, params, query, changeSettings, changeModule, signOut, signedIn, rerender: render, toast, onLeave };
   const focusKey = document.activeElement?.getAttribute("data-focus-key");
   const splitMode = Boolean(route.split) && SPLIT_QUERY.matches;
   viewElement.classList.toggle("view--bare", route.layout === "bare");
@@ -386,7 +407,7 @@ async function start() {
     state.profile = await getProfile();
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
-      location.assign("/auth/login");
+      location.replace("#/connexion");
       return;
     }
     replaceChildren(viewElement, h("div", { class: "empty" }, h("p", {}, t("error.server"))));
