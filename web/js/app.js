@@ -2,6 +2,7 @@
 import { ApiError, getProfile, logout, saveModule, saveSettings } from "./api.js";
 import { h, icon, replaceChildren } from "./dom.js";
 import { loadMessages, t, translatePage } from "./i18n.js";
+import { homeEditView } from "./views/home-edit.js";
 import { homeView } from "./views/home.js";
 import { recipeEditView } from "./views/recipe-edit.js";
 import { recipeView } from "./views/recipe.js";
@@ -14,6 +15,7 @@ import { welcomeView } from "./views/welcome.js";
 // layout « bare » : sans barre de navigation ; « flush » : sans marges en haut.
 const ROUTES = [
   { path: /^$/, view: homeView, nav: "home" },
+  { path: /^accueil\/modifier$/, view: homeEditView, layout: "bare", title: "home.edit" },
   { path: /^recettes$/, view: recipesView, nav: "recipes", module: "recipes" },
   { path: /^chercher$/, view: (context) => recipesView({ ...context, search: true }), nav: "search", module: "recipes" },
   { path: /^recettes\/nouvelle$/, view: (context) => recipeEditView({ ...context, mode: "new" }), module: "recipes", layout: "bare", title: "edit.title.new" },
