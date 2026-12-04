@@ -100,6 +100,7 @@ export async function recipesView({ search = false, query, pane = false }) {
           icon("book", "icon--lg"),
           h("p", {}, t("recipes.empty")),
           h("a", { class: "btn btn--primary", href: "#/recettes/nouvelle" }, icon("plus"), t("recipes.add")),
+          h("a", { class: "btn btn--secondary", href: "#/importer" }, icon("import"), t("import.title")),
         ),
       );
       return;
@@ -179,6 +180,7 @@ export async function recipesView({ search = false, query, pane = false }) {
       "header",
       { class: "page-head" },
       h("h1", { class: "title page-head__text" }, t("recipes.title"), " ", count),
+      h("a", { class: "icon-btn", href: "#/importer", "aria-label": t("import.title") }, icon("import")),
       h("button", { type: "button", class: "icon-btn", "aria-label": t("recipes.options"), onClick: openOptions }, icon("sliders")),
       pane && h("a", { class: "icon-btn icon-btn--accent", href: "#/recettes/nouvelle", "aria-label": t("recipes.add") }, icon("plus")),
     ),

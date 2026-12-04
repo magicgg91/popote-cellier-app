@@ -1,7 +1,8 @@
-// Création, modification et variante d'une recette.
+// Création, modification, variante et relecture d'une recette importée.
 import { ApiError, createRecipe, getRecipe, parseIngredients, updateRecipe, uploadPhoto } from "../api.js";
 import { h, icon, replaceChildren } from "../dom.js";
-import { t } from "../i18n.js";
+import { getLocale, t } from "../i18n.js";
+import { clearDraft, loadDraft, sourceLabel } from "./import.js";
 import { formatMinutes, isKnownUnit, parseQuantity, quantityInput, scaleIngredient, unitLabel } from "../quantities.js";
 import { confirmAction, loadMeta, recipePhoto, sheet } from "../recipe-ui.js";
 
@@ -20,6 +21,8 @@ function toForm(recipe, factor = 1) {
       unit: isKnownUnit(source.unit) ? unitLabel(source.unit) : source.unit,
       text: ingredient.note ? `${ingredient.name}, ${ingredient.note}` : ingredient.name,
     };
+    // Ligne importée à vérifier : on garde le texte lu sur la page.
+    if (ingredient.doubt) item.raw = ingredient.raw;
     const last = groups.at(-1);
     if (last && last.name === ingredient.group) last.items.push(item);
     else groups.push({ name: ingredient.group, items: [item] });
@@ -35,8 +38,30 @@ function toForm(recipe, factor = 1) {
     photo_id: recipe.photo_id,
     tags: [...recipe.tags],
     groups: groups.length ? groups : [{ name: "", items: [emptyItem()] }],
-    steps: recipe.steps.length ? recipe.steps.map((s) => ({ ...s })) : [emptyStep()],
+    steps: recipe.steps.length ? recipe.steps.map((s) => ({ ...emptyStep(), text: s.text, photo_id: s.photo_id ?? null, timer_minutes: s.timer_minutes ?? null })) : [emptyStep()],
   };
+}
+
+// Valeur comparable de chaque champ suivi par la provenance (mêmes noms que l'API).
+function tracked(form) {
+  return {
+    title: form.title,
+    servings: form.servings,
+    category: form.category,
+    prep_minutes: String(form.prep),
+    cook_minutes: String(form.cook),
+    rest_minutes: String(form.rest),
+    source: form.source,
+    photo: form.photo_id,
+    tags: JSON.stringify(form.tags),
+    ingredients: JSON.stringify(form.groups.map((g) => [g.name, g.items.map((i) => [i.qty, i.unit, i.text])])),
+    steps: JSON.stringify(form.steps.map((s) => [s.text, s.timer_minutes])),
+  };
+}
+
+// Brouillon d'import → forme d'une recette de l'API.
+function draftRecipe(draft) {
+  return { ...draft, servings: draft.servings ?? 4, tags: draft.tags ?? [], photo_id: draft.photo_id ?? null, source: draft.source ?? "" };
 }
 
 function blankForm() {
@@ -113,8 +138,16 @@ export async function recipeEditView({ mode, params, query, state, toast, onLeav
   const meta = await loadMeta({ refresh: true });
   const id = params[0] ? Number(params[0]) : null;
   let original = null;
+  let draft = null;
   let form;
-  if (id) {
+  if (mode === "import") {
+    draft = loadDraft();
+    if (!draft) {
+      location.replace("#/importer");
+      return [];
+    }
+    form = toForm(draftRecipe(draft));
+  } else if (id) {
     original = await getRecipe(id);
     const servings = Number(query.get("personnes")) || original.servings;
     form = toForm(original, mode === "variant" ? servings / original.servings : 1);
@@ -126,7 +159,20 @@ export async function recipeEditView({ mode, params, query, state, toast, onLeav
     form = blankForm();
   }
   const initial = JSON.stringify(form);
+  const initialTracked = tracked(form);
   let busy = false;
+
+  // --- Provenance : pastille près de chaque champ importé.
+  const origin = draft?.provenance ?? original?.provenance ?? {};
+  const needsCheck = (entry) => entry.method === "derived" || entry.confidence === "low";
+  const badge = (field) => {
+    const entry = origin[field];
+    if (field === "servings" && draft?.warnings?.includes("servings")) return h("span", { class: "badge badge--warn" }, t("import.badge.check"));
+    if (!entry) return null;
+    const key = entry.method === "derived" ? "derived" : entry.confidence === "low" ? "check" : entry.method;
+    const title = entry.source ? t("import.badge.from", { source: sourceLabel(entry.source) }) : null;
+    return h("span", { class: `badge ${needsCheck(entry) ? "badge--warn" : "badge--success"}`, title }, t(`import.badge.${key}`));
+  };
 
   // --- Petits constructeurs de champs liés à l'état.
   const field = (key, props, onValue) => {
@@ -135,7 +181,13 @@ export async function recipeEditView({ mode, params, query, state, toast, onLeav
     input.addEventListener("input", () => onValue(input.value));
     return input;
   };
-  const labelled = (key, label, input) => h("div", { class: "form-row" }, h("label", { class: "label", for: `f-${key}` }, label), input);
+  // Une pastille pour les trois durées : la moins sûre l'emporte.
+  const timesBadge = () => {
+    const fields = ["prep_minutes", "cook_minutes", "rest_minutes"].filter((f) => origin[f]);
+    return badge(fields.find((f) => needsCheck(origin[f])) ?? fields[0]);
+  };
+  const labelled = (key, label, input, field) =>
+    h("div", { class: "form-row" }, h("div", { class: "label-row" }, h("label", { class: "label", for: `f-${key}` }, label), field && badge(field)), input);
 
   // --- Photo principale.
   const photoBox = h("div");
@@ -278,9 +330,9 @@ export async function recipeEditView({ mode, params, query, state, toast, onLeav
           { class: "ingredient-rows" },
           group.items.map((item, i) => {
             const label = item.text || t("edit.ingredient.this");
-            return h(
+            const row = h(
               "div",
-              { class: "ingredient-row" },
+              { class: item.raw ? "ingredient-row ingredient-row--doubt" : "ingredient-row" },
               h("input", { class: "field", value: item.qty, inputmode: "decimal", "aria-label": t("edit.ingredient.qty"), "data-key": `qty:${g}:${i}`, onInput: (e) => (item.qty = e.target.value) }),
               h("input", { class: "field", value: item.unit, list: "unit-list", "aria-label": t("edit.ingredient.unit"), onInput: (e) => (item.unit = e.target.value) }),
               h("input", { class: "field", value: item.text, placeholder: t("edit.ingredient.placeholder"), "aria-label": t("edit.ingredient.name"), "data-key": `name:${g}:${i}`, onInput: (e) => (item.text = e.target.value) }),
@@ -296,6 +348,10 @@ export async function recipeEditView({ mode, params, query, state, toast, onLeav
                 },
               }, icon("trash", "icon--sm")),
             );
+            if (!item.raw) return row;
+            // Texte d'origine utile seulement s'il diffère de ce qui a été lu.
+            const same = item.raw.trim().toLowerCase() === `${item.qty} ${item.unit} ${item.text}`.trim().replace(/\s+/g, " ").toLowerCase();
+            return [row, h("p", { class: "ingredient-raw" }, same ? t("import.noquantity") : t("import.raw", { text: item.raw }))];
           }),
         ),
       ]),
@@ -466,7 +522,13 @@ export async function recipeEditView({ mode, params, query, state, toast, onLeav
     busy = true;
     try {
       let saved;
-      if (mode === "edit" && !asVersion) saved = await updateRecipe(id, payload);
+      if (mode === "import") {
+        // Seuls les champs laissés tels qu'ils ont été lus gardent leur provenance.
+        const now = tracked(form);
+        const fields = Object.fromEntries(Object.entries(draft.provenance).filter(([field]) => now[field] === initialTracked[field]));
+        saved = await createRecipe({ ...payload, parent_id: null, provenance: { source: draft.provenance_source, fields } });
+        clearDraft();
+      } else if (mode === "edit" && !asVersion) saved = await updateRecipe(id, payload);
       else saved = await createRecipe({ ...payload, parent_id: mode === "new" ? null : id });
       toast(t(mode === "edit" && !asVersion ? "edit.saved" : "edit.created"));
       leave(`#/recettes/${saved.id}`);
@@ -480,11 +542,49 @@ export async function recipeEditView({ mode, params, query, state, toast, onLeav
   }
 
   async function cancel() {
+    if (mode === "import") {
+      const ok = await confirmAction({ title: t("import.discard.title"), text: t("import.discard.text"), confirm: t("import.discard.confirm"), danger: true });
+      if (!ok) return;
+      clearDraft();
+      leave("#/importer");
+      return;
+    }
     if (JSON.stringify(form) !== initial) {
       const ok = await confirmAction({ title: t("edit.discard.title"), text: t("edit.discard.text"), confirm: t("edit.discard.confirm"), danger: true });
       if (!ok) return;
     }
     leave(id ? `#/recettes/${id}` : "#/recettes");
+  }
+
+  // Bandeau de relecture : d'où vient la recette, ce qu'il faut vérifier.
+  function reviewNotices() {
+    if (mode !== "import") return null;
+    const doubts = form.groups.flatMap((g) => g.items).filter((i) => i.raw).length;
+    const fields = Object.values(draft.provenance).filter(needsCheck).length + (draft.warnings.includes("servings") ? 1 : 0);
+    const points = doubts + fields;
+    const read = draft.origin.kind === "url" ? t("import.review.site", { site: draft.origin.site }) : t("import.review.text");
+    const check = points ? t(points === 1 ? "import.review.check.one" : "import.review.check.other", { n: points }) : t("import.review.ok");
+    return [
+      h("div", { class: `notice ${points ? "notice--warn" : "notice--success"}`, role: "status" }, icon(points ? "clock" : "check", "icon--sm"), h("p", {}, h("span", { class: "strong" }, read), " ", check)),
+      draft.duplicate &&
+        h(
+          "div",
+          { class: "notice notice--warn" },
+          icon("copy", "icon--sm"),
+          h("p", {}, t("import.review.duplicate", { title: draft.duplicate.title }), " ", h("a", { href: `#/recettes/${draft.duplicate.id}` }, t("import.review.duplicate.open"))),
+        ),
+      draft.warnings.includes("photo") && h("p", { class: "muted small" }, t("import.review.photo")),
+    ];
+  }
+
+  // En modification : rappel de l'import d'origine.
+  function importedNote() {
+    if (mode !== "edit") return null;
+    const dates = Object.values(origin).map((entry) => entry.imported_at).sort();
+    if (!dates.length) return null;
+    const date = new Intl.DateTimeFormat(getLocale(), { day: "numeric", month: "long", year: "numeric" }).format(new Date(dates[0]));
+    const source = sourceLabel(Object.values(origin)[0].source);
+    return h("p", { class: "muted small" }, t("edit.imported", { source, date }));
   }
 
   // Ctrl + Entrée (ou Cmd + Entrée) enregistre depuis n'importe quel champ.
@@ -509,17 +609,20 @@ export async function recipeEditView({ mode, params, query, state, toast, onLeav
       "form",
       { class: "stack stack--lg edit-form", novalidate: true, onSubmit: (event) => { event.preventDefault(); save(); } },
       errorBox,
+      reviewNotices(),
+      importedNote(),
+      mode === "new" && h("p", { class: "muted small" }, t("edit.import.hint"), " ", h("a", { href: "#/importer" }, t("edit.import.link"))),
       original && mode === "variant" && h("p", { class: "muted small" }, t("edit.variant.help", { title: original.title })),
       // Sur ordinateur, deux colonnes : informations à gauche, ingrédients et étapes à droite.
       h(
         "div",
         { class: "stack stack--lg edit-form__info" },
         photoBox,
-        labelled("title", t("edit.title"), field("title", { value: form.title, maxlength: "200", autocomplete: "off" }, (v) => (form.title = v))),
+        labelled("title", t("edit.title"), field("title", { value: form.title, maxlength: "200", autocomplete: "off" }, (v) => (form.title = v)), "title"),
         h(
           "div",
           { class: "grid-2" },
-          labelled("servings", t("edit.servings"), field("servings", { value: form.servings, inputmode: "numeric" }, (v) => (form.servings = v))),
+          labelled("servings", t("edit.servings"), field("servings", { value: form.servings, inputmode: "numeric" }, (v) => (form.servings = v)), "servings"),
           labelled(
             "category",
             t("edit.category"),
@@ -528,12 +631,13 @@ export async function recipeEditView({ mode, params, query, state, toast, onLeav
               select.addEventListener("change", () => (form.category = select.value));
               return select;
             })(),
+            "category",
           ),
         ),
         h(
           "fieldset",
           { class: "fieldset" },
-          h("legend", { class: "label" }, t("edit.times")),
+          h("legend", { class: "label-row" }, h("span", { class: "label" }, t("edit.times")), timesBadge()),
           h(
             "div",
             { class: "grid-3" },
@@ -543,7 +647,7 @@ export async function recipeEditView({ mode, params, query, state, toast, onLeav
           ),
         ),
         h("div", { class: "form-row" }, h("p", { class: "label" }, t("edit.tags")), tagsBox, tagList),
-        labelled("source", t("edit.source"), field("source", { value: form.source, maxlength: "500", placeholder: t("edit.source.placeholder"), autocomplete: "off" }, (v) => (form.source = v))),
+        labelled("source", t("edit.source"), field("source", { value: form.source, maxlength: "500", placeholder: t("edit.source.placeholder"), autocomplete: "off" }, (v) => (form.source = v)), "source"),
       ),
       h(
         "div",
@@ -551,7 +655,7 @@ export async function recipeEditView({ mode, params, query, state, toast, onLeav
         h(
           "section",
           { class: "card stack stack--sm", "aria-labelledby": "e-ingredients" },
-          h("h2", { class: "card-title", id: "e-ingredients" }, t("recipe.ingredients")),
+          h("div", { class: "card-head" }, h("h2", { class: "card-title", id: "e-ingredients" }, t("recipe.ingredients")), badge("ingredients")),
           h("p", { class: "muted small" }, t("edit.ingredients.help")),
           ingredientsBox,
           unitList,
@@ -566,7 +670,7 @@ export async function recipeEditView({ mode, params, query, state, toast, onLeav
         h(
           "section",
           { class: "card stack stack--sm", "aria-labelledby": "e-steps" },
-          h("h2", { class: "card-title", id: "e-steps" }, t("recipe.steps")),
+          h("div", { class: "card-head" }, h("h2", { class: "card-title", id: "e-steps" }, t("recipe.steps")), badge("steps")),
           stepsBox,
           h("button", {
             type: "button",

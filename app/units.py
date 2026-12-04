@@ -46,6 +46,8 @@ UNITS: dict[str, tuple[str, float]] = {
 # Écritures reconnues, comparées une fois repliées (minuscules, sans accents,
 # sans points ni espaces). Les unités « compte » ne sont reconnues que suivies
 # de « de » : « 2 noix » reste un ingrédient, « 1 noix de beurre » une quantité.
+# Exception : un nom en majuscule juste après (« 3 gousse(s) Ail », écriture
+# de certains sites).
 _ALIASES: dict[str, list[str]] = {
     "mg": ["mg", "milligramme", "milligrammes"],
     "g": ["g", "gr", "grs", "gramme", "grammes"],
@@ -55,11 +57,11 @@ _ALIASES: dict[str, list[str]] = {
     "dl": ["dl", "decilitre", "decilitres"],
     "l": ["l", "litre", "litres", "lt"],
     "tsp": [
-        "cac", "cc", "cuilleracafe", "cuilleresacafe", "cuillereacafe", "cuilacafe",
+        "cac", "cc", "cacafe", "cuilleracafe", "cuilleresacafe", "cuillereacafe", "cuilacafe",
         "cuillacafe", "petitecuillere", "petitescuilleres", "tsp",
     ],
     "tbsp": [
-        "cas", "cs", "cuillerasoupe", "cuilleresasoupe", "cuillereasoupe", "cuilasoupe",
+        "cas", "cs", "casoupe", "cuillerasoupe", "cuilleresasoupe", "cuillereasoupe", "cuilasoupe",
         "cuillasoupe", "grandecuillere", "grandescuilleres", "tbsp",
     ],
     "cup": ["tasse", "tasses", "mug", "mugs"],
@@ -91,6 +93,7 @@ _ABOUT = re.compile(r"^(?:env\.?|environ|~)\s*", re.IGNORECASE)
 _OF = re.compile(r"^(?:de\s+|d['’]\s*)", re.IGNORECASE)
 _QUALIFIER = re.compile(r"^((?:bien\s+)?(?:rases?|bomb[ée]es?|pleines?|g[ée]n[ée]reuses?|grosses?|petites?))\s+", re.IGNORECASE)
 _HEADERS = {"ingredients", "ingredient", "les ingredients"}
+_PLURAL_MARK = re.compile(r"(?<=\w)\((?:s|x|es)\)", re.IGNORECASE)
 
 
 def fold(text: str) -> str:
@@ -125,7 +128,7 @@ def _split_unit(rest: str) -> tuple[str, str]:
         if not key:
             continue
         after = " ".join(words[size:])
-        if UNITS[key][0] == "count" and not _OF.match(after):
+        if UNITS[key][0] == "count" and not _OF.match(after) and not after[:1].isupper():
             continue
         return key, after
     return "", rest
@@ -147,7 +150,7 @@ def _split_note(text: str) -> tuple[str, str]:
 
 def parse_line(line: str) -> dict:
     """Lit une ligne d'ingrédient : quantité (ou fourchette), unité, nom, note."""
-    text = _BULLET.sub("", line).strip()
+    text = _PLURAL_MARK.sub("", _BULLET.sub("", line)).strip()
     for symbol, fraction in _UNICODE_FRACTIONS.items():
         text = re.sub(rf"(\d)\s*{symbol}", rf"\1 {fraction}", text).replace(symbol, fraction)
     text = _ABOUT.sub("", text)

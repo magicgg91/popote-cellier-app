@@ -494,6 +494,29 @@ select.field { padding-right: 8px; }
 .step-photo { display: inline-flex; align-items: center; gap: 6px; }
 .step-photo__img { width: 56px; height: 56px; }
 
+/* Import : provenance des champs et relecture. */
+.label-row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-bottom: var(--space-0); }
+.label-row .label { margin: 0; }
+/* Une pastille qui passe à la ligne ne doit pas désaligner les champs voisins. */
+.edit-form .grid-2 { align-items: end; }
+.badge--success { background: var(--color-success-soft); color: var(--color-success-ink); }
+.badge--warn { background: var(--color-warn-soft); color: var(--color-warn-ink); }
+.label-row .badge, .card-head .badge { padding: 1px 8px; font-size: 13px; }
+.notice {
+  display: flex; align-items: flex-start; gap: var(--space-1); padding: 12px var(--space-2);
+  border-radius: var(--radius-md); background: var(--color-neutral-soft); color: var(--color-text);
+}
+.notice .icon { flex: none; margin-top: 3px; }
+.notice--warn { background: var(--color-warn-soft); }
+.notice--warn .icon { color: var(--color-warn-ink); }
+.notice--success { background: var(--color-success-soft); }
+.notice--success .icon { color: var(--color-success-ink); }
+.notice a { color: inherit; font-weight: 600; }
+.ingredient-row--doubt .field { border-color: var(--color-warn); }
+.ingredient-raw { margin: -2px 0 4px; padding-left: 4px; font-size: var(--text-sm); color: var(--color-warn-ink); overflow-wrap: anywhere; }
+.import { max-width: 640px; }
+.import-text { min-height: 14rem; font-family: inherit; line-height: 1.5; }
+
 /* ---------- 16. Accueil à tuiles ---------- */
 .align-center { align-self: center; }
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; grid-auto-flow: row dense; }

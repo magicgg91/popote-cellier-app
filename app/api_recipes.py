@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from . import photos, recipes, units
+from . import photos, provenance, recipes, units
 from .auth import current_user_id
 from .db import get_db
 
@@ -39,6 +39,19 @@ class StepIn(Strict):
     timer_minutes: int | None = Field(None, ge=1, le=24 * 60)
 
 
+class FieldOriginIn(Strict):
+    method: Literal["page", "text", "derived"]
+    confidence: Literal["high", "medium", "low"]
+
+
+class ProvenanceIn(Strict):
+    """Provenance d'une recette importée, envoyée à la création seulement :
+    les champs que la personne a laissés tels qu'ils ont été lus."""
+
+    source: str = Field(min_length=1, max_length=500)
+    fields: dict[Literal[provenance.FIELDS], FieldOriginIn] = Field(default_factory=dict)  # type: ignore[valid-type]
+
+
 class RecipeIn(Strict):
     title: str = Field(min_length=1, max_length=200)
     category: Category | None = None
@@ -52,6 +65,7 @@ class RecipeIn(Strict):
     tags: list[str] = Field(default_factory=list, max_length=30)
     ingredients: list[IngredientIn] = Field(default_factory=list, max_length=300)
     steps: list[StepIn] = Field(default_factory=list, max_length=200)
+    provenance: ProvenanceIn | None = None
 
     @field_validator("tags")
     @classmethod
@@ -96,7 +110,7 @@ def _require(conn, recipe_id: int) -> None:
 
 
 def _data(recipe: RecipeIn) -> dict:
-    data = recipe.model_dump()
+    data = recipe.model_dump(exclude={"provenance"})
     data["ingredients"] = [
         {**i, "unit": units.normalize_unit(i["unit"]), "quantity_max": i["quantity_max"] if i["quantity"] is not None else None}
         for i in data["ingredients"]
@@ -140,6 +154,9 @@ def create_recipe(recipe: RecipeIn, user_id: int = Depends(current_user_id), con
         recipe_id = recipes.save_recipe(conn, user_id, _data(recipe))
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
+    if recipe.provenance:
+        origin = recipe.provenance.model_dump()
+        provenance.record(conn, recipe_id, origin["source"], origin["fields"])
     return recipes.get_recipe(conn, user_id, recipe_id)
 
 
@@ -150,6 +167,7 @@ def get_recipe(recipe_id: int, user_id: int = Depends(current_user_id), conn=Dep
 
 @router.put("/recipes/{recipe_id}")
 def update_recipe(recipe_id: int, recipe: RecipeIn, request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    before = _found(conn, user_id, recipe_id)
     try:
         recipes.save_recipe(conn, user_id, _data(recipe), recipe_id)
     except LookupError as error:
@@ -157,7 +175,11 @@ def update_recipe(recipe_id: int, recipe: RecipeIn, request: Request, user_id: i
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     photos.collect_garbage(conn, request.app.state.settings.data_dir)
-    return recipes.get_recipe(conn, user_id, recipe_id)
+    after = recipes.get_recipe(conn, user_id, recipe_id)
+    # Un champ modifié à la main n'est plus « importé » : sa provenance disparaît.
+    provenance.forget_changed(conn, recipe_id, before, after)
+    after["provenance"] = provenance.of(conn, recipe_id)
+    return after
 
 
 @router.delete("/recipes/{recipe_id}", status_code=204)

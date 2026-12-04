@@ -72,3 +72,19 @@ def test_french_unit_labels_round_trip():
             assert normalize_unit(label) == key, (key, label)
     for category in CATEGORIES:
         assert f"category.{category}" in messages and f"category.{category}.plural" in messages
+
+
+@pytest.mark.parametrize(
+    ("line", "expected"),
+    [
+        ("400 g Champignon(s) de paris", (400, "g", "Champignon de paris", "")),
+        ("3 Blanc(s) de poireau(x)", (3, "", "Blanc de poireau", "")),
+        ("3 gousse(s) Ail", (3, "clove", "Ail", "")),
+        ("3 c. à soupe Crème fraîche", (3, "tbsp", "Crème fraîche", "")),
+        ("1 Bouquet(s) garni(s) (persil, thym)", (1, "", "Bouquet garni", "persil, thym")),
+        ("2 noix", (2, "", "noix", "")),
+    ],
+)
+def test_site_style_lines(line, expected):
+    item = parse_line(line)
+    assert (item["quantity"], item["unit"], item["name"], item["note"]) == expected
