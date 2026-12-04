@@ -109,7 +109,7 @@ function toPayload(form) {
   return { payload, errors };
 }
 
-export async function recipeEditView({ mode, params, query, state, toast }) {
+export async function recipeEditView({ mode, params, query, state, toast, onLeave }) {
   const meta = await loadMeta({ refresh: true });
   const id = params[0] ? Number(params[0]) : null;
   let original = null;
@@ -156,17 +156,16 @@ export async function recipeEditView({ mode, params, query, state, toast }) {
       onDone(undefined);
     }
   }
+  const setMainPhoto = (file, statusElement) =>
+    upload(file, (photoId) => {
+      if (photoId) form.photo_id = photoId;
+      drawPhoto();
+    }, statusElement);
   function drawPhoto() {
     if (!form.photo_id) {
-      const button = h("button", { type: "button", class: "photo-drop" }, icon("camera", "icon--lg"), h("span", {}, t("edit.photo.add")));
-      button.addEventListener("click", () =>
-        pickFile((file) =>
-          upload(file, (photoId) => {
-            if (photoId) form.photo_id = photoId;
-            drawPhoto();
-          }, button.lastChild),
-        ),
-      );
+      const label = h("span", {}, t("edit.photo.add"));
+      const button = h("button", { type: "button", class: "photo-drop" }, icon("camera", "icon--lg"), label, h("span", { class: "small wide-only" }, t("edit.photo.drop")));
+      button.addEventListener("click", () => pickFile((file) => setMainPhoto(file, label)));
       replaceChildren(photoBox, button);
       return;
     }
@@ -193,6 +192,31 @@ export async function recipeEditView({ mode, params, query, state, toast }) {
     );
   }
   drawPhoto();
+
+  // Sur ordinateur : glisser une image sur la zone de la photo, ou la coller (Ctrl + V).
+  const imageIn = (files) => [...(files ?? [])].find((file) => file.type.startsWith("image/"));
+  photoBox.addEventListener("dragover", (event) => {
+    if (!event.dataTransfer?.types.includes("Files")) return;
+    event.preventDefault();
+    photoBox.classList.add("photo-box--over");
+  });
+  photoBox.addEventListener("dragleave", () => photoBox.classList.remove("photo-box--over"));
+  photoBox.addEventListener("drop", (event) => {
+    event.preventDefault();
+    photoBox.classList.remove("photo-box--over");
+    const file = imageIn(event.dataTransfer?.files);
+    if (file) setMainPhoto(file, photoBox.querySelector(".photo-drop span"));
+  });
+  // Une image seule dans le presse-papiers ; un texte collé (même illustré) reste un texte.
+  const onPaste = (event) => {
+    const data = event.clipboardData;
+    const file = imageIn(data?.files);
+    if (!file || data.types.includes("text/plain")) return;
+    event.preventDefault();
+    setMainPhoto(file, photoBox.querySelector(".photo-drop span"));
+  };
+  document.addEventListener("paste", onPaste);
+  onLeave(() => document.removeEventListener("paste", onPaste));
 
   // --- Étiquettes.
   const tagsBox = h("div", { class: "chips chips--wrap" });
@@ -463,6 +487,13 @@ export async function recipeEditView({ mode, params, query, state, toast }) {
     leave(id ? `#/recettes/${id}` : "#/recettes");
   }
 
+  // Ctrl + Entrée (ou Cmd + Entrée) enregistre depuis n'importe quel champ.
+  view.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey)) return;
+    event.preventDefault();
+    save();
+  });
+
   const heading = t(`edit.title.${mode}`);
   replaceChildren(
     view,
@@ -471,6 +502,7 @@ export async function recipeEditView({ mode, params, query, state, toast }) {
       { class: "edit-head" },
       h("button", { type: "button", class: "icon-btn icon-btn--flat", "aria-label": t("common.cancel"), onClick: cancel }, icon("close")),
       h("h1", { class: "edit-head__title" }, heading),
+      h("span", { class: "muted small wide-only" }, t("edit.save.shortcut")),
       h("button", { type: "button", class: "btn btn--primary btn--compact", onClick: () => save() }, t("common.save")),
     ),
     h(
@@ -478,70 +510,79 @@ export async function recipeEditView({ mode, params, query, state, toast }) {
       { class: "stack stack--lg edit-form", novalidate: true, onSubmit: (event) => { event.preventDefault(); save(); } },
       errorBox,
       original && mode === "variant" && h("p", { class: "muted small" }, t("edit.variant.help", { title: original.title })),
-      photoBox,
-      labelled("title", t("edit.title"), field("title", { value: form.title, maxlength: "200", autocomplete: "off" }, (v) => (form.title = v))),
+      // Sur ordinateur, deux colonnes : informations à gauche, ingrédients et étapes à droite.
       h(
         "div",
-        { class: "grid-2" },
-        labelled("servings", t("edit.servings"), field("servings", { value: form.servings, inputmode: "numeric" }, (v) => (form.servings = v))),
-        labelled(
-          "category",
-          t("edit.category"),
-          (() => {
-            const select = h("select", { class: "field", id: "f-category" }, h("option", { value: "" }, t("edit.category.none")), meta.categories.map((c) => h("option", { value: c, selected: form.category === c }, t(`category.${c}`))));
-            select.addEventListener("change", () => (form.category = select.value));
-            return select;
-          })(),
-        ),
-      ),
-      h(
-        "fieldset",
-        { class: "fieldset" },
-        h("legend", { class: "label" }, t("edit.times")),
+        { class: "stack stack--lg edit-form__info" },
+        photoBox,
+        labelled("title", t("edit.title"), field("title", { value: form.title, maxlength: "200", autocomplete: "off" }, (v) => (form.title = v))),
         h(
           "div",
-          { class: "grid-3" },
-          ["prep", "cook", "rest"].map((k) =>
-            h("label", { class: "small muted" }, t(`recipe.time.${k}`), field(k, { value: String(form[k]), inputmode: "numeric" }, (v) => (form[k] = v))),
+          { class: "grid-2" },
+          labelled("servings", t("edit.servings"), field("servings", { value: form.servings, inputmode: "numeric" }, (v) => (form.servings = v))),
+          labelled(
+            "category",
+            t("edit.category"),
+            (() => {
+              const select = h("select", { class: "field", id: "f-category" }, h("option", { value: "" }, t("edit.category.none")), meta.categories.map((c) => h("option", { value: c, selected: form.category === c }, t(`category.${c}`))));
+              select.addEventListener("change", () => (form.category = select.value));
+              return select;
+            })(),
           ),
         ),
-      ),
-      h("div", { class: "form-row" }, h("p", { class: "label" }, t("edit.tags")), tagsBox, tagList),
-      h(
-        "section",
-        { class: "card stack stack--sm", "aria-labelledby": "e-ingredients" },
-        h("h2", { class: "card-title", id: "e-ingredients" }, t("recipe.ingredients")),
-        h("p", { class: "muted small" }, t("edit.ingredients.help")),
-        ingredientsBox,
-        unitList,
         h(
-          "div",
-          { class: "row-actions row-actions--wrap" },
-          h("button", { type: "button", class: "btn btn--soft btn--compact", onClick: addIngredient }, icon("plus", "icon--sm"), t("edit.ingredient.add")),
-          h("button", { type: "button", class: "btn btn--secondary btn--compact", onClick: addGroup }, t("edit.group.add")),
-          h("button", { type: "button", class: "btn btn--secondary btn--compact", onClick: pasteList }, t("edit.paste.title")),
+          "fieldset",
+          { class: "fieldset" },
+          h("legend", { class: "label" }, t("edit.times")),
+          h(
+            "div",
+            { class: "grid-3" },
+            ["prep", "cook", "rest"].map((k) =>
+              h("label", { class: "small muted" }, t(`recipe.time.${k}`), field(k, { value: String(form[k]), inputmode: "numeric" }, (v) => (form[k] = v))),
+            ),
+          ),
         ),
+        h("div", { class: "form-row" }, h("p", { class: "label" }, t("edit.tags")), tagsBox, tagList),
+        labelled("source", t("edit.source"), field("source", { value: form.source, maxlength: "500", placeholder: t("edit.source.placeholder"), autocomplete: "off" }, (v) => (form.source = v))),
       ),
-      h(
-        "section",
-        { class: "card stack stack--sm", "aria-labelledby": "e-steps" },
-        h("h2", { class: "card-title", id: "e-steps" }, t("recipe.steps")),
-        stepsBox,
-        h("button", {
-          type: "button",
-          class: "btn btn--soft btn--compact align-start",
-          onClick: () => {
-            form.steps.push(emptyStep());
-            drawSteps(`step:${form.steps.length - 1}`);
-          },
-        }, icon("plus", "icon--sm"), t("edit.step.add")),
-      ),
-      labelled("source", t("edit.source"), field("source", { value: form.source, maxlength: "500", placeholder: t("edit.source.placeholder"), autocomplete: "off" }, (v) => (form.source = v))),
       h(
         "div",
-        { class: "stack stack--sm" },
-        h("button", { type: "submit", class: "btn btn--primary btn--block btn--lg" }, t("common.save")),
-        mode === "edit" && h("button", { type: "button", class: "btn btn--secondary btn--block", onClick: () => save({ asVersion: true }) }, icon("copy", "icon--sm"), t("edit.save.version")),
+        { class: "stack stack--lg edit-form__content" },
+        h(
+          "section",
+          { class: "card stack stack--sm", "aria-labelledby": "e-ingredients" },
+          h("h2", { class: "card-title", id: "e-ingredients" }, t("recipe.ingredients")),
+          h("p", { class: "muted small" }, t("edit.ingredients.help")),
+          ingredientsBox,
+          unitList,
+          h(
+            "div",
+            { class: "row-actions row-actions--wrap" },
+            h("button", { type: "button", class: "btn btn--soft btn--compact", onClick: addIngredient }, icon("plus", "icon--sm"), t("edit.ingredient.add")),
+            h("button", { type: "button", class: "btn btn--secondary btn--compact", onClick: addGroup }, t("edit.group.add")),
+            h("button", { type: "button", class: "btn btn--secondary btn--compact", onClick: pasteList }, t("edit.paste.title")),
+          ),
+        ),
+        h(
+          "section",
+          { class: "card stack stack--sm", "aria-labelledby": "e-steps" },
+          h("h2", { class: "card-title", id: "e-steps" }, t("recipe.steps")),
+          stepsBox,
+          h("button", {
+            type: "button",
+            class: "btn btn--soft btn--compact align-start",
+            onClick: () => {
+              form.steps.push(emptyStep());
+              drawSteps(`step:${form.steps.length - 1}`);
+            },
+          }, icon("plus", "icon--sm"), t("edit.step.add")),
+        ),
+        h(
+          "div",
+          { class: "stack stack--sm" },
+          h("button", { type: "submit", class: "btn btn--primary btn--block btn--lg" }, t("common.save")),
+          mode === "edit" && h("button", { type: "button", class: "btn btn--secondary btn--block", onClick: () => save({ asVersion: true }) }, icon("copy", "icon--sm"), t("edit.save.version")),
+        ),
       ),
     ),
   );

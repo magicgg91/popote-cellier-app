@@ -48,6 +48,22 @@ export function settingsView({ profile, changeSettings, changeModule, signOut })
       ),
       h(
         "section",
+        { "aria-labelledby": "s-home" },
+        h("h2", { class: "section-title", id: "s-home" }, t("settings.home")),
+        h(
+          "div",
+          { class: "group" },
+          h(
+            "a",
+            { class: "row row--link", href: "#/reglages/accueil" },
+            h("span", { class: "module-icon module-icon--on" }, icon("home")),
+            h("span", { class: "row__main" }, h("span", { class: "row__title" }, t("home.edit")), h("span", { class: "muted small" }, t("home.edit.hint"))),
+            icon("chev-r", "muted"),
+          ),
+        ),
+      ),
+      h(
+        "section",
         { "aria-labelledby": "s-modules" },
         h("h2", { class: "section-title", id: "s-modules" }, t("settings.modules")),
         h(

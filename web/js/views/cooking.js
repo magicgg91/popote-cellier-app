@@ -93,6 +93,14 @@ export async function cookingView({ params, query, toast, onLeave }) {
   const prev = h("button", { type: "button", class: "btn btn--secondary cook__nav", "data-focus-key": "prev" });
   const next = h("button", { type: "button", class: "btn btn--primary cook__nav", "data-focus-key": "next" });
   const footer = h("footer", { class: "cook__foot" }, prev, next);
+  const root = h("div", { class: "cook" });
+
+  // Tablette en paysage : l'étape à gauche, les ingrédients à droite, sans onglets.
+  const wideQuery = matchMedia("(min-width: 900px) and (orientation: landscape)");
+  let wide = wideQuery.matches;
+  const side = h("aside", { class: "cook__side", "aria-labelledby": "cook-side-title" });
+  // Ce que montre la colonne principale : l'étape (toujours, en paysage) ou l'onglet choisi.
+  const shown = () => (wide && total ? "steps" : tab);
 
   // --- Ingrédients cochables.
   function ingredientButton(index) {
@@ -124,17 +132,36 @@ export async function cookingView({ params, query, toast, onLeave }) {
     );
   }
 
-  function ingredientsPanel() {
+  // Ingrédients regroupés comme dans la recette (« Pour la pâte »…), éventuellement filtrés.
+  function groupsOf(keep = () => true) {
     const groups = [];
     recipe.ingredients.forEach((ingredient, index) => {
+      if (!keep(index)) return;
       const last = groups.at(-1);
       if (last && last.name === ingredient.group) last.items.push(index);
       else groups.push({ name: ingredient.group, items: [index] });
     });
+    return groups;
+  }
+
+  function ingredientsPanel() {
+    const groups = groupsOf();
     return [
       h("p", { class: "muted" }, t("cook.servings", { n: servings })),
       ingredientCount === 0 && h("p", { class: "muted" }, t("recipe.ingredients.none")),
       groups.map((group) => [group.name && h("h2", { class: "group-name" }, group.name), h("div", { class: "check-list" }, group.items.map(ingredientButton))]),
+    ];
+  }
+
+  // Colonne des ingrédients (paysage) : ceux de l'étape d'abord, puis les autres.
+  function sidePanel() {
+    const used = step < total ? (recipe.steps[step].ingredients ?? []).filter((i) => i < ingredientCount) : [];
+    const others = groupsOf((index) => !used.includes(index));
+    return [
+      h("h2", { class: "cook__side-title", id: "cook-side-title" }, t("cook.tab.ingredients", { done: checked.size, total: ingredientCount })),
+      used.length > 0 && [h("h3", { class: "section-title" }, t("cook.for.step")), h("div", { class: "check-list" }, used.map(ingredientButton))],
+      used.length > 0 && others.length > 0 && h("h3", { class: "section-title sheet__gap" }, t("cook.ingredients.other")),
+      others.map((group) => [group.name && h("h3", { class: "group-name" }, group.name), h("div", { class: "check-list" }, group.items.map(ingredientButton))]),
     ];
   }
 
@@ -150,7 +177,7 @@ export async function cookingView({ params, query, toast, onLeave }) {
 
   function drawTimer() {
     const current = recipe.steps[step];
-    if (tab !== "steps" || !current?.timer_minutes) {
+    if (shown() !== "steps" || !current?.timer_minutes) {
       replaceChildren(timerBox);
       return;
     }
@@ -200,7 +227,7 @@ export async function cookingView({ params, query, toast, onLeave }) {
 
   // Minuteurs des autres étapes de cette recette : une puce pour y revenir.
   function drawOthers() {
-    const others = timers.list().filter((timer) => timer.recipeId === id && !(tab === "steps" && timer.step === step));
+    const others = timers.list().filter((timer) => timer.recipeId === id && !(shown() === "steps" && timer.step === step));
     replaceChildren(
       othersBox,
       others.length > 0 &&
@@ -272,30 +299,44 @@ export async function cookingView({ params, query, toast, onLeave }) {
       h("p", { class: "cook__text pre-line" }, current.text),
       current.photo_id && recipePhoto(current.photo_id, { size: "full", className: "cook__photo" }),
       timerBox,
-      used.length > 0 && h("section", { "aria-labelledby": "cook-used" }, h("h2", { class: "section-title", id: "cook-used" }, t("cook.for.step")), h("div", { class: "check-list" }, used.map(ingredientButton))),
+      used.length > 0 && !wide && h("section", { "aria-labelledby": "cook-used" }, h("h2", { class: "section-title", id: "cook-used" }, t("cook.for.step")), h("div", { class: "check-list" }, used.map(ingredientButton))),
     ];
   }
 
   function draw({ announce = false } = {}) {
     const focused = document.activeElement?.getAttribute("data-focus-key");
+    const view = shown();
+    root.classList.toggle("cook--wide", wide && total > 0);
+    side.hidden = !(wide && total > 0 && ingredientCount > 0);
+    if (!side.hidden) replaceChildren(side, sidePanel());
+    else replaceChildren(side);
     if (tabs) {
+      tabs.hidden = wide;
+      panel.setAttribute("role", wide ? "region" : "tabpanel");
       tabSteps.setAttribute("aria-selected", String(tab === "steps"));
       tabIngredients.setAttribute("aria-selected", String(tab === "ingredients"));
       tabSteps.tabIndex = tab === "steps" ? 0 : -1;
       tabIngredients.tabIndex = tab === "ingredients" ? 0 : -1;
       tabIngredients.textContent = t("cook.tab.ingredients", { done: checked.size, total: ingredientCount });
-      panel.setAttribute("aria-labelledby", tab === "steps" ? "cook-tab-steps" : "cook-tab-ingredients");
+      // En paysage, plus d'onglets : la colonne principale est la zone « Étapes ».
+      if (wide) {
+        panel.removeAttribute("aria-labelledby");
+        panel.setAttribute("aria-label", t("cook.tab.steps"));
+      } else {
+        panel.removeAttribute("aria-label");
+        panel.setAttribute("aria-labelledby", tab === "steps" ? "cook-tab-steps" : "cook-tab-ingredients");
+      }
     }
     timerBox.dataset.state = "";
-    replaceChildren(panel, tab === "steps" ? stepPanel() : ingredientsPanel(), othersBox);
+    replaceChildren(panel, view === "steps" ? stepPanel() : ingredientsPanel(), othersBox);
     drawTimer();
     drawOthers();
 
     // Pied : précédente et suivante, ou retour aux étapes depuis les ingrédients.
-    prev.hidden = tab !== "steps";
+    prev.hidden = view !== "steps";
     prev.disabled = step === 0;
     replaceChildren(prev, icon("chev-l"), t("cook.prev"));
-    if (tab === "ingredients") {
+    if (view === "ingredients") {
       replaceChildren(next, total ? [t("cook.to.steps"), icon("chev-r")] : t("cook.exit.short"));
     } else if (step < total - 1) replaceChildren(next, t("cook.next"), icon("chev-r"));
     else if (step === total - 1) replaceChildren(next, t("cook.finish"), icon("check"));
@@ -303,7 +344,7 @@ export async function cookingView({ params, query, toast, onLeave }) {
     footer.classList.toggle("cook__foot--single", prev.hidden);
 
     if (announce) live.textContent = step < total ? `${t("cook.step", { n: step + 1, total })}. ${recipe.steps[step].text}` : t("cook.finish.title");
-    if (focused) panel.querySelector(`[data-focus-key="${CSS.escape(focused)}"]`)?.focus();
+    if (focused) root.querySelector(`[data-focus-key="${CSS.escape(focused)}"]`)?.focus();
   }
 
   function goTo(index) {
@@ -322,7 +363,7 @@ export async function cookingView({ params, query, toast, onLeave }) {
 
   prev.addEventListener("click", () => goTo(step - 1));
   next.addEventListener("click", () => {
-    if (tab === "ingredients") {
+    if (shown() === "ingredients") {
       if (total) goTo(step);
       else leave();
     } else if (step < total) goTo(step + 1);
@@ -345,7 +386,7 @@ export async function cookingView({ params, query, toast, onLeave }) {
       event.preventDefault();
       return;
     }
-    if (tab !== "steps" || event.target.closest?.("input, textarea")) return;
+    if (shown() !== "steps" || event.target.closest?.("input, textarea")) return;
     goTo(step + (forward ? 1 : -1));
     event.preventDefault();
   };
@@ -357,7 +398,7 @@ export async function cookingView({ params, query, toast, onLeave }) {
     if (event.pointerType === "touch") swipe = { x: event.clientX, y: event.clientY };
   });
   panel.addEventListener("pointerup", (event) => {
-    if (!swipe || tab !== "steps") return;
+    if (!swipe || shown() !== "steps") return;
     const dx = event.clientX - swipe.x;
     const dy = event.clientY - swipe.y;
     swipe = null;
@@ -365,17 +406,21 @@ export async function cookingView({ params, query, toast, onLeave }) {
   });
   panel.addEventListener("pointercancel", () => (swipe = null));
 
+  const onResize = () => {
+    wide = wideQuery.matches;
+    draw();
+  };
+  wideQuery.addEventListener("change", onResize);
+
   const release = keepScreenAwake((on) => (awake.hidden = !on));
   onLeave(() => {
     release();
     unsubscribe();
     window.removeEventListener("keydown", onKey);
+    wideQuery.removeEventListener("change", onResize);
   });
 
-  draw();
-  return h(
-    "div",
-    { class: "cook" },
+  root.append(
     h(
       "header",
       { class: "cook__head" },
@@ -392,7 +437,10 @@ export async function cookingView({ params, query, toast, onLeave }) {
       tabs,
     ),
     panel,
+    side,
     live,
     footer,
   );
+  draw();
+  return root;
 }

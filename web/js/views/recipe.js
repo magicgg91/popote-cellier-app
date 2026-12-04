@@ -8,7 +8,8 @@ import { confirmAction, formatDay, isUrl, loadMeta, recipePhoto, sheet, sourceLa
 // Nombre de personnes choisi, gardé par recette le temps de la session.
 const chosenServings = new Map();
 
-export async function recipeView({ params, profile, toast }) {
+// pane : fiche affichée à côté de la liste (ordinateur), sans bouton retour.
+export async function recipeView({ params, profile, toast, pane = false }) {
   const id = Number(params[0]);
   const [recipe] = await Promise.all([getRecipe(id), loadMeta()]);
   let servings = chosenServings.get(id) ?? recipe.servings;
@@ -84,7 +85,7 @@ export async function recipeView({ params, profile, toast }) {
     h(
       "div",
       { class: "hero__bar" },
-      h("a", { class: "icon-btn icon-btn--glass", href: "#/recettes", "aria-label": t("recipe.back") }, icon("chev-l")),
+      !pane && h("a", { class: "icon-btn icon-btn--glass", href: "#/recettes", "aria-label": t("recipe.back") }, icon("chev-l")),
       h("span", { class: "spacer" }),
       favButton,
       h("button", { type: "button", class: "icon-btn icon-btn--glass", "aria-label": t("recipe.actions"), onClick: openActions }, icon("more")),
@@ -303,26 +304,30 @@ export async function recipeView({ params, profile, toast }) {
         h("div", { class: "stepper" }, minus, servingsText, plus),
       ),
       (recipe.steps.length > 0 || recipe.ingredients.length > 0) && cookLink,
-      h("section", { class: "card", "aria-labelledby": "r-ingredients" }, h("h2", { class: "card-title", id: "r-ingredients" }, t("recipe.ingredients")), ingredientsBox, scaledNote, variantLink),
       h(
-        "section",
-        { class: "card", "aria-labelledby": "r-steps" },
-        h("h2", { class: "card-title", id: "r-steps" }, t("recipe.steps")),
-        recipe.steps.length === 0 && h("p", { class: "muted" }, t("recipe.steps.none")),
+        "div",
+        { class: "recipe-columns" },
+        h("section", { class: "card", "aria-labelledby": "r-ingredients" }, h("h2", { class: "card-title", id: "r-ingredients" }, t("recipe.ingredients")), ingredientsBox, scaledNote, variantLink),
         h(
-          "ol",
-          { class: "steps" },
-          recipe.steps.map((step, index) =>
-            h(
-              "li",
-              { class: "step" },
-              h("span", { class: "step__num", "aria-hidden": "true" }, String(index + 1)),
+          "section",
+          { class: "card", "aria-labelledby": "r-steps" },
+          h("h2", { class: "card-title", id: "r-steps" }, t("recipe.steps")),
+          recipe.steps.length === 0 && h("p", { class: "muted" }, t("recipe.steps.none")),
+          h(
+            "ol",
+            { class: "steps" },
+            recipe.steps.map((step, index) =>
               h(
-                "div",
-                { class: "step__body" },
-                h("p", { class: "pre-line" }, step.text),
-                step.timer_minutes && h("span", { class: "chip chip--strong" }, icon("clock", "icon--xs"), formatMinutes(step.timer_minutes)),
-                step.photo_id && recipePhoto(step.photo_id, { size: "full", className: "step__photo" }),
+                "li",
+                { class: "step" },
+                h("span", { class: "step__num", "aria-hidden": "true" }, String(index + 1)),
+                h(
+                  "div",
+                  { class: "step__body" },
+                  h("p", { class: "pre-line" }, step.text),
+                  step.timer_minutes && h("span", { class: "chip chip--strong" }, icon("clock", "icon--xs"), formatMinutes(step.timer_minutes)),
+                  step.photo_id && recipePhoto(step.photo_id, { size: "full", className: "step__photo" }),
+                ),
               ),
             ),
           ),

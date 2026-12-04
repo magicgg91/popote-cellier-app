@@ -14,19 +14,22 @@ import { signedOutView } from "./views/signed-out.js";
 import { welcomeView } from "./views/welcome.js";
 
 // Chaque route : un motif sur le chemin après « #/ », la vue, l'onglet actif.
-// layout « bare » : sans barre de navigation ; « flush » : sans marges en haut ;
-// « full » : plein écran, sans navigation ni marges.
+// layout « bare » : sans barre de navigation sur téléphone (« rail » : avec le menu latéral
+// sur tablette et ordinateur) ; « flush » : sans marges en haut ; « full » : plein écran.
+// wide : contenu plus large sur grand écran. split : sur ordinateur, liste des recettes
+// à gauche et fiche à droite (« list » : la liste seule, « detail » : une fiche ouverte).
 const ROUTES = [
-  { path: /^$/, view: homeView, nav: "home" },
-  { path: /^accueil\/modifier$/, view: homeEditView, layout: "bare", title: "home.edit" },
-  { path: /^recettes$/, view: recipesView, nav: "recipes", module: "recipes" },
-  { path: /^chercher$/, view: (context) => recipesView({ ...context, search: true }), nav: "search", module: "recipes" },
-  { path: /^recettes\/nouvelle$/, view: (context) => recipeEditView({ ...context, mode: "new" }), module: "recipes", layout: "bare", title: "edit.title.new" },
-  { path: /^recettes\/(\d+)$/, view: recipeView, module: "recipes", layout: "flush", title: "nav.recipes" },
+  { path: /^$/, view: homeView, nav: "home", wide: true },
+  { path: /^accueil\/modifier$/, redirect: "#/reglages/accueil" },
+  { path: /^recettes$/, view: recipesView, nav: "recipes", module: "recipes", split: "list" },
+  { path: /^chercher$/, view: (context) => recipesView({ ...context, search: true }), nav: "search", module: "recipes", split: "list" },
+  { path: /^recettes\/nouvelle$/, view: (context) => recipeEditView({ ...context, mode: "new" }), nav: "recipes", module: "recipes", layout: "bare", rail: true, wide: true, title: "edit.title.new" },
+  { path: /^recettes\/(\d+)$/, view: recipeView, nav: "recipes", module: "recipes", layout: "flush", wide: true, split: "detail", title: "nav.recipes" },
   { path: /^recettes\/(\d+)\/cuisine$/, view: cookingView, module: "recipes", layout: "full", title: "cook.title" },
-  { path: /^recettes\/(\d+)\/modifier$/, view: (context) => recipeEditView({ ...context, mode: "edit" }), module: "recipes", layout: "bare", title: "edit.title.edit" },
-  { path: /^recettes\/(\d+)\/variante$/, view: (context) => recipeEditView({ ...context, mode: "variant" }), module: "recipes", layout: "bare", title: "edit.title.variant" },
+  { path: /^recettes\/(\d+)\/modifier$/, view: (context) => recipeEditView({ ...context, mode: "edit" }), nav: "recipes", module: "recipes", layout: "bare", rail: true, wide: true, title: "edit.title.edit" },
+  { path: /^recettes\/(\d+)\/variante$/, view: (context) => recipeEditView({ ...context, mode: "variant" }), nav: "recipes", module: "recipes", layout: "bare", rail: true, wide: true, title: "edit.title.variant" },
   { path: /^reglages$/, view: settingsView, nav: "settings" },
+  { path: /^reglages\/accueil$/, view: homeEditView, nav: "settings", title: "home.edit" },
   { path: /^bienvenue$/, view: welcomeView, layout: "bare" },
   { path: /^deconnecte$/, view: signedOutView, layout: "bare", public: true },
 ];
@@ -38,9 +41,12 @@ const NAV = [
 ];
 const APPEARANCE_KEY = "popote.appearance";
 
+const appElement = document.querySelector(".app");
 const viewElement = document.getElementById("view");
 const navElement = document.getElementById("nav");
 const state = { profile: null };
+// Écran assez large pour la liste et la fiche côte à côte.
+const SPLIT_QUERY = matchMedia("(min-width: 1200px)");
 
 // --- Apparence : appliquée tout de suite, mémorisée sur l'appareil pour éviter un flash au chargement.
 function applyAppearance({ theme, accent }) {
@@ -180,12 +186,19 @@ function currentRoute() {
   return { path: "", route: ROUTES[0], params: [], query: new URLSearchParams() };
 }
 
+// Barre du bas sur téléphone, menu latéral sur tablette et ordinateur (même liste, autre style).
 function renderNav(activeNav) {
   const items = NAV.filter((item) => !item.module || moduleEnabled(item.module));
   replaceChildren(
     navElement,
+    h("span", { class: "nav__brand" }, h("img", { src: "/icons/icon.svg", alt: "", width: "36", height: "36" }), t("app.name")),
     items.map((item) =>
-      h("a", { href: item.href, "aria-current": item.id === activeNav ? "page" : null }, icon(item.icon), t(`nav.${item.id}`)),
+      h(
+        "a",
+        { href: item.href, class: item.id === "settings" ? "nav__end" : null, "aria-current": item.id === activeNav ? "page" : null },
+        icon(item.icon),
+        h("span", {}, t(`nav.${item.id}`)),
+      ),
     ),
   );
 }
@@ -219,8 +232,71 @@ function show(nodes, focusKey) {
   if (focusKey) viewElement.querySelector(`[data-focus-key="${CSS.escape(focusKey)}"]`)?.focus();
 }
 
+// Affiche le résultat d'une vue dans « target », avec un message d'attente si elle charge.
+// « alive » dit si ce résultat est toujours attendu (on a pu changer de page entre-temps).
+function deliver(result, target, alive, onNodes) {
+  if (!(result instanceof Promise)) {
+    onNodes(result);
+    return;
+  }
+  const waiting = setTimeout(() => {
+    if (alive()) replaceChildren(target, h("p", { class: "loading muted", role: "status" }, t("common.loading")));
+  }, 250);
+  result
+    .then((nodes) => alive() && onNodes(nodes))
+    .catch((error) => {
+      if (!alive()) return;
+      if (error instanceof ApiError && error.status === 401) location.assign("/auth/login");
+      else replaceChildren(target, errorView(error));
+    })
+    .finally(() => clearTimeout(waiting));
+}
+
+// --- Liste et fiche côte à côte (ordinateur). La liste reste en place quand on passe
+// d'une fiche à l'autre : on garde la recherche, les filtres et la position.
+let split = null;
+
+function markSelected() {
+  const current = location.hash.split("?")[0];
+  for (const card of split.list.querySelectorAll(".recipe-card")) {
+    if (card.getAttribute("href") === current) card.setAttribute("aria-current", "page");
+    else card.removeAttribute("aria-current");
+  }
+}
+
+function renderSplit(route, context, token, focusKey) {
+  const alive = () => token === renderToken;
+  const pane = { ...context, pane: true };
+  if (!(route.split === "detail" && split && viewElement.contains(split.root))) {
+    const list = h("section", { class: "split__list", "aria-label": t("recipes.title") });
+    const detail = h("section", { class: "split__detail", "aria-live": "polite" });
+    const current = { root: h("div", { class: "split" }, list, detail), list, detail };
+    split = current;
+    show(current.root);
+    const listResult = route.split === "list" ? route.view(pane) : recipesView({ ...pane, query: new URLSearchParams() });
+    deliver(listResult, list, () => split === current, (nodes) => {
+      replaceChildren(list, nodes);
+      markSelected();
+      if (focusKey) list.querySelector(`[data-focus-key="${CSS.escape(focusKey)}"]`)?.focus();
+    });
+  } else markSelected();
+  const { detail } = split;
+  if (route.split === "list") {
+    replaceChildren(detail, h("div", { class: "split__empty muted" }, icon("book", "icon--lg"), h("p", {}, t("recipes.pick"))));
+    return;
+  }
+  deliver(route.view(pane), detail, alive, (nodes) => {
+    replaceChildren(detail, nodes);
+    detail.scrollTop = 0;
+  });
+}
+
 function render() {
   const { path, route, params, query } = currentRoute();
+  if (route.redirect) {
+    location.replace(route.redirect);
+    return;
+  }
   if (!route.public && !state.profile) return;
   if (state.profile && !state.profile.settings.onboarded && path !== "bienvenue") {
     location.replace("#/bienvenue");
@@ -235,32 +311,40 @@ function render() {
   const onLeave = (cleanup) => (token === renderToken ? cleanups.push(cleanup) : cleanup());
   const context = { profile: state.profile, state, params, query, changeSettings, changeModule, signOut, rerender: render, toast, onLeave };
   const focusKey = document.activeElement?.getAttribute("data-focus-key");
+  const splitMode = Boolean(route.split) && SPLIT_QUERY.matches;
   viewElement.classList.toggle("view--bare", route.layout === "bare");
-  viewElement.classList.toggle("view--flush", route.layout === "flush");
+  viewElement.classList.toggle("view--flush", route.layout === "flush" && !splitMode);
   viewElement.classList.toggle("view--full", route.layout === "full");
-  navElement.hidden = route.layout === "bare" || route.layout === "full";
+  viewElement.classList.toggle("view--wide", Boolean(route.wide) && !splitMode);
+  viewElement.classList.toggle("view--split", splitMode);
+  navElement.hidden = route.layout === "full" || (route.layout === "bare" && !route.rail);
+  navElement.classList.toggle("nav--wide-only", route.layout === "bare");
+  appElement.classList.toggle("app--nav", !navElement.hidden);
   if (!navElement.hidden) renderNav(route.nav);
   const titleKey = route.title ?? (route.nav ? `nav.${route.nav}` : null);
   document.title = titleKey ? `${t(titleKey)} · ${t("app.name")}` : t("app.name");
 
-  const result = route.view(context);
-  if (!(result instanceof Promise)) {
-    show(result, focusKey);
+  if (splitMode) {
+    renderSplit(route, context, token, focusKey);
     return;
   }
-  // Vue qui charge ses données : message d'attente si cela dure.
-  const waiting = setTimeout(() => {
-    if (token === renderToken) show(h("p", { class: "loading muted", role: "status" }, t("common.loading")));
-  }, 250);
-  result
-    .then((nodes) => token === renderToken && show(nodes, focusKey))
-    .catch((error) => {
-      if (token !== renderToken) return;
-      if (error instanceof ApiError && error.status === 401) location.assign("/auth/login");
-      else show(errorView(error));
-    })
-    .finally(() => clearTimeout(waiting));
+  split = null;
+  deliver(route.view(context), viewElement, () => token === renderToken, (nodes) => show(nodes, focusKey));
 }
+
+// Passage d'une largeur à l'autre (fenêtre redimensionnée, tablette tournée).
+SPLIT_QUERY.addEventListener("change", () => state.profile && render());
+
+// « / » place le curseur dans la recherche de la page, comme sur bien des sites.
+window.addEventListener("keydown", (event) => {
+  if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.target.closest?.("input, textarea, select, [contenteditable]")) return;
+  const input = viewElement.querySelector(".search__input");
+  if (!input) return;
+  event.preventDefault();
+  input.focus();
+  input.select();
+});
 
 let lastPath = null;
 window.addEventListener("hashchange", () => {

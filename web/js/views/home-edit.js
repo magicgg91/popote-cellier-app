@@ -1,4 +1,4 @@
-// Modifier l'accueil : ordre, taille, ajout et retrait des tuiles.
+// Personnaliser l'accueil (page des réglages) : ordre, taille, ajout et retrait des tuiles.
 // Chaque changement est enregistré aussitôt ; rien n'est effacé des recettes.
 import { getTiles, resetTiles, saveTiles } from "../api.js";
 import { h, icon, replaceChildren } from "../dom.js";
@@ -205,17 +205,21 @@ export async function homeEditView({ toast }) {
     }
   }
 
+  // Quitter la page attend le dernier enregistrement, pour retrouver l'accueil à jour.
+  const leaveTo = (target) => async (event) => {
+    event.preventDefault();
+    await saving;
+    location.hash = target;
+  };
+
   draw();
   return [
     h(
       "header",
       { class: "page-head" },
-      h("h1", { class: "title page-head__text" }, t("home.edit")),
-      h("a", { class: "btn btn--primary", href: "#/", onClick: async (event) => {
-        event.preventDefault();
-        await saving;
-        location.hash = "#/";
-      } }, t("home.edit.done")),
+      h("a", { class: "icon-btn icon-btn--flat", href: "#/reglages", "aria-label": t("settings.back"), onClick: leaveTo("#/reglages") }, icon("chev-l")),
+      h("div", { class: "page-head__text" }, h("p", { class: "muted small" }, t("settings.title")), h("h1", { class: "title" }, t("home.edit"))),
+      h("a", { class: "btn btn--secondary btn--compact", href: "#/", onClick: leaveTo("#/") }, t("home.edit.view")),
     ),
     h("p", { class: "muted small", id: "edit-help", style: "margin-bottom: 12px" }, t("home.edit.help")),
     status,
