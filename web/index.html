@@ -3,8 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F7F3EE">
+<meta name="theme-color" content="#F7F3EE" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16110E" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Popote">
 <title>Popote &amp; Cellier</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="stylesheet" href="/css/popote.css">
 <script type="module" src="/js/app.js"></script>
 </head>
@@ -44,6 +50,7 @@
 <symbol id="i-reset" viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-3-6.2M20 4v5h-5"/></symbol>
 </svg>
 <div class="app">
+  <p id="offline" class="offline" role="status" data-i18n="offline.banner" hidden></p>
   <main id="view" class="view" tabindex="-1"></main>
   <nav id="nav" class="nav" aria-label="Navigation principale" data-i18n-aria-label="nav.label" hidden></nav>
 </div>

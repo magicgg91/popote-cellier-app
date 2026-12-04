@@ -2,6 +2,8 @@
 import { ApiError, getProfile, logout, saveModule, saveSettings } from "./api.js";
 import { h, icon, replaceChildren } from "./dom.js";
 import { loadMessages, t, translatePage } from "./i18n.js";
+import * as timers from "./timers.js";
+import { cookingView } from "./views/cooking.js";
 import { homeEditView } from "./views/home-edit.js";
 import { homeView } from "./views/home.js";
 import { recipeEditView } from "./views/recipe-edit.js";
@@ -12,7 +14,8 @@ import { signedOutView } from "./views/signed-out.js";
 import { welcomeView } from "./views/welcome.js";
 
 // Chaque route : un motif sur le chemin après « #/ », la vue, l'onglet actif.
-// layout « bare » : sans barre de navigation ; « flush » : sans marges en haut.
+// layout « bare » : sans barre de navigation ; « flush » : sans marges en haut ;
+// « full » : plein écran, sans navigation ni marges.
 const ROUTES = [
   { path: /^$/, view: homeView, nav: "home" },
   { path: /^accueil\/modifier$/, view: homeEditView, layout: "bare", title: "home.edit" },
@@ -20,6 +23,7 @@ const ROUTES = [
   { path: /^chercher$/, view: (context) => recipesView({ ...context, search: true }), nav: "search", module: "recipes" },
   { path: /^recettes\/nouvelle$/, view: (context) => recipeEditView({ ...context, mode: "new" }), module: "recipes", layout: "bare", title: "edit.title.new" },
   { path: /^recettes\/(\d+)$/, view: recipeView, module: "recipes", layout: "flush", title: "nav.recipes" },
+  { path: /^recettes\/(\d+)\/cuisine$/, view: cookingView, module: "recipes", layout: "full", title: "cook.title" },
   { path: /^recettes\/(\d+)\/modifier$/, view: (context) => recipeEditView({ ...context, mode: "edit" }), module: "recipes", layout: "bare", title: "edit.title.edit" },
   { path: /^recettes\/(\d+)\/variante$/, view: (context) => recipeEditView({ ...context, mode: "variant" }), module: "recipes", layout: "bare", title: "edit.title.variant" },
   { path: /^reglages$/, view: settingsView, nav: "settings" },
@@ -60,7 +64,7 @@ function restoreAppearance() {
 
 // --- Messages éphémères.
 let toastTimer;
-function toast(message, action) {
+function toast(message, action, { duration } = {}) {
   document.querySelector(".toast")?.remove();
   const element = h(
     "div",
@@ -78,7 +82,46 @@ function toast(message, action) {
   );
   document.body.append(element);
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => element.remove(), action ? 7000 : 4000);
+  toastTimer = setTimeout(() => element.remove(), duration ?? (action ? 7000 : 4000));
+}
+
+// --- Minuteurs : l'alarme s'entend et s'affiche sur toutes les pages.
+timers.setAlarmHandler((timer) => {
+  toast(t("timer.done", { label: timer.label }), { label: t("timer.stop"), onClick: () => timers.stop(timer.id) }, { duration: 30000 });
+});
+
+// --- Hors ligne : un bandeau le signale ; les pages déjà vues viennent du cache.
+const offlineBanner = document.getElementById("offline");
+function showConnectivity() {
+  offlineBanner.hidden = navigator.onLine;
+}
+window.addEventListener("online", showConnectivity);
+window.addEventListener("offline", showConnectivity);
+
+const CACHE_PREFIX = "popote-";
+async function clearCaches() {
+  if (!("caches" in window)) return;
+  const keys = await caches.keys();
+  await Promise.all(keys.filter((key) => key.startsWith(CACHE_PREFIX)).map((key) => caches.delete(key)));
+}
+
+// Les données gardées hors ligne appartiennent à une personne : on les efface si une autre se connecte.
+const USER_KEY = "popote.user";
+async function rememberUser(id) {
+  try {
+    const previous = localStorage.getItem(USER_KEY);
+    if (previous && previous !== String(id)) await clearCaches();
+    localStorage.setItem(USER_KEY, String(id));
+  } catch {
+    // Stockage indisponible : rien à comparer.
+  }
+}
+
+function registerServiceWorker() {
+  if (!("serviceWorker" in navigator)) return;
+  navigator.serviceWorker.register("/sw.js").catch(() => {
+    // Sans service worker, l'application marche, mais pas hors ligne.
+  });
 }
 
 // --- Actions partagées par les vues.
@@ -115,6 +158,12 @@ async function signOut() {
   try {
     await logout();
   } finally {
+    await clearCaches().catch(() => {});
+    try {
+      localStorage.removeItem(USER_KEY);
+    } catch {
+      // Rien à effacer.
+    }
     state.profile = null;
     location.hash = "#/deconnecte";
   }
@@ -152,6 +201,17 @@ function errorView(error) {
 }
 
 let renderToken = 0;
+// Nettoyages demandés par la vue affichée (écran allumé, écouteurs), faits avant la suivante.
+let cleanups = [];
+function leaveView() {
+  for (const cleanup of cleanups.splice(0)) {
+    try {
+      cleanup();
+    } catch {
+      // Un nettoyage raté ne bloque pas la vue suivante.
+    }
+  }
+}
 
 function show(nodes, focusKey) {
   replaceChildren(viewElement, nodes);
@@ -170,16 +230,19 @@ function render() {
     location.replace("#/");
     return;
   }
-  const context = { profile: state.profile, state, params, query, changeSettings, changeModule, signOut, rerender: render, toast };
+  leaveView();
+  const token = ++renderToken;
+  const onLeave = (cleanup) => (token === renderToken ? cleanups.push(cleanup) : cleanup());
+  const context = { profile: state.profile, state, params, query, changeSettings, changeModule, signOut, rerender: render, toast, onLeave };
   const focusKey = document.activeElement?.getAttribute("data-focus-key");
   viewElement.classList.toggle("view--bare", route.layout === "bare");
   viewElement.classList.toggle("view--flush", route.layout === "flush");
-  navElement.hidden = route.layout === "bare";
+  viewElement.classList.toggle("view--full", route.layout === "full");
+  navElement.hidden = route.layout === "bare" || route.layout === "full";
   if (!navElement.hidden) renderNav(route.nav);
   const titleKey = route.title ?? (route.nav ? `nav.${route.nav}` : null);
   document.title = titleKey ? `${t(titleKey)} · ${t("app.name")}` : t("app.name");
 
-  const token = ++renderToken;
   const result = route.view(context);
   if (!(result instanceof Promise)) {
     show(result, focusKey);
@@ -213,6 +276,8 @@ window.addEventListener("hashchange", () => {
 
 async function start() {
   restoreAppearance();
+  showConnectivity();
+  registerServiceWorker();
   await loadMessages("fr");
   translatePage();
   const { route } = currentRoute();
@@ -231,6 +296,7 @@ async function start() {
     return;
   }
   applyAppearance(state.profile.settings);
+  await rememberUser(state.profile.user.id);
   lastPath = currentRoute().path;
   render();
 }

@@ -159,6 +159,7 @@ export async function recipeView({ params, profile, toast }) {
   const ingredientsBox = h("div");
   const scaledNote = h("p", { class: "muted small" });
   const variantLink = h("a", { class: "btn btn--ghost btn--block" });
+  const cookLink = h("a", { class: "btn btn--primary btn--block btn--lg", href: `#/recettes/${id}/cuisine` }, icon("meal"), t("recipe.cook"));
   const minus = h("button", { type: "button", class: "stepper__btn", "aria-label": t("recipe.servings.less"), "data-focus-key": "less" }, icon("minus"));
   const plus = h("button", { type: "button", class: "stepper__btn", "aria-label": t("recipe.servings.more"), "data-focus-key": "more" }, icon("plus"));
 
@@ -198,6 +199,7 @@ export async function recipeView({ params, profile, toast }) {
     scaledNote.hidden = !changed;
     variantLink.hidden = !changed;
     variantLink.href = `#/recettes/${id}/variante?personnes=${servings}`;
+    cookLink.href = `#/recettes/${id}/cuisine?personnes=${servings}`;
     replaceChildren(variantLink, icon("copy"), t("recipe.variant.servings", { n: servings }));
   }
   const setServings = (n) => {
@@ -300,6 +302,7 @@ export async function recipeView({ params, profile, toast }) {
         h("div", { class: "servings__text" }, h("p", { class: "strong" }, t("recipe.servings.question")), h("p", { class: "muted small" }, t("recipe.servings.base", { n: recipe.servings }))),
         h("div", { class: "stepper" }, minus, servingsText, plus),
       ),
+      (recipe.steps.length > 0 || recipe.ingredients.length > 0) && cookLink,
       h("section", { class: "card", "aria-labelledby": "r-ingredients" }, h("h2", { class: "card-title", id: "r-ingredients" }, t("recipe.ingredients")), ingredientsBox, scaledNote, variantLink),
       h(
         "section",
