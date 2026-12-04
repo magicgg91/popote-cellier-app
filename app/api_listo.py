@@ -1,0 +1,98 @@
+"""API de la liaison avec Listo (par compte) et retour de l'autorisation (/listo/retour)."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import RedirectResponse
+from pydantic import BaseModel, ConfigDict, Field
+
+from . import listo
+from .auth import current_user_id, refuse
+from .db import get_db
+from .listo import ListoError
+
+router = APIRouter()
+RETURN_PATH = "/listo/retour"
+SESSION_STATE = "listo_state"
+
+
+class UrlIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    url: str = Field(max_length=300)
+
+
+class NamesIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    names: list[str] = Field(default_factory=list, max_length=listo.MAX_ITEMS)
+
+
+class ItemIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(max_length=500)
+    quantity: str = Field(default="", max_length=200)
+    list_id: str = Field(max_length=100)
+
+
+class SendIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    items: list[ItemIn] = Field(max_length=listo.MAX_ITEMS)
+
+
+def _run(action):
+    try:
+        return action()
+    except ListoError as error:
+        if error.message is None:
+            refuse(error.code, error.status)
+        # Le message de Listo est une donnée saisie par des personnes : l'interface l'affiche en texte.
+        raise HTTPException(status_code=error.status, detail={"code": error.code, "message": error.message}) from error
+
+
+def redirect_uri(request: Request) -> str:
+    settings = request.app.state.settings
+    base = settings.public_url or str(request.base_url).rstrip("/")
+    return f"{base}{RETURN_PATH}"
+
+
+@router.get("/api/listo")
+def get_state(user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    return listo.state(conn, user_id)
+
+
+@router.put("/api/listo/url")
+def set_url(body: UrlIn, request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    return _run(lambda: listo.set_url(conn, request.app.state.sealer, user_id, body.url))
+
+
+@router.post("/api/listo/connect")
+def connect(request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    url, state = _run(lambda: listo.start(conn, request.app.state.sealer, user_id, redirect_uri(request)))
+    request.session[SESSION_STATE] = state
+    return {"authorize_url": url}
+
+
+@router.post("/api/listo/disconnect")
+def disconnect(request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    return listo.disconnect(conn, request.app.state.sealer, user_id)
+
+
+@router.post("/api/listo/lists")
+def get_lists(body: NamesIn, request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    return _run(lambda: listo.lists(conn, request.app.state.sealer, user_id, [name[:500] for name in body.names]))
+
+
+@router.post("/api/listo/send")
+def send(body: SendIn, request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    return _run(lambda: listo.send(conn, request.app.state.sealer, user_id, [item.model_dump() for item in body.items]))
+
+
+@router.get(RETURN_PATH, include_in_schema=False)
+def come_back(request: Request, conn=Depends(get_db)) -> RedirectResponse:
+    """Retour de Listo après « Autoriser » ou « Refuser », puis écran des réglages."""
+    try:
+        session_user = current_user_id(request, conn)
+    except HTTPException:
+        session_user = None
+    session_state = request.session.pop(SESSION_STATE, None)
+    result = listo.finish(conn, request.app.state.sealer, session_user, session_state, dict(request.query_params))
+    return RedirectResponse(f"/#/reglages/listo?retour={result}", status_code=303)

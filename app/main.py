@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -13,7 +14,7 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import __version__, api, api_account, api_admin, api_export, api_home, api_households, api_import, api_recipes, api_stock, auth, photos
+from . import __version__, api, api_account, api_admin, api_export, api_home, api_households, api_import, api_listo, api_recipes, api_stock, auth, listo, photos
 from .config import Settings
 from .db import connect, get_db, migrate
 from .limiter import Limiter
@@ -24,6 +25,20 @@ UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 # Le service worker reçoit l'empreinte des pages à la place de cette ligne.
 SW_VERSION_LINE = 'const VERSION = "dev";'
 log = logging.getLogger("popote")
+# Ping des connexions à Listo : une première fois peu après le démarrage, puis toutes les heures.
+KEEP_ALIVE_FIRST = 60
+KEEP_ALIVE_EVERY = 3600
+
+
+class HideListoReturn(logging.Filter):
+    """Journal des requêtes : l'adresse de retour de Listo porte un code et un state, jamais écrits."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if isinstance(record.args, tuple):
+            record.args = tuple(
+                api_listo.RETURN_PATH if isinstance(arg, str) and arg.startswith(api_listo.RETURN_PATH + "?") else arg for arg in record.args
+            )
+        return True
 
 
 def setup_logging(level: str) -> None:
@@ -34,6 +49,9 @@ def setup_logging(level: str) -> None:
         log.addHandler(handler)
         log.propagate = False
     log.setLevel(getattr(logging, level.upper(), logging.INFO))
+    access = logging.getLogger("uvicorn.access")
+    if not any(isinstance(f, HideListoReturn) for f in access.filters):
+        access.addFilter(HideListoReturn())
 
 
 def web_version(web_dir: Path = WEB_DIR) -> str:
@@ -69,7 +87,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             log.info("Connexion avec %s activée (%s).", settings.oidc_name, settings.oidc_issuer)
         if not settings.local_login:
             log.info("Connexion par mot de passe désactivée : fournisseur OIDC seulement.")
+        stop = threading.Event()
+
+        def keep_listo_alive() -> None:
+            delay = KEEP_ALIVE_FIRST
+            while not stop.wait(delay):
+                delay = KEEP_ALIVE_EVERY
+                conn = connect(settings.db_path)
+                try:
+                    listo.keep_alive(conn, app.state.sealer)
+                except Exception:  # noqa: BLE001 — la tâche ne doit jamais s'arrêter
+                    log.warning("Maintien des connexions à Listo impossible pour l'instant.")
+                finally:
+                    conn.close()
+
+        worker = threading.Thread(target=keep_listo_alive, name="listo-keep-alive", daemon=True)
+        worker.start()
         yield
+        stop.set()
+        worker.join(timeout=5)
 
     app = FastAPI(title="Popote & Cellier", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None)
     app.state.settings = settings
@@ -119,6 +155,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(api_export.router)
     app.include_router(api_households.router)
     app.include_router(api_stock.router)
+    app.include_router(api_listo.router)
 
     # Service worker : ses caches portent l'empreinte des pages, donc une nouvelle
     # version remplace d'elle-même l'ancienne copie gardée sur les appareils.
