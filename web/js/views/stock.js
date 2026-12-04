@@ -21,7 +21,11 @@ function toRebuy(product) {
 
 // --- Textes communs
 
-const number = (value) => new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 2 }).format(value);
+const numberFormats = new Map();
+const number = (value) => {
+  if (!numberFormats.has(getLocale())) numberFormats.set(getLocale(), new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 2 }));
+  return numberFormats.get(getLocale()).format(value);
+};
 
 export function unitText(unit, value) {
   if (!unit) return "";
