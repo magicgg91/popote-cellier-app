@@ -15,6 +15,26 @@ ACCENTS = ("terracotta", "olive", "blue", "plum", "fir")
 LANGUAGES = ("auto", "fr", "en")
 
 
+def language(conn: sqlite3.Connection, user_id: int, accept_language: str = "") -> str:
+    """Langue de la personne : son réglage, ou en « auto » celle que demande son navigateur."""
+    row = conn.execute("SELECT language FROM user_settings WHERE user_id = ?", (user_id,)).fetchone()
+    if row and row["language"] in LANGUAGES[1:]:
+        return row["language"]
+    # En-tête Accept-Language : « en-GB,en;q=0.9,fr;q=0.8 ». On suit les préférences dans l'ordre.
+    weighted = []
+    for position, part in enumerate(accept_language.split(",")[:20]):
+        tag, _, params = part.strip().partition(";")
+        try:
+            weight = float(params.strip()[2:]) if params.strip().startswith("q=") else 1.0
+        except ValueError:
+            weight = 0.0
+        weighted.append((-weight, position, tag.strip().lower().split("-")[0]))
+    for _, _, base in sorted(weighted):
+        if base in LANGUAGES[1:]:
+            return base
+    return "fr"
+
+
 def exists(conn: sqlite3.Connection, user_id: int) -> bool:
     return conn.execute("SELECT 1 FROM users WHERE id = ?", (user_id,)).fetchone() is not None
 

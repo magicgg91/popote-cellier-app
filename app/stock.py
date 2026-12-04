@@ -21,7 +21,11 @@ from .units import fold
 UNITS = ("", "g", "kg", "ml", "cl", "l", "jar", "can", "packet", "sachet")
 CATEGORIES = ("fresh", "dry", "frozen", "grocery", "drinks", "household", "other")
 # Emplacements de départ d'un foyer, modifiables ensuite (noms dans la langue de l'installation).
-DEFAULT_LOCATIONS = ("Frigo", "Congélateur", "Placard", "Cellier")
+# Emplacements de départ, dans la langue de la personne qui ouvre le stock la première.
+DEFAULT_LOCATIONS = {
+    "fr": ("Frigo", "Congélateur", "Placard", "Cellier"),
+    "en": ("Fridge", "Freezer", "Cupboard", "Pantry"),
+}
 # « Bientôt périmé » : à consommer avant (DLC) dans 3 jours, de préférence avant (DDM) dans 7 jours.
 SOON_USE_BY = 3
 SOON_BEST_BEFORE = 7
@@ -199,7 +203,7 @@ def find_by_barcode(conn: sqlite3.Connection, household_id: int, barcode: str) -
 # --- Emplacements
 
 
-def ensure_locations(conn: sqlite3.Connection, household_id: int) -> None:
+def ensure_locations(conn: sqlite3.Connection, household_id: int, language: str = "fr") -> None:
     """Un stock tout neuf (sans emplacement ni produit) reçoit les emplacements de départ."""
     empty = conn.execute(
         "SELECT NOT EXISTS (SELECT 1 FROM stock_locations WHERE household_id = ?)"
@@ -209,7 +213,7 @@ def ensure_locations(conn: sqlite3.Connection, household_id: int) -> None:
     if empty:
         conn.executemany(
             "INSERT INTO stock_locations (household_id, name, position) VALUES (?, ?, ?)",
-            [(household_id, name, index) for index, name in enumerate(DEFAULT_LOCATIONS)],
+            [(household_id, name, index) for index, name in enumerate(DEFAULT_LOCATIONS.get(language, DEFAULT_LOCATIONS["fr"]))],
         )
 
 
@@ -310,7 +314,7 @@ def _lots(conn: sqlite3.Connection, product_ids: list[int]) -> dict[int, list[sq
     return found
 
 
-def overview(conn: sqlite3.Connection, user_id: int, requested: int | None, today: date) -> dict:
+def overview(conn: sqlite3.Connection, user_id: int, requested: int | None, today: date, language: str = "fr") -> dict:
     """Stock du foyer affiché, rangé par emplacement, avec les compteurs des filtres."""
     readable = readable_households(conn, user_id)
     household_id = current_household(conn, user_id, requested)
@@ -318,7 +322,7 @@ def overview(conn: sqlite3.Connection, user_id: int, requested: int | None, toda
         return {"households": readable, "household": None, "locations": [], "products": [], "units": list(UNITS), "categories": list(CATEGORIES)}
     access = require(conn, household_id, user_id)
     if access == "write":
-        ensure_locations(conn, household_id)
+        ensure_locations(conn, household_id, language)
     rows = conn.execute(
         "SELECT p.* FROM stock_products p LEFT JOIN stock_locations l ON l.id = p.location_id"
         " WHERE p.household_id = ? ORDER BY l.position IS NULL, l.position, p.name COLLATE NOCASE, p.id",

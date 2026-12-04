@@ -84,3 +84,13 @@ def test_language_migration(tmp_path):
     assert users.profile(conn, uid)["settings"] == {"theme": "dark", "accent": "olive", "language": "auto", "onboarded": False}
     with pytest.raises(Exception):
         conn.execute("UPDATE user_settings SET language = 'de' WHERE user_id = ?", (uid,))
+
+
+def test_language_follows_setting_then_browser(conn):
+    uid = add_user(conn, "alice", "Alice")
+    assert users.language(conn, uid) == "fr"
+    assert users.language(conn, uid, "en-GB,en;q=0.9,fr;q=0.8") == "en"
+    assert users.language(conn, uid, "de-DE,fr;q=0.5,en;q=0.7") == "en"
+    assert users.language(conn, uid, "de, it;q=x") == "fr"
+    users.update_settings(conn, uid, {"language": "fr"})
+    assert users.language(conn, uid, "en-GB") == "fr"

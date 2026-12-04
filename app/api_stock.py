@@ -8,7 +8,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import importer, openfoodfacts, photos, stock, stock_quick, stock_recipe
+from . import importer, openfoodfacts, photos, stock, stock_quick, stock_recipe, users
 from .auth import current_user_id, module_user, refuse
 from .db import get_db
 from .stock import StockError
@@ -78,10 +78,11 @@ def _product_fields(body: ProductIn) -> dict:
 
 @router.get("")
 def overview(
-    household: int | None = None, day: str | None = Query(default=None, max_length=10),
+    request: Request, household: int | None = None, day: str | None = Query(default=None, max_length=10),
     user_id: int = Depends(current_user_id), conn=Depends(get_db),
 ) -> dict:
-    return _run(lambda: stock.overview(conn, user_id, household, _day(day)))
+    language = users.language(conn, user_id, request.headers.get("accept-language", ""))
+    return _run(lambda: stock.overview(conn, user_id, household, _day(day), language))
 
 
 @router.get("/search")
@@ -250,10 +251,10 @@ def deduct(body: DeductIn, user_id: int = Depends(current_user_id), conn=Depends
 
 
 @router.get("/locations")
-def list_locations(household: int, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+def list_locations(request: Request, household: int, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
     access = _run(lambda: stock.require(conn, household, user_id))
     if access == "write":
-        stock.ensure_locations(conn, household)
+        stock.ensure_locations(conn, household, users.language(conn, user_id, request.headers.get("accept-language", "")))
     return {"locations": stock.locations(conn, household), "access": access}
 
 

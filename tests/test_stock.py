@@ -48,6 +48,14 @@ def test_new_stock_gets_default_locations(conn, home):
     assert view["products"] == [] and view["counts"] == {"soon": 0, "below": 0, "usual": 0}
 
 
+def test_default_locations_follow_the_language(conn, home):
+    hid, people = home
+    view = stock.overview(conn, people["Alix"], None, TODAY, "en")
+    assert [loc["name"] for loc in view["locations"]] == ["Fridge", "Freezer", "Cupboard", "Pantry"]
+    # Déjà créés : une autre langue ne change plus rien.
+    assert [loc["name"] for loc in stock.overview(conn, people["Alix"], None, TODAY, "fr")["locations"]][0] == "Fridge"
+
+
 def test_access_follows_the_household(conn, home):
     hid, people = home
     pid = add(conn, hid, people["Alix"], "Farine")

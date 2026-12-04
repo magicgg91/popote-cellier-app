@@ -24,3 +24,9 @@ def test_about(logged_client):
 
     about = logged_client.get("/api/about").json()
     assert about["version"] == __version__ and about["license"] == "Apache-2.0" and about["build"]
+
+
+def test_stock_locations_in_the_browser_language(logged_client):
+    household = logged_client.post("/api/households", json={"name": "Our home"}).json()["id"]
+    view = logged_client.get("/api/stock", params={"household": household}, headers={"Accept-Language": "en-GB,en;q=0.9"}).json()
+    assert [loc["name"] for loc in view["locations"]][:2] == ["Fridge", "Freezer"]
