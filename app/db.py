@@ -15,6 +15,8 @@ from pathlib import Path
 
 from fastapi import Request
 
+from .units import fold
+
 MIGRATIONS_DIR = Path(__file__).parent / "migrations"
 _NAME = re.compile(r"^(\d{4})_[a-z0-9_]+\.sql$")
 
@@ -28,6 +30,8 @@ def connect(path: Path | str) -> sqlite3.Connection:
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA journal_mode = WAL")
     conn.execute("PRAGMA busy_timeout = 5000")
+    # Recherche sans tenir compte des accents ni des majuscules.
+    conn.create_function("fold", 1, lambda text: fold(text) if text is not None else None, deterministic=True)
     return conn
 
 

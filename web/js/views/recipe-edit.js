@@ -1,0 +1,549 @@
+// Création, modification et variante d'une recette.
+import { ApiError, createRecipe, getRecipe, parseIngredients, updateRecipe, uploadPhoto } from "../api.js";
+import { h, icon, replaceChildren } from "../dom.js";
+import { t } from "../i18n.js";
+import { formatMinutes, isKnownUnit, parseQuantity, quantityInput, scaleIngredient, unitLabel } from "../quantities.js";
+import { confirmAction, loadMeta, recipePhoto, sheet } from "../recipe-ui.js";
+
+const UNIT_KEYS = ["g", "kg", "ml", "cl", "dl", "l", "tsp", "tbsp", "cup", "glass", "pinch", "dash", "drop", "knob", "handful", "clove", "slice", "bunch", "sprig", "leaf", "can", "jar", "sachet", "packet", "cube", "stick"];
+
+const emptyItem = () => ({ qty: "", unit: "", text: "" });
+const emptyStep = () => ({ text: "", photo_id: null, timer_minutes: null });
+
+// Recette de l'API → état du formulaire (textes tels qu'affichés dans les champs).
+function toForm(recipe, factor = 1) {
+  const groups = [];
+  for (const ingredient of recipe.ingredients) {
+    const source = factor === 1 ? ingredient : { ...ingredient, ...scaleIngredient(ingredient, factor) };
+    const item = {
+      qty: quantityInput(source.quantity, source.quantity_max),
+      unit: isKnownUnit(source.unit) ? unitLabel(source.unit) : source.unit,
+      text: ingredient.note ? `${ingredient.name}, ${ingredient.note}` : ingredient.name,
+    };
+    const last = groups.at(-1);
+    if (last && last.name === ingredient.group) last.items.push(item);
+    else groups.push({ name: ingredient.group, items: [item] });
+  }
+  return {
+    title: recipe.title,
+    servings: String(recipe.servings),
+    category: recipe.category ?? "",
+    prep: recipe.prep_minutes ?? "",
+    cook: recipe.cook_minutes ?? "",
+    rest: recipe.rest_minutes ?? "",
+    source: recipe.source,
+    photo_id: recipe.photo_id,
+    tags: [...recipe.tags],
+    groups: groups.length ? groups : [{ name: "", items: [emptyItem()] }],
+    steps: recipe.steps.length ? recipe.steps.map((s) => ({ ...s })) : [emptyStep()],
+  };
+}
+
+function blankForm() {
+  return {
+    title: "",
+    servings: "4",
+    category: "",
+    prep: "",
+    cook: "",
+    rest: "",
+    source: "",
+    photo_id: null,
+    tags: [],
+    groups: [{ name: "", items: [emptyItem()] }],
+    steps: [emptyStep()],
+  };
+}
+
+// État du formulaire → corps de requête, avec la liste des erreurs (champ et message).
+function toPayload(form) {
+  const errors = [];
+  const integer = (value, key, { min = 0, max = 100000, required = false } = {}) => {
+    const text = String(value).trim();
+    if (!text) {
+      if (required) errors.push({ key, message: t("edit.error.required") });
+      return null;
+    }
+    const n = Number(text);
+    if (!Number.isInteger(n) || n < min || n > max) {
+      errors.push({ key, message: t("edit.error.number", { min, max }) });
+      return null;
+    }
+    return n;
+  };
+  if (!form.title.trim()) errors.push({ key: "title", message: t("edit.error.title") });
+  const payload = {
+    title: form.title.trim(),
+    servings: integer(form.servings, "servings", { min: 1, max: 100, required: true }),
+    category: form.category || null,
+    prep_minutes: integer(form.prep, "prep"),
+    cook_minutes: integer(form.cook, "cook"),
+    rest_minutes: integer(form.rest, "rest"),
+    source: form.source.trim(),
+    photo_id: form.photo_id,
+    tags: form.tags,
+    ingredients: [],
+    steps: [],
+  };
+  form.groups.forEach((group, g) => {
+    group.items.forEach((item, i) => {
+      const text = item.text.trim();
+      if (!text && !item.qty.trim()) return;
+      const quantity = parseQuantity(item.qty);
+      if (!quantity) errors.push({ key: `qty:${g}:${i}`, message: t("edit.error.quantity", { value: item.qty }) });
+      if (!text) errors.push({ key: `name:${g}:${i}`, message: t("edit.error.ingredient") });
+      if (!quantity || !text) return;
+      const comma = text.indexOf(",");
+      payload.ingredients.push({
+        group: group.name.trim(),
+        ...quantity,
+        unit: item.unit.trim(),
+        name: (comma >= 0 ? text.slice(0, comma) : text).trim(),
+        note: comma >= 0 ? text.slice(comma + 1).trim() : "",
+      });
+    });
+  });
+  for (const step of form.steps) {
+    if (step.text.trim()) payload.steps.push({ text: step.text.trim(), photo_id: step.photo_id, timer_minutes: step.timer_minutes });
+  }
+  return { payload, errors };
+}
+
+export async function recipeEditView({ mode, params, query, state, toast }) {
+  const meta = await loadMeta({ refresh: true });
+  const id = params[0] ? Number(params[0]) : null;
+  let original = null;
+  let form;
+  if (id) {
+    original = await getRecipe(id);
+    const servings = Number(query.get("personnes")) || original.servings;
+    form = toForm(original, mode === "variant" ? servings / original.servings : 1);
+    if (mode === "variant") {
+      form.title = t("edit.variant.name", { title: original.title });
+      form.servings = String(servings);
+    }
+  } else {
+    form = blankForm();
+  }
+  const initial = JSON.stringify(form);
+  let busy = false;
+
+  // --- Petits constructeurs de champs liés à l'état.
+  const field = (key, props, onValue) => {
+    const input = h(props.tag ?? "input", { class: "field", id: `f-${key}`, "data-key": key, ...props, tag: null });
+    if (props.tag === "textarea") input.value = props.value ?? "";
+    input.addEventListener("input", () => onValue(input.value));
+    return input;
+  };
+  const labelled = (key, label, input) => h("div", { class: "form-row" }, h("label", { class: "label", for: `f-${key}` }, label), input);
+
+  // --- Photo principale.
+  const photoBox = h("div");
+  const pickFile = (onFile) => {
+    const input = h("input", { type: "file", accept: "image/*", hidden: true });
+    input.addEventListener("change", () => input.files[0] && onFile(input.files[0]));
+    document.body.append(input);
+    input.click();
+    setTimeout(() => input.remove(), 60_000);
+  };
+  async function upload(file, onDone, statusElement) {
+    statusElement?.replaceChildren(t("edit.photo.sending"));
+    try {
+      const photo = await uploadPhoto(file);
+      onDone(photo.id);
+    } catch (error) {
+      toast(error instanceof ApiError && [413, 415].includes(error.status) ? t("edit.photo.invalid") : t("error.save"));
+      onDone(undefined);
+    }
+  }
+  function drawPhoto() {
+    if (!form.photo_id) {
+      const button = h("button", { type: "button", class: "photo-drop" }, icon("camera", "icon--lg"), h("span", {}, t("edit.photo.add")));
+      button.addEventListener("click", () =>
+        pickFile((file) =>
+          upload(file, (photoId) => {
+            if (photoId) form.photo_id = photoId;
+            drawPhoto();
+          }, button.lastChild),
+        ),
+      );
+      replaceChildren(photoBox, button);
+      return;
+    }
+    replaceChildren(
+      photoBox,
+      h(
+        "div",
+        { class: "photo-preview" },
+        recipePhoto(form.photo_id, { size: "full", className: "photo-preview__img" }),
+        h(
+          "div",
+          { class: "row-actions" },
+          h("button", {
+            type: "button",
+            class: "btn btn--secondary",
+            onClick: () => pickFile((file) => upload(file, (photoId) => {
+              if (photoId) form.photo_id = photoId;
+              drawPhoto();
+            })),
+          }, icon("camera", "icon--sm"), t("edit.photo.change")),
+          h("button", { type: "button", class: "btn btn--ghost", onClick: () => { form.photo_id = null; drawPhoto(); } }, t("edit.photo.remove")),
+        ),
+      ),
+    );
+  }
+  drawPhoto();
+
+  // --- Étiquettes.
+  const tagsBox = h("div", { class: "chips chips--wrap" });
+  const tagList = h("datalist", { id: "tag-list" }, meta.tags.map(({ tag }) => h("option", { value: tag })));
+  function drawTags(focusInput = false) {
+    const input = h("input", { class: "field field--chip", list: "tag-list", placeholder: t("edit.tags.placeholder"), "aria-label": t("edit.tags.new"), maxlength: "40", enterkeyhint: "done" });
+    const add = () => {
+      const value = input.value.trim().replace(/\s+/g, " ");
+      if (value && !form.tags.some((tag) => tag.toLowerCase() === value.toLowerCase())) form.tags.push(value);
+      drawTags(true);
+    };
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === ",") {
+        event.preventDefault();
+        add();
+      }
+    });
+    input.addEventListener("change", () => input.value.trim() && add());
+    replaceChildren(
+      tagsBox,
+      form.tags.map((tag, index) =>
+        h(
+          "span",
+          { class: "tag" },
+          tag,
+          h("button", {
+            type: "button",
+            class: "tag__remove",
+            "aria-label": t("edit.tags.remove", { tag }),
+            onClick: () => {
+              form.tags.splice(index, 1);
+              drawTags(true);
+            },
+          }, icon("close", "icon--xs")),
+        ),
+      ),
+      input,
+    );
+    if (focusInput) input.focus();
+  }
+  drawTags();
+
+  // --- Ingrédients, par groupes.
+  const ingredientsBox = h("div", { class: "stack stack--sm" });
+  const unitList = h("datalist", { id: "unit-list" }, UNIT_KEYS.filter(isKnownUnit).map((key) => h("option", { value: unitLabel(key) })));
+  function drawIngredients(focus) {
+    replaceChildren(
+      ingredientsBox,
+      form.groups.map((group, g) => [
+        h("input", {
+          class: "field field--group",
+          value: group.name,
+          placeholder: t("edit.group.placeholder"),
+          "aria-label": t("edit.group.name"),
+          onInput: (event) => (group.name = event.target.value),
+        }),
+        h(
+          "div",
+          { class: "ingredient-rows" },
+          group.items.map((item, i) => {
+            const label = item.text || t("edit.ingredient.this");
+            return h(
+              "div",
+              { class: "ingredient-row" },
+              h("input", { class: "field", value: item.qty, inputmode: "decimal", "aria-label": t("edit.ingredient.qty"), "data-key": `qty:${g}:${i}`, onInput: (e) => (item.qty = e.target.value) }),
+              h("input", { class: "field", value: item.unit, list: "unit-list", "aria-label": t("edit.ingredient.unit"), onInput: (e) => (item.unit = e.target.value) }),
+              h("input", { class: "field", value: item.text, placeholder: t("edit.ingredient.placeholder"), "aria-label": t("edit.ingredient.name"), "data-key": `name:${g}:${i}`, onInput: (e) => (item.text = e.target.value) }),
+              h("button", {
+                type: "button",
+                class: "icon-btn icon-btn--flat",
+                "aria-label": t("edit.ingredient.remove", { name: label }),
+                onClick: () => {
+                  group.items.splice(i, 1);
+                  if (!group.items.length && form.groups.length > 1) form.groups.splice(g, 1);
+                  else if (!group.items.length) group.items.push(emptyItem());
+                  drawIngredients();
+                },
+              }, icon("trash", "icon--sm")),
+            );
+          }),
+        ),
+      ]),
+    );
+    if (focus) ingredientsBox.querySelector(`[data-key="${focus}"]`)?.focus();
+  }
+  drawIngredients();
+
+  function addIngredient() {
+    const g = form.groups.length - 1;
+    form.groups[g].items.push(emptyItem());
+    drawIngredients(`qty:${g}:${form.groups[g].items.length - 1}`);
+  }
+  function addGroup() {
+    form.groups.push({ name: "", items: [emptyItem()] });
+    drawIngredients();
+    ingredientsBox.querySelectorAll(".field--group")[form.groups.length - 1]?.focus();
+  }
+  function pasteList() {
+    const area = h("textarea", { class: "field", rows: "8", "aria-label": t("edit.paste.label"), placeholder: t("edit.paste.placeholder") });
+    const dialog = sheet(
+      t("edit.paste.title"),
+      h("p", { class: "muted small" }, t("edit.paste.help")),
+      area,
+      h(
+        "div",
+        { class: "sheet__actions" },
+        h("button", { type: "button", class: "btn btn--secondary", onClick: () => dialog.close() }, t("common.cancel")),
+        h("button", {
+          type: "button",
+          class: "btn btn--primary",
+          onClick: async () => {
+            let items;
+            try {
+              ({ items } = await parseIngredients(area.value));
+            } catch {
+              toast(t("error.server"));
+              return;
+            }
+            // Retire la dernière ligne vide, puis range chaque ingrédient dans son groupe.
+            const last = form.groups.at(-1);
+            if (last.items.length && !last.items.at(-1).text && !last.items.at(-1).qty) last.items.pop();
+            for (const item of items) {
+              const row = {
+                qty: quantityInput(item.quantity, item.quantity_max),
+                unit: isKnownUnit(item.unit) ? unitLabel(item.unit) : item.unit,
+                text: item.note ? `${item.name}, ${item.note}` : item.name,
+              };
+              let group = item.group ? form.groups.find((g) => g.name === item.group) : form.groups.at(-1);
+              if (!group) {
+                group = { name: item.group, items: [] };
+                form.groups.push(group);
+              }
+              group.items.push(row);
+            }
+            form.groups = form.groups.filter((g) => g.items.length || g.name);
+            if (!form.groups.length) form.groups.push({ name: "", items: [emptyItem()] });
+            form.groups.forEach((g) => g.items.length || g.items.push(emptyItem()));
+            dialog.close();
+            drawIngredients();
+            toast(t(items.length === 1 ? "edit.paste.done.one" : "edit.paste.done.other", { n: items.length }));
+          },
+        }, t("edit.paste.add")),
+      ),
+    );
+    area.focus();
+  }
+
+  // --- Étapes.
+  const stepsBox = h("ol", { class: "stack" });
+  function drawSteps(focus) {
+    replaceChildren(
+      stepsBox,
+      form.steps.map((step, index) => {
+        const number = index + 1;
+        const status = h("span", { class: "muted small", "aria-live": "polite" });
+        const area = h("textarea", { class: "field", rows: "3", "aria-label": t("edit.step.label", { n: number }), "data-key": `step:${index}` });
+        area.value = step.text;
+        area.addEventListener("input", () => (step.text = area.value));
+        const timer = step.timer_minutes
+          ? h("button", { type: "button", class: "chip chip--accent chip--btn", "aria-label": t("edit.step.timer.remove", { time: formatMinutes(step.timer_minutes) }), onClick: () => { step.timer_minutes = null; drawSteps(); } }, icon("clock", "icon--xs"), formatMinutes(step.timer_minutes), icon("close", "icon--xs"))
+          : h("button", {
+              type: "button",
+              class: "btn-small",
+              onClick: (event) => {
+                const input = h("input", { class: "field field--small", type: "number", min: "1", max: "1440", inputmode: "numeric", "aria-label": t("edit.step.timer.minutes") });
+                const done = () => {
+                  const n = Number(input.value);
+                  step.timer_minutes = Number.isInteger(n) && n >= 1 && n <= 1440 ? n : null;
+                  drawSteps();
+                };
+                input.addEventListener("keydown", (e) => e.key === "Enter" && (e.preventDefault(), done()));
+                input.addEventListener("blur", done);
+                event.currentTarget.replaceWith(h("span", { class: "inline-input" }, input, h("span", { class: "muted small" }, t("edit.step.timer.unit"))));
+                input.focus();
+              },
+            }, icon("clock", "icon--xs"), t("edit.step.timer"));
+        const photo = step.photo_id
+          ? h("span", { class: "step-photo" }, recipePhoto(step.photo_id, { className: "step-photo__img" }), h("button", { type: "button", class: "btn-small", "aria-label": t("edit.step.photo.remove", { n: number }), onClick: () => { step.photo_id = null; drawSteps(); } }, icon("close", "icon--xs")))
+          : h("button", {
+              type: "button",
+              class: "btn-small",
+              onClick: () => pickFile((file) => upload(file, (photoId) => {
+                if (photoId) step.photo_id = photoId;
+                drawSteps();
+              }, status)),
+            }, icon("camera", "icon--xs"), t("edit.step.photo"));
+        return h(
+          "li",
+          { class: "edit-step" },
+          h("span", { class: "step__num", "aria-hidden": "true" }, String(number)),
+          h(
+            "div",
+            { class: "edit-step__body" },
+            area,
+            h(
+              "div",
+              { class: "edit-step__tools" },
+              photo,
+              timer,
+              status,
+              h("span", { class: "spacer" }),
+              form.steps.length > 1 &&
+                h("button", {
+                  type: "button",
+                  class: "icon-btn icon-btn--flat",
+                  "aria-label": t("edit.step.remove", { n: number }),
+                  onClick: () => {
+                    form.steps.splice(index, 1);
+                    drawSteps();
+                  },
+                }, icon("trash", "icon--sm")),
+            ),
+          ),
+        );
+      }),
+    );
+    if (focus) stepsBox.querySelector(`[data-key="${focus}"]`)?.focus();
+  }
+  drawSteps();
+
+  // --- Enregistrement.
+  const errorBox = h("div", { class: "form-errors", role: "alert", tabindex: "-1" });
+  const view = h("div", { class: "edit" });
+  const leave = (target) => {
+    window.removeEventListener("beforeunload", guard);
+    if (state.previousPath === target.replace(/^#\//, "")) history.back();
+    else location.replace(target);
+  };
+  const guard = (event) => {
+    if (JSON.stringify(form) !== initial) event.preventDefault();
+  };
+  window.addEventListener("beforeunload", guard);
+  window.addEventListener("hashchange", () => window.removeEventListener("beforeunload", guard), { once: true });
+
+  async function save({ asVersion = false } = {}) {
+    if (busy) return;
+    for (const element of view.querySelectorAll("[aria-invalid]")) element.removeAttribute("aria-invalid");
+    const { payload, errors } = toPayload(form);
+    if (errors.length) {
+      replaceChildren(errorBox, h("p", { class: "strong" }, t("edit.error.summary")), h("ul", {}, errors.map((e) => h("li", {}, e.message))));
+      for (const error of errors) view.querySelector(`[data-key="${CSS.escape(error.key)}"]`)?.setAttribute("aria-invalid", "true");
+      (view.querySelector("[aria-invalid]") ?? errorBox).focus();
+      errorBox.scrollIntoView({ block: "center" });
+      return;
+    }
+    replaceChildren(errorBox);
+    busy = true;
+    try {
+      let saved;
+      if (mode === "edit" && !asVersion) saved = await updateRecipe(id, payload);
+      else saved = await createRecipe({ ...payload, parent_id: mode === "new" ? null : id });
+      toast(t(mode === "edit" && !asVersion ? "edit.saved" : "edit.created"));
+      leave(`#/recettes/${saved.id}`);
+    } catch (error) {
+      const detail = error instanceof ApiError && error.status === 422 ? t("edit.error.invalid") : t("error.save");
+      replaceChildren(errorBox, h("p", {}, detail));
+      errorBox.focus();
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function cancel() {
+    if (JSON.stringify(form) !== initial) {
+      const ok = await confirmAction({ title: t("edit.discard.title"), text: t("edit.discard.text"), confirm: t("edit.discard.confirm"), danger: true });
+      if (!ok) return;
+    }
+    leave(id ? `#/recettes/${id}` : "#/recettes");
+  }
+
+  const heading = t(`edit.title.${mode}`);
+  replaceChildren(
+    view,
+    h(
+      "header",
+      { class: "edit-head" },
+      h("button", { type: "button", class: "icon-btn icon-btn--flat", "aria-label": t("common.cancel"), onClick: cancel }, icon("close")),
+      h("h1", { class: "edit-head__title" }, heading),
+      h("button", { type: "button", class: "btn btn--primary btn--compact", onClick: () => save() }, t("common.save")),
+    ),
+    h(
+      "form",
+      { class: "stack stack--lg edit-form", novalidate: true, onSubmit: (event) => { event.preventDefault(); save(); } },
+      errorBox,
+      original && mode === "variant" && h("p", { class: "muted small" }, t("edit.variant.help", { title: original.title })),
+      photoBox,
+      labelled("title", t("edit.title"), field("title", { value: form.title, maxlength: "200", autocomplete: "off" }, (v) => (form.title = v))),
+      h(
+        "div",
+        { class: "grid-2" },
+        labelled("servings", t("edit.servings"), field("servings", { value: form.servings, inputmode: "numeric" }, (v) => (form.servings = v))),
+        labelled(
+          "category",
+          t("edit.category"),
+          (() => {
+            const select = h("select", { class: "field", id: "f-category" }, h("option", { value: "" }, t("edit.category.none")), meta.categories.map((c) => h("option", { value: c, selected: form.category === c }, t(`category.${c}`))));
+            select.addEventListener("change", () => (form.category = select.value));
+            return select;
+          })(),
+        ),
+      ),
+      h(
+        "fieldset",
+        { class: "fieldset" },
+        h("legend", { class: "label" }, t("edit.times")),
+        h(
+          "div",
+          { class: "grid-3" },
+          ["prep", "cook", "rest"].map((k) =>
+            h("label", { class: "small muted" }, t(`recipe.time.${k}`), field(k, { value: String(form[k]), inputmode: "numeric" }, (v) => (form[k] = v))),
+          ),
+        ),
+      ),
+      h("div", { class: "form-row" }, h("p", { class: "label" }, t("edit.tags")), tagsBox, tagList),
+      h(
+        "section",
+        { class: "card stack stack--sm", "aria-labelledby": "e-ingredients" },
+        h("h2", { class: "card-title", id: "e-ingredients" }, t("recipe.ingredients")),
+        h("p", { class: "muted small" }, t("edit.ingredients.help")),
+        ingredientsBox,
+        unitList,
+        h(
+          "div",
+          { class: "row-actions row-actions--wrap" },
+          h("button", { type: "button", class: "btn btn--soft btn--compact", onClick: addIngredient }, icon("plus", "icon--sm"), t("edit.ingredient.add")),
+          h("button", { type: "button", class: "btn btn--secondary btn--compact", onClick: addGroup }, t("edit.group.add")),
+          h("button", { type: "button", class: "btn btn--secondary btn--compact", onClick: pasteList }, t("edit.paste.title")),
+        ),
+      ),
+      h(
+        "section",
+        { class: "card stack stack--sm", "aria-labelledby": "e-steps" },
+        h("h2", { class: "card-title", id: "e-steps" }, t("recipe.steps")),
+        stepsBox,
+        h("button", {
+          type: "button",
+          class: "btn btn--soft btn--compact align-start",
+          onClick: () => {
+            form.steps.push(emptyStep());
+            drawSteps(`step:${form.steps.length - 1}`);
+          },
+        }, icon("plus", "icon--sm"), t("edit.step.add")),
+      ),
+      labelled("source", t("edit.source"), field("source", { value: form.source, maxlength: "500", placeholder: t("edit.source.placeholder"), autocomplete: "off" }, (v) => (form.source = v))),
+      h(
+        "div",
+        { class: "stack stack--sm" },
+        h("button", { type: "submit", class: "btn btn--primary btn--block btn--lg" }, t("common.save")),
+        mode === "edit" && h("button", { type: "button", class: "btn btn--secondary btn--block", onClick: () => save({ asVersion: true }) }, icon("copy", "icon--sm"), t("edit.save.version")),
+      ),
+    ),
+  );
+  return view;
+}

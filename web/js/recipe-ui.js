@@ -1,0 +1,136 @@
+// Éléments d'interface communs aux écrans de recettes.
+import { photoUrl, recipesMeta } from "./api.js";
+import { h, icon } from "./dom.js";
+import { getLocale, t } from "./i18n.js";
+import { setUnits } from "./quantities.js";
+
+// Catégories, étiquettes et unités : chargées une fois, rechargées après un enregistrement.
+let meta = null;
+export async function loadMeta({ refresh = false } = {}) {
+  if (!meta || refresh) {
+    meta = await recipesMeta();
+    setUnits(meta.units);
+  }
+  return meta;
+}
+
+// Vignette ou grande photo ; sans photo, un aplat avec l'icône du livre.
+export function recipePhoto(photoId, { size = "thumb", className = "" } = {}) {
+  if (!photoId) return h("div", { class: `recipe-photo recipe-photo--empty ${className}`.trim(), "aria-hidden": "true" }, icon("book", "icon--lg"));
+  return h("img", { class: `recipe-photo ${className}`.trim(), src: photoUrl(photoId, size), alt: "", loading: "lazy", decoding: "async" });
+}
+
+// « https://www.exemple.fr/recette » → « Exemple » ; un texte libre reste tel quel.
+export function sourceLabel(source) {
+  if (!source) return "";
+  try {
+    const url = new URL(source);
+    const parts = url.hostname.replace(/^www\./, "").split(".");
+    const name = parts.length > 1 ? parts.slice(0, -1).join(".") : parts[0];
+    return name.charAt(0).toUpperCase() + name.slice(1);
+  } catch {
+    return source;
+  }
+}
+
+export function isUrl(text) {
+  return /^https?:\/\//i.test(text ?? "");
+}
+
+export function formatDay(isoDate, options = { day: "numeric", month: "short" }) {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  return new Intl.DateTimeFormat(getLocale(), options).format(new Date(year, month - 1, day));
+}
+
+export function todayIso() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
+export function chip(text, className = "chip") {
+  return h("span", { class: className }, text);
+}
+
+// Étoiles de 0 à 5 par demi-points : un curseur natif (clavier, lecteur d'écran)
+// posé sur cinq étoiles dessinées. `onChange` reçoit la nouvelle note.
+export function starRating(value, onChange, { label = t("rating.mine") } = {}) {
+  const stars = h("span", { class: "stars__row", "aria-hidden": "true" });
+  const draw = (current) => {
+    stars.replaceChildren(
+      ...[1, 2, 3, 4, 5].map((n) => {
+        const fill = Math.max(0, Math.min(1, current - (n - 1)));
+        return h("span", { class: "star", style: `--fill: ${fill * 100}%` }, icon("star", "star__empty"), h("span", { class: "star__full" }, icon("star")));
+      }),
+    );
+  };
+  const text = (current) => (current ? t("rating.value", { value: new Intl.NumberFormat(getLocale()).format(current) }) : t("rating.none"));
+  const input = h("input", {
+    type: "range",
+    class: "stars__input",
+    min: "0",
+    max: "5",
+    step: "0.5",
+    value: String(value ?? 0),
+    "aria-label": label,
+    "aria-valuetext": text(value),
+    "data-focus-key": "rating",
+  });
+  input.addEventListener("input", () => {
+    draw(Number(input.value));
+    input.setAttribute("aria-valuetext", text(Number(input.value)));
+  });
+  input.addEventListener("change", () => onChange(Number(input.value) || null));
+  draw(value ?? 0);
+  return h("span", { class: "stars" }, stars, input);
+}
+
+// Feuille modale (dialog natif) : renvoie l'élément ; `close()` la ferme.
+export function sheet(title, ...content) {
+  const dialog = h(
+    "dialog",
+    { class: "sheet", "aria-label": title },
+    h(
+      "div",
+      { class: "sheet__head" },
+      h("h2", { class: "sheet__title" }, title),
+      h("button", { type: "button", class: "icon-btn icon-btn--flat", "aria-label": t("common.close"), onClick: () => dialog.close() }, icon("close")),
+    ),
+    h("div", { class: "sheet__body" }, content),
+  );
+  dialog.addEventListener("close", () => dialog.remove());
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+  document.body.append(dialog);
+  dialog.showModal();
+  return dialog;
+}
+
+// Confirmation avant une action irréversible. Renvoie une promesse de booléen.
+export function confirmAction({ title, text, confirm, danger = false }) {
+  return new Promise((resolve) => {
+    let answer = false;
+    const dialog = sheet(
+      title,
+      text && h("p", { class: "muted" }, text),
+      h(
+        "div",
+        { class: "sheet__actions" },
+        h("button", { type: "button", class: "btn btn--secondary", onClick: () => dialog.close() }, t("common.cancel")),
+        h(
+          "button",
+          {
+            type: "button",
+            class: danger ? "btn btn--danger" : "btn btn--primary",
+            onClick: () => {
+              answer = true;
+              dialog.close();
+            },
+          },
+          confirm,
+        ),
+      ),
+    );
+    dialog.addEventListener("close", () => resolve(answer));
+  });
+}
