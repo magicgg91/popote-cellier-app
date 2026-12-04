@@ -115,6 +115,15 @@ Une fois l'application installée sur Android, elle apparaît dans le menu « Pa
 
 Le serveur ne lit que des sites publics (http ou https, ports standard) : les adresses du réseau local sont refusées. Il doit pouvoir joindre ces sites ; derrière un pare-feu sortant, autorisez les domaines des sites et de leurs images.
 
+## Foyers
+
+Le stock et la cave appartiennent à un foyer (Réglages › Foyers). Une personne peut être dans plusieurs foyers.
+
+- **Créer un foyer** : la personne qui le crée en devient propriétaire.
+- **Entrer dans un foyer** : on le demande depuis « Autres foyers » ; le propriétaire accepte en choisissant les accès, ou refuse.
+- **Accès** : pour chaque personne, le stock et la cave se règlent séparément (aucun, lire, modifier) ; la cave peut se limiter à certains types de bouteilles.
+- **Copropriétaires** : le propriétaire peut en nommer ; ils règlent aussi les personnes et leurs accès. Il peut aussi donner la propriété à une autre personne du foyer, et reste alors dans le foyer avec le droit de modifier.
+
 ## Sauvegarde
 
 Tout l'état de l'application est dans le dossier `data/` (base SQLite et dossier `photos/`) : sauvegardez-le.

@@ -801,3 +801,16 @@ select.field { padding-right: 8px; }
 .secret-text { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--text-item); letter-spacing: .04em; overflow-wrap: anywhere; user-select: all; }
 .recovery-codes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px var(--space-2); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--text-item); }
 .row .chips { margin-top: 4px; }
+
+/* ---------- Foyers ---------- */
+.avatars { display: flex; padding-left: 8px; }
+.avatar--xs { width: 32px; height: 32px; margin-left: -8px; font-size: var(--text-sm); border: 2px solid var(--color-surface); }
+.row--bare { padding: 0; min-height: 0; }
+.row--button { width: 100%; border: 0; background: transparent; text-align: left; font: inherit; color: inherit; }
+.btn--fit { flex: none !important; }
+.btn--danger-text { color: var(--color-danger-ink); }
+.warn-text { color: var(--color-warn-ink); }
+.request-card { box-shadow: 0 0 0 2px var(--color-accent-soft), var(--shadow-1); }
+.access-title { display: flex; align-items: center; gap: var(--space-1); }
+.filter-chip--tap { min-height: var(--tap-min); }
+.row__main--col { display: flex; flex-direction: column; }

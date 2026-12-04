@@ -9,6 +9,7 @@ import { homeEditView } from "./views/home-edit.js";
 import { importView } from "./views/import.js";
 import { loginView } from "./views/login.js";
 import { homeView } from "./views/home.js";
+import { householdsView, householdView, memberAccessView, requestAccessView } from "./views/households.js";
 import { recipeEditView } from "./views/recipe-edit.js";
 import { recipeView } from "./views/recipe.js";
 import { recipesView } from "./views/recipes.js";
@@ -37,6 +38,10 @@ const ROUTES = [
   { path: /^reglages$/, view: settingsView, nav: "settings" },
   { path: /^reglages\/accueil$/, view: homeEditView, nav: "settings", title: "home.edit" },
   { path: /^reglages\/securite$/, view: securityView, nav: "settings", title: "security.title" },
+  { path: /^reglages\/foyers$/, view: householdsView, nav: "settings", title: "households.title" },
+  { path: /^reglages\/foyers\/(\d+)$/, view: householdView, nav: "settings", title: "households.title" },
+  { path: /^reglages\/foyers\/(\d+)\/personnes\/(\d+)$/, view: memberAccessView, nav: "settings", title: "households.title" },
+  { path: /^reglages\/foyers\/(\d+)\/demande\/(\d+)$/, view: requestAccessView, nav: "settings", title: "households.title" },
   { path: /^reglages\/comptes$/, view: accountsView, nav: "settings", admin: true, title: "accounts.title" },
   { path: /^reglages\/comptes\/nouveau$/, view: accountNewView, nav: "settings", admin: true, title: "accounts.add" },
   { path: /^reglages\/comptes\/(\d+)$/, view: accountView, nav: "settings", admin: true, title: "accounts.account" },

@@ -7,6 +7,7 @@ commentaires, historique, réglages, accueil) sont celles de la personne qui
 exporte, ou de toute la famille pour un export d'administrateur.
 
 Chaque module fonctionnel ajoute sa section ; un module sans données n'en a pas.
+Les foyers (`households`) : ceux de la personne avec ses accès, ou tous pour la famille.
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import BinaryIO
 
-from . import __version__, photos, provenance
+from . import __version__, households, photos, provenance
 
 FORMAT = "popote-cellier-export"
 VERSION = 1
@@ -134,7 +135,7 @@ def snapshot(conn: sqlite3.Connection, data_dir: Path, user_id: int, family: boo
         else:
             user_ids = [user_id]
         me = conn.execute("SELECT id, display_name FROM users WHERE id = ?", (user_id,)).fetchone()
-        return {
+        data = {
             "format": FORMAT,
             "version": VERSION,
             "app_version": __version__,
@@ -145,6 +146,10 @@ def snapshot(conn: sqlite3.Connection, data_dir: Path, user_id: int, family: boo
             "photos": _photos(conn, data_dir),
             "recipes": _recipes(conn),
         }
+        homes = households.export(conn, user_id, family)
+        if homes:
+            data["households"] = homes
+        return data
     finally:
         conn.execute("COMMIT")
 

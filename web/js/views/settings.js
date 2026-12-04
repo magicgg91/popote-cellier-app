@@ -49,6 +49,7 @@ export function settingsView({ profile, changeSettings, changeModule, signOut })
             ),
           ),
           linkRow("#/reglages/securite", "lock", t("security.title"), t("security.hint")),
+          linkRow("#/reglages/foyers", "home", t("households.title"), t("households.hint")),
           user.is_admin && linkRow("#/reglages/comptes", "users", t("accounts.title"), t("accounts.hint")),
         ),
       ),
