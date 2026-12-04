@@ -7,6 +7,8 @@ commentaires, historique, réglages, accueil) sont celles de la personne qui
 exporte, ou de toute la famille pour un export d'administrateur.
 
 Chaque module fonctionnel ajoute sa section ; un module sans données n'en a pas.
+Les foyers (`households`) : ceux de la personne avec ses accès, ou tous pour la famille ;
+le stock (`stock`) : celui des foyers que la personne voit, ou de tous pour la famille.
 """
 
 from __future__ import annotations
@@ -18,7 +20,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import BinaryIO
 
-from . import __version__, photos, provenance
+from . import __version__, households, photos, provenance, stock
 
 FORMAT = "popote-cellier-export"
 VERSION = 1
@@ -112,12 +114,17 @@ def _recipes(conn: sqlite3.Connection) -> list[dict]:
     return result
 
 
-def _photos(conn: sqlite3.Connection, data_dir: Path) -> list[dict]:
-    """Photos utilisées par une recette ou une étape (les orphelines sont laissées)."""
+def _photos(conn: sqlite3.Connection, data_dir: Path, pantry: list[dict]) -> list[dict]:
+    """Photos utilisées par une recette, une étape ou un produit exporté (les orphelines sont laissées)."""
     rows = conn.execute(
         "SELECT id, width, height, created_at FROM photos WHERE id IN"
         " (SELECT photo_id FROM recipes UNION SELECT photo_id FROM recipe_steps) ORDER BY id"
-    )
+    ).fetchall()
+    known = {row["id"] for row in rows}
+    stock_ids = sorted({p["photo_id"] for home in pantry for p in home["products"] if p["photo_id"]} - known)
+    if stock_ids:
+        marks = ",".join("?" * len(stock_ids))
+        rows += conn.execute(f"SELECT id, width, height, created_at FROM photos WHERE id IN ({marks}) ORDER BY id", stock_ids).fetchall()
     result = []
     for row in rows:
         exists = photos.file_path(data_dir, row["id"], "full").exists()
@@ -134,7 +141,7 @@ def snapshot(conn: sqlite3.Connection, data_dir: Path, user_id: int, family: boo
         else:
             user_ids = [user_id]
         me = conn.execute("SELECT id, display_name FROM users WHERE id = ?", (user_id,)).fetchone()
-        return {
+        data = {
             "format": FORMAT,
             "version": VERSION,
             "app_version": __version__,
@@ -142,9 +149,16 @@ def snapshot(conn: sqlite3.Connection, data_dir: Path, user_id: int, family: boo
             "scope": "family" if family else "me",
             "exported_by": {"id": me["id"], "name": me["display_name"]},
             "users": _users(conn, user_ids),
-            "photos": _photos(conn, data_dir),
             "recipes": _recipes(conn),
         }
+        homes = households.export(conn, user_id, family)
+        if homes:
+            data["households"] = homes
+        pantry = stock.export(conn, user_id, family)
+        data["photos"] = _photos(conn, data_dir, pantry)
+        if pantry:
+            data["stock"] = pantry
+        return data
     finally:
         conn.execute("COMMIT")
 

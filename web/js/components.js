@@ -43,6 +43,11 @@ function radioGroup(label, className, items, current, onChoose) {
   return { group, buttons };
 }
 
+// Choix segmenté générique : items = [{ id, content }].
+export function segmentedChoice(label, items, current, onChoose) {
+  return radioGroup(label, "segmented", items, current, onChoose).group;
+}
+
 export function themePicker(current, onChoose) {
   return radioGroup(
     t("settings.theme"),

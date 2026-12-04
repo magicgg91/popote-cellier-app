@@ -90,3 +90,29 @@ export const adminDisableTotp = (id) => api(`/api/admin/accounts/${id}/totp`, { 
 export const adminUnlinkOidc = (id) => api(`/api/admin/accounts/${id}/oidc`, { method: "DELETE" });
 export const adminAccept = (id, body) => api(`/api/admin/requests/${id}/accept`, { method: "POST", body });
 export const adminRefuse = (id) => api(`/api/admin/requests/${id}/refuse`, { method: "POST" });
+
+// --- Stock : le jour de l'appareil sert aux alertes « bientôt périmé ».
+const withQuery = (path, params) => {
+  const query = new URLSearchParams(Object.entries(params).filter(([, value]) => value !== "" && value != null));
+  return query.size ? `${path}?${query}` : path;
+};
+export const getStock = (params = {}) => api(withQuery("/api/stock", params));
+export const getStockProduct = (id, day) => api(withQuery(`/api/stock/products/${id}`, { day }));
+export const createStockProduct = (body) => api("/api/stock/products", { method: "POST", body });
+export const updateStockProduct = (id, body) => api(`/api/stock/products/${id}`, { method: "PUT", body });
+export const deleteStockProduct = (id) => api(`/api/stock/products/${id}`, { method: "DELETE" });
+export const addStockLot = (id, lot) => api(`/api/stock/products/${id}/lots`, { method: "POST", body: lot });
+export const updateStockLot = (id, lot) => api(`/api/stock/lots/${id}`, { method: "PUT", body: lot });
+export const deleteStockLot = (id) => api(`/api/stock/lots/${id}`, { method: "DELETE" });
+export const getStockLocations = (household) => api(`/api/stock/locations?household=${household}`);
+export const addStockLocation = (household, name) => api("/api/stock/locations", { method: "POST", body: { household_id: household, name } });
+export const renameStockLocation = (id, name) => api(`/api/stock/locations/${id}`, { method: "PATCH", body: { name } });
+export const deleteStockLocation = (id) => api(`/api/stock/locations/${id}`, { method: "DELETE" });
+export const lookupBarcode = (code, household) => api(withQuery(`/api/stock/barcode/${encodeURIComponent(code)}`, { household }));
+export const previewQuickStock = (household, text) => api("/api/stock/quick/preview", { method: "POST", body: { household_id: household, text } });
+export const addQuickStock = (household, items, day) => api(withQuery("/api/stock/quick", { day }), { method: "POST", body: { household_id: household, items } });
+export const getRecipeStock = (id, params = {}) => api(withQuery(`/api/stock/recipe/${id}`, params));
+export const rememberIngredient = (household, ingredient, productId) => api("/api/stock/links", { method: "PUT", body: { household_id: household, ingredient, product_id: productId } });
+export const forgetIngredient = (household, ingredient) => api(withQuery("/api/stock/links", { household, ingredient }), { method: "DELETE" });
+export const deductStock = (household, items) => api("/api/stock/deduct", { method: "POST", body: { household_id: household, items } });
+export const createHousehold = (name) => api("/api/households", { method: "POST", body: { name } });

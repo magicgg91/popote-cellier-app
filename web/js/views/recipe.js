@@ -161,6 +161,9 @@ export async function recipeView({ params, profile, toast, pane = false }) {
   const scaledNote = h("p", { class: "muted small" });
   const variantLink = h("a", { class: "btn btn--ghost btn--block" });
   const cookLink = h("a", { class: "btn btn--primary btn--block btn--lg", href: `#/recettes/${id}/cuisine` }, icon("meal"), t("recipe.cook"));
+  // Le stock n'est proposé que si la personne a ce module.
+  const stockEnabled = profile.modules.some((module) => module.id === "stock" && module.enabled);
+  const missingLink = stockEnabled && recipe.ingredients.length > 0 && h("a", { class: "btn btn--secondary btn--block", href: `#/recettes/${id}/stock` }, icon("basket"), t("stock.recipe.title"));
   const minus = h("button", { type: "button", class: "stepper__btn", "aria-label": t("recipe.servings.less"), "data-focus-key": "less" }, icon("minus"));
   const plus = h("button", { type: "button", class: "stepper__btn", "aria-label": t("recipe.servings.more"), "data-focus-key": "more" }, icon("plus"));
 
@@ -201,6 +204,7 @@ export async function recipeView({ params, profile, toast, pane = false }) {
     variantLink.hidden = !changed;
     variantLink.href = `#/recettes/${id}/variante?personnes=${servings}`;
     cookLink.href = `#/recettes/${id}/cuisine?personnes=${servings}`;
+    if (missingLink) missingLink.href = `#/recettes/${id}/stock?personnes=${servings}`;
     replaceChildren(variantLink, icon("copy"), t("recipe.variant.servings", { n: servings }));
   }
   const setServings = (n) => {
@@ -304,6 +308,7 @@ export async function recipeView({ params, profile, toast, pane = false }) {
         h("div", { class: "stepper" }, minus, servingsText, plus),
       ),
       (recipe.steps.length > 0 || recipe.ingredients.length > 0) && cookLink,
+      missingLink,
       h(
         "div",
         { class: "recipe-columns" },

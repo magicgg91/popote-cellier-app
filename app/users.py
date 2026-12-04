@@ -7,7 +7,7 @@ import sqlite3
 # Modules fonctionnels. `available` passe à True quand le module est livré.
 MODULES: dict[str, bool] = {
     "recipes": True,
-    "stock": False,
+    "stock": True,
     "cellar": False,
 }
 THEMES = ("light", "dark", "auto")

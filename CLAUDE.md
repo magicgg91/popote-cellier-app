@@ -36,6 +36,7 @@ web/                 pages servies telles quelles
   css/popote.css     variables de thème et composants
   js/                modules ES
   i18n/fr.json       textes de l'interface
+  guide/fr/          guide d'utilisation (Markdown) et ses captures
 tests/               tests pytest
 ```
 
@@ -58,11 +59,12 @@ docker build -t popote-cellier .
 - **Données importées** : chaque champ importé garde sa provenance (source, date, confiance) et reste modifiable.
 - **Validation** : aucune action à effet de bord sur des données (déduction, envoi vers un service tiers) sans confirmation de l'utilisateur.
 - **Modules** : chaque module fonctionnel peut être désactivé par utilisateur ; le code d'un module ne suppose jamais qu'un autre est actif.
+- **Guide d'utilisation** : toute fonction visible nouvelle ou changée met à jour sa page dans `web/guide/fr/` (et le sommaire `index.md`). Captures en WebP, sur des données inventées, 780 px de large au plus.
 - **Tests** : toute fonction ou route nouvelle a ses tests ; `python -m pytest` passe avant chaque PR.
 - **Langue du code** : noms en anglais, commentaires, messages de commit et PR en français.
 
 ## Git
 
-- Travail sur la branche `dev`, **une PR par étape** vers `main`. Jamais de push direct sur `main`.
+- Travail sur la branche `dev`, **une PR par phase** vers `main`, découpée en commits (un par étape, qui passe les tests). Jamais de push direct sur `main`.
 - Le workflow `Tests` tourne sur chaque PR ; le workflow `Image Docker` construit et publie l'image à chaque merge sur `main`.
 - La description de PR dit ce qui a changé, comment le vérifier, et les gestes manuels restants.

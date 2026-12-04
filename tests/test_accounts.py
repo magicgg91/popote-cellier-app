@@ -108,7 +108,7 @@ def test_migration_keeps_existing_oidc_accounts(tmp_path):
     )
     conn.execute("INSERT INTO user_settings (user_id, theme) VALUES (1, 'dark')")
     conn.execute("INSERT INTO recipes (title, created_by) VALUES ('Soupe', 2)")
-    assert migrate(conn) == [6]
+    assert migrate(conn)[0] == 6
     rows = {r["id"]: r for r in conn.execute("SELECT * FROM users")}
     assert [rows[i]["username"] for i in (1, 2, 3, 4)] == ["compte-1", "compte-2", "compte-3", "camille"]
     assert rows[1]["oidc_sub"] == "sub-a" and rows[1]["oidc_only"] == 1 and rows[1]["is_admin"] == 1

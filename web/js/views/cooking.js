@@ -65,7 +65,7 @@ function keepScreenAwake(onChange) {
   };
 }
 
-export async function cookingView({ params, query, toast, onLeave }) {
+export async function cookingView({ params, query, profile, toast, onLeave }) {
   const id = Number(params[0]);
   const [recipe] = await Promise.all([getRecipe(id), loadMeta()]);
   const saved = loadProgress(recipe);
@@ -281,7 +281,10 @@ export async function cookingView({ params, query, toast, onLeave }) {
         },
       });
     });
-    return h("div", { class: "cook__finish" }, h("span", { class: "cook__finish-icon", "aria-hidden": "true" }, icon("meal", "icon--lg")), h("h2", { class: "display" }, t("cook.finish.title")), h("p", { class: "muted" }, t("cook.finish.text")), mark);
+    // Avec le module Stock : retirer du stock ce qui a été utilisé, après relecture.
+    const stockEnabled = profile.modules.some((module) => module.id === "stock" && module.enabled);
+    const deduct = stockEnabled && ingredientCount > 0 && h("a", { class: "btn btn--secondary btn--lg btn--block", href: `#/recettes/${id}/retrait?personnes=${servings}` }, icon("basket"), t("stock.deduct.open"));
+    return h("div", { class: "cook__finish" }, h("span", { class: "cook__finish-icon", "aria-hidden": "true" }, icon("meal", "icon--lg")), h("h2", { class: "display" }, t("cook.finish.title")), h("p", { class: "muted" }, t("cook.finish.text")), mark, deduct);
   }
 
   // --- Étape courante.

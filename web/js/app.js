@@ -5,16 +5,20 @@ import { loadMessages, t, translatePage } from "./i18n.js";
 import * as timers from "./timers.js";
 import { accountNewView, accountView, accountsView } from "./views/accounts.js";
 import { cookingView } from "./views/cooking.js";
+import { guideView } from "./views/guide.js";
 import { homeEditView } from "./views/home-edit.js";
 import { importView } from "./views/import.js";
 import { loginView } from "./views/login.js";
 import { homeView } from "./views/home.js";
+import { householdsView, householdView, memberAccessView, requestAccessView } from "./views/households.js";
 import { recipeEditView } from "./views/recipe-edit.js";
+import { recipeDeductView, recipeMissingView } from "./views/recipe-stock.js";
 import { recipeView } from "./views/recipe.js";
 import { recipesView } from "./views/recipes.js";
 import { securityView } from "./views/security.js";
 import { settingsView } from "./views/settings.js";
 import { signedOutView } from "./views/signed-out.js";
+import { stockProductView, stockQuickView, stockScanView, stockView } from "./views/stock.js";
 import { welcomeView } from "./views/welcome.js";
 
 // Chaque route : un motif sur le chemin après « #/ », la vue, l'onglet actif.
@@ -32,11 +36,24 @@ const ROUTES = [
   { path: /^recettes\/nouvelle$/, view: (context) => recipeEditView({ ...context, mode: "new" }), nav: "recipes", module: "recipes", layout: "bare", rail: true, wide: true, title: "edit.title.new" },
   { path: /^recettes\/(\d+)$/, view: recipeView, nav: "recipes", module: "recipes", layout: "flush", wide: true, split: "detail", title: "nav.recipes" },
   { path: /^recettes\/(\d+)\/cuisine$/, view: cookingView, module: "recipes", layout: "full", title: "cook.title" },
+  { path: /^recettes\/(\d+)\/stock$/, view: recipeMissingView, nav: "recipes", module: "stock", title: "stock.recipe.title" },
+  { path: /^recettes\/(\d+)\/retrait$/, view: recipeDeductView, nav: "recipes", module: "stock", title: "stock.deduct.title" },
   { path: /^recettes\/(\d+)\/modifier$/, view: (context) => recipeEditView({ ...context, mode: "edit" }), nav: "recipes", module: "recipes", layout: "bare", rail: true, wide: true, title: "edit.title.edit" },
   { path: /^recettes\/(\d+)\/variante$/, view: (context) => recipeEditView({ ...context, mode: "variant" }), nav: "recipes", module: "recipes", layout: "bare", rail: true, wide: true, title: "edit.title.variant" },
+  { path: /^stock$/, view: stockView, nav: "stock", module: "stock" },
+  { path: /^stock\/scanner$/, view: stockScanView, nav: "stock", module: "stock", title: "stock.scan.title" },
+  { path: /^stock\/saisie$/, view: stockQuickView, nav: "stock", module: "stock", title: "stock.quick.title" },
+  { path: /^stock\/nouveau$/, view: (context) => stockProductView({ ...context, mode: "new" }), nav: "stock", module: "stock", title: "stock.add" },
+  { path: /^stock\/(\d+)$/, view: (context) => stockProductView({ ...context, mode: "edit" }), nav: "stock", module: "stock", title: "stock.title" },
   { path: /^reglages$/, view: settingsView, nav: "settings" },
   { path: /^reglages\/accueil$/, view: homeEditView, nav: "settings", title: "home.edit" },
   { path: /^reglages\/securite$/, view: securityView, nav: "settings", title: "security.title" },
+  { path: /^reglages\/foyers$/, view: householdsView, nav: "settings", title: "households.title" },
+  { path: /^reglages\/foyers\/(\d+)$/, view: householdView, nav: "settings", title: "households.title" },
+  { path: /^reglages\/foyers\/(\d+)\/personnes\/(\d+)$/, view: memberAccessView, nav: "settings", title: "households.title" },
+  { path: /^reglages\/foyers\/(\d+)\/demande\/(\d+)$/, view: requestAccessView, nav: "settings", title: "households.title" },
+  { path: /^aide$/, view: guideView, nav: "settings", title: "help.title" },
+  { path: /^aide\/([a-z0-9-]+)$/, view: guideView, nav: "settings", title: "help.title" },
   { path: /^reglages\/comptes$/, view: accountsView, nav: "settings", admin: true, title: "accounts.title" },
   { path: /^reglages\/comptes\/nouveau$/, view: accountNewView, nav: "settings", admin: true, title: "accounts.add" },
   { path: /^reglages\/comptes\/(\d+)$/, view: accountView, nav: "settings", admin: true, title: "accounts.account" },
@@ -47,6 +64,7 @@ const ROUTES = [
 const NAV = [
   { id: "home", href: "#/", icon: "home" },
   { id: "recipes", href: "#/recettes", icon: "book", module: "recipes" },
+  { id: "stock", href: "#/stock", icon: "basket", module: "stock" },
   { id: "search", href: "#/chercher", icon: "search", module: "recipes" },
   { id: "settings", href: "#/reglages", icon: "sliders" },
 ];

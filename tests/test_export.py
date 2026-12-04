@@ -6,7 +6,7 @@ import zipfile
 
 from PIL import Image
 
-from app import users
+from app import households, users
 from app.db import connect
 from tests.conftest import add_user
 
@@ -142,3 +142,25 @@ def test_family_export_refused_to_others(client, settings):
 def test_export_requires_login(client):
     assert client.get("/api/export").status_code == 401
     assert client.get("/api/export?scope=autre").status_code in (401, 422)
+
+
+def test_households_in_export(logged_client, settings):
+    mine, _ = archive(logged_client.get("/api/export"))
+    assert "households" not in mine
+    home = logged_client.post("/api/households", json={"name": "Chez nous"}).json()
+    conn = connect(settings.db_path)
+    other = add_user(conn, "dominique", "Dominique")
+    households.request_join(conn, home["id"], other)
+    households.accept(conn, home["id"], home["members"][0]["id"], other, {"stock": "read", "cellar": "none"})
+    conn.close()
+
+    mine, _ = archive(logged_client.get("/api/export"))
+    full = {"stock": "write", "cellar": "write", "cellar_types": None}
+    assert mine["households"] == [{"id": home["id"], "name": "Chez nous", "role": "owner", "access": full}]
+    logged_client.post("/api/stock/products", json={"household_id": home["id"], "name": "Riz", "unit": "kg", "lots": [{"quantity": 2}]})
+    mine, _ = archive(logged_client.get("/api/export"))
+    assert [p["name"] for p in mine["stock"][0]["products"]] == ["Riz"]
+    assert mine["stock"][0]["products"][0]["lots"][0]["quantity"] == 2
+    family, _ = archive(logged_client.get("/api/export?scope=family"))
+    members = family["households"][0]["members"]
+    assert [(m["role"], m["access"]["stock"]) for m in members] == [("owner", "write"), ("member", "read")]

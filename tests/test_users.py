@@ -40,6 +40,6 @@ def test_modules_are_per_user(conn):
     assert users.modules(conn, alice)[0]["enabled"] is False
     assert users.modules(conn, bob)[0]["enabled"] is True
     with pytest.raises(ValueError):
-        users.set_module(conn, alice, "stock", True)
+        users.set_module(conn, alice, "cellar", True)
     with pytest.raises(KeyError):
         users.set_module(conn, alice, "garage", True)

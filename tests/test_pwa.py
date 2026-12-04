@@ -11,9 +11,9 @@ from app.main import web_version
 WEB = Path(__file__).resolve().parent.parent / "web"
 
 
-def shell_list() -> list[str]:
+def sw_list(name: str = "SHELL") -> list[str]:
     text = (WEB / "sw.js").read_text(encoding="utf-8")
-    block = re.search(r"const SHELL = \[(.*?)\];", text, re.S).group(1)
+    block = re.search(rf"const {name} = \[(.*?)\];", text, re.S).group(1)
     return re.findall(r'"([^"]+)"', block)
 
 
@@ -23,9 +23,11 @@ def test_service_worker_caches_every_page_file():
         for path in WEB.rglob("*")
         if path.is_file() and path.name not in {"index.html", "sw.js"}
     }
-    shell = shell_list()
-    assert len(shell) == len(set(shell))
-    assert set(shell) == expected
+    # SHELL à l'installation, LAZY au premier usage : chaque fichier dans l'une des deux listes.
+    shell, lazy = sw_list("SHELL"), sw_list("LAZY")
+    assert len(shell) == len(set(shell)) and not set(shell) & set(lazy)
+    assert set(shell) | set(lazy) == expected
+    assert all(path.startswith("/vendor/") or re.fullmatch(r"/guide/[a-z]+/images/[a-z0-9-]+\.webp", path) for path in lazy)
 
 
 def test_manifest_and_icons():

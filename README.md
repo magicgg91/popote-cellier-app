@@ -2,7 +2,9 @@
 
 Application web auto-hébergée pour la cuisine et la maison : recettes, garde-manger et cave (vins et spiritueux). Pensée pour le téléphone, installable comme application (PWA), en français.
 
-> Le projet démarre : cette version contient le socle (comptes, connexion par mot de passe ou fournisseur OIDC, modules, préférences), les recettes (saisie, import par lien ou copier-coller, export), l'accueil à tuiles et le mode cuisine. Le garde-manger et la cave arrivent ensuite.
+> Cette version contient le socle (comptes, connexion par mot de passe ou fournisseur OIDC, modules, préférences), les recettes (saisie, import par lien ou copier-coller, export), l'accueil à tuiles, le mode cuisine, les foyers et le stock. La cave arrive ensuite.
+
+Le [guide d'utilisation](web/guide/fr/index.md) est servi par l'application (Réglages › Aide) et se lit aussi ici.
 
 ## Installation (Docker Compose)
 
@@ -114,6 +116,34 @@ Rien n'est enregistré avant la relecture : chaque champ y porte une pastille (�
 Une fois l'application installée sur Android, elle apparaît dans le menu « Partager » du navigateur : partager une page de recette ouvre directement la relecture.
 
 Le serveur ne lit que des sites publics (http ou https, ports standard) : les adresses du réseau local sont refusées. Il doit pouvoir joindre ces sites ; derrière un pare-feu sortant, autorisez les domaines des sites et de leurs images.
+
+## Foyers
+
+Le stock et la cave appartiennent à un foyer (Réglages › Foyers). Une personne peut être dans plusieurs foyers.
+
+- **Créer un foyer** : la personne qui le crée en devient propriétaire.
+- **Entrer dans un foyer** : on le demande depuis « Autres foyers » ; le propriétaire accepte en choisissant les accès, ou refuse.
+- **Accès** : pour chaque personne, le stock et la cave se règlent séparément (aucun, lire, modifier) ; la cave peut se limiter à certains types de bouteilles.
+- **Copropriétaires** : le propriétaire peut en nommer ; ils règlent aussi les personnes et leurs accès. Il peut aussi donner la propriété à une autre personne du foyer, et reste alors dans le foyer avec le droit de modifier.
+
+## Stock
+
+Chaque foyer a son stock (onglet Stock). Avec plusieurs foyers, on choisit celui qu'on affiche ; l'application s'en souvient.
+
+- **Emplacements** : Frigo, Congélateur, Placard et Cellier au départ ; on les renomme, en ajoute ou en retire dans Réglages › Foyers.
+- **Produits et lots** : un produit peut avoir plusieurs lots, chacun avec sa quantité et ses dates (à consommer avant, de préférence avant).
+- **Alertes** : « Bientôt périmés » (3 jours pour « à consommer avant », 7 pour « de préférence avant ») et « Sous le seuil » quand la quantité passe sous le seuil choisi.
+- **Habituels** : les produits qu'on veut toujours avoir.
+- **Scanner** (bouton +) : la caméra lit le code-barres, ou on le tape. Un produit déjà en stock s'ouvre pour ajouter un lot ; sinon la fiche est préremplie depuis [Open Food Facts](https://world.openfoodfacts.org) (nom, marque, quantité du paquet, photo), avec une pastille sur chaque champ lu, qui part dès qu'on le change.
+- **Saisie rapide** (depuis l'écran du scanner) : « 6 œufs, 1 kg farine », un produit par ligne ou par virgule. L'aperçu rapproche chaque ligne d'un produit du foyer (singulier ou pluriel, début du nom, grammes et kilos…) et montre la quantité après ajout ; quand plusieurs produits conviennent, on choisit. Rien n'est ajouté avant de valider.
+- **Que me manque-t-il ?** (sur une recette, pour le nombre de personnes choisi) : ce qui est dans le stock du foyer, ce qu'il faut acheter (« il manque 50 g »), et « Copier la liste de courses » à coller dans la saisie multi-articles de Listo. Un ingrédient mal reconnu se rattache au bon produit d'un geste ; Popote s'en souvient pour le foyer.
+- **Après la cuisson** (fin du mode cuisine) : la liste des ingrédients à retirer du stock, quantités modifiables, le lot qui périme le plus tôt d'abord. Rien n'est retiré avant de valider.
+
+Pour Open Food Facts, le serveur doit pouvoir joindre `world.openfoodfacts.org` et `images.openfoodfacts.org` ; seul le code-barres est envoyé. Sans réseau, on complète la fiche à la main. Sur les navigateurs sans lecteur de codes-barres intégré (iPhone, ordinateur), la lecture passe par [barcode-detector](https://github.com/Sec-ant/barcode-detector), servi par l'application elle-même (`web/vendor/`).
+
+## Guide d'utilisation
+
+Les pages du guide sont des fichiers Markdown de `web/guide/fr/`, affichés par l'application (Réglages › Aide, route `#/aide`) et disponibles hors ligne ; leurs captures, en WebP, ne sont gardées qu'à la première lecture. L'application n'en lit qu'un sous-ensemble : titres, paragraphes, listes, encadrés (`>`), images seules sur leur ligne, liens vers une autre page (`stock.md`), un écran (`#/stock`) ou une adresse https, gras et code.
 
 ## Sauvegarde
 

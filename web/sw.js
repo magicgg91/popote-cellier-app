@@ -21,6 +21,16 @@ const SHELL = [
   "/",
   "/manifest.webmanifest",
   "/css/popote.css",
+  "/guide/fr/comptes.md",
+  "/guide/fr/foyers.md",
+  "/guide/fr/importer.md",
+  "/guide/fr/index.md",
+  "/guide/fr/mode-cuisine.md",
+  "/guide/fr/premiers-pas.md",
+  "/guide/fr/recettes-et-stock.md",
+  "/guide/fr/recettes.md",
+  "/guide/fr/reglages.md",
+  "/guide/fr/stock.md",
   "/i18n/fr.json",
   "/icons/icon.svg",
   "/icons/icon-192.png",
@@ -35,24 +45,50 @@ const SHELL = [
   "/js/i18n.js",
   "/js/quantities.js",
   "/js/recipe-ui.js",
+  "/js/scanner.js",
   "/js/timers.js",
   "/js/views/accounts.js",
   "/js/views/cooking.js",
+  "/js/views/guide.js",
   "/js/views/home-edit.js",
   "/js/views/home.js",
+  "/js/views/households.js",
   "/js/views/import.js",
   "/js/views/login.js",
   "/js/views/recipe-edit.js",
+  "/js/views/recipe-stock.js",
   "/js/views/recipe.js",
   "/js/views/recipes.js",
   "/js/views/security.js",
   "/js/views/settings.js",
   "/js/views/signed-out.js",
+  "/js/views/stock.js",
   "/js/views/welcome.js",
+];
+
+// Fichiers lourds et rarement utiles, gardés au premier usage seulement : le lecteur
+// de codes-barres pour les navigateurs qui n'en ont pas (iPhone, ordinateur), les
+// captures du guide d'utilisation.
+// Un test vérifie que SHELL et LAZY couvrent ensemble tous les fichiers de web/.
+const LAZY = [
+  "/vendor/barcode-detector/LICENSE.txt",
+  "/vendor/barcode-detector/ponyfill.js",
+  "/vendor/barcode-detector/zxing-exported.js",
+  "/vendor/barcode-detector/zxing_reader.wasm",
+  "/guide/fr/images/acces.webp",
+  "/guide/fr/images/accueil.webp",
+  "/guide/fr/images/cuisine.webp",
+  "/guide/fr/images/import.webp",
+  "/guide/fr/images/manque.webp",
+  "/guide/fr/images/recette.webp",
+  "/guide/fr/images/retrait.webp",
+  "/guide/fr/images/saisie.webp",
+  "/guide/fr/images/stock.webp",
 ];
 
 // Lectures de l'API gardées pour la consultation hors ligne.
 // L'accueil change de paramètre chaque jour : on le range sous une seule clé.
+// byPath : rangé sous le chemin seul, sans les paramètres.
 const DATA = [
   { pattern: /^\/api\/me$/ },
   { pattern: /^\/api\/me\/tiles$/ },
@@ -60,6 +96,9 @@ const DATA = [
   { pattern: /^\/api\/recipes\/\d+$/ },
   { pattern: /^\/api\/recipes$/ },
   { pattern: /^\/api\/home$/, key: "/api/home" },
+  // Stock : le dernier foyer affiché, et chaque fiche produit ouverte (le jour change chaque jour).
+  { pattern: /^\/api\/stock$/, key: "/api/stock" },
+  { pattern: /^\/api\/stock\/products\/\d+$/, byPath: true },
 ];
 
 self.addEventListener("install", (event) => {
@@ -100,10 +139,14 @@ self.addEventListener("fetch", (event) => {
     const rule = DATA.find((r) => r.pattern.test(url.pathname));
     // Les recherches ne sont pas gardées : seule la liste sans texte cherché l'est.
     if (!rule || url.searchParams.has("q")) return;
-    event.respondWith(networkFirst(request, DATA_CACHE, rule.key ?? url.pathname + url.search));
+    event.respondWith(networkFirst(request, DATA_CACHE, rule.key ?? (rule.byPath ? url.pathname : url.pathname + url.search)));
     return;
   }
   if (url.pathname.startsWith("/auth/")) return;
+  if (LAZY.includes(url.pathname)) {
+    event.respondWith(cacheFirst(request, SHELL_CACHE, Infinity));
+    return;
+  }
   event.respondWith(networkFirst(request, SHELL_CACHE, url.pathname));
 });
 
@@ -127,7 +170,8 @@ async function networkFirst(request, cacheName, key) {
 }
 
 // Les photos ne changent jamais (nouvel identifiant à chaque envoi) : le cache d'abord.
-async function cacheFirst(request, cacheName) {
+// Les fichiers de LAZY non plus, pour une version donnée (leur cache suit la version).
+async function cacheFirst(request, cacheName, limit = MAX_PHOTOS) {
   const cache = await caches.open(cacheName);
   const cached = await cache.match(request);
   if (cached) return cached;
@@ -135,7 +179,7 @@ async function cacheFirst(request, cacheName) {
   if (response.ok && response.type === "basic") {
     await cache.put(request, response.clone());
     const keys = await cache.keys();
-    await Promise.all(keys.slice(0, Math.max(0, keys.length - MAX_PHOTOS)).map((old) => cache.delete(old)));
+    await Promise.all(keys.slice(0, Math.max(0, keys.length - limit)).map((old) => cache.delete(old)));
   }
   return response;
 }
