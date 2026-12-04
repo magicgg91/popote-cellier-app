@@ -85,7 +85,7 @@
   "settings.accent": "Accent colour",
   "settings.accent.personal": "· just for you",
   "settings.language": "Language",
-  "settings.language.help": "“Automatic” follows your browser's language. The user guide is in French only.",
+  "settings.language.help": "“Automatic” follows your browser's language.",
   "language.auto": "Automatic",
   "language.fr": "Français",
   "language.en": "English",

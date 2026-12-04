@@ -11,7 +11,7 @@ La carte en haut des réglages ouvre **Mon compte**. Tout ce qui s'y trouve ne c
 - **Mot de passe** : le changer ferme vos sessions ouvertes sur les autres appareils. Si le serveur a un fournisseur d'identité, cette page dit aussi si votre compte y est relié : il s'y relie à votre première connexion avec lui, avec le même identifiant.
 - **Double authentification** (facultative) : le badge dit si elle est activée. En plus du mot de passe, un code à 6 chiffres donné par une application d'authentification (Aegis, 2FAS, Google Authenticator, Bitwarden…). Scannez le QR code, saisissez un code pour vérifier, puis gardez précieusement les **codes de secours** : ils ne s'affichent qu'une fois, et chacun remplace une fois le code du téléphone.
 - **Apparence** : le thème (clair, sombre, ou auto, qui suit le téléphone) et la couleur d'accent (terracotta, olive, bleu, prune ou sapin), qui teinte toute l'application.
-- **Langue** : français ou anglais. « Automatique » suit la langue du navigateur. Le guide reste en français.
+- **Langue** : français ou anglais. « Automatique » suit la langue du navigateur. Ce guide suit le même choix.
 - **Listo** : l'adresse de votre Listo et la connexion qui permet « Envoyer à Listo ». Voir [Envoyer à Listo](listo.md).
 - **Mes données** : « Exporter mes données » télécharge un fichier ZIP : toutes les recettes et leurs photos, avec vos favoris, notes, commentaires et historique, vos foyers et le stock que vous voyez. Les données sont au format JSON, lisible par d'autres logiciels.
 - **Se déconnecter**, en bas de la page, ferme la session sur cet appareil.
