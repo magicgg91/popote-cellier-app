@@ -20,7 +20,7 @@ The card at the top of the settings opens **My account**. Everything in it only 
 
 ## Home
 
-Chooses the tiles, their order and their size (small, wide, large). Drag a tile by its handle to move it, or use the arrows. Everything is saved as you go; removing a tile deletes nothing. “Restore the default layout” puts the original home page back.
+Chooses the tiles, their order and their size. The preview at the top shows the layout. Under “Tiles shown”, drag a tile by its handle to move it, or use the arrows; tap a tile to choose its size (small, wide, large); its switch hides it. Hidden tiles stay under “Other tiles”, ready to be shown again. Everything is saved as you go; hiding a tile deletes nothing. “Restore the default layout” puts the original home page back.
 
 ## Modules
 

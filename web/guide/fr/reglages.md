@@ -20,7 +20,7 @@ La carte en haut des réglages ouvre **Mon compte**. Tout ce qui s'y trouve ne c
 
 ## Accueil
 
-Choisit les tuiles, leur ordre et leur taille (petite, large, grande). Glissez une tuile par sa poignée pour la déplacer, ou utilisez les flèches. Tout est enregistré au fur et à mesure ; retirer une tuile n'efface rien. « Revenir à la disposition par défaut » remet l'accueil de départ.
+Choisit les tuiles, leur ordre et leur taille. L'aperçu, en haut, montre la disposition. Sous « Tuiles affichées », glissez une tuile par sa poignée pour la déplacer, ou utilisez les flèches ; touchez une tuile pour choisir sa taille (petite, large, grande) ; son interrupteur la masque. Les tuiles masquées restent sous « Autres tuiles », prêtes à être réaffichées. Tout est enregistré au fur et à mesure ; masquer une tuile n'efface rien. « Revenir à la disposition par défaut » remet l'accueil de départ.
 
 ## Modules
 
