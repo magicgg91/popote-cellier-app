@@ -1,6 +1,6 @@
 # Popote & Cellier
 
-Application web auto-hébergée pour la cuisine et la maison : recettes, garde-manger, cave à vin et cave à spiritueux. Pensée pour le téléphone, installable comme application (PWA), en français.
+Application web auto-hébergée pour la cuisine et la maison : recettes, garde-manger et cave (vins et spiritueux). Pensée pour le téléphone, installable comme application (PWA), en français.
 
 > Le projet démarre : cette version contient le socle (connexion, comptes, modules, préférences), les recettes saisies à la main, l'accueil à tuiles et le mode cuisine. L'import de recettes arrive ensuite.
 

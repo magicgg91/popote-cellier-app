@@ -8,7 +8,7 @@ export const THEMES = [
   { id: "auto", icon: "auto" },
 ];
 export const ACCENTS = ["terracotta", "olive", "blue", "plum", "fir"];
-export const MODULE_ICONS = { recipes: "book", stock: "basket", wine: "wine", spirits: "bottle" };
+export const MODULE_ICONS = { recipes: "book", stock: "basket", cellar: "wine" };
 
 // Groupe de boutons radio : un seul choix, flèches gauche et droite pour changer.
 function radioGroup(label, className, items, current, onChoose) {
