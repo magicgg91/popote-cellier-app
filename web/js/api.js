@@ -108,4 +108,5 @@ export const getStockLocations = (household) => api(`/api/stock/locations?househ
 export const addStockLocation = (household, name) => api("/api/stock/locations", { method: "POST", body: { household_id: household, name } });
 export const renameStockLocation = (id, name) => api(`/api/stock/locations/${id}`, { method: "PATCH", body: { name } });
 export const deleteStockLocation = (id) => api(`/api/stock/locations/${id}`, { method: "DELETE" });
+export const lookupBarcode = (code, household) => api(withQuery(`/api/stock/barcode/${encodeURIComponent(code)}`, { household }));
 export const createHousehold = (name) => api("/api/households", { method: "POST", body: { name } });

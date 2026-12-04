@@ -833,3 +833,28 @@ select.field { padding-right: 8px; }
 .detail-row { display: flex; justify-content: space-between; gap: var(--space-2); }
 .detail-row dd { margin: 0; text-align: right; font-weight: 500; }
 .fab-space { height: 72px; }
+
+/* Scanner : la vidéo de la caméra avec un cadre de visée. */
+.scanner {
+  position: relative; aspect-ratio: 4 / 3; border-radius: var(--radius-lg); overflow: hidden;
+  background: #1b1714; display: grid; place-items: center;
+}
+.scanner__video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.scanner__aim {
+  position: relative; width: 72%; aspect-ratio: 2 / 1; border-radius: var(--radius-md);
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.35); border: 2px solid rgb(255 255 255 / 0.9);
+}
+.scanner__status {
+  position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 10px var(--space-2);
+  color: #fff; text-align: center; font-weight: 500; background: linear-gradient(transparent, rgb(0 0 0 / 0.55));
+}
+.scanner--off .scanner__aim, .scanner--off .scanner__video { display: none; }
+.scanner--off { aspect-ratio: auto; min-height: 0; background: var(--color-neutral-soft); }
+.scanner--off .scanner__status { position: static; background: none; color: var(--color-text); }
+.scanner--done .scanner__aim { border-color: var(--color-accent); }
+
+/* Fiche produit : photo et ses boutons. */
+.product-photo { display: flex; align-items: center; gap: var(--space-2); }
+.product-photo__img { width: 88px; height: 88px; object-fit: cover; border-radius: var(--radius-md); background: var(--color-neutral-soft); flex: none; }
+.product-photo__actions { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.product-photo__actions .label-row { margin: 0; }

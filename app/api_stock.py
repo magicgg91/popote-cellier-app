@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from datetime import date, datetime, timezone
+from typing import Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import stock
+from . import importer, openfoodfacts, photos, stock
 from .auth import current_user_id, refuse
 from .db import get_db
 from .stock import StockError
@@ -32,11 +33,15 @@ class ProductIn(BaseModel):
     location_id: int | None = None
     threshold: float | None = None
     usual: bool = False
+    barcode: str | None = Field(default=None, max_length=20)
+    photo_id: str | None = Field(default=None, max_length=64)
 
 
 class NewProductIn(ProductIn):
     household_id: int
     lots: list[LotIn] = Field(default_factory=list, max_length=50)
+    # Confiance des champs lus sur Open Food Facts, envoyée à la création seulement.
+    origin: dict[Literal[stock.PROVENANCE_FIELDS], Literal[stock.CONFIDENCES]] = Field(default_factory=dict)  # type: ignore[valid-type]
 
 
 class LocationIn(BaseModel):
@@ -66,7 +71,7 @@ def _day(day: str | None) -> date:
 
 
 def _product_fields(body: ProductIn) -> dict:
-    return body.model_dump(include={"name", "brand", "category", "unit", "location_id", "threshold", "usual"})
+    return body.model_dump(include={"name", "brand", "category", "unit", "location_id", "threshold", "usual", "barcode", "photo_id"})
 
 
 @router.get("")
@@ -84,7 +89,7 @@ def get_product(product_id: int, day: str | None = Query(default=None, max_lengt
 
 @router.post("/products", status_code=201)
 def create_product(body: NewProductIn, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
-    product_id = _run(lambda: stock.create_product(conn, user_id, body.household_id, _product_fields(body), [lot.model_dump() for lot in body.lots]))
+    product_id = _run(lambda: stock.create_product(conn, user_id, body.household_id, _product_fields(body), [lot.model_dump() for lot in body.lots], body.origin))
     return stock.product(conn, product_id, user_id, _day(None))
 
 
@@ -115,6 +120,37 @@ def update_lot(lot_id: int, body: LotIn, user_id: int = Depends(current_user_id)
 def delete_lot(lot_id: int, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
     product_id = _run(lambda: stock.delete_lot(conn, lot_id, user_id))
     return stock.product(conn, product_id, user_id, _day(None))
+
+
+# --- Code-barres : produit déjà en stock, sinon brouillon lu sur Open Food Facts.
+
+
+@router.get("/barcode/{code}")
+def barcode(code: str, household: int, request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    _run(lambda: stock.require(conn, household, user_id, write=True))
+    if not openfoodfacts.valid_barcode(code):
+        refuse("barcode_invalid", 422)
+    known = stock.find_by_barcode(conn, household, code)
+    if known is not None:
+        return {"barcode": code, "product_id": known}
+    try:
+        found = openfoodfacts.lookup(code)
+    except openfoodfacts.Unavailable:
+        return {"barcode": code, "product_id": None, "found": False, "unavailable": True}
+    if found is None:
+        return {"barcode": code, "product_id": None, "found": False}
+    fields, origin = found["fields"], found["provenance"]
+    photo_url = fields.pop("photo_url", None)
+    fields["photo_id"] = None
+    if photo_url:
+        # La photo est gardée tout de suite ; sans produit enregistré, elle part avec les photos orphelines.
+        try:
+            _, _, content = importer.fetch(photo_url, photos.MAX_BYTES, accept="image/avif,image/webp,image/*;q=0.8", user_agent=openfoodfacts.USER_AGENT)
+            fields["photo_id"] = photos.store(conn, request.app.state.settings.data_dir, content, user_id)["id"]
+            origin["photo"] = "high"
+        except (importer.ImportFailed, photos.InvalidImage):
+            pass
+    return {"barcode": code, "product_id": None, "found": True, "fields": fields, "origin": origin}
 
 
 # --- Emplacements : chaque réponse renvoie la liste à jour du foyer.

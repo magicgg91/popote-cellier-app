@@ -35,6 +35,7 @@ const SHELL = [
   "/js/i18n.js",
   "/js/quantities.js",
   "/js/recipe-ui.js",
+  "/js/scanner.js",
   "/js/timers.js",
   "/js/views/accounts.js",
   "/js/views/cooking.js",
@@ -51,6 +52,16 @@ const SHELL = [
   "/js/views/signed-out.js",
   "/js/views/stock.js",
   "/js/views/welcome.js",
+];
+
+// Fichiers lourds et rarement utiles, gardés au premier usage seulement : le lecteur
+// de codes-barres pour les navigateurs qui n'en ont pas (iPhone, ordinateur).
+// Un test vérifie que SHELL et LAZY couvrent ensemble tous les fichiers de web/.
+const LAZY = [
+  "/vendor/barcode-detector/LICENSE.txt",
+  "/vendor/barcode-detector/ponyfill.js",
+  "/vendor/barcode-detector/zxing-exported.js",
+  "/vendor/barcode-detector/zxing_reader.wasm",
 ];
 
 // Lectures de l'API gardées pour la consultation hors ligne.
@@ -110,6 +121,10 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   if (url.pathname.startsWith("/auth/")) return;
+  if (LAZY.includes(url.pathname)) {
+    event.respondWith(cacheFirst(request, SHELL_CACHE, Infinity));
+    return;
+  }
   event.respondWith(networkFirst(request, SHELL_CACHE, url.pathname));
 });
 
@@ -133,7 +148,8 @@ async function networkFirst(request, cacheName, key) {
 }
 
 // Les photos ne changent jamais (nouvel identifiant à chaque envoi) : le cache d'abord.
-async function cacheFirst(request, cacheName) {
+// Les fichiers de LAZY non plus, pour une version donnée (leur cache suit la version).
+async function cacheFirst(request, cacheName, limit = MAX_PHOTOS) {
   const cache = await caches.open(cacheName);
   const cached = await cache.match(request);
   if (cached) return cached;
@@ -141,7 +157,7 @@ async function cacheFirst(request, cacheName) {
   if (response.ok && response.type === "basic") {
     await cache.put(request, response.clone());
     const keys = await cache.keys();
-    await Promise.all(keys.slice(0, Math.max(0, keys.length - MAX_PHOTOS)).map((old) => cache.delete(old)));
+    await Promise.all(keys.slice(0, Math.max(0, keys.length - limit)).map((old) => cache.delete(old)));
   }
   return response;
 }

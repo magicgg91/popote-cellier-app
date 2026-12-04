@@ -15,7 +15,7 @@ import sqlite3
 from contextlib import contextmanager
 from datetime import date, timedelta
 
-from . import households
+from . import households, openfoodfacts, photos
 
 UNITS = ("", "g", "kg", "ml", "cl", "l", "jar", "can", "packet", "sachet")
 CATEGORIES = ("fresh", "dry", "frozen", "grocery", "drinks", "household", "other")
@@ -25,6 +25,9 @@ DEFAULT_LOCATIONS = ("Frigo", "Congélateur", "Placard", "Cellier")
 SOON_USE_BY = 3
 SOON_BEST_BEFORE = 7
 MAX_QUANTITY = 1_000_000
+# Champs dont la provenance est gardée quand ils viennent d'Open Food Facts.
+PROVENANCE_FIELDS = ("name", "brand", "unit", "photo")
+CONFIDENCES = ("high", "medium", "low")
 
 
 class StockError(Exception):
@@ -160,6 +163,12 @@ def clean_product(conn: sqlite3.Connection, household_id: int, data: dict) -> di
     if data.get("unit", "") not in UNITS:
         raise StockError("unit_invalid")
     threshold = data.get("threshold")
+    barcode = (data.get("barcode") or "").strip() or None
+    if barcode is not None and not openfoodfacts.valid_barcode(barcode):
+        raise StockError("barcode_invalid")
+    photo_id = data.get("photo_id") or None
+    if photo_id is not None and not photos.exists(conn, photo_id):
+        raise StockError("photo_invalid")
     return {
         "name": _text(data.get("name"), 120, "name_invalid"),
         "brand": _text(data.get("brand"), 80, "brand_invalid", required=False),
@@ -168,7 +177,22 @@ def clean_product(conn: sqlite3.Connection, household_id: int, data: dict) -> di
         "location_id": location_id,
         "threshold": None if threshold in (None, "") else _quantity(threshold, "threshold_invalid"),
         "usual": bool(data.get("usual", False)),
+        "barcode": barcode,
+        "photo_id": photo_id,
     }
+
+
+def _barcode_free(conn: sqlite3.Connection, household_id: int, barcode: str | None, except_id: int | None = None) -> None:
+    if barcode is None:
+        return
+    row = conn.execute("SELECT id FROM stock_products WHERE household_id = ? AND barcode = ?", (household_id, barcode)).fetchone()
+    if row and row["id"] != except_id:
+        raise StockError("barcode_taken", 409)
+
+
+def find_by_barcode(conn: sqlite3.Connection, household_id: int, barcode: str) -> int | None:
+    row = conn.execute("SELECT id FROM stock_products WHERE household_id = ? AND barcode = ?", (household_id, barcode)).fetchone()
+    return row["id"] if row else None
 
 
 # --- Emplacements
@@ -258,6 +282,8 @@ def _summary(product: sqlite3.Row, lots: list[sqlite3.Row], today: date) -> dict
         "location_id": product["location_id"],
         "threshold": product["threshold"],
         "usual": bool(product["usual"]),
+        "barcode": product["barcode"],
+        "photo_id": product["photo_id"],
         "quantity": quantity,
         "lots_count": len(lots),
         "next_date": next_date,
@@ -326,6 +352,7 @@ def product(conn: sqlite3.Connection, product_id: int, user_id: int, today: date
     ]
     name = conn.execute("SELECT name FROM households WHERE id = ?", (household_id,)).fetchone()["name"]
     result["household"] = {"id": household_id, "name": name, "access": access}
+    result["provenance"] = provenance(conn, product_id)
     result["locations"] = locations(conn, household_id)
     result["units"] = list(UNITS)
     result["categories"] = list(CATEGORIES)
@@ -335,20 +362,35 @@ def product(conn: sqlite3.Connection, product_id: int, user_id: int, today: date
 # --- Écriture
 
 
-def create_product(conn: sqlite3.Connection, user_id: int, household_id: int, data: dict, lots: list[dict]) -> int:
-    """Nouveau produit avec ses premiers lots (aucun : produit connu mais pas en stock)."""
+def create_product(
+    conn: sqlite3.Connection, user_id: int, household_id: int, data: dict, lots: list[dict], origin: dict | None = None,
+) -> int:
+    """Nouveau produit avec ses premiers lots (aucun : produit connu mais pas en stock).
+
+    `origin` : confiance de chaque champ lu sur Open Food Facts ({"name": "high", …}).
+    """
     require(conn, household_id, user_id, write=True)
     values = clean_product(conn, household_id, data)
     clean_lots = [clean_lot(lot) for lot in lots]
+    _barcode_free(conn, household_id, values["barcode"])
     with transaction(conn):
         product_id = conn.execute(
-            "INSERT INTO stock_products (household_id, location_id, name, brand, category, unit, threshold, usual)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO stock_products (household_id, location_id, name, brand, category, unit, threshold, usual, barcode, photo_id)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (household_id, values["location_id"], values["name"], values["brand"], values["category"],
-             values["unit"], values["threshold"], int(values["usual"])),
+             values["unit"], values["threshold"], int(values["usual"]), values["barcode"], values["photo_id"]),
         ).lastrowid
         for lot in clean_lots:
             _insert_lot(conn, product_id, lot)
+        filled = {"name": values["name"], "brand": values["brand"], "unit": values["unit"], "photo": values["photo_id"]}
+        conn.executemany(
+            "INSERT INTO stock_provenance (product_id, field, source, confidence) VALUES (?, ?, ?, ?)",
+            [
+                (product_id, field, openfoodfacts.SOURCE, confidence)
+                for field, confidence in (origin or {}).items()
+                if field in PROVENANCE_FIELDS and confidence in CONFIDENCES and filled[field]
+            ],
+        )
     return product_id
 
 
@@ -356,12 +398,26 @@ def update_product(conn: sqlite3.Connection, product_id: int, user_id: int, data
     household_id = _product_household(conn, product_id)
     require(conn, household_id, user_id, write=True)
     values = clean_product(conn, household_id, data)
-    conn.execute(
-        "UPDATE stock_products SET location_id = ?, name = ?, brand = ?, category = ?, unit = ?, threshold = ?, usual = ?,"
-        " updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ?",
-        (values["location_id"], values["name"], values["brand"], values["category"], values["unit"],
-         values["threshold"], int(values["usual"]), product_id),
-    )
+    _barcode_free(conn, household_id, values["barcode"], product_id)
+    before = conn.execute("SELECT name, brand, unit, photo_id AS photo FROM stock_products WHERE id = ?", (product_id,)).fetchone()
+    after = {"name": values["name"], "brand": values["brand"], "unit": values["unit"], "photo": values["photo_id"]}
+    with transaction(conn):
+        conn.execute(
+            "UPDATE stock_products SET location_id = ?, name = ?, brand = ?, category = ?, unit = ?, threshold = ?, usual = ?,"
+            " barcode = ?, photo_id = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ?",
+            (values["location_id"], values["name"], values["brand"], values["category"], values["unit"],
+             values["threshold"], int(values["usual"]), values["barcode"], values["photo_id"], product_id),
+        )
+        # Un champ modifié à la main n'est plus « importé » : sa provenance disparaît.
+        conn.executemany(
+            "DELETE FROM stock_provenance WHERE product_id = ? AND field = ?",
+            [(product_id, field) for field in PROVENANCE_FIELDS if before[field] != after[field]],
+        )
+
+
+def provenance(conn: sqlite3.Connection, product_id: int) -> dict[str, dict]:
+    rows = conn.execute("SELECT field, source, confidence, imported_at FROM stock_provenance WHERE product_id = ?", (product_id,))
+    return {row["field"]: {k: row[k] for k in ("source", "confidence", "imported_at")} for row in rows}
 
 
 def delete_product(conn: sqlite3.Connection, product_id: int, user_id: int) -> int:
@@ -430,8 +486,9 @@ def export(conn: sqlite3.Connection, user_id: int, family: bool) -> list[dict]:
             "locations": places,
             "products": [
                 {
-                    **{k: row[k] for k in ("id", "location_id", "name", "brand", "category", "unit", "threshold", "created_at", "updated_at")},
+                    **{k: row[k] for k in ("id", "location_id", "name", "brand", "category", "unit", "threshold", "barcode", "photo_id", "created_at", "updated_at")},
                     "usual": bool(row["usual"]),
+                    "provenance": provenance(conn, row["id"]),
                     "lots": [{k: lot[k] for k in ("quantity", "purchased_on", "use_by", "best_before", "created_at")} for lot in lots[row["id"]]],
                 }
                 for row in rows

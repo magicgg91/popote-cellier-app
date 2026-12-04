@@ -32,9 +32,10 @@ class ImportFailed(Exception):
     """Échec expliqué à la personne : un code stable (traduit par l'interface)
     et un message en français pour les journaux et les clients sans traduction."""
 
-    def __init__(self, code: str, message: str) -> None:
+    def __init__(self, code: str, message: str, status: int | None = None) -> None:
         super().__init__(message)
         self.code = code
+        self.status = status
 
 
 # --- Lecture réseau, limitée aux adresses publiques : le serveur ne doit pas servir
@@ -68,9 +69,9 @@ def check_url(url: str) -> str:
     return url
 
 
-def fetch(url: str, max_bytes: int, accept: str = "text/html,*/*;q=0.8") -> tuple[str, str, bytes]:
+def fetch(url: str, max_bytes: int, accept: str = "text/html,*/*;q=0.8", user_agent: str = USER_AGENT) -> tuple[str, str, bytes]:
     """Télécharge `url` (redirections vérifiées une à une). Renvoie (adresse finale, type, contenu)."""
-    headers = {"User-Agent": USER_AGENT, "Accept": accept, "Accept-Language": "fr-FR,fr;q=0.9"}
+    headers = {"User-Agent": user_agent, "Accept": accept, "Accept-Language": "fr-FR,fr;q=0.9"}
     try:
         with httpx.Client(timeout=TIMEOUT, follow_redirects=False, headers=headers, transport=transport) as client:
             for _ in range(MAX_REDIRECTS + 1):
@@ -82,7 +83,7 @@ def fetch(url: str, max_bytes: int, accept: str = "text/html,*/*;q=0.8") -> tupl
                     if response.status_code in (401, 403, 429):
                         raise ImportFailed("refused", "Le site refuse la lecture automatique. Utilisez le copier-coller.")
                     if response.status_code >= 400:
-                        raise ImportFailed("http", f"La page n'a pas pu être lue (erreur {response.status_code}).")
+                        raise ImportFailed("http", f"La page n'a pas pu être lue (erreur {response.status_code}).", response.status_code)
                     content = bytearray()
                     for chunk in response.iter_bytes():
                         content += chunk

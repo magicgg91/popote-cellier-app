@@ -76,14 +76,15 @@ def exists(conn: sqlite3.Connection, photo_id: str) -> bool:
 
 
 def collect_garbage(conn: sqlite3.Connection, data_dir: Path, now: datetime | None = None) -> list[str]:
-    """Supprime les photos qu'aucune recette ni étape n'utilise, passé le délai."""
+    """Supprime les photos qu'aucune recette, étape ni produit du stock n'utilise, passé le délai."""
     limit = ((now or datetime.now(timezone.utc)) - ORPHAN_DELAY).strftime("%Y-%m-%dT%H:%M:%SZ")
     orphans = [
         row[0]
         for row in conn.execute(
             "SELECT id FROM photos p WHERE created_at < ?"
             " AND NOT EXISTS (SELECT 1 FROM recipes r WHERE r.photo_id = p.id)"
-            " AND NOT EXISTS (SELECT 1 FROM recipe_steps s WHERE s.photo_id = p.id)",
+            " AND NOT EXISTS (SELECT 1 FROM recipe_steps s WHERE s.photo_id = p.id)"
+            " AND NOT EXISTS (SELECT 1 FROM stock_products sp WHERE sp.photo_id = p.id)",
             (limit,),
         )
     ]

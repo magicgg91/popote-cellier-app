@@ -16,7 +16,7 @@ import { recipesView } from "./views/recipes.js";
 import { securityView } from "./views/security.js";
 import { settingsView } from "./views/settings.js";
 import { signedOutView } from "./views/signed-out.js";
-import { stockProductView, stockView } from "./views/stock.js";
+import { stockProductView, stockScanView, stockView } from "./views/stock.js";
 import { welcomeView } from "./views/welcome.js";
 
 // Chaque route : un motif sur le chemin après « #/ », la vue, l'onglet actif.
@@ -37,6 +37,7 @@ const ROUTES = [
   { path: /^recettes\/(\d+)\/modifier$/, view: (context) => recipeEditView({ ...context, mode: "edit" }), nav: "recipes", module: "recipes", layout: "bare", rail: true, wide: true, title: "edit.title.edit" },
   { path: /^recettes\/(\d+)\/variante$/, view: (context) => recipeEditView({ ...context, mode: "variant" }), nav: "recipes", module: "recipes", layout: "bare", rail: true, wide: true, title: "edit.title.variant" },
   { path: /^stock$/, view: stockView, nav: "stock", module: "stock" },
+  { path: /^stock\/scanner$/, view: stockScanView, nav: "stock", module: "stock", title: "stock.scan.title" },
   { path: /^stock\/nouveau$/, view: (context) => stockProductView({ ...context, mode: "new" }), nav: "stock", module: "stock", title: "stock.add" },
   { path: /^stock\/(\d+)$/, view: (context) => stockProductView({ ...context, mode: "edit" }), nav: "stock", module: "stock", title: "stock.title" },
   { path: /^reglages$/, view: settingsView, nav: "settings" },
