@@ -3,9 +3,20 @@ services:
     image: ghcr.io/magicgg91/popote-cellier-app:latest
     container_name: popote-cellier
     restart: unless-stopped
-    env_file: .env
     ports:
-      - "${PORT:-8000}:8000"
+      - "8000:8000"
+    environment:
+      # Adresse publique de l'application, sans « / » final.
+      APP_URL: https://popote.exemple.fr
+      # Connexion par Authelia (ou un autre fournisseur OpenID Connect).
+      OIDC_ISSUER: https://auth.exemple.fr
+      OIDC_CLIENT_ID: popote-cellier
+      OIDC_CLIENT_SECRET: secret-en-clair-du-client
+      # Facultatif : groupe des administrateurs (sinon, le premier compte connecté).
+      # OIDC_ADMIN_GROUP: popote-admins
+      # Facultatif : groupes autorisés à se connecter, séparés par des virgules (sinon, tous).
+      # OIDC_ALLOWED_GROUPS: famille
+      # Les autres réglages ont une valeur par défaut : voir .env.example dans le dépôt.
     volumes:
       # Avant le premier lancement : mkdir data && sudo chown 10001:10001 data
       - ./data:/data

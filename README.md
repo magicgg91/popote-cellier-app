@@ -2,41 +2,54 @@
 
 Application web auto-hébergée pour la cuisine et la maison : recettes, garde-manger et cave (vins et spiritueux). Pensée pour le téléphone, installable comme application (PWA), en français.
 
-> Le projet démarre : cette version contient le socle (connexion, comptes, modules, préférences), les recettes saisies à la main, l'accueil à tuiles et le mode cuisine. L'import de recettes arrive ensuite.
+> Le projet démarre : cette version contient le socle (connexion, comptes, modules, préférences), les recettes (saisie, import par lien ou copier-coller, export), l'accueil à tuiles et le mode cuisine. Le garde-manger et la cave arrivent ensuite.
 
 ## Installation (Docker Compose)
 
 ```bash
 mkdir popote-cellier && cd popote-cellier
 curl -O https://raw.githubusercontent.com/magicgg91/popote-cellier-app/main/compose.yaml
-curl -o .env https://raw.githubusercontent.com/magicgg91/popote-cellier-app/main/.env.example
 mkdir data && sudo chown 10001:10001 data
+```
+
+Remplissez les quatre variables de `compose.yaml` (adresse publique et client Authelia, voir plus bas), puis :
+
+```bash
 docker compose up -d
 ```
 
-L'application écoute sur le port 8000 (variable `PORT`). Placez-la derrière un proxy inverse en HTTPS.
+L'application écoute sur le port 8000. Placez-la derrière un proxy inverse en HTTPS. `compose.yaml` contient le secret du client : `chmod 600 compose.yaml`.
+
+Mise à jour : `docker compose pull && docker compose up -d`.
 
 ## Configuration
 
-Toute la configuration passe par des variables d'environnement, décrites dans [`.env.example`](.env.example).
+Toute la configuration passe par des variables d'environnement. Seules les quatre variables marquées « À remplir » sont nécessaires ; les autres ont une valeur par défaut qui convient. Référence complète : [`.env.example`](.env.example).
 
 | Variable | Rôle | Défaut |
 | --- | --- | --- |
-| `PORT` | Port publié par `compose.yaml` | `8000` |
-| `DATA_DIR` | Dossier des données (base SQLite, photos) | `/data` dans l'image |
-| `LOG_LEVEL` | Niveau de journalisation | `info` |
-| `APP_URL` | Adresse publique, sans `/` final ; obligatoire avec OIDC | vide |
-| `SESSION_SECRET` | Clé de signature des sessions | générée dans `DATA_DIR/session.key` |
-| `OIDC_ISSUER` | Émetteur OpenID Connect ; vide désactive OIDC | vide |
-| `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | Identifiants du client OIDC | vides |
+| `APP_URL` | **À remplir.** Adresse publique, sans `/` final | vide |
+| `OIDC_ISSUER` | **À remplir.** Adresse d'Authelia (émetteur OpenID Connect), sans `/` final | vide |
+| `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | **À remplir.** Identifiants du client déclaré dans Authelia | vides |
+| `OIDC_ADMIN_GROUP` | Facultatif. Groupe des administrateurs | vide : le premier compte connecté |
+| `OIDC_ALLOWED_GROUPS` | Facultatif. Groupes autorisés, séparés par des virgules | vide : tous |
 | `OIDC_SCOPES` | Portées demandées | `openid profile email groups` |
-| `OIDC_ADMIN_GROUP` | Groupe des administrateurs ; vide : le premier compte | vide |
-| `OIDC_ALLOWED_GROUPS` | Groupes autorisés, séparés par des virgules ; vide : tous | vide |
+| `SESSION_SECRET` | Clé de signature des sessions | générée dans `DATA_DIR/session.key` |
+| `LOG_LEVEL` | Niveau de journalisation | `info` |
+| `DATA_DIR` | Dossier des données (base SQLite, photos) | `/data` dans l'image |
 | `AUTH_DEV_USER` | Développement seulement : connexion automatique sans OIDC | vide |
 
 Sans `OIDC_ISSUER` ni `AUTH_DEV_USER`, personne ne peut se connecter.
 
 ### Exemple de client Authelia
+
+Pour générer le secret du client et son condensé :
+
+```bash
+docker run --rm authelia/authelia:latest authelia crypto hash generate pbkdf2 --variant sha512 --random --random.length 72 --random.charset rfc3986
+```
+
+Le mot de passe affiché (« Random Password ») va dans `OIDC_CLIENT_SECRET` ; le condensé (« Digest ») dans la configuration d'Authelia ci-dessous.
 
 ```yaml
 identity_providers:
