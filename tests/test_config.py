@@ -56,3 +56,13 @@ def test_local_login_off_requires_oidc(tmp_path):
 def test_old_variable_names_are_reported(tmp_path, old):
     errors = settings(tmp_path, **{old: "x"}, **PROD).check()
     assert errors and errors[0].startswith(f"{old} n'est plus lue")
+
+
+def test_invalid_config_stops_with_readable_message(tmp_path):
+    from app.main import create_app
+
+    with pytest.raises(SystemExit) as stop:
+        create_app(settings(tmp_path, POPOTE_OIDC="on", POPOTE_OIDC_ISSUER="https://oidc.exemple.fr", **PROD))
+    message = str(stop.value.code)
+    assert message.startswith("Configuration invalide :\n- ")
+    assert "oidc-client-secret" in message
