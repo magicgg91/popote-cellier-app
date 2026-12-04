@@ -20,7 +20,7 @@ La carte en haut des réglages ouvre **Mon compte**. Tout ce qui s'y trouve ne c
 
 ## Accueil
 
-Choisit les tuiles, leur ordre et leur taille. L'aperçu, en haut, montre la disposition. Sous « Tuiles affichées », glissez une tuile par sa poignée pour la déplacer, ou utilisez les flèches ; touchez une tuile pour choisir sa taille (petite, large, grande) ; son interrupteur la masque. Les tuiles masquées restent sous « Autres tuiles », prêtes à être réaffichées. Tout est enregistré au fur et à mesure ; masquer une tuile n'efface rien. « Revenir à la disposition par défaut » remet l'accueil de départ.
+Choisit les tuiles, leur ordre, leur largeur et ce qu'elles montrent. L'aperçu, en haut, montre la disposition. Sous « Tuiles affichées », glissez une tuile par sa poignée pour la déplacer, ou utilisez les flèches ; touchez une tuile pour choisir sa largeur (moitié ou pleine largeur) et, quand c'est possible, son contenu : la recette du jour avec sa photo en grand ou compacte, 3 ou 6 éléments pour les favorites, les récentes et les tuiles du stock ; son interrupteur la masque. Les tuiles masquées restent sous « Autres tuiles », prêtes à être réaffichées. Tout est enregistré au fur et à mesure ; masquer une tuile n'efface rien. « Revenir à la disposition par défaut » remet l'accueil de départ.
 
 ## Modules
 
@@ -38,4 +38,4 @@ Pour l'administrateur seulement : les comptes de la famille et l'export des donn
 
 ## Aide et À propos
 
-**Aide** ouvre ce guide. **À propos** donne la version de Popote & Cellier, l'identifiant de sa construction (utile pour signaler un problème) et sa licence.
+**Aide** ouvre ce guide. **À propos** donne la version en service (un lien vers son code), et dit si une mise à jour est disponible : la vérification se fait toute seule, au plus toutes les six heures, et le bouton à côté la refait tout de suite. Pour mettre à jour, récupérez la nouvelle image et relancez le conteneur. La page mène aussi au projet sur GitHub, et donne la licence et la source des données des produits scannés (Open Food Facts).

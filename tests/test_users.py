@@ -80,7 +80,7 @@ def test_language_migration(tmp_path):
     migrate(conn, old)
     uid = add_user(conn, "alice", "Alice")
     conn.execute("UPDATE user_settings SET theme = 'dark', accent = 'olive' WHERE user_id = ?", (uid,))
-    assert migrate(conn) == [14]
+    assert migrate(conn)[0] == 14
     assert users.profile(conn, uid)["settings"] == {"theme": "dark", "accent": "olive", "language": "auto", "onboarded": False}
     with pytest.raises(Exception):
         conn.execute("UPDATE user_settings SET language = 'de' WHERE user_id = ?", (uid,))

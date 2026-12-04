@@ -23,7 +23,8 @@ from typing import BinaryIO
 from . import __version__, households, photos, provenance, stock
 
 FORMAT = "popote-cellier-export"
-VERSION = 1
+# 2 : les tuiles de l'accueil ont une largeur (half, full) et un contenu au lieu d'une taille.
+VERSION = 2
 
 
 def _now() -> str:
@@ -58,7 +59,7 @@ def _users(conn: sqlite3.Connection, user_ids: list[int]) -> list[dict]:
                 # Disposition de l'accueil ; vide tant que la personne n'a rien personnalisé.
                 "home_tiles": [
                     dict(row)
-                    for row in conn.execute("SELECT tile, size FROM user_tiles WHERE user_id = ? ORDER BY position", (uid,))
+                    for row in conn.execute("SELECT tile, width, content FROM user_tiles WHERE user_id = ? ORDER BY position", (uid,))
                 ]
                 if home and home["customized"]
                 else [],

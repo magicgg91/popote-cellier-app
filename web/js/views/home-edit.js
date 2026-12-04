@@ -1,5 +1,5 @@
 // Personnaliser l'accueil (page des réglages), sur le modèle de Listo : aperçu, ordre par la poignée,
-// une feuille par tuile pour sa taille, un interrupteur pour l'afficher ou la masquer.
+// une feuille par tuile pour sa largeur et son contenu, un interrupteur pour l'afficher ou la masquer.
 // Chaque changement est enregistré aussitôt ; rien n'est effacé des recettes.
 import { getTiles, resetTiles, saveTiles } from "../api.js";
 import { segmentedChoice } from "../components.js";
@@ -18,7 +18,11 @@ export async function homeEditView({ toast }) {
   const status = h("p", { class: "visually-hidden", "aria-live": "polite" });
   const name = (id) => t(`home.tile.${id}`);
   const spec = (id) => catalog.find((c) => c.id === id);
-  const sizesOf = (id) => spec(id)?.sizes ?? [];
+  const contentsOf = (id) => spec(id)?.contents ?? [];
+  const WIDTHS = ["half", "full"];
+  // « 3 recettes », « 6 produits », ou le nom du contenu (Photo en grand, Compacte).
+  const contentText = (id, content) =>
+    /^\d+$/.test(content) ? t(id.startsWith("stock_") ? "home.content.products" : "home.content.recipes", { n: Number(content) }) : t(`home.content.${content}`);
 
   function persist() {
     const snapshot = tiles.map((tile) => ({ ...tile }));
@@ -88,28 +92,35 @@ export async function homeEditView({ toast }) {
     return handle;
   }
 
-  // Feuille d'une tuile : sa taille, comme la fiche d'une tuile dans Listo.
+  // Feuille d'une tuile, comme la fiche d'une tuile dans Listo : sa largeur, puis son contenu s'il se choisit.
   function tileSheet(tile) {
-    const box = h("div");
-    const drawChoice = () =>
+    const box = h("div", { class: "stack stack--sm" });
+    const choice = (key, values, text, field) =>
+      segmentedChoice(
+        t(key),
+        values.map((value) => ({ id: value, content: text(value) })),
+        tile[field],
+        (value) => {
+          if (value === tile[field]) return;
+          tile[field] = value;
+          persist();
+          drawChoices();
+          box.querySelector(`[data-group="${field}"] [data-value="${value}"]`)?.focus();
+          draw();
+        },
+      );
+    const drawChoices = () =>
       replaceChildren(
         box,
-        segmentedChoice(
-          t("home.edit.size"),
-          sizesOf(tile.id).map((size) => ({ id: size, content: t(`home.size.${size}`) })),
-          tile.size,
-          (size) => {
-            if (size === tile.size) return;
-            tile.size = size;
-            persist();
-            drawChoice();
-            box.querySelector(`[data-value="${size}"]`)?.focus();
-            draw();
-          },
-        ),
+        h("p", { class: "section-title" }, t("home.width")),
+        h("div", { "data-group": "width" }, choice("home.width", WIDTHS, (w) => t(`home.width.${w}`), "width")),
+        contentsOf(tile.id).length > 0 && [
+          h("p", { class: "section-title" }, t("home.content")),
+          h("div", { "data-group": "content" }, choice("home.content", contentsOf(tile.id), (c) => contentText(tile.id, c), "content")),
+        ],
       );
-    drawChoice();
-    const dialog = sheet(t("home.edit.tile", { name: name(tile.id) }), h("p", { class: "section-title" }, t("home.edit.size")), box);
+    drawChoices();
+    const dialog = sheet(t("home.edit.tile", { name: name(tile.id) }), box);
     // La liste a été redessinée : le focus revient sur la tuile.
     dialog.addEventListener("close", () => root.querySelector(`[data-focus-key="open:${tile.id}"]`)?.focus());
   }
@@ -128,7 +139,7 @@ export async function homeEditView({ toast }) {
           tiles.splice(tiles.findIndex((tile) => tile.id === id), 1);
           status.textContent = t("home.edit.hidden", { name: name(id) });
         } else {
-          tiles.push({ id, size: spec(id).default });
+          tiles.push({ ...spec(id).default });
           status.textContent = t("home.edit.added", { name: name(id) });
         }
         persist();
@@ -137,12 +148,14 @@ export async function homeEditView({ toast }) {
     });
   }
 
-  function label(id, size) {
+  // Nom de la tuile et, pour une tuile affichée, « Moitié · 3 recettes ».
+  function label(id, tile) {
+    const summary = tile && [t(`home.width.${tile.width}`), tile.content && contentText(id, tile.content)].filter(Boolean).join(" · ");
     return h(
       "span",
       { class: "row__main row__main--col" },
       h("span", { class: "row__title" }, name(id)),
-      size && h("span", { class: "small tile-list__size" }, t(`home.size.${size}`)),
+      summary && h("span", { class: "small tile-list__size" }, summary),
     );
   }
 
@@ -152,7 +165,7 @@ export async function homeEditView({ toast }) {
     replaceChildren(
       preview,
       tiles.map((tile) =>
-        h("div", { class: `home-preview__tile home-preview__tile--${tile.size}` }, icon(TILE_ICONS[tile.id] ?? "plus", "icon--sm"), h("span", {}, name(tile.id))),
+        h("div", { class: `home-preview__tile home-preview__tile--${tile.width}` }, icon(TILE_ICONS[tile.id] ?? "plus", "icon--sm"), h("span", {}, name(tile.id))),
       ),
     );
     if (!tiles.length) preview.append(h("p", { class: "muted small" }, t("home.edit.none")));
@@ -161,12 +174,14 @@ export async function homeEditView({ toast }) {
       list,
       tiles.map((tile) => {
         const row = h("li", { class: "tile-list__row", "data-tile": tile.id });
-        const content = [label(tile.id, tile.size), sizesOf(tile.id).length > 1 && icon("chev-r", "muted")];
         row.append(
           dragHandle(tile, row),
-          sizesOf(tile.id).length > 1
-            ? h("button", { type: "button", class: "tile-list__name", "data-focus-key": `open:${tile.id}`, onClick: () => tileSheet(tile) }, content)
-            : h("span", { class: "tile-list__name" }, content),
+          h(
+            "button",
+            { type: "button", class: "tile-list__name", "data-focus-key": `open:${tile.id}`, onClick: () => tileSheet(tile) },
+            label(tile.id, tile),
+            icon("chev-r", "muted"),
+          ),
           toggle(tile.id, true),
         );
         return row;

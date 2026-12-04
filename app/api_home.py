@@ -17,7 +17,8 @@ router = APIRouter(prefix="/api")
 class TileIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     id: str = Field(max_length=40)
-    size: str = Field(max_length=10)
+    width: str = Field(max_length=10)
+    content: str = Field(default="", max_length=10)
 
 
 class LayoutIn(BaseModel):

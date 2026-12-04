@@ -20,7 +20,7 @@ The card at the top of the settings opens **My account**. Everything in it only 
 
 ## Home
 
-Chooses the tiles, their order and their size. The preview at the top shows the layout. Under “Tiles shown”, drag a tile by its handle to move it, or use the arrows; tap a tile to choose its size (small, wide, large); its switch hides it. Hidden tiles stay under “Other tiles”, ready to be shown again. Everything is saved as you go; hiding a tile deletes nothing. “Restore the default layout” puts the original home page back.
+Chooses the tiles, their order, their width and what they show. The preview at the top shows the layout. Under “Tiles shown”, drag a tile by its handle to move it, or use the arrows; tap a tile to choose its width (half or full width) and, where it applies, its content: the recipe of the day with a large photo or compact, 3 or 6 items for favourites, recent and the stock tiles; its switch hides it. Hidden tiles stay under “Other tiles”, ready to be shown again. Everything is saved as you go; hiding a tile deletes nothing. “Restore the default layout” puts the original home page back.
 
 ## Modules
 
@@ -38,4 +38,4 @@ For the administrator only: the family's accounts and the export of the whole fa
 
 ## Help and About
 
-**Help** opens this guide. **About** gives the version of Popote & Cellier, its build identifier (useful for reporting a problem) and its licence.
+**Help** opens this guide. **About** gives the version running (a link to its code) and says whether an update is available: the check happens on its own, at most every six hours, and the button next to it runs it again straight away. To update, pull the new image and restart the container. The page also links to the project on GitHub, and gives the licence and the source of scanned product data (Open Food Facts).

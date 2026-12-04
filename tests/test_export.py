@@ -57,7 +57,7 @@ def test_export_contains_recipes_photos_and_my_data(logged_client):
     assert response.headers["content-disposition"].startswith('attachment; filename="popote-export-')
     data, files = archive(response)
 
-    assert (data["format"], data["version"], data["scope"]) == ("popote-cellier-export", 1, "me")
+    assert (data["format"], data["version"], data["scope"]) == ("popote-cellier-export", 2, "me")
     assert data["exported_by"]["name"] == "Camille"
     assert data["exported_at"].endswith("Z")
 
@@ -87,9 +87,9 @@ def test_export_contains_recipes_photos_and_my_data(logged_client):
 
 
 def test_export_home_tiles_once_customized(logged_client):
-    logged_client.put("/api/me/tiles", json={"tiles": [{"id": "recent", "size": "large"}]})
+    logged_client.put("/api/me/tiles", json={"tiles": [{"id": "recent", "width": "full", "content": "6"}]})
     data, _ = archive(logged_client.get("/api/export"))
-    assert data["users"][0]["home_tiles"] == [{"tile": "recent", "size": "large"}]
+    assert data["users"][0]["home_tiles"] == [{"tile": "recent", "width": "full", "content": "6"}]
 
 
 def test_empty_export(logged_client):

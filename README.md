@@ -38,6 +38,7 @@ Toute la configuration passe par des variables d'environnement, toutes visibles 
 | `POPOTE_OIDC_CLIENT_ID` | Identifiant du client déclaré chez le fournisseur | `popote-cellier` |
 | `POPOTE_OIDC_NAME` | Nom du fournisseur sur le bouton « Se connecter avec … » | `SSO` |
 | `POPOTE_LOCAL_LOGIN` | `off` : plus de connexion par mot de passe, fournisseur seulement | activée |
+| `POPOTE_UPDATE_CHECK` | `off` : plus de vérification des mises à jour (Réglages › À propos, API publique de GitHub, au plus toutes les 6 heures) | activée |
 | `POPOTE_LOG_LEVEL` | Niveau du journal : `debug`, `info`, `warning`, `error` | `info` |
 | `DATA_DIR` | Dossier des données | `/data` dans l'image |
 

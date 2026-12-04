@@ -1,8 +1,8 @@
 // Réglages, sur le modèle de Listo : carte du compte, Général, Informations ;
 // puis Mon compte, Modules et À propos.
-import { getAbout, getAccount } from "../api.js";
-import { h, icon } from "../dom.js";
-import { t } from "../i18n.js";
+import { checkUpdate, getAbout, getAccount, getUpdate } from "../api.js";
+import { h, icon, replaceChildren } from "../dom.js";
+import { getLocale, t } from "../i18n.js";
 import { accentPicker, moduleSwitch, MODULE_ICONS, segmentedChoice, themePicker } from "../components.js";
 
 export function linkRow(href, iconName, title, hint, extra = null) {
@@ -185,9 +185,68 @@ export function modulesView({ profile, changeModule }) {
   ];
 }
 
+const outside = { target: "_blank", rel: "noopener noreferrer" };
+
+// « il y a 18 min », dans la langue de l'interface.
+function since(iso) {
+  const minutes = Math.round((Date.now() - Date.parse(iso)) / 60000);
+  if (!(minutes >= 1)) return t("about.update.now");
+  const format = new Intl.RelativeTimeFormat(getLocale(), { numeric: "auto", style: "short" });
+  if (minutes < 60) return format.format(-minutes, "minute");
+  const hours = Math.round(minutes / 60);
+  return hours < 24 ? format.format(-hours, "hour") : format.format(-Math.round(hours / 24), "day");
+}
+
+// Réglages › À propos, sur le modèle de Listo : version (le commit de l'image), état de la mise à jour,
+// liens vers l'auteur et le projet, licence et crédits.
 export async function aboutView() {
   const about = await getAbout();
-  const row = (label, value) => h("div", { class: "row" }, h("span", { class: "row__main row__title" }, label), h("span", { class: "muted" }, value));
+  const state = h("span", { class: "about-update", "aria-live": "polite" });
+
+  function showUpdate(update, checking = false) {
+    const words = {
+      up_to_date: ["about-update__ok", t("about.update.up_to_date")],
+      available: ["about-update__new", t("about.update.available")],
+      unknown: ["muted", t("about.update.unknown")],
+      disabled: ["muted", t("about.update.disabled")],
+      dev: ["muted", t("about.update.dev")],
+    };
+    const [tone, text] = checking ? ["muted", t("about.update.checking")] : words[update.status] ?? words.unknown;
+    const label =
+      update.status === "available" && update.compare_url && !checking
+        ? h("a", { class: tone, href: update.compare_url, ...outside }, text)
+        : h("span", { class: tone }, text);
+    const canCheck = !["disabled", "dev"].includes(update.status);
+    replaceChildren(
+      state,
+      label,
+      update.checked_at && !checking && h("span", { class: "muted" }, ` · ${since(update.checked_at)}`),
+      canCheck &&
+        h(
+          "button",
+          {
+            type: "button",
+            class: "icon-btn icon-btn--flat",
+            "aria-label": t("about.update.check"),
+            disabled: checking,
+            onClick: async () => {
+              showUpdate(update, true);
+              try {
+                showUpdate(await checkUpdate());
+              } catch {
+                showUpdate({ status: "unknown" });
+              }
+            },
+          },
+          icon("reset"),
+        ),
+    );
+  }
+
+  showUpdate({ status: "unknown" }, true);
+  getUpdate().then(showUpdate, () => showUpdate({ status: "unknown" }));
+
+  const version = about.commit_url ? h("a", { href: about.commit_url, ...outside }, about.version) : h("span", {}, about.version);
   return [
     settingsHead(t("about.title")),
     h(
@@ -196,10 +255,19 @@ export async function aboutView() {
       h(
         "div",
         { class: "group" },
-        row(t("about.app"), about.name),
-        row(t("about.version"), about.version),
-        row(t("about.build"), about.build),
-        row(t("about.license"), about.license),
+        h("div", { class: "row about-version" }, h("span", { class: "row__main row__title" }, t("about.version.prefix"), version), state),
+        h(
+          "div",
+          { class: "row about-links" },
+          h("a", { href: about.author_url, ...outside }, icon("pencil", "icon--sm"), h("span", {}, about.author)),
+          h("a", { href: about.project_url, ...outside }, icon("link", "icon--sm"), h("span", {}, t("about.project"))),
+        ),
+        h("div", { class: "row" }, h("span", { class: "row__main row__title" }, t("about.license")), h("span", { class: "muted" }, about.license)),
+        h(
+          "div",
+          { class: "row" },
+          h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, t("about.scan")), h("span", { class: "muted small" }, t("about.scan.data"))),
+        ),
       ),
       h("p", { class: "muted small section-help" }, t("about.text")),
     ),
