@@ -134,6 +134,8 @@ Chaque foyer a son stock (onglet Stock). Avec plusieurs foyers, on choisit celui
 - **Habituels** : les produits qu'on veut toujours avoir.
 - **Scanner** (bouton +) : la caméra lit le code-barres, ou on le tape. Un produit déjà en stock s'ouvre pour ajouter un lot ; sinon la fiche est préremplie depuis [Open Food Facts](https://world.openfoodfacts.org) (nom, marque, quantité du paquet, photo), avec une pastille sur chaque champ lu, qui part dès qu'on le change.
 - **Saisie rapide** (depuis l'écran du scanner) : « 6 œufs, 1 kg farine », un produit par ligne ou par virgule. L'aperçu rapproche chaque ligne d'un produit du foyer (singulier ou pluriel, début du nom, grammes et kilos…) et montre la quantité après ajout ; quand plusieurs produits conviennent, on choisit. Rien n'est ajouté avant de valider.
+- **Que me manque-t-il ?** (sur une recette, pour le nombre de personnes choisi) : ce qui est dans le stock du foyer, ce qu'il faut acheter (« il manque 50 g »), et « Copier la liste de courses » à coller dans la saisie multi-articles de Listo. Un ingrédient mal reconnu se rattache au bon produit d'un geste ; Popote s'en souvient pour le foyer.
+- **Après la cuisson** (fin du mode cuisine) : la liste des ingrédients à retirer du stock, quantités modifiables, le lot qui périme le plus tôt d'abord. Rien n'est retiré avant de valider.
 
 Pour Open Food Facts, le serveur doit pouvoir joindre `world.openfoodfacts.org` et `images.openfoodfacts.org` ; seul le code-barres est envoyé. Sans réseau, on complète la fiche à la main. Sur les navigateurs sans lecteur de codes-barres intégré (iPhone, ordinateur), la lecture passe par [barcode-detector](https://github.com/Sec-ant/barcode-detector), servi par l'application elle-même (`web/vendor/`).
 

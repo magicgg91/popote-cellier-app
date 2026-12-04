@@ -8,7 +8,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import importer, openfoodfacts, photos, stock, stock_quick
+from . import importer, openfoodfacts, photos, stock, stock_quick, stock_recipe
 from .auth import current_user_id, refuse
 from .db import get_db
 from .stock import StockError
@@ -188,6 +188,52 @@ def quick_add(
 ) -> dict:
     today = _day(day).isoformat()
     return _run(lambda: stock_quick.apply(conn, user_id, body.household_id, [item.model_dump() for item in body.items], today))
+
+
+# --- Recette et stock : ce qui manque, associations retenues, retrait après cuisson.
+
+
+class LinkIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    household_id: int
+    ingredient: str = Field(max_length=500)
+    # Absent ou nul : l'ingrédient n'est pas suivi dans le stock.
+    product_id: int | None = None
+
+
+class DeductItemIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    product_id: int
+    quantity: float
+
+
+class DeductIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    household_id: int
+    items: list[DeductItemIn] = Field(max_length=200)
+
+
+@router.get("/recipe/{recipe_id}")
+def recipe_check(
+    recipe_id: int, household: int | None = None, servings: int | None = Query(default=None, ge=1, le=100),
+    user_id: int = Depends(current_user_id), conn=Depends(get_db),
+) -> dict:
+    return _run(lambda: stock_recipe.check(conn, user_id, recipe_id, household, servings))
+
+
+@router.put("/links", status_code=204)
+def remember_link(body: LinkIn, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> None:
+    _run(lambda: stock_recipe.remember(conn, user_id, body.household_id, body.ingredient, body.product_id))
+
+
+@router.delete("/links", status_code=204)
+def forget_link(household: int, ingredient: str = Query(max_length=500), user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> None:
+    _run(lambda: stock_recipe.forget(conn, user_id, household, ingredient))
+
+
+@router.post("/deduct")
+def deduct(body: DeductIn, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    return _run(lambda: stock_recipe.deduct(conn, user_id, body.household_id, [item.model_dump() for item in body.items]))
 
 
 # --- Emplacements : chaque réponse renvoie la liste à jour du foyer.

@@ -15,7 +15,7 @@ const FILTERS = ["all", "soon", "below", "usual"];
 
 const number = (value) => new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 2 }).format(value);
 
-function unitText(unit, value) {
+export function unitText(unit, value) {
   if (!unit) return "";
   return t(value > 1 ? `unit.${unit}.other` : `unit.${unit}`);
 }

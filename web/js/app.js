@@ -11,6 +11,7 @@ import { loginView } from "./views/login.js";
 import { homeView } from "./views/home.js";
 import { householdsView, householdView, memberAccessView, requestAccessView } from "./views/households.js";
 import { recipeEditView } from "./views/recipe-edit.js";
+import { recipeDeductView, recipeMissingView } from "./views/recipe-stock.js";
 import { recipeView } from "./views/recipe.js";
 import { recipesView } from "./views/recipes.js";
 import { securityView } from "./views/security.js";
@@ -34,6 +35,8 @@ const ROUTES = [
   { path: /^recettes\/nouvelle$/, view: (context) => recipeEditView({ ...context, mode: "new" }), nav: "recipes", module: "recipes", layout: "bare", rail: true, wide: true, title: "edit.title.new" },
   { path: /^recettes\/(\d+)$/, view: recipeView, nav: "recipes", module: "recipes", layout: "flush", wide: true, split: "detail", title: "nav.recipes" },
   { path: /^recettes\/(\d+)\/cuisine$/, view: cookingView, module: "recipes", layout: "full", title: "cook.title" },
+  { path: /^recettes\/(\d+)\/stock$/, view: recipeMissingView, nav: "recipes", module: "stock", title: "stock.recipe.title" },
+  { path: /^recettes\/(\d+)\/retrait$/, view: recipeDeductView, nav: "recipes", module: "stock", title: "stock.deduct.title" },
   { path: /^recettes\/(\d+)\/modifier$/, view: (context) => recipeEditView({ ...context, mode: "edit" }), nav: "recipes", module: "recipes", layout: "bare", rail: true, wide: true, title: "edit.title.edit" },
   { path: /^recettes\/(\d+)\/variante$/, view: (context) => recipeEditView({ ...context, mode: "variant" }), nav: "recipes", module: "recipes", layout: "bare", rail: true, wide: true, title: "edit.title.variant" },
   { path: /^stock$/, view: stockView, nav: "stock", module: "stock" },
