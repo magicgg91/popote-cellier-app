@@ -2,7 +2,7 @@
 
 Application web auto-hébergée pour la cuisine et la maison : recettes, garde-manger, cave à vin et cave à spiritueux. Pensée pour le téléphone, installable comme application (PWA), en français.
 
-> Le projet démarre : cette version contient le socle (connexion, comptes, modules, préférences). Les recettes arrivent ensuite.
+> Le projet démarre : cette version contient le socle (connexion, comptes, modules, préférences) et les recettes saisies à la main. Le mode cuisine et l'import arrivent ensuite.
 
 ## Installation (Docker Compose)
 
@@ -56,7 +56,7 @@ identity_providers:
 
 ## Sauvegarde
 
-Tout l'état de l'application est dans le dossier `data/` : sauvegardez-le.
+Tout l'état de l'application est dans le dossier `data/` (base SQLite et dossier `photos/`) : sauvegardez-le.
 
 ## Développement
 

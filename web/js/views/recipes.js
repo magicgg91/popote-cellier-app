@@ -1,9 +1,182 @@
-import { h, icon } from "../dom.js";
+// Liste des recettes : recherche, filtres rapides, tri.
+import { listRecipes } from "../api.js";
+import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
+import { formatMinutes } from "../quantities.js";
+import { chip, loadMeta, recipePhoto, sheet, sourceLabel } from "../recipe-ui.js";
 
-export function recipesView() {
+// Filtres gardés tant que l'application est ouverte : on les retrouve en revenant d'une fiche.
+const filters = { q: "", quick: "all", sort: "title", tag: "" };
+const SORTS = ["title", "recent", "rating"];
+
+function card(recipe) {
+  const details = [formatMinutes(recipe.total_minutes), t("recipe.servings.count", { n: recipe.servings })].filter(Boolean);
+  const source = sourceLabel(recipe.source);
+  return h(
+    "a",
+    { class: "recipe-card", href: `#/recettes/${recipe.id}` },
+    recipePhoto(recipe.photo_id, { className: "recipe-card__photo" }),
+    h(
+      "span",
+      { class: "recipe-card__main" },
+      h("span", { class: "recipe-card__title" }, recipe.title),
+      h("span", { class: "muted small" }, details.join(" · "), source && [" · ", h("span", { class: "source" }, source)]),
+      h(
+        "span",
+        { class: "chips" },
+        recipe.category && chip(t(`category.${recipe.category}`)),
+        recipe.tags.slice(0, 2).map((tag) => chip(tag)),
+      ),
+    ),
+    recipe.favorite && h("span", { class: "recipe-card__fav", role: "img", "aria-label": t("recipe.favorite.on") }, icon("heart", "icon--sm")),
+  );
+}
+
+export async function recipesView({ search = false }) {
+  const meta = await loadMeta({ refresh: true });
+  const results = h("div", { class: "stack stack--sm", "aria-live": "polite" });
+  const count = h("span", { class: "muted count" });
+  let timer;
+
+  const quickFilters = [
+    { id: "all", label: t("recipes.filter.all") },
+    { id: "favorites", label: t("recipes.filter.favorites") },
+    ...meta.categories.filter((c) => meta.category_counts[c]).map((c) => ({ id: c, label: t(`category.${c}.plural`) })),
+  ];
+  if (!quickFilters.some((f) => f.id === filters.quick)) filters.quick = "all";
+  const chipsRow = h("div", { class: "filter-row", role: "group", "aria-label": t("recipes.filter.label") });
+
+  function drawChips() {
+    replaceChildren(
+      chipsRow,
+      quickFilters.map((f) =>
+        h("button", {
+          type: "button",
+          class: "filter-chip",
+          "aria-pressed": String(filters.quick === f.id),
+          "data-focus-key": `quick:${f.id}`,
+          onClick: () => {
+            filters.quick = f.id;
+            drawChips();
+            refresh();
+          },
+        }, f.label),
+      ),
+    );
+  }
+
+  async function refresh() {
+    const params = {
+      q: filters.q,
+      sort: filters.sort,
+      tag: filters.tag,
+      favorite: filters.quick === "favorites",
+      category: ["all", "favorites"].includes(filters.quick) ? "" : filters.quick,
+    };
+    let data;
+    try {
+      data = await listRecipes(params);
+    } catch {
+      replaceChildren(results, h("p", { class: "card empty", role: "alert" }, t("error.server")));
+      return;
+    }
+    count.textContent = data.total ? `· ${data.total}` : "";
+    const filtered = filters.q || filters.tag || filters.quick !== "all";
+    const summary = filters.q
+      ? h("p", { class: "muted small" }, t(data.items.length === 1 ? "recipes.found.one" : "recipes.found.other", { n: data.items.length, q: filters.q }))
+      : filters.tag && h("p", { class: "muted small" }, t("recipes.tag.active", { tag: filters.tag }));
+    if (!data.total) {
+      replaceChildren(
+        results,
+        h(
+          "div",
+          { class: "card empty" },
+          icon("book", "icon--lg"),
+          h("p", {}, t("recipes.empty")),
+          h("a", { class: "btn btn--primary", href: "#/recettes/nouvelle" }, icon("plus"), t("recipes.add")),
+        ),
+      );
+      return;
+    }
+    replaceChildren(
+      results,
+      summary,
+      data.items.length ? data.items.map(card) : h("p", { class: "card empty" }, t(filtered ? "recipes.nomatch" : "recipes.empty")),
+    );
+  }
+
+  const searchInput = h("input", {
+    type: "search",
+    class: "search__input",
+    value: filters.q,
+    placeholder: t("recipes.search.placeholder"),
+    "aria-label": t("recipes.search.label"),
+    enterkeyhint: "search",
+    autofocus: search,
+  });
+  searchInput.addEventListener("input", () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      filters.q = searchInput.value.trim();
+      refresh();
+    }, 200);
+  });
+
+  function openOptions() {
+    const sortGroup = h(
+      "div",
+      { class: "stack stack--sm", role: "radiogroup", "aria-label": t("recipes.sort.label") },
+      SORTS.map((sort) =>
+        h(
+          "label",
+          { class: "option" },
+          h("input", {
+            type: "radio",
+            name: "sort",
+            value: sort,
+            checked: filters.sort === sort,
+            onChange: () => {
+              filters.sort = sort;
+              refresh();
+            },
+          }),
+          t(`recipes.sort.${sort}`),
+        ),
+      ),
+    );
+    const tagButtons = meta.tags.map(({ tag, count: n }) =>
+      h("button", {
+        type: "button",
+        class: "filter-chip",
+        "aria-pressed": String(filters.tag === tag),
+        onClick: (event) => {
+          filters.tag = filters.tag === tag ? "" : tag;
+          for (const button of event.currentTarget.parentElement.children) button.setAttribute("aria-pressed", String(button === event.currentTarget && filters.tag === tag));
+          refresh();
+        },
+      }, `${tag} (${n})`),
+    );
+    sheet(
+      t("recipes.options"),
+      h("h3", { class: "section-title" }, t("recipes.sort.label")),
+      sortGroup,
+      meta.tags.length > 0 && [h("h3", { class: "section-title sheet__gap" }, t("recipes.tags")), h("div", { class: "filter-row filter-row--wrap" }, tagButtons)],
+    );
+  }
+
+  drawChips();
+  await refresh();
+  if (search) requestAnimationFrame(() => searchInput.focus());
+
   return [
-    h("header", { class: "page-head" }, h("h1", { class: "title page-head__text" }, t("recipes.title"))),
-    h("div", { class: "card empty" }, icon("book", "icon--lg"), h("p", {}, t("recipes.empty"))),
+    h(
+      "header",
+      { class: "page-head" },
+      h("h1", { class: "title page-head__text" }, t("recipes.title"), " ", count),
+      h("button", { type: "button", class: "icon-btn", "aria-label": t("recipes.options"), onClick: openOptions }, icon("sliders")),
+    ),
+    h("div", { class: "stack stack--sm list-head" }, h("label", { class: "search" }, icon("search", "icon--sm"), searchInput), chipsRow),
+    results,
+    h("a", { class: "fab", href: "#/recettes/nouvelle", "aria-label": t("recipes.add") }, icon("plus")),
   ];
 }

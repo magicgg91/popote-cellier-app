@@ -1,0 +1,230 @@
+"""API des recettes et des photos."""
+
+from __future__ import annotations
+
+import re
+from datetime import date, timedelta
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from . import photos, recipes, units
+from .auth import current_user_id
+from .db import get_db
+
+router = APIRouter(prefix="/api")
+
+Category = Literal["starter", "main", "side", "dessert", "sauce", "drink", "other"]
+PhotoId = Field(None, pattern=photos.ID_PATTERN)
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+
+class IngredientIn(Strict):
+    group: str = Field("", max_length=100)
+    quantity: float | None = Field(None, ge=0, le=1_000_000)
+    quantity_max: float | None = Field(None, ge=0, le=1_000_000)
+    unit: str = Field("", max_length=30)
+    name: str = Field(min_length=1, max_length=200)
+    note: str = Field("", max_length=300)
+
+
+class StepIn(Strict):
+    text: str = Field(min_length=1, max_length=5000)
+    photo_id: str | None = PhotoId
+    timer_minutes: int | None = Field(None, ge=1, le=24 * 60)
+
+
+class RecipeIn(Strict):
+    title: str = Field(min_length=1, max_length=200)
+    category: Category | None = None
+    servings: int = Field(4, ge=1, le=100)
+    prep_minutes: int | None = Field(None, ge=0, le=100_000)
+    cook_minutes: int | None = Field(None, ge=0, le=100_000)
+    rest_minutes: int | None = Field(None, ge=0, le=100_000)
+    source: str = Field("", max_length=500)
+    photo_id: str | None = PhotoId
+    parent_id: int | None = None
+    tags: list[str] = Field(default_factory=list, max_length=30)
+    ingredients: list[IngredientIn] = Field(default_factory=list, max_length=300)
+    steps: list[StepIn] = Field(default_factory=list, max_length=200)
+
+    @field_validator("tags")
+    @classmethod
+    def short_tags(cls, value: list[str]) -> list[str]:
+        if any(len(tag) > 40 for tag in value):
+            raise ValueError("Étiquette trop longue (40 caractères au plus)")
+        return value
+
+
+class PersonalIn(Strict):
+    favorite: bool | None = None
+    rating: float | None = Field(None, ge=0, le=5)
+    comment: str | None = Field(None, max_length=5000)
+
+
+class CookedIn(Strict):
+    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+    @field_validator("date")
+    @classmethod
+    def real_date(cls, value: str) -> str:
+        day = date.fromisoformat(value)
+        if day > date.today() + timedelta(days=1):
+            raise ValueError("Date dans le futur")
+        return value
+
+
+class ParseIn(Strict):
+    text: str = Field(max_length=50_000)
+
+
+def _found(conn, user_id: int, recipe_id: int) -> dict:
+    recipe = recipes.get_recipe(conn, user_id, recipe_id)
+    if recipe is None:
+        raise HTTPException(status_code=404, detail="Recette introuvable")
+    return recipe
+
+
+def _require(conn, recipe_id: int) -> None:
+    if not recipes.exists(conn, recipe_id):
+        raise HTTPException(status_code=404, detail="Recette introuvable")
+
+
+def _data(recipe: RecipeIn) -> dict:
+    data = recipe.model_dump()
+    data["ingredients"] = [
+        {**i, "unit": units.normalize_unit(i["unit"]), "quantity_max": i["quantity_max"] if i["quantity"] is not None else None}
+        for i in data["ingredients"]
+    ]
+    return data
+
+
+@router.get("/recipes")
+def list_recipes(
+    q: str = Query("", max_length=200),
+    category: Category | None = None,
+    tag: str | None = Query(None, max_length=40),
+    favorite: bool = False,
+    sort: Literal["title", "recent", "rating"] = "title",
+    user_id: int = Depends(current_user_id),
+    conn=Depends(get_db),
+) -> dict:
+    items = recipes.list_recipes(conn, user_id, q=q, category=category, tag=tag, favorite=favorite, sort=sort)
+    return {"items": items, "total": recipes.count(conn)}
+
+
+@router.get("/recipes/meta")
+def recipes_meta(user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    """Ce dont les écrans ont besoin : catégories, étiquettes connues, unités."""
+    return {
+        "categories": list(recipes.CATEGORIES),
+        "category_counts": recipes.category_counts(conn),
+        "tags": recipes.tags(conn),
+        "units": [{"key": key, "family": family, "factor": factor} for key, (family, factor) in units.UNITS.items()],
+    }
+
+
+@router.post("/recipes/parse-ingredients")
+def parse_ingredients(body: ParseIn, user_id: int = Depends(current_user_id)) -> dict:
+    return {"items": units.parse_list(body.text)}
+
+
+@router.post("/recipes", status_code=201)
+def create_recipe(recipe: RecipeIn, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    try:
+        recipe_id = recipes.save_recipe(conn, user_id, _data(recipe))
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    return recipes.get_recipe(conn, user_id, recipe_id)
+
+
+@router.get("/recipes/{recipe_id}")
+def get_recipe(recipe_id: int, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    return _found(conn, user_id, recipe_id)
+
+
+@router.put("/recipes/{recipe_id}")
+def update_recipe(recipe_id: int, recipe: RecipeIn, request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    try:
+        recipes.save_recipe(conn, user_id, _data(recipe), recipe_id)
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail="Recette introuvable") from error
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    photos.collect_garbage(conn, request.app.state.settings.data_dir)
+    return recipes.get_recipe(conn, user_id, recipe_id)
+
+
+@router.delete("/recipes/{recipe_id}", status_code=204)
+def delete_recipe(recipe_id: int, request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> Response:
+    _require(conn, recipe_id)
+    if not recipes.can_delete(conn, user_id, recipe_id):
+        raise HTTPException(status_code=403, detail="Seuls l'auteur de la recette et les administrateurs peuvent la supprimer")
+    recipes.delete_recipe(conn, recipe_id)
+    photos.collect_garbage(conn, request.app.state.settings.data_dir)
+    return Response(status_code=204)
+
+
+@router.patch("/recipes/{recipe_id}/me")
+def update_personal(recipe_id: int, change: PersonalIn, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    _require(conn, recipe_id)
+    try:
+        recipes.update_personal(conn, user_id, recipe_id, {k: getattr(change, k) for k in change.model_fields_set})
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    return recipes.personal(conn, user_id, recipe_id)
+
+
+@router.post("/recipes/{recipe_id}/cooked", status_code=201)
+def add_cooked(recipe_id: int, body: CookedIn, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    _require(conn, recipe_id)
+    recipes.add_cooked(conn, user_id, recipe_id, body.date)
+    return recipes.personal(conn, user_id, recipe_id)
+
+
+@router.delete("/recipes/{recipe_id}/cooked/{entry_id}")
+def delete_cooked(recipe_id: int, entry_id: int, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    if not recipes.delete_cooked(conn, user_id, recipe_id, entry_id):
+        raise HTTPException(status_code=404, detail="Entrée introuvable")
+    return recipes.personal(conn, user_id, recipe_id)
+
+
+# --- Photos : le corps de la requête est l'image elle-même (image/jpeg, image/png…).
+
+
+@router.post("/photos", status_code=201)
+async def upload_photo(request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    if not request.headers.get("content-type", "").startswith("image/"):
+        raise HTTPException(status_code=415, detail="Envoyez une image")
+    declared = request.headers.get("content-length")
+    if declared and declared.isdigit() and int(declared) > photos.MAX_BYTES:
+        raise HTTPException(status_code=413, detail="Image trop lourde")
+    content = bytearray()
+    async for chunk in request.stream():
+        content += chunk
+        if len(content) > photos.MAX_BYTES:
+            raise HTTPException(status_code=413, detail="Image trop lourde")
+    try:
+        return photos.store(conn, request.app.state.settings.data_dir, bytes(content), user_id)
+    except photos.InvalidImage as error:
+        raise HTTPException(status_code=415, detail=str(error)) from error
+
+
+@router.get("/photos/{photo_id}")
+def get_photo(
+    photo_id: str,
+    request: Request,
+    size: Literal["full", "thumb"] = "full",
+    user_id: int = Depends(current_user_id),
+    conn=Depends(get_db),
+) -> FileResponse:
+    path = photos.file_path(request.app.state.settings.data_dir, photo_id, size)
+    if not re.fullmatch(photos.ID_PATTERN, photo_id) or not photos.exists(conn, photo_id) or not path.exists():
+        raise HTTPException(status_code=404, detail="Photo introuvable")
+    # Une photo ne change jamais : le navigateur la garde.
+    return FileResponse(path, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=31536000, immutable"})

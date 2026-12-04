@@ -1,0 +1,74 @@
+import pytest
+
+from app.units import fold, normalize_unit, parse_line, parse_list
+
+
+def test_fold_ignores_accents_and_case():
+    assert fold("Crème BRÛLÉE") == "creme brulee"
+    assert fold("Œufs") == "oeufs"
+
+
+@pytest.mark.parametrize(
+    "line, expected",
+    [
+        ("250 g de farine", (250, None, "g", "farine", "")),
+        ("250g farine", (250, None, "g", "farine", "")),
+        ("125 g de beurre froid, en dés", (125, None, "g", "beurre froid", "en dés")),
+        ("20 cl de crème fraîche", (20, None, "cl", "crème fraîche", "")),
+        ("1 cl d'huile", (1, None, "cl", "huile", "")),
+        ("1 pincée de sel", (1, None, "pinch", "sel", "")),
+        ("3 poireaux, émincés", (3, None, "", "poireaux", "émincés")),
+        ("2 à 3 œufs", (2, 3, "", "œufs", "")),
+        ("1-2 c. à s. de miel", (1, 2, "tbsp", "miel", "")),
+        ("1½ c. à s. d'huile d’olive", (1.5, None, "tbsp", "huile d’olive", "")),
+        ("½ citron", (0.5, None, "", "citron", "")),
+        ("1/4 c. à c. de muscade", (0.25, None, "tsp", "muscade", "")),
+        ("1,5 kg de pommes de terre", (1.5, None, "kg", "pommes de terre", "")),
+        ("2 cuillères à soupe rases de sucre", (2, None, "tbsp", "sucre", "rases")),
+        ("1 gousse d'ail", (1, None, "clove", "ail", "")),
+        ("2 noix", (2, None, "", "noix", "")),
+        ("1 noix de beurre", (1, None, "knob", "beurre", "")),
+        ("1 boîte de tomates pelées (400 g)", (1, None, "can", "tomates pelées", "400 g")),
+        ("env. 1 l d'eau", (1, None, "l", "eau", "")),
+        ("- 2 tasses de riz", (2, None, "cup", "riz", "")),
+        ("Poivre", (None, None, "", "Poivre", "")),
+    ],
+)
+def test_parse_line(line, expected):
+    item = parse_line(line)
+    assert (item["quantity"], item["quantity_max"], item["unit"], item["name"], item["note"]) == expected
+
+
+def test_parse_list_groups_and_headers():
+    text = "Ingrédients :\n\nPour la pâte :\n- 200 g de farine\n• 1 pincée de sel\nPour la garniture\n2 œufs\n"
+    items = parse_list(text)
+    assert [(i["group"], i["name"]) for i in items] == [
+        ("Pour la pâte", "farine"),
+        ("Pour la pâte", "sel"),
+        ("Pour la garniture", "œufs"),
+    ]
+
+
+def test_normalize_unit():
+    assert normalize_unit("c. à s.") == "tbsp"
+    assert normalize_unit("Grammes") == "g"
+    assert normalize_unit("barquette") == "barquette"
+    assert normalize_unit("") == ""
+
+
+def test_french_unit_labels_round_trip():
+    """Chaque unité a son libellé (singulier et pluriel), et le libellé
+    affiché dans le formulaire est relu comme la même unité."""
+    import json
+    from pathlib import Path
+
+    from app.recipes import CATEGORIES
+    from app.units import UNITS
+
+    messages = json.loads((Path(__file__).parent.parent / "web" / "i18n" / "fr.json").read_text(encoding="utf-8"))
+    for key in UNITS:
+        for suffix in ("", ".other"):
+            label = messages[f"unit.{key}{suffix}"]
+            assert normalize_unit(label) == key, (key, label)
+    for category in CATEGORIES:
+        assert f"category.{category}" in messages and f"category.{category}.plural" in messages

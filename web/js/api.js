@@ -25,3 +25,32 @@ export const getProfile = () => api("/api/me");
 export const saveSettings = (changes) => api("/api/me/settings", { method: "PATCH", body: changes });
 export const saveModule = (id, enabled) => api(`/api/me/modules/${id}`, { method: "PUT", body: { enabled } });
 export const logout = () => api("/auth/logout", { method: "POST" });
+
+// --- Recettes
+export const recipesMeta = () => api("/api/recipes/meta");
+export const listRecipes = (params = {}) => {
+  const query = new URLSearchParams(Object.entries(params).filter(([, value]) => value !== "" && value != null && value !== false));
+  return api(`/api/recipes?${query}`);
+};
+export const getRecipe = (id) => api(`/api/recipes/${id}`);
+export const createRecipe = (recipe) => api("/api/recipes", { method: "POST", body: recipe });
+export const updateRecipe = (id, recipe) => api(`/api/recipes/${id}`, { method: "PUT", body: recipe });
+export const deleteRecipe = (id) => api(`/api/recipes/${id}`, { method: "DELETE" });
+export const updatePersonal = (id, changes) => api(`/api/recipes/${id}/me`, { method: "PATCH", body: changes });
+export const addCooked = (id, date) => api(`/api/recipes/${id}/cooked`, { method: "POST", body: { date } });
+export const deleteCooked = (id, entry) => api(`/api/recipes/${id}/cooked/${entry}`, { method: "DELETE" });
+export const parseIngredients = (text) => api("/api/recipes/parse-ingredients", { method: "POST", body: { text } });
+
+// --- Photos : le fichier est envoyé tel quel, le serveur le redimensionne.
+export async function uploadPhoto(file) {
+  const response = await fetch("/api/photos", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { Accept: "application/json", "Content-Type": file.type || "application/octet-stream" },
+    body: file,
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) throw new ApiError(response.status, data?.detail);
+  return data;
+}
+export const photoUrl = (id, size = "full") => `/api/photos/${id}${size === "thumb" ? "?size=thumb" : ""}`;
