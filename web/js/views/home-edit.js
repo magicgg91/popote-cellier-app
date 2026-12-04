@@ -1,23 +1,24 @@
-// Personnaliser l'accueil (page des réglages) : ordre, taille, ajout et retrait des tuiles.
+// Personnaliser l'accueil (page des réglages), sur le modèle de Listo : aperçu, ordre par la poignée,
+// une feuille par tuile pour sa taille, un interrupteur pour l'afficher ou la masquer.
 // Chaque changement est enregistré aussitôt ; rien n'est effacé des recettes.
 import { getTiles, resetTiles, saveTiles } from "../api.js";
+import { segmentedChoice } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
+import { sheet } from "../recipe-ui.js";
 import { TILE_ICONS } from "./home.js";
-
-const MODULE_NAMES = { recipes: "module.recipes", stock: "module.stock" };
 
 export async function homeEditView({ toast }) {
   let { tiles, catalog } = await getTiles();
-  let selected = tiles[0]?.id ?? null;
   let saving = Promise.resolve();
 
+  const preview = h("div", { class: "home-preview", "aria-hidden": "true" });
   const list = h("ol", { class: "tile-list" });
-  const sizeBox = h("div");
-  const addBox = h("div");
+  const others = h("section", { class: "stack stack--sm" });
   const status = h("p", { class: "visually-hidden", "aria-live": "polite" });
   const name = (id) => t(`home.tile.${id}`);
   const spec = (id) => catalog.find((c) => c.id === id);
+  const sizesOf = (id) => spec(id)?.sizes ?? [];
 
   function persist() {
     const snapshot = tiles.map((tile) => ({ ...tile }));
@@ -78,7 +79,6 @@ export async function homeEditView({ toast }) {
         row.classList.remove("tile-list__row--dragging");
         const order = [...list.children].map((child) => child.dataset.tile);
         move(tiles.indexOf(tile), order.indexOf(tile.id));
-        selected = tile.id;
         draw();
       };
       window.addEventListener("pointermove", onMove);
@@ -88,116 +88,120 @@ export async function homeEditView({ toast }) {
     return handle;
   }
 
+  // Feuille d'une tuile : sa taille, comme la fiche d'une tuile dans Listo.
+  function tileSheet(tile) {
+    const box = h("div");
+    const drawChoice = () =>
+      replaceChildren(
+        box,
+        segmentedChoice(
+          t("home.edit.size"),
+          sizesOf(tile.id).map((size) => ({ id: size, content: t(`home.size.${size}`) })),
+          tile.size,
+          (size) => {
+            if (size === tile.size) return;
+            tile.size = size;
+            persist();
+            drawChoice();
+            box.querySelector(`[data-value="${size}"]`)?.focus();
+            draw();
+          },
+        ),
+      );
+    drawChoice();
+    const dialog = sheet(t("home.edit.tile", { name: name(tile.id) }), h("p", { class: "section-title" }, t("home.edit.size")), box);
+    // La liste a été redessinée : le focus revient sur la tuile.
+    dialog.addEventListener("close", () => root.querySelector(`[data-focus-key="open:${tile.id}"]`)?.focus());
+  }
+
+  // Afficher ou masquer une tuile ; masquer n'efface rien des recettes ni du stock.
+  function toggle(id, shown) {
+    return h("button", {
+      type: "button",
+      role: "switch",
+      class: "switch",
+      "aria-checked": String(shown),
+      "aria-label": t("home.edit.show", { name: name(id) }),
+      "data-focus-key": `show:${id}`,
+      onClick: () => {
+        if (shown) {
+          tiles.splice(tiles.findIndex((tile) => tile.id === id), 1);
+          status.textContent = t("home.edit.hidden", { name: name(id) });
+        } else {
+          tiles.push({ id, size: spec(id).default });
+          status.textContent = t("home.edit.added", { name: name(id) });
+        }
+        persist();
+        draw();
+      },
+    });
+  }
+
+  function label(id, size) {
+    return h(
+      "span",
+      { class: "row__main row__main--col" },
+      h("span", { class: "row__title" }, name(id)),
+      size && h("span", { class: "small tile-list__size" }, t(`home.size.${size}`)),
+    );
+  }
+
   function draw() {
+    const focused = root.contains(document.activeElement) ? document.activeElement.dataset.focusKey : null;
+
+    replaceChildren(
+      preview,
+      tiles.map((tile) =>
+        h("div", { class: `home-preview__tile home-preview__tile--${tile.size}` }, icon(TILE_ICONS[tile.id] ?? "plus", "icon--sm"), h("span", {}, name(tile.id))),
+      ),
+    );
+    if (!tiles.length) preview.append(h("p", { class: "muted small" }, t("home.edit.none")));
+
     replaceChildren(
       list,
       tiles.map((tile) => {
-        const row = h("li", { class: tile.id === selected ? "tile-list__row tile-list__row--selected" : "tile-list__row", "data-tile": tile.id });
+        const row = h("li", { class: "tile-list__row", "data-tile": tile.id });
+        const content = [label(tile.id, tile.size), sizesOf(tile.id).length > 1 && icon("chev-r", "muted")];
         row.append(
           dragHandle(tile, row),
-          h(
-            "button",
-            {
-              type: "button",
-              class: "tile-list__name",
-              "aria-pressed": String(tile.id === selected),
-              "data-focus-key": `select:${tile.id}`,
-              onClick: () => {
-                selected = tile.id;
-                draw();
-              },
-            },
-            h("span", { class: "row__main" }, name(tile.id)),
-            h("span", { class: "muted small" }, t(`home.size.${tile.size}`)),
-          ),
-          h("button", {
-            type: "button",
-            class: "icon-btn icon-btn--flat",
-            "aria-label": t("home.edit.remove", { name: name(tile.id) }),
-            onClick: () => {
-              const index = tiles.indexOf(tile);
-              tiles.splice(index, 1);
-              if (selected === tile.id) selected = tiles[Math.min(index, tiles.length - 1)]?.id ?? null;
-              status.textContent = t("home.edit.removed", { name: name(tile.id) });
-              persist();
-              draw();
-            },
-          }, icon("close")),
+          sizesOf(tile.id).length > 1
+            ? h("button", { type: "button", class: "tile-list__name", "data-focus-key": `open:${tile.id}`, onClick: () => tileSheet(tile) }, content)
+            : h("span", { class: "tile-list__name" }, content),
+          toggle(tile.id, true),
         );
         return row;
       }),
     );
     if (!tiles.length) list.append(h("li", { class: "muted small" }, t("home.edit.none")));
 
-    // Taille de la tuile choisie.
-    const current = tiles.find((tile) => tile.id === selected);
-    const sizes = current ? spec(current.id)?.sizes ?? [] : [];
+    const hidden = catalog.filter((c) => !tiles.some((tile) => tile.id === c.id));
     replaceChildren(
-      sizeBox,
-      sizes.length > 1 &&
+      others,
+      hidden.length > 0 && [
+        h("h2", { class: "section-title" }, t("home.edit.others")),
         h(
-          "section",
-          { class: "card stack stack--sm" },
-          h("h2", { class: "section-title" }, t("home.edit.size", { name: name(current.id) })),
-          h(
-            "div",
-            { class: "segmented", role: "radiogroup", "aria-label": t("home.edit.size", { name: name(current.id) }) },
-            sizes.map((size) =>
-              h("button", {
-                type: "button",
-                role: "radio",
-                "aria-checked": String(current.size === size),
-                "data-focus-key": `size:${size}`,
-                onClick: () => {
-                  current.size = size;
-                  persist();
-                  draw();
-                },
-              }, t(`home.size.${size}`)),
+          "ul",
+          { class: "tile-list" },
+          hidden.map((c) =>
+            h(
+              "li",
+              { class: "tile-list__row tile-list__row--off" },
+              h("span", { class: "tile-list__icon" }, icon(TILE_ICONS[c.id] ?? "plus")),
+              h("span", { class: "tile-list__name" }, label(c.id, null)),
+              toggle(c.id, false),
             ),
           ),
         ),
+      ],
     );
 
-    // Tuiles qu'on peut ajouter, par module.
-    const missing = catalog.filter((c) => !tiles.some((tile) => tile.id === c.id));
-    const modules = [...new Set(missing.map((c) => c.module))];
-    replaceChildren(
-      addBox,
-      h("h2", { class: "card-title" }, t("home.edit.add")),
-      missing.length === 0 && h("p", { class: "muted small" }, t("home.edit.all")),
-      modules.map((module) => [
-        h("p", { class: "section-title" }, t(MODULE_NAMES[module] ?? `module.${module}`)),
-        h(
-          "div",
-          { class: "stack stack--sm" },
-          missing
-            .filter((c) => c.module === module)
-            .map((c) =>
-              h("button", {
-                type: "button",
-                class: "add-tile",
-                onClick: () => {
-                  tiles.push({ id: c.id, size: c.default });
-                  selected = c.id;
-                  status.textContent = t("home.edit.added", { name: name(c.id) });
-                  persist();
-                  draw();
-                },
-              }, icon(TILE_ICONS[c.id] ?? "plus"), h("span", { class: "row__main" }, name(c.id)), icon("plus", "icon--sm")),
-            ),
-        ),
-      ]),
-      h("p", { class: "section-title sheet__gap" }, t("home.edit.later.title")),
-      h("p", { class: "muted small" }, t("home.edit.later")),
-    );
+    if (focused) root.querySelector(`[data-focus-key="${focused}"]`)?.focus();
   }
 
   async function reset() {
     await saving;
     try {
       ({ tiles, catalog } = await resetTiles());
-      selected = tiles[0]?.id ?? null;
       status.textContent = t("home.edit.reset.done");
       draw();
     } catch {
@@ -212,6 +216,15 @@ export async function homeEditView({ toast }) {
     location.hash = target;
   };
 
+  const root = h(
+    "div",
+    { class: "stack" },
+    h("section", { class: "stack stack--sm" }, h("h2", { class: "section-title" }, t("home.edit.preview")), h("div", { class: "card" }, preview)),
+    h("section", { class: "stack stack--sm" }, h("h2", { class: "section-title" }, t("home.edit.shown")), list),
+    others,
+    h("section", {}, h("h2", { class: "section-title" }, t("home.edit.later.title")), h("p", { class: "muted small" }, t("home.edit.later"))),
+    h("button", { type: "button", class: "btn btn--ghost align-center", onClick: reset }, icon("reset", "icon--sm"), t("home.edit.reset")),
+  );
   draw();
   return [
     h(
@@ -223,6 +236,6 @@ export async function homeEditView({ toast }) {
     ),
     h("p", { class: "muted small", id: "edit-help", style: "margin-bottom: 12px" }, t("home.edit.help")),
     status,
-    h("div", { class: "stack" }, list, sizeBox, h("section", { class: "stack stack--sm" }, addBox), h("button", { type: "button", class: "btn btn--ghost align-center", onClick: reset }, icon("reset", "icon--sm"), t("home.edit.reset"))),
+    root,
   ];
 }

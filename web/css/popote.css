@@ -605,21 +605,29 @@ select.field { padding-right: 8px; }
 
 .tile-list { display: flex; flex-direction: column; gap: var(--space-1); }
 .tile-list__row {
-  display: flex; align-items: center; gap: 4px; min-height: 64px; padding: 0 4px;
+  display: flex; align-items: center; gap: 4px; min-height: 64px; padding: 0 12px 0 4px;
   background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md);
 }
-.tile-list__row--selected { border: 2px solid var(--color-accent); }
 .tile-list__row--dragging { box-shadow: var(--shadow-pop); opacity: 0.9; }
 .tile-list__handle { touch-action: none; cursor: grab; width: var(--tap-min); }
 .tile-list__handle .icon { pointer-events: none; }
+.tile-list__icon { width: var(--tap-min); flex: none; display: grid; place-items: center; color: var(--color-text-2); }
 .tile-list__name {
-  flex: 1; min-width: 0; min-height: var(--tap); display: flex; align-items: center; gap: var(--space-1);
-  border: 0; background: none; text-align: left; font-size: var(--text-item); font-weight: 500;
+  flex: 1; min-width: 0; min-height: var(--tap); display: flex; align-items: center; gap: var(--space-1); padding: 4px 0;
+  border: 0; background: none; color: inherit; text-align: left; font-size: var(--text-item);
 }
-.add-tile {
-  width: 100%; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 12px;
-  border: 1px dashed var(--color-control); border-radius: var(--radius-md); background: transparent; text-align: left;
+.tile-list__size { color: var(--color-accent-ink); font-weight: 500; }
+.tile-list__row--off .row__title { color: var(--color-text-2); }
+/* Aperçu de l'accueil : la même grille à deux colonnes, en miniature. */
+.home-preview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; grid-auto-flow: row dense; }
+.home-preview__tile {
+  min-width: 0; min-height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px;
+  border-radius: var(--radius-sm); background: var(--color-neutral-soft); font-size: var(--text-sm); font-weight: 500;
 }
+.home-preview__tile span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-preview__tile .icon { flex: none; color: var(--color-accent-ink); }
+.home-preview__tile--wide, .home-preview__tile--large { grid-column: span 2; }
+.home-preview__tile--large { min-height: 64px; }
 
 /* ---------- 17. Mode cuisine ---------- */
 .view--full { max-width: none; padding: 0; }
