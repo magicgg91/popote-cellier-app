@@ -582,7 +582,8 @@ select.field { padding-right: 8px; }
 .align-center { align-self: center; }
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; grid-auto-flow: row dense; }
 .tile { min-width: 0; border-radius: var(--radius-lg); color: inherit; text-decoration: none; }
-.tile--wide, .tile--large { grid-column: span 2; }
+/* Largeur : une moitié (une colonne sur deux) ou toute la ligne. */
+.tile--full { grid-column: span 2; }
 .tile.search { height: 52px; border-radius: var(--radius-pill); }
 .tile--card { background: var(--color-surface); box-shadow: var(--shadow-1); overflow: hidden; }
 .tile--card:not(.tile--hero) { padding: var(--space-2); }
@@ -595,17 +596,20 @@ select.field { padding-right: 8px; }
 .tile__eyebrow { font-size: var(--text-sm); font-weight: 600; color: var(--color-accent-ink); }
 .tile__title { margin: 2px 0 4px; font-size: var(--text-sheet); font-weight: 700; line-height: var(--lh-tight); }
 .tile__title--sm { font-size: var(--text-item); }
+.tile--hero.tile--half .tile__photo { height: 120px; }
+.tile--hero.tile--half .tile__title { font-size: var(--text-item); }
 .tile__meta { display: flex; flex-wrap: wrap; gap: 0 12px; }
 .tile--action {
   display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-2); min-height: 120px; padding: var(--space-2);
   background: var(--color-accent); color: var(--color-on-accent);
 }
-.tile--action.tile--wide { min-height: 0; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; }
+.tile--action.tile--full { min-height: 0; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; }
 .tile__action-label { font-size: var(--text-item); font-weight: 650; line-height: var(--lh-tight); }
 .tile__heading { display: flex; align-items: center; gap: var(--space-1); margin-bottom: 12px; font-size: var(--text-lg); font-weight: 650; }
 .tile__heading .icon { color: var(--color-accent-ink); }
 .tile__more { display: inline-flex; align-items: center; min-height: var(--tap-min); font-weight: 600; }
 .mini-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-1); }
+.tile--half .mini-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .mini-card { display: block; color: inherit; text-decoration: none; }
 .mini-card__photo { width: 100%; aspect-ratio: 1; height: auto; }
 .mini-card__title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 6px; font-size: var(--text-sm); font-weight: 500; line-height: var(--lh-tight); }
@@ -639,8 +643,7 @@ select.field { padding-right: 8px; }
 }
 .home-preview__tile span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-preview__tile .icon { flex: none; color: var(--color-accent-ink); }
-.home-preview__tile--wide, .home-preview__tile--large { grid-column: span 2; }
-.home-preview__tile--large { min-height: 64px; }
+.home-preview__tile--full { grid-column: span 2; }
 
 /* ---------- 17. Mode cuisine ---------- */
 .view--full { max-width: none; padding: 0; }
@@ -763,19 +766,18 @@ select.field { padding-right: 8px; }
   .view--wide .sheet-body { margin-top: 0; padding-left: 0; padding-right: 0; border-radius: 0; }
   .view--wide .edit { margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-4)) 0; }
 
-  /* Accueil : quatre colonnes ; la recherche sur toute la largeur ; la grande tuile
-     prend deux colonnes et deux rangées. */
+  /* Accueil : quatre colonnes ; une moitié en prend deux, la pleine largeur toute la ligne. */
   .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
-  /* Recherche : toute la ligne en large, une moitié en petite (un quart serait trop étroit). */
-  .tile.search.tile--wide { grid-column: 1 / -1; }
-  .tile.search.tile--small { grid-column: span 2; }
-  .tile--hero.tile--large { grid-row: span 2; display: flex; flex-direction: column; }
-  .tile--hero.tile--large .tile__photo { flex: 1; height: auto; min-height: 200px; }
-  .tile--section.tile--large { grid-column: 1 / -1; }
-  .tile--section .mini-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .tile--section.tile--large .mini-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
-  .tile--section.tile--large .mini-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-3); }
-  .tile--section.tile--large .mini-list li:nth-child(2) { border-top: 0; }
+  .tile--half { grid-column: span 2; }
+  .tile--full { grid-column: 1 / -1; }
+  .tile--hero.tile--half .tile__photo { height: 180px; }
+  .tile--hero.tile--full { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: center; }
+  .tile--hero.tile--full .tile__photo { height: 260px; }
+  .tile--hero.tile--full .tile__text { padding: var(--space-3); }
+  .tile--section .mini-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tile--section.tile--full .mini-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .tile--section.tile--full .mini-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-3); }
+  .tile--section.tile--full .mini-list li:nth-child(2) { border-top: 0; }
 
   /* Édition : informations à gauche, ingrédients et étapes à droite. */
   .edit-form { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: var(--space-3); align-items: start; padding: var(--space-3) var(--space-4); }

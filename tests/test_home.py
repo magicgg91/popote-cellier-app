@@ -23,8 +23,9 @@ def add(client, title, **extra):
 def test_default_layout(logged_client):
     data = logged_client.get("/api/me/tiles").json()
     assert [t["id"] for t in data["tiles"]] == home.DEFAULT_LAYOUT
-    assert {t["id"]: t["size"] for t in data["tiles"]}["recipe_of_day"] == "large"
-    assert {"id": "search", "module": "recipes", "sizes": ["small", "wide"], "default": "wide"} in data["catalog"]
+    assert {"id": "recipe_of_day", "width": "full", "content": "photo"} in data["tiles"]
+    assert {"id": "search", "module": "recipes", "contents": [], "default": {"id": "search", "width": "full", "content": ""}} in data["catalog"]
+    assert {"id": "favorites", "module": "recipes", "contents": ["3", "6"], "default": {"id": "favorites", "width": "full", "content": "3"}} in data["catalog"]
 
 
 def test_home_without_recipes(logged_client):
@@ -37,7 +38,7 @@ def test_home_without_recipes(logged_client):
 
 
 def test_save_and_reset_layout(logged_client):
-    tiles = [{"id": "recent", "size": "large"}, {"id": "add_recipe", "size": "small"}]
+    tiles = [{"id": "recent", "width": "full", "content": "6"}, {"id": "add_recipe", "width": "half", "content": ""}]
     assert logged_client.put("/api/me/tiles", json={"tiles": tiles}).json()["tiles"] == tiles
     assert logged_client.get("/api/home").json()["tiles"] == tiles
     # Un accueil vidé reste vide.
@@ -49,9 +50,13 @@ def test_save_and_reset_layout(logged_client):
 @pytest.mark.parametrize(
     "tiles",
     [
-        [{"id": "weather", "size": "wide"}],
-        [{"id": "search", "size": "large"}],
-        [{"id": "recent", "size": "wide"}, {"id": "recent", "size": "large"}],
+        [{"id": "weather", "width": "full"}],
+        [{"id": "search", "width": "large"}],
+        [{"id": "search", "width": "full", "content": "6"}],
+        [{"id": "recent", "width": "full", "content": "5"}],
+        [{"id": "recent", "width": "full"}],
+        [{"id": "recent", "size": "wide"}],
+        [{"id": "recent", "width": "full", "content": "3"}, {"id": "recent", "width": "half", "content": "6"}],
     ],
 )
 def test_invalid_layout(logged_client, tiles):
@@ -59,13 +64,13 @@ def test_invalid_layout(logged_client, tiles):
 
 
 def test_tiles_of_disabled_module_are_hidden_but_kept(logged_client):
-    logged_client.put("/api/me/tiles", json={"tiles": [{"id": "favorites", "size": "large"}]})
+    logged_client.put("/api/me/tiles", json={"tiles": [{"id": "favorites", "width": "half", "content": "6"}]})
     logged_client.put("/api/me/modules/recipes", json={"enabled": False})
     logged_client.put("/api/me/modules/stock", json={"enabled": False})
     assert logged_client.get("/api/me/tiles").json() == {"tiles": [], "catalog": [], "default": home.DEFAULT_LAYOUT}
     logged_client.put("/api/me/tiles", json={"tiles": []})
     logged_client.put("/api/me/modules/recipes", json={"enabled": True})
-    assert logged_client.get("/api/me/tiles").json()["tiles"] == [{"id": "favorites", "size": "large"}]
+    assert logged_client.get("/api/me/tiles").json()["tiles"] == [{"id": "favorites", "width": "half", "content": "6"}]
 
 
 def test_favorites_and_recent(logged_client):
@@ -76,7 +81,7 @@ def test_favorites_and_recent(logged_client):
         logged_client.patch(f"/api/recipes/{recipe_id}/me", json={"favorite": True})
     logged_client.patch(f"/api/recipes/{third}/me", json={"rating": 5})
     logged_client.post(f"/api/recipes/{first}/cooked", json={"date": (today() + timedelta(days=1)).isoformat()})
-    logged_client.put("/api/me/tiles", json={"tiles": [{"id": "favorites", "size": "wide"}, {"id": "recent", "size": "wide"}]})
+    logged_client.put("/api/me/tiles", json={"tiles": [{"id": "favorites", "width": "full", "content": "3"}, {"id": "recent", "width": "full", "content": "3"}]})
     data = logged_client.get("/api/home").json()["data"]
     assert [r["title"] for r in data["favorites"]["items"]] == ["Cake d'essai", "Gratin d'essai", "Soupe d'essai"]
     assert data["favorites"]["total"] == 3
@@ -158,7 +163,7 @@ def test_stock_tiles_content(conn):
     new("Café", [{"quantity": 100}], unit="g", threshold=500)
     new("Lessive", threshold=1)
     conn.execute("DELETE FROM stock_locations")  # la tuile n'en crée pas
-    home.save_layout(conn, alix, [{"id": "stock_soon", "size": "wide"}, {"id": "stock_below", "size": "large"}])
+    home.save_layout(conn, alix, [{"id": "stock_soon", "width": "full", "content": "3"}, {"id": "stock_below", "width": "half", "content": "6"}])
     data = home.home(conn, alix, day)["data"]
     soon, below = data["stock_soon"], data["stock_below"]
     assert soon["household"] == {"id": hid, "name": "Chez nous"} and soon["several"] is False
@@ -169,14 +174,14 @@ def test_stock_tiles_content(conn):
     lait = below["items"][2]
     assert (lait["quantity"], lait["threshold"], lait["unit"]) == (1, 2, "l")
     assert conn.execute("SELECT count(*) FROM stock_locations").fetchone()[0] == 0
-    # Taille large : six au plus.
+    # Contenu « 6 » : six au plus.
     for n in range(8):
         new(f"Fromage {n}", [{"quantity": 1, "use_by": plus(1)}])
-    home.save_layout(conn, alix, [{"id": "stock_soon", "size": "large"}])
+    home.save_layout(conn, alix, [{"id": "stock_soon", "width": "full", "content": "6"}])
     soon = home.home(conn, alix, day)["data"]["stock_soon"]
     assert len(soon["items"]) == 6 and soon["total"] == 11
     # Sans foyer : la tuile le dit, sans erreur.
-    home.save_layout(conn, basile, [{"id": "stock_soon", "size": "wide"}])
+    home.save_layout(conn, basile, [{"id": "stock_soon", "width": "half", "content": "3"}])
     assert home.home(conn, basile, day)["data"]["stock_soon"] == {"household": None, "several": False, "items": [], "total": 0}
     # Deux foyers : le nom du foyer affiché est donné.
     households.create(conn, alix, "Maison de vacances")
@@ -184,8 +189,32 @@ def test_stock_tiles_content(conn):
 
 
 
-def test_search_can_be_small(logged_client):
-    # Comme les autres tuiles, la recherche se règle en petite (moitié de ligne) ou en large.
-    response = logged_client.put("/api/me/tiles", json={"tiles": [{"id": "search", "size": "small"}]})
-    assert response.status_code == 200
-    assert response.json()["tiles"][0] == {"id": "search", "size": "small"}
+def test_every_tile_takes_both_widths(logged_client):
+    # Comme dans Listo : moitié ou pleine largeur pour toutes les tuiles, recherche comprise.
+    tiles = [{**home.default_tile(tile), "width": "half"} for tile in home.TILES]
+    response = logged_client.put("/api/me/tiles", json={"tiles": tiles})
+    assert response.status_code == 200 and response.json()["tiles"] == tiles
+
+
+def test_old_sizes_converted(tmp_path):
+    """Migration 0015 : petite → moitié, large → pleine largeur, grande → pleine largeur avec plus de contenu."""
+    from app.db import list_migrations
+
+    conn = connect(tmp_path / "t.sqlite3")
+    old = tmp_path / "old-migrations"
+    old.mkdir()
+    for version, file in list_migrations():
+        if version <= 14:
+            (old / file.name).write_text(file.read_text(encoding="utf-8"), encoding="utf-8")
+    migrate(conn, old)
+    uid = add_user(conn, "alix", "Alix")
+    old = [("search", "small"), ("recipe_of_day", "wide"), ("favorites", "large"), ("recent", "wide"), ("scan_product", "small"), ("add_recipe", "wide")]
+    conn.executemany("INSERT INTO user_tiles (user_id, position, tile, size) VALUES (?, ?, ?, ?)", [(uid, n, t, s) for n, (t, s) in enumerate(old)])
+    conn.execute("INSERT INTO user_home (user_id) VALUES (?)", (uid,))
+    conn.execute("INSERT INTO user_tiles (user_id, position, tile, size) VALUES (?, 9, 'stock_soon', 'large')", (uid,))
+    assert migrate(conn) == [15]
+    rows = [tuple(r) for r in conn.execute("SELECT tile, width, content FROM user_tiles WHERE user_id = ? ORDER BY position", (uid,))]
+    assert rows == [
+        ("search", "half", ""), ("recipe_of_day", "full", "compact"), ("favorites", "full", "6"),
+        ("recent", "full", "3"), ("scan_product", "half", ""), ("add_recipe", "full", ""), ("stock_soon", "full", "6"),
+    ]

@@ -17,7 +17,7 @@ Two screens welcome you: choosing your modules (Recipes, Stock), then the theme 
 
 The navigation bar (at the bottom on a phone, at the side on a tablet or computer) takes you to **Home**, **Recipes**, **Stock**, **Search** (recipes and, with the Stock module, products) and **Settings**. A module you've hidden doesn't appear there.
 
-The home page is made of tiles: recipe of the day, favourites, recent, search, adding or importing a recipe; with the Stock module, products to use soon, those below threshold and a shortcut to the scanner. You choose which ones, in what order and at what size (see [Settings](reglages.md)).
+The home page is made of tiles: recipe of the day, favourites, recent, search, adding or importing a recipe; with the Stock module, products to use soon, those below threshold and a shortcut to the scanner. You choose which ones, in what order, how wide and with what content (see [Settings](reglages.md)).
 
 ![The home page on a phone](images/accueil.webp)
 

@@ -16,7 +16,7 @@ function details(recipe) {
 }
 
 function tileClass(tile, extra = "") {
-  return `tile tile--${tile.size} ${extra}`.trim();
+  return `tile tile--${tile.width} ${extra}`.trim();
 }
 
 // withStock : la recherche couvre aussi les produits du stock.
@@ -46,7 +46,7 @@ function recipeOfDayTile(tile, recipe) {
   if (!recipe) {
     return h("div", { class: tileClass(tile, "tile--card") }, label, h("p", { class: "muted small" }, t("home.recipe_of_day.empty")));
   }
-  if (tile.size === "large") {
+  if (tile.content === "photo") {
     return h(
       "a",
       { class: tileClass(tile, "tile--card tile--hero"), href: `#/recettes/${recipe.id}` },
@@ -54,11 +54,13 @@ function recipeOfDayTile(tile, recipe) {
       h("div", { class: "tile__text" }, label, h("p", { class: "tile__title" }, recipe.title), h("p", { class: "muted small tile__meta" }, details(recipe).map((d) => h("span", {}, d)))),
     );
   }
+  // Compacte : en pleine largeur, une vignette et les détails ; en moitié, le titre seul.
+  const full = tile.width === "full";
   return h(
     "a",
     { class: tileClass(tile, "tile--card tile--row"), href: `#/recettes/${recipe.id}` },
-    tile.size === "wide" && recipePhoto(recipe.photo_id, { className: "tile__thumb" }),
-    h("div", { class: "tile__text" }, label, h("p", { class: "tile__title tile__title--sm" }, recipe.title), tile.size === "wide" && h("p", { class: "muted small" }, details(recipe).join(" · "))),
+    full && recipePhoto(recipe.photo_id, { className: "tile__thumb" }),
+    h("div", { class: "tile__text" }, label, h("p", { class: "tile__title tile__title--sm" }, recipe.title), full && h("p", { class: "muted small" }, details(recipe).join(" · "))),
   );
 }
 
