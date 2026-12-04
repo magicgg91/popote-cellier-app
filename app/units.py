@@ -148,6 +148,50 @@ def _split_note(text: str) -> tuple[str, str]:
     return text.strip(), ", ".join(n for n in notes if n)
 
 
+# Préparation écrite après le nom, sans virgule : « oignon émincé », « persil finement haché »,
+# « beurre en dés ». Elle passe dans la note, pour que la liste de courses dise « oignon ».
+# Participes toujours « de préparation » ; les autres (râpé, pelé…) ne comptent qu'avec un
+# des premiers (« oignon pelé et émincé »), car « gruyère râpé » ou « tomates pelées » s'achètent tels quels.
+_PREP = re.compile(
+    r"^(?:emince|cisele|hache|ecrase|presse|battu|fondu|coupe|epluche|lave|egoutte|denoyaute|epepine|"
+    r"effeuille|equeute|emiette|ramolli)(?:e|s|es)?$"
+)
+_PREP_SOFT = re.compile(r"^(?:rape|pele|tranche|concasse|effile|seche)(?:e|s|es)?$")
+_PREP_ADVERBS = {"finement", "grossierement", "tres", "bien", "fraichement"}
+_CUTS = {"des", "rondelles", "lamelles", "morceaux", "cubes", "tranches", "julienne", "brunoise", "quartiers", "batonnets", "lanieres", "puree"}
+_CUT_SIZES = {"petit", "petits", "petite", "petites", "gros", "grosse", "grosses", "fines", "fins", "fine", "minces", "mince"}
+# « Viande hachée », « bœuf haché » : le produit acheté.
+_MINCED_PRODUCTS = {"viande", "steak", "steaks", "boeuf", "porc", "veau", "agneau", "chair", "poulet", "dinde"}
+
+
+def split_preparation(name: str) -> tuple[str, str]:
+    """« oignon émincé » → (« oignon », « émincé ») ; sans préparation reconnue, le nom tel quel."""
+    words = name.split()
+    folded = [fold(word) for word in words]
+    end, strong, minced = len(words), False, False
+    while end > 1:
+        last = folded[end - 1]
+        if end >= 4 and folded[end - 3 : end] == ["a", "temperature", "ambiante"]:
+            end, strong = end - 3, True
+        elif last in _CUTS and end >= 3 and folded[end - 2] == "en":
+            end, strong = end - 2, True
+        elif last in _CUTS and end >= 4 and folded[end - 2] in _CUT_SIZES and folded[end - 3] == "en":
+            end, strong = end - 3, True
+        elif _PREP.match(last) or last == "pommade":
+            strong, minced = True, minced or last.startswith("hache")
+            end -= 1
+        elif _PREP_SOFT.match(last) or last in _PREP_ADVERBS or last == "et":
+            end -= 1
+        else:
+            break
+    # Ne pas commencer la préparation par « et » ni par un adverbe laissé au nom.
+    while end < len(words) and folded[end] == "et":
+        end += 1
+    if not strong or end == 0 or end == len(words) or (minced and folded[0] in _MINCED_PRODUCTS):
+        return name, ""
+    return " ".join(words[:end]), " ".join(words[end:])
+
+
 def parse_line(line: str) -> dict:
     """Lit une ligne d'ingrédient : quantité (ou fourchette), unité, nom, note."""
     text = _PLURAL_MARK.sub("", _BULLET.sub("", line)).strip()
@@ -169,6 +213,8 @@ def parse_line(line: str) -> dict:
             text = text[qualifier.end() :]
         text = _OF.sub("", text)
     name, note = _split_note(text)
+    name, preparation = split_preparation(name)
+    note = ", ".join(n for n in (preparation, note) if n)
     if match and qualifier:
         note = ", ".join(n for n in (qualifier.group(1), note) if n)
     return {"quantity": quantity, "quantity_max": quantity_max, "unit": unit, "name": name, "note": note}

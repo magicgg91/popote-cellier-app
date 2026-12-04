@@ -16,6 +16,7 @@ Pour un site qui refuse la lecture automatique, un message ou une recette tapée
 
 - Chaque champ lu porte une pastille : **Lu sur la page**, **Lu dans le texte**, **Déduit**, ou **À vérifier** quand Popote n'est pas sûr. Une pastille disparaît dès que vous changez le champ.
 - Le texte d'origine d'un ingrédient reste visible pour comparer.
+- Une préparation écrite après le nom (« oignon émincé », « beurre en dés ») passe en précision de l'ingrédient : la liste de courses dira « oignon ». Un produit vendu tel quel (« gruyère râpé », « tomates pelées », « viande hachée ») garde son nom entier.
 - Si la famille a déjà une recette du même titre, Popote le signale et propose de l'ouvrir.
 - « Enregistrer » ajoute la recette ; « Abandonner » ne garde rien.
 

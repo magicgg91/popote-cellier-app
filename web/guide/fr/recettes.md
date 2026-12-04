@@ -26,7 +26,7 @@ Les recettes sont communes à toute la famille. Les favoris, les notes, les comm
 Bouton « Ajouter une recette » (ou + dans la liste) :
 
 - **Titre, personnes, catégorie, temps** (préparation, cuisson, repos) et **étiquettes**.
-- **Ingrédients** : la quantité (2, 1/2, 2-3), l'unité, puis l'ingrédient ; une précision après une virgule (« beurre, en dés »). « + Groupe » sépare par exemple la pâte et la garniture. « Coller une liste » ajoute plusieurs ingrédients d'un coup, une ligne par ingrédient.
+- **Ingrédients** : la quantité (2, 1/2, 2-3), l'unité, puis l'ingrédient ; une précision après une virgule (« beurre, en dés »). À l'import et au collage, une préparation écrite après le nom (« oignon émincé », « persil finement haché ») passe elle aussi en précision : la liste de courses dit « oignon ». « + Groupe » sépare par exemple la pâte et la garniture. « Coller une liste » ajoute plusieurs ingrédients d'un coup, une ligne par ingrédient.
 - **Étapes** : une photo et un minuteur par étape si besoin. Le minuteur se lance ensuite d'un geste en cuisine.
 - **Photo** : prise avec le téléphone, glissée ou collée.
 - **Source** : recette maison, livre ou lien d'origine.
