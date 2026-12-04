@@ -61,7 +61,8 @@ async function openSendSheet(items, toast) {
   const rows = items.map((item) => ({
     // source : le nom d'origine (recette, stock), pour retenir la liste même si le nom est changé.
     source: item.name,
-    name: item.name.slice(0, MAX_NAME),
+    // Nom changé la dernière fois (« Oignons » pour « Oignon émincé ») : proposé d'office.
+    name: (data.names?.[item.name] ?? item.name).slice(0, MAX_NAME),
     quantity: (item.quantity ?? "").slice(0, MAX_QUANTITY),
     checked: true,
     list: data.choices[item.name] ?? data.lists[0].id,

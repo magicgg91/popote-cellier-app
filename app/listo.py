@@ -554,21 +554,30 @@ def lists(conn: sqlite3.Connection, sealer: Sealer, user_id: int, names: list[st
         if UUID.match(list_id):
             found.append({"id": list_id, "name": str(entry.get("name", ""))[:200]})
     ids = {entry["id"] for entry in found}
-    rows = conn.execute("SELECT item_key, list_id FROM listo_last_lists WHERE user_id = ? ORDER BY updated_at DESC", (user_id,)).fetchall()
+    rows = conn.execute(
+        "SELECT item_key, list_id, sent_name FROM listo_last_lists WHERE user_id = ? ORDER BY updated_at DESC", (user_id,)
+    ).fetchall()
     last = {row["item_key"]: row["list_id"] for row in rows}
+    renamed = {row["item_key"]: row["sent_name"] for row in rows if row["sent_name"]}
     default = next((row["list_id"] for row in rows if row["list_id"] in ids), found[0]["id"] if found else None)
-    choices = {}
+    choices, sent_names = {}, {}
     for name in names:
         remembered = last.get(item_key(name))
         choices[name] = remembered if remembered in ids else default
-    return {"lists": found, "choices": choices}
+        if renamed.get(item_key(name)):
+            sent_names[name] = renamed[item_key(name)]
+    # names : le nom envoyé la dernière fois, quand il avait été changé.
+    return {"lists": found, "choices": choices, "names": sent_names}
 
 
-def _remember(conn: sqlite3.Connection, user_id: int, name: str, list_id: str) -> None:
+def _remember(conn: sqlite3.Connection, user_id: int, key: str, list_id: str, sent_name: str) -> None:
+    """Liste et nom envoyé retenus pour le produit (nom d'origine) ; nom identique : rien à retenir."""
+    renamed = sent_name if item_key(sent_name) != item_key(key) else ""
     conn.execute(
-        "INSERT INTO listo_last_lists (user_id, item_key, list_id, updated_at) VALUES (?, ?, ?, ?)"
-        " ON CONFLICT (user_id, item_key) DO UPDATE SET list_id = excluded.list_id, updated_at = excluded.updated_at",
-        (user_id, item_key(name), list_id, _iso(now())),
+        "INSERT INTO listo_last_lists (user_id, item_key, list_id, sent_name, updated_at) VALUES (?, ?, ?, ?, ?)"
+        " ON CONFLICT (user_id, item_key) DO UPDATE SET list_id = excluded.list_id, sent_name = excluded.sent_name,"
+        " updated_at = excluded.updated_at",
+        (user_id, item_key(key), list_id, renamed, _iso(now())),
     )
 
 
@@ -625,8 +634,8 @@ def send(conn: sqlite3.Connection, sealer: Sealer, user_id: int, items: list[dic
                 if error.code in CONNECTION_ERRORS:
                     stop = error
                 if error.code == "list_not_found":
-                    # Liste supprimée ou plus cochée dans la connexion : on l'oublie.
-                    conn.execute("DELETE FROM listo_last_lists WHERE user_id = ? AND list_id = ?", (user_id, list_id))
+                    # Liste supprimée ou plus cochée dans la connexion : on l'oublie (pas les noms changés).
+                    conn.execute("UPDATE listo_last_lists SET list_id = '' WHERE user_id = ? AND list_id = ?", (user_id, list_id))
                 for index in chunk:
                     results[index] = {"name": items[index]["name"], "status": "error", "code": error.code, "message": error.message}
                 continue
@@ -635,7 +644,7 @@ def send(conn: sqlite3.Connection, sealer: Sealer, user_id: int, items: list[dic
                 answer = answers[position] if position < len(answers) and isinstance(answers[position], dict) else {}
                 results[index] = _result(items[index], answer)
                 if results[index]["status"] in ("created", "reused", "already"):
-                    _remember(conn, user_id, items[index]["key"], list_id)
+                    _remember(conn, user_id, items[index]["key"], list_id, items[index]["name"])
     done = [result for result in results if result and result["status"] != "error"]
     if stop is not None and not done:
         raise stop
