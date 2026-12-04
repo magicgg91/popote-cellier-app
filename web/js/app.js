@@ -147,6 +147,15 @@ async function rememberUser(id) {
 
 function registerServiceWorker() {
   if (!("serviceWorker" in navigator)) return;
+  // Nouvelle version installée alors qu'une ancienne tenait la page : on recharge
+  // une fois, pour ne jamais mélanger l'ancien code et le nouveau.
+  const updating = Boolean(navigator.serviceWorker.controller);
+  let reloading = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!updating || reloading) return;
+    reloading = true;
+    location.reload();
+  });
   navigator.serviceWorker.register("/sw.js").catch(() => {
     // Sans service worker, l'application marche, mais pas hors ligne.
   });

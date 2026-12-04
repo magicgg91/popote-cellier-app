@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
@@ -20,6 +21,8 @@ from .sealing import Sealer
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+# Le service worker reçoit l'empreinte des pages à la place de cette ligne.
+SW_VERSION_LINE = 'const VERSION = "dev";'
 log = logging.getLogger("popote")
 
 
@@ -33,12 +36,22 @@ def setup_logging(level: str) -> None:
     log.setLevel(getattr(logging, level.upper(), logging.INFO))
 
 
+def web_version(web_dir: Path = WEB_DIR) -> str:
+    """Empreinte de tous les fichiers des pages : elle change dès qu'un fichier change."""
+    digest = hashlib.sha256()
+    for path in sorted(p for p in web_dir.rglob("*") if p.is_file()):
+        digest.update(path.relative_to(web_dir).as_posix().encode())
+        digest.update(path.read_bytes())
+    return digest.hexdigest()[:12]
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
     setup_logging(settings.log_level)
     errors = settings.check()
     if errors:
-        raise RuntimeError("Configuration invalide : " + " ; ".join(errors))
+        # Message lisible dans le journal du conteneur, sans pile d'appels Python.
+        raise SystemExit("Configuration invalide :\n" + "\n".join(f"- {error}" for error in errors))
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -73,6 +86,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 return JSONResponse({"detail": "Origine refusée"}, status_code=403)
         return await call_next(request)
 
+    @app.middleware("http")
+    async def revalidate_pages(request: Request, call_next):
+        """Pages, scripts et styles : toujours revérifiés auprès du serveur (réponse 304 si rien n'a changé)."""
+        response = await call_next(request)
+        if not request.url.path.startswith("/api/") and "cache-control" not in response.headers:
+            response.headers["Cache-Control"] = "no-cache"
+        return response
+
     # Ajouté après le contrôle d'origine, donc exécuté avant lui : la session est prête partout.
     app.add_middleware(
         SessionMiddleware,
@@ -96,6 +117,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(api_import.router)
     app.include_router(api_home.router)
     app.include_router(api_export.router)
+
+    # Service worker : ses caches portent l'empreinte des pages, donc une nouvelle
+    # version remplace d'elle-même l'ancienne copie gardée sur les appareils.
+    worker = (WEB_DIR / "sw.js").read_text(encoding="utf-8")
+    if SW_VERSION_LINE not in worker:
+        raise RuntimeError(f"web/sw.js doit contenir : {SW_VERSION_LINE}")
+    worker = worker.replace(SW_VERSION_LINE, f'const VERSION = "{web_version()}";')
+
+    @app.get("/sw.js", include_in_schema=False)
+    def service_worker() -> Response:
+        return Response(worker, media_type="text/javascript", headers={"Cache-Control": "no-cache"})
 
     # Les pages statiques en dernier : l'API reste prioritaire.
     app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")

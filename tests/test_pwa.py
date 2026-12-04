@@ -6,6 +6,8 @@ from pathlib import Path
 
 from PIL import Image
 
+from app.main import web_version
+
 WEB = Path(__file__).resolve().parent.parent / "web"
 
 
@@ -50,3 +52,26 @@ def test_pwa_files_served(client):
     assert manifest.headers["content-type"].startswith("application/manifest+json")
     page = client.get("/").text
     assert 'rel="manifest"' in page and 'rel="apple-touch-icon"' in page
+
+
+def test_service_worker_caches_follow_the_version(client):
+    worker = client.get("/sw.js")
+    assert f'const VERSION = "{web_version()}";' in worker.text
+    assert 'const VERSION = "dev";' not in worker.text
+    assert worker.headers["cache-control"] == "no-cache"
+    assert "popote-shell-${VERSION}" in worker.text and "popote-data-${VERSION}" in worker.text
+
+
+def test_web_version_changes_with_any_file(tmp_path):
+    (tmp_path / "js").mkdir()
+    (tmp_path / "js" / "app.js").write_text("un", encoding="utf-8")
+    first = web_version(tmp_path)
+    assert web_version(tmp_path) == first and len(first) == 12
+    (tmp_path / "js" / "app.js").write_text("deux", encoding="utf-8")
+    assert web_version(tmp_path) != first
+
+
+def test_pages_are_revalidated(client):
+    for path in ("/", "/js/app.js", "/css/popote.css", "/i18n/fr.json"):
+        assert client.get(path).headers["cache-control"] == "no-cache", path
+    assert "cache-control" not in client.get("/api/health").headers

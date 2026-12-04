@@ -4,8 +4,12 @@
 // le cache ne sert que si le réseau manque ou tarde trop.
 // Les modifications hors ligne ne sont pas prises en charge : elles échouent et le disent.
 
-const SHELL_CACHE = "popote-shell-v1";
-const DATA_CACHE = "popote-data-v1";
+// Empreinte des pages, posée par le serveur : chaque version a ses propres caches,
+// et l'activation efface ceux des versions précédentes.
+const VERSION = "dev";
+const SHELL_CACHE = `popote-shell-${VERSION}`;
+const DATA_CACHE = `popote-data-${VERSION}`;
+// Les photos ne changent jamais : leur cache survit aux mises à jour.
 const PHOTO_CACHE = "popote-photos-v1";
 const CACHES = [SHELL_CACHE, DATA_CACHE, PHOTO_CACHE];
 const NETWORK_TIMEOUT_MS = 4000;
@@ -62,7 +66,8 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(SHELL_CACHE)
-      .then((cache) => cache.addAll(SHELL))
+      // « reload » : on prend les fichiers au serveur, jamais dans le cache HTTP du navigateur.
+      .then((cache) => cache.addAll(SHELL.map((url) => new Request(url, { cache: "reload" }))))
       .then(() => self.skipWaiting()),
   );
 });
@@ -105,7 +110,7 @@ self.addEventListener("fetch", (event) => {
 // Réseau d'abord ; s'il échoue ou tarde, la copie gardée, si elle existe.
 async function networkFirst(request, cacheName, key) {
   const cache = await caches.open(cacheName);
-  const network = fetch(request).then(async (response) => {
+  const network = fetch(request, { cache: "no-cache" }).then(async (response) => {
     // On ne garde que les vraies réponses : ni erreur, ni redirection vers la connexion.
     if (response.ok && response.type === "basic" && !response.redirected) await cache.put(key, response.clone());
     return response;
