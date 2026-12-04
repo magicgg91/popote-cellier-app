@@ -2,6 +2,16 @@ import { h, icon } from "../dom.js";
 import { t } from "../i18n.js";
 import { accentPicker, moduleSwitch, MODULE_ICONS, themePicker } from "../components.js";
 
+// Téléchargement direct de l'archive : le navigateur l'enregistre sous le nom donné par le serveur.
+function exportRow(href, title, hint) {
+  return h(
+    "a",
+    { class: "row row--link", href, download: "" },
+    h("span", { class: "module-icon module-icon--on" }, icon("export")),
+    h("span", { class: "row__main" }, h("span", { class: "row__title" }, title), h("span", { class: "muted small" }, hint)),
+  );
+}
+
 export function settingsView({ profile, changeSettings, changeModule, signOut }) {
   const { user, settings, modules } = profile;
   const initial = (user.name || "?").trim().charAt(0).toUpperCase();
@@ -80,6 +90,18 @@ export function settingsView({ profile, changeSettings, changeModule, signOut })
           ),
         ),
         h("p", { class: "muted small", style: "margin: 8px 4px 0" }, t("settings.modules.help")),
+      ),
+      h(
+        "section",
+        { "aria-labelledby": "s-data" },
+        h("h2", { class: "section-title", id: "s-data" }, t("settings.data")),
+        h(
+          "div",
+          { class: "group" },
+          exportRow("/api/export", t("settings.export"), t("settings.export.hint")),
+          user.is_admin && exportRow("/api/export?scope=family", t("settings.export.family"), t("settings.export.family.hint")),
+        ),
+        h("p", { class: "muted small", style: "margin: 8px 4px 0" }, t("settings.export.help")),
       ),
       h("button", { type: "button", class: "btn btn--danger-outline btn--block btn--lg", onClick: signOut }, icon("logout"), t("settings.logout")),
     ),

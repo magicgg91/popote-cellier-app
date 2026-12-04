@@ -1,0 +1,162 @@
+"""Export complet : une archive ZIP avec les données en JSON et les photos.
+
+L'archive contient `export.json` et un dossier `photos/` (photos en pleine
+taille, les vignettes se recalculent). Les recettes sont communes à la
+famille et toujours incluses ; les données personnelles (favoris, notes,
+commentaires, historique, réglages, accueil) sont celles de la personne qui
+exporte, ou de toute la famille pour un export d'administrateur.
+
+Chaque module fonctionnel ajoute sa section ; un module sans données n'en a pas.
+"""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+import zipfile
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import BinaryIO
+
+from . import __version__, photos, provenance
+
+FORMAT = "popote-cellier-export"
+VERSION = 1
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _rating(value: int | None) -> float | None:
+    # Stockée en demi-points (1 à 10), affichée et exportée sur 5.
+    return value / 2 if value else None
+
+
+def _users(conn: sqlite3.Connection, user_ids: list[int]) -> list[dict]:
+    marks = ", ".join("?" * len(user_ids))
+    result = []
+    for user in conn.execute(f"SELECT * FROM users WHERE id IN ({marks}) ORDER BY id", user_ids):
+        uid = user["id"]
+        settings = conn.execute("SELECT theme, accent, language, onboarded FROM user_settings WHERE user_id = ?", (uid,)).fetchone()
+        home = conn.execute("SELECT customized FROM user_home WHERE user_id = ?", (uid,)).fetchone()
+        result.append(
+            {
+                "id": uid,
+                "name": user["display_name"],
+                "username": user["username"],
+                "email": user["email"],
+                "is_admin": bool(user["is_admin"]),
+                "created_at": user["created_at"],
+                "settings": {**dict(settings), "onboarded": bool(settings["onboarded"])} if settings else None,
+                "modules": {
+                    row["module"]: bool(row["enabled"])
+                    for row in conn.execute("SELECT module, enabled FROM user_modules WHERE user_id = ? ORDER BY module", (uid,))
+                },
+                # Disposition de l'accueil ; vide tant que la personne n'a rien personnalisé.
+                "home_tiles": [
+                    dict(row)
+                    for row in conn.execute("SELECT tile, size FROM user_tiles WHERE user_id = ? ORDER BY position", (uid,))
+                ]
+                if home and home["customized"]
+                else [],
+                "recipes": [
+                    {"recipe_id": row["recipe_id"], "favorite": bool(row["favorite"]), "rating": _rating(row["rating"]), "comment": row["comment"]}
+                    for row in conn.execute(
+                        "SELECT recipe_id, favorite, rating, comment FROM recipe_user WHERE user_id = ? ORDER BY recipe_id", (uid,)
+                    )
+                ],
+                "cooked": [
+                    {"recipe_id": row["recipe_id"], "date": row["cooked_on"]}
+                    for row in conn.execute(
+                        "SELECT recipe_id, cooked_on FROM recipe_cooked WHERE user_id = ? ORDER BY cooked_on, id", (uid,)
+                    )
+                ],
+            }
+        )
+    return result
+
+
+def _recipes(conn: sqlite3.Connection) -> list[dict]:
+    tags: dict[int, list[str]] = {}
+    for row in conn.execute("SELECT recipe_id, tag FROM recipe_tags ORDER BY recipe_id, tag"):
+        tags.setdefault(row["recipe_id"], []).append(row["tag"])
+    ingredients: dict[int, list[dict]] = {}
+    for row in conn.execute(
+        "SELECT recipe_id, group_name, quantity, quantity_max, unit, name, note FROM recipe_ingredients ORDER BY recipe_id, position"
+    ):
+        ingredients.setdefault(row["recipe_id"], []).append(
+            {k: row[k] for k in ("quantity", "quantity_max", "unit", "name", "note")} | {"group": row["group_name"]}
+        )
+    steps: dict[int, list[dict]] = {}
+    for row in conn.execute("SELECT recipe_id, text, photo_id, timer_minutes FROM recipe_steps ORDER BY recipe_id, position"):
+        steps.setdefault(row["recipe_id"], []).append({"text": row["text"], "photo_id": row["photo_id"], "timer_minutes": row["timer_minutes"]})
+    result = []
+    for row in conn.execute("SELECT r.*, u.display_name AS author FROM recipes r LEFT JOIN users u ON u.id = r.created_by ORDER BY r.id"):
+        rid = row["id"]
+        result.append(
+            {
+                **{
+                    k: row[k]
+                    for k in (
+                        "id", "title", "category", "servings", "prep_minutes", "cook_minutes", "rest_minutes", "source",
+                        "photo_id", "parent_id", "created_by", "author", "created_at", "updated_at",
+                    )
+                },
+                "tags": tags.get(rid, []),
+                "ingredients": ingredients.get(rid, []),
+                "steps": steps.get(rid, []),
+                "provenance": provenance.of(conn, rid),
+            }
+        )
+    return result
+
+
+def _photos(conn: sqlite3.Connection, data_dir: Path) -> list[dict]:
+    """Photos utilisées par une recette ou une étape (les orphelines sont laissées)."""
+    rows = conn.execute(
+        "SELECT id, width, height, created_at FROM photos WHERE id IN"
+        " (SELECT photo_id FROM recipes UNION SELECT photo_id FROM recipe_steps) ORDER BY id"
+    )
+    result = []
+    for row in rows:
+        exists = photos.file_path(data_dir, row["id"], "full").exists()
+        result.append({**dict(row), "file": f"photos/{row['id']}.jpg" if exists else None})
+    return result
+
+
+def snapshot(conn: sqlite3.Connection, data_dir: Path, user_id: int, family: bool) -> dict:
+    """Données exportées, lues d'un seul tenant (une transaction de lecture)."""
+    conn.execute("BEGIN")
+    try:
+        if family:
+            user_ids = [row["id"] for row in conn.execute("SELECT id FROM users ORDER BY id")]
+        else:
+            user_ids = [user_id]
+        me = conn.execute("SELECT id, display_name FROM users WHERE id = ?", (user_id,)).fetchone()
+        return {
+            "format": FORMAT,
+            "version": VERSION,
+            "app_version": __version__,
+            "exported_at": _now(),
+            "scope": "family" if family else "me",
+            "exported_by": {"id": me["id"], "name": me["display_name"]},
+            "users": _users(conn, user_ids),
+            "photos": _photos(conn, data_dir),
+            "recipes": _recipes(conn),
+        }
+    finally:
+        conn.execute("COMMIT")
+
+
+def write_archive(data: dict, data_dir: Path, out: BinaryIO) -> None:
+    """Écrit l'archive ZIP : le JSON compressé, les photos telles quelles (déjà en JPEG)."""
+    with zipfile.ZipFile(out, "w") as archive:
+        archive.writestr(
+            "export.json",
+            json.dumps(data, ensure_ascii=False, indent=2),
+            compress_type=zipfile.ZIP_DEFLATED,
+        )
+        for photo in data["photos"]:
+            if photo["file"]:
+                archive.write(photos.file_path(data_dir, photo["id"], "full"), photo["file"], compress_type=zipfile.ZIP_STORED)

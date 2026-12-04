@@ -84,6 +84,13 @@ Le serveur ne lit que des sites publics (http ou https, ports standard) : les ad
 
 Tout l'état de l'application est dans le dossier `data/` (base SQLite et dossier `photos/`) : sauvegardez-le.
 
+**Export** : Réglages, « Mes données », télécharge une archive ZIP lisible sans l'application :
+
+- `export.json` : toutes les recettes (ingrédients, étapes, étiquettes, provenance des champs importés), les photos utilisées, et les données personnelles (favoris, notes sur 5, commentaires, historique « cuisinée le », réglages, accueil) ;
+- `photos/` : chaque photo en pleine taille, nommée par son identifiant, celui que citent les recettes.
+
+« Exporter mes données » donne les données personnelles de son compte ; « Exporter les données de la famille », réservé aux administrateurs, celles de tous les comptes. Le champ `version` du fichier indique son format. L'export complète la sauvegarde du dossier `data/` sans la remplacer.
+
 ## Développement
 
 Voir [`CLAUDE.md`](CLAUDE.md) pour la pile, l'arborescence et les conventions.
