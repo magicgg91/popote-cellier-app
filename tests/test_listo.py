@@ -569,4 +569,4 @@ def test_return_address_is_hidden_from_the_access_log():
 
 
 def test_profile_without_listo(logged_client):
-    assert logged_client.get("/api/me").json()["listo"] == {"status": "none"}
+    assert logged_client.get("/api/me").json()["listo"] == {"status": "off"}

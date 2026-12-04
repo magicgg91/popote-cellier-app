@@ -5,7 +5,7 @@ import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
 import { scaleIngredient } from "../quantities.js";
 import { formatDay, loadMeta, sheet, todayIso } from "../recipe-ui.js";
-import { copyButton, shoppingLine } from "../shopping.js";
+import { shoppingActions } from "../shopping.js";
 import { quantityText, unitText } from "./stock.js";
 
 const servingsOf = (query) => {
@@ -66,7 +66,7 @@ function noHousehold(data, back) {
 
 // --- Que me manque-t-il ?
 
-export async function recipeMissingView({ params, query, toast, rerender }) {
+export async function recipeMissingView({ params, query, profile, toast, rerender }) {
   const id = Number(params[0]);
   const servings = servingsOf(query);
   const [data] = await Promise.all([getRecipeStock(id, { household: query.get("foyer"), servings }), loadMeta()]);
@@ -134,13 +134,13 @@ export async function recipeMissingView({ params, query, toast, rerender }) {
       }, icon("check", "icon--sm"));
       return h("div", { class: "pick-row" }, box, tappable(item, rowContent(cap(item.name), hint, item.status === "partial")));
     }));
-    copy.disabled = picked.size === 0;
+    for (const button of actions.buttons) button.disabled = picked.size === 0;
   }
 
-  // Liste de courses : ce qui manque, pour la saisie multi-articles de Listo.
-  const copy = copyButton(() => toBuy
+  // Liste de courses : ce qui manque, envoyé à Listo ou copié.
+  const actions = shoppingActions(() => toBuy
     .filter((item) => picked.has(item.position))
-    .map((item) => shoppingLine(item.name, recipeAmount(item.status === "partial" ? item.missing : item.quantity, item.unit))), toast);
+    .map((item) => ({ name: item.name, amount: recipeAmount(item.status === "partial" ? item.missing : item.quantity, item.unit) })), { profile, toast });
   drawBuy();
 
   const stockRows = inStock.map((item) => {
@@ -175,7 +175,7 @@ export async function recipeMissingView({ params, query, toast, rerender }) {
       // Ingrédients non suivis : on peut quand même leur donner un produit.
       canWrite && untracked.length > 0 && h("div", { class: "filter-row filter-row--wrap" },
         untracked.map((item) => h("button", { type: "button", class: "filter-chip filter-chip--tap", "aria-label": t("stock.recipe.link.edit", { name: item.name }), onClick: () => chooseProduct(item) }, cap(item.name)))),
-      toBuy.length > 0 && h("div", { class: "stack stack--sm" }, copy, h("p", { class: "muted small center" }, t("shopping.copy.hint"))),
+      toBuy.length > 0 && h("div", { class: "stack stack--sm" }, actions.node, h("p", { class: "muted small center" }, t("shopping.copy.hint"))),
       canWrite && h("a", { class: "btn btn--ghost btn--block", href: `#/recettes/${id}/retrait?personnes=${data.servings}&foyer=${data.household.id}` }, t("stock.deduct.open")),
     ),
   ];

@@ -52,14 +52,14 @@ def profile(conn: sqlite3.Connection, user_id: int) -> dict:
             "onboarded": bool(user["onboarded"]),
         },
         "modules": modules(conn, user_id),
-        # Liaison avec Listo : son état seulement (none, connected, lost), pour montrer « Envoyer à Listo ».
+        # Liaison avec Listo : son état seulement (off : pas d'adresse ; none, connected, lost).
         "listo": {"status": listo_status(conn, user_id)},
     }
 
 
 def listo_status(conn: sqlite3.Connection, user_id: int) -> str:
     row = conn.execute("SELECT status FROM listo_connections WHERE user_id = ?", (user_id,)).fetchone()
-    return row["status"] if row else "none"
+    return row["status"] if row else "off"
 
 
 def update_settings(conn: sqlite3.Connection, user_id: int, changes: dict) -> None:

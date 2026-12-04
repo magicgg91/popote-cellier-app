@@ -4,7 +4,7 @@ import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
 import { formatMinutes, scaleIngredient } from "../quantities.js";
 import { confirmAction, formatDay, isUrl, loadMeta, recipePhoto, sheet, sourceLabel, starRating, todayIso } from "../recipe-ui.js";
-import { copyButton, shoppingLine } from "../shopping.js";
+import { shoppingActions } from "../shopping.js";
 
 // Nombre de personnes choisi, gardé par recette le temps de la session.
 const chosenServings = new Map();
@@ -173,7 +173,7 @@ export async function recipeView({ params, profile, toast, pane = false }) {
     // Cochés d'office : les ingrédients qui ont une quantité (pas le sel ni le poivre).
     const picked = new Set(items.filter((item) => item.quantity != null).map((item) => item.index));
     const list = h("div", { class: "group" });
-    const copy = copyButton(() => items.filter((item) => picked.has(item.index)).map((item) => shoppingLine(item.name, item.amount)), toast);
+    const actions = shoppingActions(() => items.filter((item) => picked.has(item.index)).map(({ name, amount }) => ({ name, amount })), { profile, toast });
     const draw = () => {
       replaceChildren(list, items.map((item) => {
         const box = h("button", {
@@ -187,12 +187,12 @@ export async function recipeView({ params, profile, toast, pane = false }) {
         }, icon("check", "icon--sm"));
         return h("div", { class: "pick-row" }, box, h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, item.name), item.amount && h("span", { class: "muted small" }, item.amount)));
       }));
-      copy.disabled = picked.size === 0;
+      for (const button of actions.buttons) button.disabled = picked.size === 0;
     };
     draw();
     sheet(
       t("shopping.recipe.title", { n: servings }),
-      h("div", { class: "stack" }, h("p", { class: "muted small" }, t("shopping.recipe.help")), list, copy, h("p", { class: "muted small center" }, t("shopping.copy.hint"))),
+      h("div", { class: "stack" }, h("p", { class: "muted small" }, t("shopping.recipe.help")), list, actions.node, h("p", { class: "muted small center" }, t("shopping.copy.hint"))),
     );
   }
   const minus = h("button", { type: "button", class: "stepper__btn", "aria-label": t("recipe.servings.less"), "data-focus-key": "less" }, icon("minus"));

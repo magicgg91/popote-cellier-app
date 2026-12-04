@@ -19,7 +19,7 @@ Les recettes sont communes à toute la famille. Les favoris, les notes, les comm
 - **J'ai cuisiné cette recette** : note la date du jour dans l'historique. Une date se retire depuis l'historique.
 - **Passer en mode cuisine** : voir [Le mode cuisine](mode-cuisine.md).
 - **Que me manque-t-il ?** : avec le module Stock, voir [Recettes et stock](recettes-et-stock.md).
-- **Liste de courses** : sans le module Stock, tous les ingrédients pour le nombre de personnes choisi. Décochez ce que vous avez déjà ; « Copier la liste de courses » les copie avec leurs quantités, prêts à coller dans votre liste de courses.
+- **Liste de courses** : sans le module Stock, tous les ingrédients pour le nombre de personnes choisi. Décochez ce que vous avez déjà ; « Copier la liste de courses » les copie avec leurs quantités, prêts à coller dans votre liste de courses ; avec Listo relié, « Envoyer à Listo » les envoie (voir [Envoyer à Listo](listo.md)).
 
 ## Ajouter une recette
 

@@ -1,0 +1,49 @@
+# Envoyer à Listo
+
+Popote envoie les produits à racheter vers vos listes de courses Listo : chaque produit dans la liste de votre choix, avec sa quantité. Listo le range dans son rayon habituel. Un article déjà dans la liste et non coché n'est pas doublé ; un article coché (acheté la dernière fois) est remis dans la liste avec la nouvelle quantité.
+
+## Relier votre Listo
+
+Dans Réglages › Listo :
+
+1. **Adresse de votre Listo** : par exemple `https://listo.exemple.fr`, puis « Enregistrer ». Chaque compte Popote choisit son Listo.
+2. **Connecter Listo** : Listo s'ouvre sur l'écran « Autoriser un assistant IA ». C'est normal : c'est ainsi que Listo appelle toutes les applications qui s'y connectent. Choisissez « Lecture et écriture », puis « Certaines listes » et cochez vos listes de courses. Confirmez avec votre mot de passe Listo, puis « Autoriser ».
+3. De retour dans Popote, le réglage indique « Connecté ».
+
+![Le réglage Listo, connecté](images/listo-reglage.webp)
+
+> Faites-le une fois, de préférence depuis un ordinateur ou depuis Safari : l'application installée sur l'écran d'accueil d'un iPhone peut ne pas revenir dans Popote. Ensuite, tout se fait depuis le téléphone, sans repasser par Listo.
+
+Popote ne voit que les listes que vous avez cochées. Pour en ajouter une, reconnectez Listo et cochez-la.
+
+## Envoyer des produits
+
+« Envoyer à Listo » se trouve partout où l'on peut copier la liste de courses :
+
+- **Stock**, filtres « Sous le seuil » et « Habituels » : les produits affichés ;
+- **fiche d'un produit** : ce produit seul ;
+- **Que me manque-t-il ?** : les ingrédients cochés ;
+- **recette, sans le module Stock** : « Liste de courses », puis les ingrédients cochés.
+
+Une fenêtre montre ce qui va partir. Pour chaque produit :
+
+- **la case** : décochez ce que vous ne voulez pas envoyer ;
+- **la quantité** : préremplie (ce qui manque pour revenir au seuil, ou la quantité de la recette), modifiable. Laissée vide, Listo garde la quantité qu'il connaissait ;
+- **la liste** : si vous en avez plusieurs. Popote propose la dernière liste choisie pour ce produit ; « Tout vers » met tous les produits dans la même liste.
+
+![La fenêtre d'envoi](images/listo-envoi.webp)
+
+Rien ne part avant « Envoyer ». Ensuite, chaque produit indique ce qui s'est passé : ajouté (avec son rayon quand Listo le connaît), remis dans la liste, déjà dans la liste, ou refusé par Listo avec sa raison.
+
+« Copier » reste disponible à côté, pour coller la liste ailleurs.
+
+## Couper la connexion
+
+- Dans Popote : Réglages › Listo › « Déconnecter Listo ».
+- Dans Listo : Mon compte › Assistants IA › « Déconnecter ».
+
+Si Listo coupe la connexion (mot de passe changé, connexion retirée), Popote affiche « La connexion à Listo a été coupée » : reconnectez Listo dans les réglages. Popote garde la connexion vivante d'elle-même, même si vous n'envoyez rien pendant des semaines.
+
+## Pour l'administrateur
+
+Sur le serveur Listo, `LISTO_MCP=on` doit être réglé. Si `LISTO_MCP_SITES` est réglé, ajoutez-y le site de Popote. Le serveur de Popote doit joindre Listo par son adresse https publique. Le compte Listo de chaque personne doit avoir la case « Assistants IA » cochée.

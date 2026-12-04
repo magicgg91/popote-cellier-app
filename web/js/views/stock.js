@@ -8,7 +8,8 @@ import { h, icon, replaceChildren } from "../dom.js";
 import { getLocale, t } from "../i18n.js";
 import { confirmAction, formatDay, sheet, todayIso } from "../recipe-ui.js";
 import { cameraAvailable, startScanner, validBarcode } from "../scanner.js";
-import { copyButton, shoppingLine } from "../shopping.js";
+import { shoppingActions } from "../shopping.js";
+import { listoAvailable, listoButton } from "../listo.js";
 
 const FILTERS = ["all", "soon", "below", "usual"];
 const SHOPPING_FILTERS = ["below", "usual"];
@@ -177,7 +178,7 @@ export async function stockView({ query, profile, toast, rerender }) {
       // Sous le seuil ou habituels : les produits affichés, à coller dans une liste de courses.
       SHOPPING_FILTERS.includes(state.filter) &&
         h("div", { class: "stack stack--sm" },
-          copyButton(() => shown.map((product) => shoppingLine(product.name, toRebuy(product))), toast, "btn--secondary"),
+          shoppingActions(() => shown.map((product) => ({ name: product.name, amount: toRebuy(product) })), { profile, toast }).node,
           h("p", { class: "muted small center" }, t("shopping.copy.hint"))),
     );
   }
@@ -552,7 +553,7 @@ function lotText(lot) {
   return parts.join(" · ");
 }
 
-export async function stockProductView({ params, query, mode, toast }) {
+export async function stockProductView({ params, query, mode, profile, toast }) {
   const isNew = mode === "new";
   let product;
   let context;
@@ -766,14 +767,15 @@ export async function stockProductView({ params, query, mode, toast }) {
 
   // Lecture seule : un résumé, sans champs.
   const detailRow = (label, value) => value && h("div", { class: "detail-row" }, h("dt", { class: "muted small" }, label), h("dd", {}, value));
-  const location = context.locations.find((loc) => loc.id === values.location_id);
+  // « place » et non « location » : ce nom cacherait window.location (retour après l'enregistrement).
+  const place = context.locations.find((loc) => loc.id === values.location_id);
   const readOnly = h(
     "dl",
     { class: "card stack stack--sm detail-list" },
     values.photo_id && h("img", { class: "product-photo__img", src: photoUrl(values.photo_id, "thumb"), alt: "" }),
     detailRow(t("stock.brand"), values.brand),
     detailRow(t("stock.barcode"), values.barcode),
-    detailRow(t("stock.location"), location ? location.name : t("stock.no_location")),
+    detailRow(t("stock.location"), place ? place.name : t("stock.no_location")),
     detailRow(t("stock.category"), t(`stock.category.${values.category}`)),
     detailRow(t("stock.threshold"), values.threshold != null && quantityText(values.threshold, values.unit)),
     values.usual && detailRow(t("stock.usual"), t("stock.usual.hint")),
@@ -803,6 +805,8 @@ export async function stockProductView({ params, query, mode, toast }) {
     canWrite && (isNew
       ? h("section", { class: "card stack", "aria-labelledby": "first-lot" }, h("h2", { class: "card-title", id: "first-lot" }, t("stock.first_lot")), firstQty.node, firstUseBy.node, firstBestBefore.node)
       : lotsBox),
+    // Un seul produit vers Listo : la quantité qui manque pour revenir au seuil.
+    !isNew && listoAvailable(profile) && listoButton(() => [{ name: product.name, quantity: toRebuy(product) }], { profile, toast }, "btn--secondary"),
     canWrite && h(
       "section",
       { class: "card stack", "aria-labelledby": "restock" },
