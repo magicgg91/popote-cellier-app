@@ -1,6 +1,64 @@
 {
+  "meta.locale": "fr-FR",
   "app.name": "Popote & Cellier",
-  "app.under_construction": "Application en construction.",
-  "health.ok": "Serveur joignable, version {version}.",
-  "health.error": "Le serveur ne répond pas."
+
+  "nav.label": "Navigation principale",
+  "nav.home": "Accueil",
+  "nav.recipes": "Recettes",
+  "nav.settings": "Réglages",
+
+  "home.hello": "Bonjour {name}",
+  "home.placeholder": "Vos tuiles s'afficheront ici : recette du jour, favorites, récentes et raccourcis.",
+
+  "recipes.title": "Recettes",
+  "recipes.empty": "Aucune recette pour l'instant.",
+
+  "module.recipes": "Recettes",
+  "module.recipes.hint": "Saisir, importer, cuisiner",
+  "module.stock": "Stock",
+  "module.stock.hint": "Garde-manger et produits ménagers",
+  "module.wine": "Cave à vin",
+  "module.wine.hint": "Bouteilles, emplacements, dégustations",
+  "module.spirits": "Cave à spiritueux",
+  "module.spirits.hint": "Whisky, rhum, gin et autres",
+  "module.coming": "À venir",
+
+  "theme.light": "Clair",
+  "theme.dark": "Sombre",
+  "theme.auto": "Auto",
+
+  "accent.terracotta": "Terracotta",
+  "accent.olive": "Olive",
+  "accent.blue": "Bleu",
+  "accent.plum": "Prune",
+  "accent.fir": "Sapin",
+
+  "settings.title": "Réglages",
+  "settings.account": "Mon compte",
+  "settings.role.admin": "Administrateur",
+  "settings.role.user": "Membre de la famille",
+  "settings.appearance": "Apparence",
+  "settings.theme": "Thème",
+  "settings.accent": "Couleur d'accent",
+  "settings.accent.personal": "· pour vous seul",
+  "settings.modules": "Mes modules",
+  "settings.modules.help": "Un module masqué garde toutes ses données. Ce choix ne change rien pour les autres comptes.",
+  "settings.logout": "Se déconnecter",
+
+  "welcome.step": "Étape {step} sur {total}",
+  "welcome.title": "Bienvenue sur Popote & Cellier",
+  "welcome.modules.intro": "Choisissez ce que vous voulez suivre. Ce choix ne concerne que vous, et se change à tout moment dans les réglages.",
+  "welcome.next": "Continuer",
+  "welcome.next.hint": "Étape suivante : thème et couleur",
+  "welcome.appearance.title": "À votre goût",
+  "welcome.appearance.intro": "Choisissez le thème et la couleur de l'application. Personne d'autre n'est concerné.",
+  "welcome.finish": "Commencer",
+  "welcome.back": "Retour",
+
+  "signedout.title": "Vous êtes déconnecté",
+  "signedout.text": "À bientôt en cuisine.",
+  "signedout.login": "Se reconnecter",
+
+  "error.save": "L'enregistrement a échoué. Réessayez.",
+  "error.server": "Le serveur ne répond pas. Réessayez dans un instant."
 }

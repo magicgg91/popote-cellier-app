@@ -1,14 +1,14 @@
 /* ==========================================================================
-   POPOTE & CELLIER — variables de thème et base
-   Point de départ : sections 1 à 4 du kit de design de Listo.
-   Les composants propres à Popote & Cellier s'ajoutent à la suite.
-   Thème : <html data-theme="light|dark|auto">.
+   POPOTE & CELLIER — variables de thème et composants
+   Inspiré du kit de design de Listo : mêmes tailles, espacements, rayons et
+   zones tactiles ; palette chaude et couleur d'accent au choix.
+   <html data-theme="light|dark|auto" data-accent="terracotta|olive|blue|plum|fir">
+   Chaque couleur est écrite une fois : light-dark(clair, sombre).
    ========================================================================== */
 
-/* ---------- 1. Variables (communes aux deux thèmes) ---------- */
+/* ---------- 1. Variables communes ---------- */
 :root {
   --font: system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
   /* Tailles de texte (jamais sous 14 px) */
   --text-sm: 14px;
@@ -40,145 +40,246 @@
   --tap: 48px;
   --tap-min: 44px;
 
-  /* Mouvement (< 200 ms) */
+  /* Mouvement */
   --dur-fast: 160ms;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
-  /* Largeur de contenu plafonnée (ordinateur) */
   --content-max: 720px;
+  --nav-h: 68px;
 }
 
-/* ---------- 2. Variables de couleur : thème clair (défaut) ---------- */
-:root,
-[data-theme="light"] {
-  --color-bg: #F4F7FB;
-  --color-surface: #FFFFFF;
-  --color-text: #0F1B2D;
-  --color-text-2: #5B6B82;
-  --color-border: #DCE4EF;
-  --color-control: #7C8DA7;          /* bordure des cases, champs, interrupteurs (3:1) */
-  --color-neutral-soft: #E9EEF6;
-  --color-accent: #2F6FED;
-  --color-accent-soft: #E3ECFD;
-  --color-accent-ink: #1F55C7;       /* texte accentué (AA sur blanc et sur accent doux) */
-  --color-on-accent: #FFFFFF;
-  --color-success: #1F9D6B;
-  --color-success-ink: #167A53;      /* texte « à jour » (AA) */
-  --color-danger: #C73A3A;           /* #D64545 assombri pour le texte blanc (AA) */
-  --color-danger-ink: #B83232;
-  --color-danger-soft: #FBE9E9;
-  --color-on-danger: #FFFFFF;
-  --color-inverse-bg: #0F1B2D;       /* toasts, pastille hors ligne */
-  --color-inverse-text: #F4F7FB;
-  --color-inverse-accent: #9DBBF7;
-  --color-scrim: rgba(15, 27, 45, 0.42);
-  --shadow-1: 0 1px 2px rgba(15, 27, 45, 0.06);
-  --shadow-pop: 0 8px 24px rgba(15, 27, 45, 0.14);
-  --shadow-sheet: 0 -8px 24px rgba(15, 27, 45, 0.14);
-  --shadow-fab: 0 6px 16px rgba(47, 111, 237, 0.32);
-  /* Étiquettes des notes (16.32) : fond doux et encre, lisibles (AA) */
-  --label-gris-bg: #E5E7EB; --label-gris-ink: #374151;
-  --label-rouge-bg: #FDE2E1; --label-rouge-ink: #B42318;
-  --label-orange-bg: #FFEAD5; --label-orange-ink: #B54708;
-  --label-jaune-bg: #FEF3C7; --label-jaune-ink: #854A0E;
-  --label-vert-bg: #DCFCE7; --label-vert-ink: #166534;
-  --label-bleu-bg: #DBEAFE; --label-bleu-ink: #1D4ED8;
-  --label-violet-bg: #EDE9FE; --label-violet-ink: #6D28D9;
-  --label-rose-bg: #FCE7F3; --label-rose-ink: #BE185D;
-  color-scheme: light;
+/* ---------- 2. Thème ---------- */
+:root, [data-theme="light"] { color-scheme: light; }
+[data-theme="dark"] { color-scheme: dark; }
+[data-theme="auto"] { color-scheme: light dark; }
+
+:root {
+  --color-bg: light-dark(#F7F3EE, #16110E);
+  --color-surface: light-dark(#FFFFFF, #221A15);
+  --color-text: light-dark(#2A1D16, #F3EBE4);
+  --color-text-2: light-dark(#6E5D52, #B9A99C);
+  --color-border: light-dark(#E7DDD3, #3A2E26);
+  --color-control: light-dark(#9C8B7E, #7D6D62);        /* bordures des champs (3:1) */
+  --color-neutral-soft: light-dark(#F1E9E0, #2C221C);
+  --color-success: light-dark(#2E7D4F, #5CC08A);
+  --color-success-ink: light-dark(#23633D, #7BD3A3);
+  --color-success-soft: light-dark(#E3EFE6, #1C2E23);
+  --color-warn: light-dark(#B37A12, #E0A43A);
+  --color-warn-ink: light-dark(#7A4D00, #F2C46F);
+  --color-warn-soft: light-dark(#FDEFD3, #3A2B12);
+  --color-danger: light-dark(#C73A3A, #F06B6B);
+  --color-danger-ink: light-dark(#B83232, #F58A8A);
+  --color-danger-soft: light-dark(#FBE9E9, #3A2230);
+  --color-on-danger: light-dark(#FFFFFF, #1A0B0B);
+  --color-inverse-bg: light-dark(#2A1D16, #F3EBE4);
+  --color-inverse-text: light-dark(#F7F3EE, #16110E);
+  --color-scrim: light-dark(rgba(42, 29, 22, 0.42), rgba(0, 0, 0, 0.6));
+  --color-glass: light-dark(rgba(255, 255, 255, 0.86), rgba(34, 26, 21, 0.86));
+  --shadow-1: 0 1px 2px light-dark(rgba(42, 29, 22, 0.06), rgba(0, 0, 0, 0.3));
+  --shadow-pop: 0 8px 24px light-dark(rgba(42, 29, 22, 0.14), rgba(0, 0, 0, 0.4));
 }
 
-/* ---------- 3. Thème sombre ---------- */
-[data-theme="dark"] {
-  --color-bg: #0C1422;
-  --color-surface: #131E31;
-  --color-text: #E6EDF7;
-  --color-text-2: #93A3BB;
-  --color-border: #24324A;
-  --color-control: #6E819F;
-  --color-neutral-soft: #1C2A42;
-  --color-accent: #5B8DEF;
-  --color-accent-soft: #1B2A47;
-  --color-accent-ink: #9DBBF7;
-  --color-on-accent: #08101D;        /* texte sombre sur l'accent clair (5,7:1) */
-  --color-success: #3CC48E;
-  --color-success-ink: #3CC48E;
-  --color-danger: #F06B6B;
-  --color-danger-ink: #F58A8A;
-  --color-danger-soft: #3A2230;
-  --color-on-danger: #1A0B0B;
-  --color-inverse-bg: #E6EDF7;
-  --color-inverse-text: #0C1422;
-  --color-inverse-accent: #1F55C7;
-  --color-scrim: rgba(3, 8, 16, 0.64);
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.32);
-  --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.5);
-  --shadow-sheet: 0 -12px 32px rgba(0, 0, 0, 0.5);
-  --shadow-fab: 0 6px 16px rgba(0, 0, 0, 0.45);
-  /* Étiquettes des notes (16.32) : fond doux et encre, lisibles (AA) */
-  --label-gris-bg: #2A3447; --label-gris-ink: #D1D9E6;
-  --label-rouge-bg: #44202A; --label-rouge-ink: #FCA5A5;
-  --label-orange-bg: #432A18; --label-orange-ink: #FDBA74;
-  --label-jaune-bg: #3D3416; --label-jaune-ink: #FCD34D;
-  --label-vert-bg: #163A2B; --label-vert-ink: #86EFAC;
-  --label-bleu-bg: #1B2D4F; --label-bleu-ink: #93C5FD;
-  --label-violet-bg: #2E2650; --label-violet-ink: #C4B5FD;
-  --label-rose-bg: #45203A; --label-rose-ink: #F9A8D4;
-  color-scheme: dark;
+/* ---------- 3. Couleurs d'accent (contraste AA vérifié dans les deux thèmes) ---------- */
+:root, [data-accent="terracotta"] {
+  --color-accent: light-dark(#B9512C, #E07A52);
+  --color-accent-soft: light-dark(#F7E4DA, #3B241A);
+  --color-accent-ink: light-dark(#9A3F1F, #F2A27F);
+  --color-on-accent: light-dark(#FFFFFF, #1A0D07);
 }
-
-/* Thème automatique : ajouter data-theme="auto" sur <html> */
-@media (prefers-color-scheme: dark) {
-  [data-theme="auto"] {
-    --color-bg: #0C1422; --color-surface: #131E31; --color-text: #E6EDF7;
-    --color-text-2: #93A3BB; --color-border: #24324A; --color-control: #6E819F;
-    --color-neutral-soft: #1C2A42; --color-accent: #5B8DEF; --color-accent-soft: #1B2A47;
-    --color-accent-ink: #9DBBF7; --color-on-accent: #08101D; --color-success: #3CC48E;
-    --color-success-ink: #3CC48E; --color-danger: #F06B6B; --color-danger-ink: #F58A8A;
-    --color-danger-soft: #3A2230; --color-on-danger: #1A0B0B; --color-inverse-bg: #E6EDF7;
-    --color-inverse-text: #0C1422; --color-inverse-accent: #1F55C7; --color-scrim: rgba(3, 8, 16, 0.64);
-    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.32); --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.5);
-    --shadow-sheet: 0 -12px 32px rgba(0, 0, 0, 0.5); --shadow-fab: 0 6px 16px rgba(0, 0, 0, 0.45);
-    --label-gris-bg: #2A3447; --label-gris-ink: #D1D9E6; --label-rouge-bg: #44202A; --label-rouge-ink: #FCA5A5;
-    --label-orange-bg: #432A18; --label-orange-ink: #FDBA74; --label-jaune-bg: #3D3416; --label-jaune-ink: #FCD34D;
-    --label-vert-bg: #163A2B; --label-vert-ink: #86EFAC; --label-bleu-bg: #1B2D4F; --label-bleu-ink: #93C5FD;
-    --label-violet-bg: #2E2650; --label-violet-ink: #C4B5FD; --label-rose-bg: #45203A; --label-rose-ink: #F9A8D4;
-    color-scheme: dark;
-  }
+[data-accent="olive"] {
+  --color-accent: light-dark(#5E6B2E, #A3B567);
+  --color-accent-soft: light-dark(#E9EDD8, #2A3019);
+  --color-accent-ink: light-dark(#4A5523, #C3D18C);
+  --color-on-accent: light-dark(#FFFFFF, #141808);
 }
+[data-accent="blue"] {
+  --color-accent: light-dark(#2A66DE, #5B8DEF);
+  --color-accent-soft: light-dark(#E3ECFD, #1B2A47);
+  --color-accent-ink: light-dark(#1F55C7, #9DBBF7);
+  --color-on-accent: light-dark(#FFFFFF, #08101D);
+}
+[data-accent="plum"] {
+  --color-accent: light-dark(#7B3B6A, #C98AB8);
+  --color-accent-soft: light-dark(#F3E3EE, #3A2234);
+  --color-accent-ink: light-dark(#66304F, #E2B3D5);
+  --color-on-accent: light-dark(#FFFFFF, #1C0B17);
+}
+[data-accent="fir"] {
+  --color-accent: light-dark(#2E6B5B, #6FB8A3);
+  --color-accent-soft: light-dark(#DDEEE8, #1D332D);
+  --color-accent-ink: light-dark(#235446, #9ED4C4);
+  --color-on-accent: light-dark(#FFFFFF, #08170F);
+}
+/* Pastilles du choix de couleur : leur propre teinte, quel que soit l'accent courant. */
+.swatch[data-value="terracotta"] { --swatch: light-dark(#B9512C, #E07A52); }
+.swatch[data-value="olive"] { --swatch: light-dark(#5E6B2E, #A3B567); }
+.swatch[data-value="blue"] { --swatch: light-dark(#2A66DE, #5B8DEF); }
+.swatch[data-value="plum"] { --swatch: light-dark(#7B3B6A, #C98AB8); }
+.swatch[data-value="fir"] { --swatch: light-dark(#2E6B5B, #6FB8A3); }
 
 /* ---------- 4. Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
-
-.app {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
+html, body { margin: 0; height: 100%; }
+body {
   background: var(--color-bg);
   color: var(--color-text);
   font: 400 var(--text-base) / var(--lh-base) var(--font);
   -webkit-font-smoothing: antialiased;
 }
-/* :where() = spécificité nulle, pour que les classes des composants gardent leurs marges et paddings */
-:where(.app h1, .app h2, .app h3, .app h4, .app p, .app ul) { margin: 0; padding: 0; }
-:where(.app ul) { list-style: none; }
-:where(.app button, .app input, .app textarea, .app select) { font: inherit; color: inherit; }
-.app button { cursor: pointer; }
-.app :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+:where(h1, h2, h3, p, ul, ol) { margin: 0; padding: 0; }
+:where(ul, ol) { list-style: none; }
+:where(button, input, textarea, select) { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
 
 .icon { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .icon--sm { width: 20px; height: 20px; }
 .icon--xs { width: 16px; height: 16px; }
 .icon--lg { width: 32px; height: 32px; }
-
 .muted { color: var(--color-text-2); }
-.display { font-size: var(--text-display); font-weight: 700; line-height: 1.15; }
-.grow { flex: 1; min-width: 0; }
+.small { font-size: var(--text-sm); }
 .stack { display: flex; flex-direction: column; gap: var(--space-2); }
-.stack--sm { gap: var(--space-1); }
-.body { flex: 1; min-height: 0; overflow: hidden auto; padding: var(--space-1) var(--space-2) var(--space-3); }
-.footer { display: flex; flex-direction: column; gap: var(--space-1); padding: 12px var(--space-2) calc(var(--space-3) + env(safe-area-inset-bottom, 0px)); background: var(--color-surface); border-top: 1px solid var(--color-border); }
+.stack--lg { gap: var(--space-3); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
+/* ---------- 5. Mise en page ---------- */
+.app { min-height: 100%; display: flex; flex-direction: column; }
+.view {
+  flex: 1;
+  width: 100%;
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-2) calc(var(--nav-h) + var(--space-6) + env(safe-area-inset-bottom, 0px));
+}
+.view--bare { padding-bottom: var(--space-4); }
+.page-head { display: flex; align-items: center; gap: var(--space-1); margin-bottom: var(--space-2); }
+.page-head__text { flex: 1; min-width: 0; }
+.display { font-size: var(--text-display); font-weight: 700; line-height: 1.15; }
+.title { font-size: var(--text-title); font-weight: 700; line-height: var(--lh-tight); }
+.eyebrow { font-size: var(--text-sm); font-weight: 600; color: var(--color-accent-ink); }
+.section-title { font-size: var(--text-sm); font-weight: 600; color: var(--color-text-2); margin: 0 0 var(--space-1); }
+
+/* ---------- 6. Boutons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1);
+  min-height: var(--tap); padding: 0 var(--space-3);
+  border: 1px solid transparent; border-radius: var(--radius-pill);
+  font-size: var(--text-base); font-weight: 600; text-decoration: none;
+  transition: background var(--dur-fast) var(--ease);
+}
+.btn--primary { background: var(--color-accent); color: var(--color-on-accent); }
+.btn--secondary { background: var(--color-surface); border-color: var(--color-control); color: var(--color-text); }
+.btn--soft { background: var(--color-accent-soft); color: var(--color-accent-ink); }
+.btn--ghost { background: transparent; color: var(--color-accent-ink); }
+.btn--danger-outline { background: var(--color-surface); border-color: var(--color-danger-ink); color: var(--color-danger-ink); }
+.btn--block { width: 100%; }
+.btn--lg { min-height: 56px; font-size: var(--text-item); }
+.icon-btn {
+  width: var(--tap); height: var(--tap); flex: none;
+  display: grid; place-items: center;
+  border: 0; border-radius: var(--radius-pill);
+  background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-1);
+}
+
+/* ---------- 7. Cartes, groupes, lignes ---------- */
+.card { background: var(--color-surface); border-radius: var(--radius-md); padding: var(--space-2); box-shadow: var(--shadow-1); }
+.group { background: var(--color-surface); border-radius: var(--radius-md); overflow: hidden; box-shadow: var(--shadow-1); }
+.row { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: var(--space-1) var(--space-2); }
+.row + .row { border-top: 1px solid var(--color-border); }
+.row__main { flex: 1; min-width: 0; }
+.row__title { font-weight: 500; }
+.row--off .row__title { color: var(--color-text-2); }
+.avatar {
+  width: 44px; height: 44px; flex: none; display: grid; place-items: center;
+  border-radius: var(--radius-pill); background: var(--color-accent-soft); color: var(--color-accent-ink); font-weight: 700;
+}
+.badge {
+  display: inline-flex; align-items: center; padding: 2px 10px; border-radius: var(--radius-pill);
+  background: var(--color-neutral-soft); color: var(--color-text-2); font-size: var(--text-sm); font-weight: 600; white-space: nowrap;
+}
+.module-icon {
+  width: 44px; height: 44px; flex: none; display: grid; place-items: center;
+  border-radius: var(--radius-sm); background: var(--color-neutral-soft); color: var(--color-text-2);
+}
+.module-icon--on { background: var(--color-accent-soft); color: var(--color-accent-ink); }
+.empty { text-align: center; padding: var(--space-5) var(--space-2); color: var(--color-text-2); display: grid; justify-items: center; gap: var(--space-1); }
+
+/* ---------- 8. Interrupteur, choix segmenté, pastilles ---------- */
+.switch {
+  position: relative; width: 52px; height: 32px; flex: none;
+  border: 2px solid var(--color-control); border-radius: var(--radius-pill); background: var(--color-surface); padding: 0;
+  transition: background var(--dur-fast) var(--ease);
+}
+.switch::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px;
+  border-radius: var(--radius-pill); background: var(--color-control);
+  transition: transform var(--dur-fast) var(--ease);
+}
+.switch[aria-checked="true"] { background: var(--color-accent); border-color: var(--color-accent); }
+.switch[aria-checked="true"]::after { transform: translateX(20px); background: var(--color-on-accent); }
+.switch:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.segmented {
+  display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 4px;
+  padding: 4px; border-radius: var(--radius-pill); background: var(--color-neutral-soft);
+}
+.segmented button {
+  min-height: var(--tap-min); border: 0; border-radius: var(--radius-pill); background: transparent;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.segmented button[aria-checked="true"] { background: var(--color-surface); font-weight: 600; box-shadow: var(--shadow-1); }
+
+.swatches { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-0); }
+.swatch-item { display: grid; justify-items: center; gap: var(--space-0); font-size: var(--text-sm); color: var(--color-text-2); text-align: center; }
+.swatch {
+  width: var(--tap); height: var(--tap); border: 0; border-radius: var(--radius-pill);
+  background: var(--swatch); color: light-dark(#FFFFFF, #1A0D07); display: grid; place-items: center;
+}
+.swatch[aria-checked="true"] { box-shadow: 0 0 0 3px var(--color-surface), 0 0 0 5px var(--swatch); }
+.swatch:not([aria-checked="true"]) .icon { visibility: hidden; }
+.swatch-item:has([aria-checked="true"]) { color: var(--color-text); font-weight: 600; }
+
+/* ---------- 9. Navigation du bas (verre) ---------- */
+.nav {
+  position: fixed; z-index: 10;
+  left: 50%; transform: translateX(-50%);
+  bottom: calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
+  width: min(calc(100% - 2 * var(--space-2)), var(--content-max));
+  height: var(--nav-h); padding: 6px;
+  display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column;
+  border-radius: var(--radius-pill); border: 1px solid var(--color-border);
+  background: var(--color-glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  box-shadow: var(--shadow-pop);
+}
+.nav a {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border-radius: var(--radius-pill); color: var(--color-text-2); text-decoration: none; font-size: var(--text-sm); font-weight: 500;
+}
+.nav a[aria-current="page"] { background: var(--color-accent-soft); color: var(--color-accent-ink); font-weight: 600; }
+
+/* ---------- 10. Assistant, pied d'étape ---------- */
+.choice-card {
+  display: flex; align-items: center; gap: 12px; min-height: 76px; padding: 12px var(--space-2);
+  background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md);
+}
+.choice-card--on { border: 2px solid var(--color-accent); }
+.step-footer {
+  position: sticky; bottom: 0; margin: var(--space-3) calc(-1 * var(--space-2)) 0;
+  padding: 12px var(--space-2) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+  background: var(--color-bg); display: grid; gap: var(--space-1);
+}
+
+/* ---------- 11. Message éphémère ---------- */
+.toast {
+  position: fixed; z-index: 20; left: 50%; transform: translateX(-50%);
+  bottom: calc(var(--nav-h) + var(--space-4) + env(safe-area-inset-bottom, 0px));
+  max-width: calc(100% - 2 * var(--space-2)); padding: 12px var(--space-2);
+  border-radius: var(--radius-sm); background: var(--color-inverse-bg); color: var(--color-inverse-text);
+  box-shadow: var(--shadow-pop);
+}
+
+/* ---------- 12. Mouvement réduit ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
+}

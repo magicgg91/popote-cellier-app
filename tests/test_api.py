@@ -1,0 +1,18 @@
+def test_change_settings(logged_client):
+    response = logged_client.patch("/api/me/settings", json={"theme": "dark", "accent": "plum", "onboarded": True})
+    assert response.status_code == 200
+    assert response.json()["settings"] == {"theme": "dark", "accent": "plum", "language": "fr", "onboarded": True}
+
+
+def test_invalid_settings(logged_client):
+    assert logged_client.patch("/api/me/settings", json={"accent": "fluo"}).status_code == 422
+    assert logged_client.patch("/api/me/settings", json={"theme": "rose"}).status_code == 422
+    assert logged_client.patch("/api/me/settings", json={"colour": "x"}).status_code == 422
+
+
+def test_modules(logged_client):
+    response = logged_client.put("/api/me/modules/recipes", json={"enabled": False})
+    assert response.status_code == 200
+    assert response.json()["modules"][0] == {"id": "recipes", "available": True, "enabled": False}
+    assert logged_client.put("/api/me/modules/wine", json={"enabled": True}).status_code == 409
+    assert logged_client.put("/api/me/modules/garage", json={"enabled": True}).status_code == 404

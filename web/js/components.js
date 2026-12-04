@@ -1,0 +1,83 @@
+// Composants partagés entre les vues : choix du thème, de la couleur, des modules.
+import { h, icon } from "./dom.js";
+import { t } from "./i18n.js";
+
+export const THEMES = [
+  { id: "light", icon: "sun" },
+  { id: "dark", icon: "moon" },
+  { id: "auto", icon: "auto" },
+];
+export const ACCENTS = ["terracotta", "olive", "blue", "plum", "fir"];
+export const MODULE_ICONS = { recipes: "book", stock: "basket", wine: "wine", spirits: "bottle" };
+
+// Groupe de boutons radio : un seul choix, flèches gauche et droite pour changer.
+function radioGroup(label, className, items, current, onChoose) {
+  const group = h("div", { role: "radiogroup", "aria-label": label, class: className });
+  const buttons = items.map((item) =>
+    h(
+      "button",
+      {
+        type: "button",
+        role: "radio",
+        "aria-checked": String(item.id === current),
+        tabindex: item.id === current ? "0" : "-1",
+        "data-value": item.id,
+        "data-focus-key": `${label}:${item.id}`,
+        "aria-label": item.ariaLabel,
+        class: item.class,
+        onClick: () => onChoose(item.id),
+      },
+      item.content,
+    ),
+  );
+  group.addEventListener("keydown", (event) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const index = buttons.findIndex((b) => b.getAttribute("aria-checked") === "true");
+    const next = buttons[(index + step + buttons.length) % buttons.length];
+    next.focus();
+    onChoose(next.dataset.value);
+  });
+  group.append(...buttons);
+  return { group, buttons };
+}
+
+export function themePicker(current, onChoose) {
+  return radioGroup(
+    t("settings.theme"),
+    "segmented",
+    THEMES.map((theme) => ({ id: theme.id, content: [icon(theme.icon, "icon--sm"), t(`theme.${theme.id}`)] })),
+    current,
+    onChoose,
+  ).group;
+}
+
+export function accentPicker(current, onChoose) {
+  const { group, buttons } = radioGroup(
+    t("settings.accent"),
+    "swatches",
+    ACCENTS.map((accent) => ({ id: accent, class: "swatch", ariaLabel: t(`accent.${accent}`), content: icon("check") })),
+    current,
+    onChoose,
+  );
+  // Chaque pastille avec son nom en dessous.
+  group.replaceChildren(
+    ...buttons.map((button) => h("div", { class: "swatch-item" }, button, h("span", { "aria-hidden": "true" }, t(`accent.${button.dataset.value}`)))),
+  );
+  return group;
+}
+
+export function moduleSwitch(module, onToggle) {
+  const label = t(`module.${module.id}`);
+  if (!module.available) return h("span", { class: "badge" }, t("module.coming"));
+  return h("button", {
+    type: "button",
+    role: "switch",
+    class: "switch",
+    "aria-checked": String(module.enabled),
+    "aria-label": label,
+    "data-focus-key": `module:${module.id}`,
+    onClick: () => onToggle(module.id, !module.enabled),
+  });
+}

@@ -1,0 +1,71 @@
+import { h, icon } from "../dom.js";
+import { t } from "../i18n.js";
+import { accentPicker, moduleSwitch, MODULE_ICONS, themePicker } from "../components.js";
+
+export function settingsView({ profile, changeSettings, changeModule, signOut }) {
+  const { user, settings, modules } = profile;
+  const initial = (user.name || "?").trim().charAt(0).toUpperCase();
+  return [
+    h("header", { class: "page-head" }, h("h1", { class: "display page-head__text" }, t("settings.title"))),
+    h(
+      "div",
+      { class: "stack stack--lg" },
+      h(
+        "section",
+        { "aria-labelledby": "s-account" },
+        h("h2", { class: "section-title", id: "s-account" }, t("settings.account")),
+        h(
+          "div",
+          { class: "group" },
+          h(
+            "div",
+            { class: "row" },
+            h("span", { class: "avatar", "aria-hidden": "true" }, initial),
+            h(
+              "div",
+              { class: "row__main" },
+              h("p", { class: "row__title" }, user.name),
+              h("p", { class: "muted small" }, user.is_admin ? t("settings.role.admin") : t("settings.role.user")),
+            ),
+          ),
+        ),
+      ),
+      h(
+        "section",
+        { "aria-labelledby": "s-appearance" },
+        h("h2", { class: "section-title", id: "s-appearance" }, t("settings.appearance")),
+        h(
+          "div",
+          { class: "card stack" },
+          h("div", { class: "stack stack--sm" }, h("p", { class: "row__title" }, t("settings.theme")), themePicker(settings.theme, (theme) => changeSettings({ theme }))),
+          h(
+            "div",
+            { class: "stack" },
+            h("p", { class: "row__title" }, t("settings.accent"), " ", h("span", { class: "muted small" }, t("settings.accent.personal"))),
+            accentPicker(settings.accent, (accent) => changeSettings({ accent })),
+          ),
+        ),
+      ),
+      h(
+        "section",
+        { "aria-labelledby": "s-modules" },
+        h("h2", { class: "section-title", id: "s-modules" }, t("settings.modules")),
+        h(
+          "div",
+          { class: "group" },
+          modules.map((module) =>
+            h(
+              "div",
+              { class: module.available ? "row" : "row row--off" },
+              h("span", { class: module.enabled ? "module-icon module-icon--on" : "module-icon" }, icon(MODULE_ICONS[module.id])),
+              h("p", { class: "row__main row__title" }, t(`module.${module.id}`)),
+              moduleSwitch(module, changeModule),
+            ),
+          ),
+        ),
+        h("p", { class: "muted small", style: "margin: 8px 4px 0" }, t("settings.modules.help")),
+      ),
+      h("button", { type: "button", class: "btn btn--danger-outline btn--block btn--lg", onClick: signOut }, icon("logout"), t("settings.logout")),
+    ),
+  ];
+}

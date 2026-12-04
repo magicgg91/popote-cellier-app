@@ -10,7 +10,10 @@ from __future__ import annotations
 
 import re
 import sqlite3
+from collections.abc import Iterator
 from pathlib import Path
+
+from fastapi import Request
 
 MIGRATIONS_DIR = Path(__file__).parent / "migrations"
 _NAME = re.compile(r"^(\d{4})_[a-z0-9_]+\.sql$")
@@ -81,3 +84,12 @@ def _split(sql: str) -> list[str]:
     if buffer.strip():
         raise ValueError("Instruction SQL incomplète à la fin de la migration")
     return statements
+
+
+def get_db(request: Request) -> Iterator[sqlite3.Connection]:
+    """Dépendance FastAPI : une connexion par requête, fermée à la fin."""
+    conn = connect(request.app.state.settings.db_path)
+    try:
+        yield conn
+    finally:
+        conn.close()
