@@ -7,12 +7,12 @@ Popote envoie les produits à racheter vers vos listes de courses Listo : chaque
 Dans Réglages › Mon compte › Listo :
 
 1. **Adresse de votre Listo** : par exemple `https://listo.exemple.fr`, puis « Enregistrer ». Chaque compte Popote choisit son Listo.
-2. **Connecter Listo** : Listo s'ouvre sur l'écran « Autoriser un assistant IA ». C'est normal : c'est ainsi que Listo appelle toutes les applications qui s'y connectent. Choisissez « Lecture et écriture », puis « Certaines listes » et cochez vos listes de courses. Confirmez avec votre mot de passe Listo, puis « Autoriser ».
+2. **Connecter Listo** : Listo s'ouvre sur l'écran « Autoriser un assistant IA ». C'est normal : c'est ainsi que Listo appelle toutes les applications qui s'y connectent. Choisissez « Lecture et écriture », puis « Certaines listes » et cochez vos listes de courses. Confirmez qui vous êtes dans Listo (par votre mot de passe, ou par votre fournisseur d'identité si votre compte Listo s'y connecte ainsi), puis « Autoriser ».
 3. De retour dans Popote, le réglage indique « Connecté ».
 
 ![Le réglage Listo, connecté](images/listo-reglage.webp)
 
-> Faites-le une fois, de préférence depuis un ordinateur ou depuis Safari : l'application installée sur l'écran d'accueil d'un iPhone peut ne pas revenir dans Popote. Ensuite, tout se fait depuis le téléphone, sans repasser par Listo.
+> Sur iPhone, l'application installée sur l'écran d'accueil ouvre Listo dans une fenêtre à part. Après « Autoriser », fermez cette fenêtre : de retour dans Popote, la connexion se termine d'elle-même, en quelques secondes. Faites-le dans la minute qui suit, sinon recommencez « Connecter Listo ». Il suffit de le faire une fois : ensuite, tout se fait depuis le téléphone, sans repasser par Listo.
 
 Popote ne voit que les listes que vous avez cochées. Pour en ajouter une, reconnectez Listo et cochez-la.
 

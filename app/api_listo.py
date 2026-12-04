@@ -95,6 +95,19 @@ def come_back(request: Request, conn=Depends(get_db)) -> RedirectResponse:
         session_user = current_user_id(request, conn)
     except HTTPException:
         session_user = None
-    session_state = request.session.pop(SESSION_STATE, None)
+    session_state = request.session.get(SESSION_STATE)
     result = listo.finish(conn, request.app.state.sealer, session_user, session_state, dict(request.query_params))
+    if result == "elsewhere":
+        # Fenêtre à part, sans la session de Popote : la connexion se termine dans Popote.
+        return RedirectResponse("/#/listo-fin", status_code=303)
+    request.session.pop(SESSION_STATE, None)
     return RedirectResponse(f"/#/reglages/listo?retour={result}", status_code=303)
+
+
+@router.post("/api/listo/resume")
+def resume(request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    """Termine la connexion quand Listo a répondu dans une autre fenêtre (application installée sur iPhone)."""
+    result = listo.resume(conn, request.app.state.sealer, user_id, request.session.get(SESSION_STATE))
+    if result not in ("waiting", "none"):
+        request.session.pop(SESSION_STATE, None)
+    return {"result": result}

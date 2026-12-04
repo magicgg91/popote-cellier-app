@@ -18,7 +18,7 @@ import { recipesView } from "./views/recipes.js";
 import { passwordView, totpView } from "./views/security.js";
 import { aboutView, modulesView, myAccountView, settingsView } from "./views/settings.js";
 import { signedOutView } from "./views/signed-out.js";
-import { listoSettingsView } from "./views/listo-settings.js";
+import { listoElsewhereView, listoSettingsView } from "./views/listo-settings.js";
 import { stockProductView, stockQuickView, stockScanView, stockView } from "./views/stock.js";
 import { welcomeView } from "./views/welcome.js";
 
@@ -66,6 +66,7 @@ const ROUTES = [
   { path: /^reglages\/comptes\/(\d+)$/, view: accountView, nav: "settings", admin: true, title: "accounts.account" },
   { path: /^bienvenue$/, view: welcomeView, layout: "bare" },
   { path: /^deconnecte$/, view: signedOutView, layout: "bare", public: true },
+  { path: /^listo-fin$/, view: listoElsewhereView, layout: "bare", public: true, title: "listo.title" },
   { path: /^connexion$/, view: loginView, layout: "bare", public: true, title: "auth.login.title" },
 ];
 const NAV = [

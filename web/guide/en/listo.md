@@ -7,12 +7,12 @@ Popote sends the products to buy again to your Listo shopping lists: each produc
 In Settings › My account › Listo:
 
 1. **Your Listo address**: for example `https://listo.example.com`, then “Save”. Each Popote account chooses its own Listo.
-2. **Connect Listo**: Listo opens on the “Authorize an AI assistant” screen. That's normal: it's what Listo calls every app that connects to it. Choose “Read and write”, then “Some lists” and tick your shopping lists. Confirm with your Listo password, then “Authorize”.
+2. **Connect Listo**: Listo opens on the “Authorize an AI assistant” screen. That's normal: it's what Listo calls every app that connects to it. Choose “Read and write”, then “Some lists” and tick your shopping lists. Confirm who you are in Listo (with your password, or with your identity provider if your Listo account signs in that way), then “Authorize”.
 3. Back in Popote, the setting shows “Connected”.
 
 ![The Listo setting, connected](images/listo-reglage.webp)
 
-> Do this once, preferably from a computer or from Safari: the app installed on an iPhone home screen may not return to Popote. After that, everything is done from your phone, without going back through Listo.
+> On iPhone, the app installed on the home screen opens Listo in a separate window. After “Authorize”, close that window: back in Popote, the connection finishes on its own within a few seconds. Do it within a minute, otherwise try “Connect Listo” again. You only need to do this once: after that, everything is done from your phone, without going back through Listo.
 
 Popote only sees the lists you've ticked. To add one, reconnect Listo and tick it.
 

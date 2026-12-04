@@ -127,5 +127,6 @@ export const getListo = () => api("/api/listo");
 export const saveListoUrl = (url) => api("/api/listo/url", { method: "PUT", body: { url } });
 export const connectListo = () => api("/api/listo/connect", { method: "POST" });
 export const disconnectListo = () => api("/api/listo/disconnect", { method: "POST" });
+export const resumeListo = () => api("/api/listo/resume", { method: "POST" });
 export const listoLists = (names) => api("/api/listo/lists", { method: "POST", body: { names } });
 export const listoSend = (items) => api("/api/listo/send", { method: "POST", body: { items } });
