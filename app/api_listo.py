@@ -31,6 +31,8 @@ class ItemIn(BaseModel):
     name: str = Field(max_length=500)
     quantity: str = Field(default="", max_length=200)
     list_id: str = Field(max_length=100)
+    # Nom du produit avant modification : sert à retenir sa liste.
+    key: str = Field(default="", max_length=500)
 
 
 class SendIn(BaseModel):

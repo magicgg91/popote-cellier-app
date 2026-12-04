@@ -7,6 +7,7 @@ import { t } from "./i18n.js";
 import { sheet } from "./recipe-ui.js";
 
 const MAX_QUANTITY = 30;
+const MAX_NAME = 100;
 
 // Le bouton n'apparaît que pour un compte qui a donné l'adresse de son Listo.
 export const listoAvailable = (profile) => Boolean(profile?.listo && profile.listo.status !== "off");
@@ -58,43 +59,55 @@ async function openSendSheet(items, toast) {
   }
   const names = new Map(data.lists.map((list) => [list.id, list.name]));
   const rows = items.map((item) => ({
-    name: item.name,
+    // source : le nom d'origine (recette, stock), pour retenir la liste même si le nom est changé.
+    source: item.name,
+    name: item.name.slice(0, MAX_NAME),
     quantity: (item.quantity ?? "").slice(0, MAX_QUANTITY),
     checked: true,
     list: data.choices[item.name] ?? data.lists[0].id,
   }));
   const several = data.lists.length > 1;
-  const listSelect = (value, label, onChange) =>
-    h("select", { class: "field listo-row__list", "aria-label": label, onChange: (event) => onChange(event.target.value) },
+  const listSelect = (value, label, disabled, onChange) =>
+    h("select", { class: "field listo-row__list", "aria-label": label, disabled, onChange: (event) => onChange(event.target.value) },
       data.lists.map((list) => h("option", { value: list.id, selected: list.id === value }, list.name)));
 
   const list = h("div", { class: "group" });
   const send = h("button", { type: "button", class: "btn btn--primary btn--lg btn--block", onClick: () => submit() });
   const problem = h("div");
   function drawButton() {
-    const n = rows.filter((row) => row.checked).length;
-    send.disabled = n === 0;
+    const chosen = rows.filter((row) => row.checked);
+    const n = chosen.length;
+    send.disabled = n === 0 || chosen.some((row) => !row.name.trim());
     replaceChildren(send, icon("send"), t(n > 1 ? "listo.send.count.other" : "listo.send.count.one", { n }));
   }
   function drawRows() {
     replaceChildren(list, rows.map((row) => {
       const box = h("button", {
-        type: "button", role: "checkbox", class: "pick-box", "aria-checked": String(row.checked), "aria-label": t("listo.pick", { name: row.name }),
+        type: "button", role: "checkbox", class: "pick-box", "aria-checked": String(row.checked), "aria-label": t("listo.pick", { name: row.source }),
         onClick: () => {
           row.checked = !row.checked;
           drawRows();
         },
       }, icon("check", "icon--sm"));
+      // Nom modifiable : « Oignon émincé » dans la recette, « Oignons » dans la liste de courses.
+      const name = h("input", {
+        class: "field listo-row__name", value: row.name, maxlength: String(MAX_NAME), autocomplete: "off",
+        "aria-label": t("listo.name", { name: row.source }), disabled: !row.checked, "aria-invalid": row.name.trim() ? null : "true",
+      });
+      name.addEventListener("input", () => {
+        row.name = name.value;
+        if (row.name.trim()) name.removeAttribute("aria-invalid");
+        else name.setAttribute("aria-invalid", "true");
+        drawButton();
+      });
       const quantity = h("input", {
         class: "field listo-row__quantity", value: row.quantity, maxlength: String(MAX_QUANTITY), autocomplete: "off",
-        placeholder: t("listo.quantity.placeholder"), "aria-label": t("listo.quantity", { name: row.name }), disabled: !row.checked,
+        placeholder: t("listo.quantity.placeholder"), "aria-label": t("listo.quantity", { name: row.source }), disabled: !row.checked,
       });
       quantity.addEventListener("input", () => (row.quantity = quantity.value));
       return h("div", { class: `pick-row listo-row${row.checked ? "" : " pick-row--off"}` }, box,
-        h("div", { class: "listo-row__main" },
-          h("span", { class: "row__title" }, row.name),
-          h("div", { class: "listo-row__fields" }, quantity,
-            several && row.checked && listSelect(row.list, t("listo.list.of", { name: row.name }), (value) => (row.list = value)))));
+        h("div", { class: `listo-row__fields${several ? "" : " listo-row__fields--one"}` }, name, quantity,
+          several && listSelect(row.list, t("listo.list.of", { name: row.source }), !row.checked, (value) => (row.list = value))));
     }));
     drawButton();
   }
@@ -114,7 +127,7 @@ async function openSendSheet(items, toast) {
     replaceChildren(problem);
     let result;
     try {
-      result = await listoSend(chosen.map((row) => ({ name: row.name, quantity: row.quantity.trim(), list_id: row.list })));
+      result = await listoSend(chosen.map((row) => ({ name: row.name.trim(), quantity: row.quantity.trim(), list_id: row.list, key: row.source })));
     } catch (error) {
       const { code, message } = errorOf(error);
       replaceChildren(problem, h("p", { class: "notice notice--warn", role: "alert" }, listoErrorText(code, message)),

@@ -358,6 +358,18 @@ def test_lists_and_choices(conn, sealer, fake, alix):
     assert found["choices"] == {"LAIT": DRIVE, "Beurre": COURSES, "Riz": COURSES}
 
 
+def test_renamed_item_keeps_its_list(conn, sealer, fake, alix):
+    connected(conn, sealer, fake, alix)
+    # « Oignon émincé » renommé « Oignons » dans la fenêtre d'envoi : Listo reçoit « Oignons »,
+    # et la liste est retenue pour « Oignon émincé », le nom proposé la prochaine fois.
+    sent = listo.send(conn, sealer, alix, [{"name": "Oignons", "quantity": "1", "list_id": DRIVE, "key": "Oignon émincé"}])
+    assert sent["results"][0]["status"] == "created"
+    assert "oignons" in fake.items[DRIVE] and "oignon emince" not in fake.items[DRIVE]
+    keys = [row["item_key"] for row in conn.execute("SELECT item_key FROM listo_last_lists WHERE user_id = ?", (alix,))]
+    assert keys == ["oignon emince"]
+    assert listo.lists(conn, sealer, alix, ["Oignon émincé"])["choices"] == {"Oignon émincé": DRIVE}
+
+
 def test_send(conn, sealer, fake, alix):
     connected(conn, sealer, fake, alix)
     fake.items[COURSES]["lait demi-ecreme"] = {"name": "Lait demi-écrémé", "quantity": "1 L", "checked": True}

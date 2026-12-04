@@ -573,7 +573,7 @@ def _remember(conn: sqlite3.Connection, user_id: int, name: str, list_id: str) -
 
 
 def clean_items(items: list[dict]) -> list[dict]:
-    """Produits à envoyer : nom 1 à 100 caractères, quantité 30 au plus, liste en UUID."""
+    """Produits à envoyer : nom 1 à 100 caractères, quantité 30 au plus, liste en UUID, nom d'origine facultatif."""
     if not 1 <= len(items) <= MAX_ITEMS:
         raise ListoError("items_invalid")
     cleaned = []
@@ -587,7 +587,10 @@ def clean_items(items: list[dict]) -> list[dict]:
             raise ListoError("quantity_invalid")
         if not UUID.match(list_id):
             raise ListoError("list_invalid")
-        cleaned.append({"name": name, "quantity": quantity, "list_id": list_id})
+        # Nom d'origine du produit (avant modification dans la fenêtre d'envoi) : la liste
+        # choisie est retenue pour lui, pour être proposée la prochaine fois.
+        key = " ".join(str(item.get("key") or "").split()) or name
+        cleaned.append({"name": name, "quantity": quantity, "list_id": list_id, "key": key[:500]})
     return cleaned
 
 
@@ -632,7 +635,7 @@ def send(conn: sqlite3.Connection, sealer: Sealer, user_id: int, items: list[dic
                 answer = answers[position] if position < len(answers) and isinstance(answers[position], dict) else {}
                 results[index] = _result(items[index], answer)
                 if results[index]["status"] in ("created", "reused", "already"):
-                    _remember(conn, user_id, items[index]["name"], list_id)
+                    _remember(conn, user_id, items[index]["key"], list_id)
     done = [result for result in results if result and result["status"] != "error"]
     if stop is not None and not done:
         raise stop
