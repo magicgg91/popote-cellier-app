@@ -45,7 +45,7 @@ tests/               tests pytest
 python3.12 -m venv .venv && . .venv/bin/activate
 pip install -r requirements-dev.txt
 python -m pytest
-DATA_DIR=./data uvicorn app.main:app --reload
+AUTH_DEV_USER=dev DATA_DIR=./data uvicorn --factory app.main:create_app --reload
 docker build -t popote-cellier .
 ```
 
