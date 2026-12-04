@@ -1,17 +1,9 @@
-// Réglages › Connexion et sécurité : mot de passe, double authentification, fournisseur OIDC.
+// Mon compte › Mot de passe (et fournisseur OIDC) ; Mon compte › Double authentification.
 import { changePassword, getAccount, totpDisable, totpEnable, totpRecovery, totpSetup } from "../api.js";
 import { field, passwordProps, recoveryCodes, submitter } from "../auth-ui.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
-
-function head() {
-  return h(
-    "header",
-    { class: "page-head" },
-    h("a", { class: "icon-btn icon-btn--flat", href: "#/reglages", "aria-label": t("settings.back") }, icon("chev-l")),
-    h("div", { class: "page-head__text" }, h("p", { class: "muted small" }, t("settings.title")), h("h1", { class: "title" }, t("security.title"))),
-  );
-}
+import { settingsHead } from "./settings.js";
 
 function section(id, title, ...content) {
   return h("section", { class: "stack stack--sm", "aria-labelledby": id }, h("h2", { class: "section-title", id }, title), ...content);
@@ -34,7 +26,7 @@ function passwordSection(toast) {
     form.reset();
     toast(t("security.password.changed"));
   });
-  return section("sec-password", t("security.password"), form, h("p", { class: "muted small" }, t("security.password.help")));
+  return h("div", { class: "stack stack--sm" }, form, h("p", { class: "muted small section-help" }, t("security.password.help")));
 }
 
 // Petit formulaire « code puis action » (désactiver, nouveaux codes de secours).
@@ -122,13 +114,15 @@ function enrolment(setup, render) {
   );
 }
 
-export async function securityView({ toast }) {
-  const box = h("div", { class: "stack stack--lg" });
-  const totpBox = h("div", { class: "stack" });
-  const render = (account, codes = null) => {
-    replaceChildren(totpBox, codes && recoveryCodes(codes, toast), totpSection(account, totpBox, render, toast));
-    replaceChildren(
-      box,
+// Mon compte › Mot de passe (et liaison avec le fournisseur OIDC).
+export async function passwordView({ toast }) {
+  const account = await getAccount();
+  return [
+    settingsHead(t("security.password"), "#/reglages/compte"),
+    h(
+      "div",
+      { class: "stack stack--lg" },
+      account.password ? passwordSection(toast) : h("p", { class: "card muted" }, t("security.password.none", { name: account.oidc?.name ?? "" })),
       account.oidc &&
         section(
           "sec-oidc",
@@ -140,10 +134,16 @@ export async function securityView({ toast }) {
             !account.oidc_linked && h("a", { class: "btn btn--secondary align-start", href: "/auth/oidc" }, t("auth.oidc.button", { name: account.oidc.name })),
           ),
         ),
-      account.password ? passwordSection(toast) : section("sec-password", t("security.password"), h("p", { class: "card muted" }, t("security.password.none", { name: account.oidc?.name ?? "" }))),
-      section("sec-totp", t("security.totp"), totpBox),
-    );
+    ),
+  ];
+}
+
+// Mon compte › Double authentification.
+export async function totpView({ toast }) {
+  const box = h("div", { class: "stack" });
+  const render = (account, codes = null) => {
+    replaceChildren(box, codes && recoveryCodes(codes, toast), totpSection(account, box, render, toast));
   };
   render(await getAccount());
-  return [head(), h("div", { class: "stack stack--lg" }, h("p", { class: "muted small" }, t("security.intro")), box)];
+  return [settingsHead(t("security.totp"), "#/reglages/compte"), h("div", { class: "stack stack--lg" }, box)];
 }

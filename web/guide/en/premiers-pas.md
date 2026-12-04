@@ -1,0 +1,34 @@
+# First steps
+
+## Signing in
+
+Enter your username and password. If the server is linked to an identity provider, a “Sign in with…” button lets you in without a Popote password.
+
+- **First launch**: as long as no account exists, the welcome screen creates the administrator account. The administrator then creates the family's accounts.
+- **Temporary password**: a new account gets a temporary password, to be changed at the first sign-in.
+- **Two-factor authentication**: if you've turned it on, you'll be asked for a 6-digit code after your password. Without your phone, a recovery code can replace it once.
+- **Too many attempts**: after several wrong passwords, the username is blocked for 15 minutes.
+
+## The first time
+
+Two screens welcome you: choosing your modules (Recipes, Stock), then the theme and colour. These choices only affect you and can be changed at any time in the [settings](reglages.md) (Modules, and My account for appearance and language).
+
+## Finding your way around
+
+The navigation bar (at the bottom on a phone, at the side on a tablet or computer) takes you to **Home**, **Recipes**, **Stock**, **Search** (recipes and, with the Stock module, products) and **Settings**. A module you've hidden doesn't appear there.
+
+The home page is made of tiles: recipe of the day, favourites, recent, search, adding or importing a recipe; with the Stock module, products to use soon, those below threshold and a shortcut to the scanner. You choose which ones, in what order and at what size (see [Settings](reglages.md)).
+
+![The home page on a phone](images/accueil.webp)
+
+## Installing the app
+
+Popote installs like an app, without an app store:
+
+- **iPhone** (Safari): Share button, then “Add to Home Screen”.
+- **Android** (Chrome): ⋮ menu, then “Install app”.
+- **Computer** (Chrome, Edge): the install icon in the address bar.
+
+## Offline
+
+Popote opens without a network. Recipes you've already opened, the last stock displayed and the guide pages stay readable. A banner tells you you're offline: changes are made when the network comes back.

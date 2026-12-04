@@ -48,6 +48,31 @@ def test_admin_routes_refused_to_others(admin):
     assert response.status_code == 403 and response.json()["detail"]["code"] == "admin_only"
 
 
+def test_admin_grants_modules(admin):
+    created = admin.post("/api/admin/accounts", json={"username": "dominique"}).json()
+    dominique, temporary = created["account"]["id"], created["temporary_password"]
+    listed = next(a for a in admin.get("/api/admin/accounts").json()["accounts"] if a["id"] == dominique)
+    assert listed["modules"] == {"recipes": True, "stock": True}
+    response = admin.put(f"/api/admin/accounts/{dominique}/modules/stock", json={"allowed": False})
+    assert response.status_code == 200
+    assert next(a for a in response.json()["accounts"] if a["id"] == dominique)["modules"] == {"recipes": True, "stock": False}
+    assert admin.put(f"/api/admin/accounts/{dominique}/modules/cellar", json={"allowed": True}).json()["detail"]["code"] == "module_unavailable"
+    assert admin.put(f"/api/admin/accounts/{dominique}/modules/garage", json={"allowed": True}).status_code == 404
+    assert admin.put("/api/admin/accounts/999/modules/stock", json={"allowed": True}).status_code == 404
+    # Pour Dominique : le stock a disparu et ses routes sont refusées ; les recettes restent.
+    admin.post("/auth/logout")
+    login(admin, "dominique", temporary)
+    admin.post("/api/auth/new-password", json={"password": "mot-de-passe-neuf"})
+    stock = next(m for m in admin.get("/api/me").json()["modules"] if m["id"] == "stock")
+    assert stock["allowed"] is False and stock["enabled"] is False
+    for path in ("/api/stock", "/api/stock/locations", "/api/stock/search?q=lait"):
+        response = admin.get(path)
+        assert response.status_code == 403 and response.json()["detail"]["code"] == "module_forbidden", path
+    assert admin.put("/api/me/modules/stock", json={"enabled": True}).json()["detail"]["code"] == "module_forbidden"
+    assert admin.get("/api/recipes").status_code == 200
+    assert admin.get("/api/admin/accounts").status_code == 403
+
+
 def test_last_admin_with_password_is_kept(admin):
     me = admin.get("/api/me").json()["user"]["id"]
     response = admin.patch(f"/api/admin/accounts/{me}", json={"is_admin": False})

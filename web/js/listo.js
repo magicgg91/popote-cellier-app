@@ -3,7 +3,7 @@
 // Noms de listes, rayons et messages viennent de Listo : affichés en texte, jamais en HTML.
 import { ApiError, listoLists, listoSend } from "./api.js";
 import { h, icon, replaceChildren } from "./dom.js";
-import { t } from "./i18n.js";
+import { t, tn } from "./i18n.js";
 import { sheet } from "./recipe-ui.js";
 
 const MAX_QUANTITY = 30;
@@ -79,7 +79,7 @@ async function openSendSheet(items, toast) {
     const chosen = rows.filter((row) => row.checked);
     const n = chosen.length;
     send.disabled = n === 0 || chosen.some((row) => !row.name.trim());
-    replaceChildren(send, icon("send"), t(n > 1 ? "listo.send.count.other" : "listo.send.count.one", { n }));
+    replaceChildren(send, icon("send"), tn("listo.send.count", n, { n }));
   }
   function drawRows() {
     replaceChildren(list, rows.map((row) => {
@@ -169,7 +169,7 @@ async function openSendSheet(items, toast) {
             h("span", { class: ok ? "muted small" : "small warn-text" }, resultText(chosen[index], result))));
       })),
       h("button", { type: "button", class: "btn btn--secondary btn--block", onClick: () => dialog.close() }, t("common.close")));
-    if (done) toast(t(done > 1 ? "listo.sent.other" : "listo.sent.one", { n: done }));
+    if (done) toast(tn("listo.sent", done, { n: done }));
   }
 
   drawRows();

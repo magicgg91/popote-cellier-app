@@ -8,12 +8,14 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import importer, openfoodfacts, photos, stock, stock_quick, stock_recipe
-from .auth import current_user_id, refuse
+from . import importer, openfoodfacts, photos, stock, stock_quick, stock_recipe, users
+from .auth import current_user_id, module_user, refuse
 from .db import get_db
 from .stock import StockError
 
-router = APIRouter(prefix="/api/stock")
+router = APIRouter(prefix="/api/stock", dependencies=[Depends(module_user("stock"))])
+# Ce qui relie le stock aux recettes demande aussi le module Recettes.
+RECIPES = [Depends(module_user("recipes"))]
 
 
 class LotIn(BaseModel):
@@ -76,10 +78,11 @@ def _product_fields(body: ProductIn) -> dict:
 
 @router.get("")
 def overview(
-    household: int | None = None, day: str | None = Query(default=None, max_length=10),
+    request: Request, household: int | None = None, day: str | None = Query(default=None, max_length=10),
     user_id: int = Depends(current_user_id), conn=Depends(get_db),
 ) -> dict:
-    return _run(lambda: stock.overview(conn, user_id, household, _day(day)))
+    language = users.language(conn, user_id, request.headers.get("accept-language", ""))
+    return _run(lambda: stock.overview(conn, user_id, household, _day(day), language))
 
 
 @router.get("/search")
@@ -221,7 +224,7 @@ class DeductIn(BaseModel):
     items: list[DeductItemIn] = Field(max_length=200)
 
 
-@router.get("/recipe/{recipe_id}")
+@router.get("/recipe/{recipe_id}", dependencies=RECIPES)
 def recipe_check(
     recipe_id: int, household: int | None = None, servings: int | None = Query(default=None, ge=1, le=100),
     user_id: int = Depends(current_user_id), conn=Depends(get_db),
@@ -229,17 +232,17 @@ def recipe_check(
     return _run(lambda: stock_recipe.check(conn, user_id, recipe_id, household, servings))
 
 
-@router.put("/links", status_code=204)
+@router.put("/links", status_code=204, dependencies=RECIPES)
 def remember_link(body: LinkIn, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> None:
     _run(lambda: stock_recipe.remember(conn, user_id, body.household_id, body.ingredient, body.product_id))
 
 
-@router.delete("/links", status_code=204)
+@router.delete("/links", status_code=204, dependencies=RECIPES)
 def forget_link(household: int, ingredient: str = Query(max_length=500), user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> None:
     _run(lambda: stock_recipe.forget(conn, user_id, household, ingredient))
 
 
-@router.post("/deduct")
+@router.post("/deduct", dependencies=RECIPES)
 def deduct(body: DeductIn, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
     return _run(lambda: stock_recipe.deduct(conn, user_id, body.household_id, [item.model_dump() for item in body.items]))
 
@@ -248,10 +251,10 @@ def deduct(body: DeductIn, user_id: int = Depends(current_user_id), conn=Depends
 
 
 @router.get("/locations")
-def list_locations(household: int, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+def list_locations(request: Request, household: int, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
     access = _run(lambda: stock.require(conn, household, user_id))
     if access == "write":
-        stock.ensure_locations(conn, household)
+        stock.ensure_locations(conn, household, users.language(conn, user_id, request.headers.get("accept-language", "")))
     return {"locations": stock.locations(conn, household), "access": access}
 
 

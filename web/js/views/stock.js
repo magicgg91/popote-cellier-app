@@ -5,7 +5,7 @@ import {
 } from "../api.js";
 import { field } from "../auth-ui.js";
 import { h, icon, replaceChildren } from "../dom.js";
-import { getLocale, t } from "../i18n.js";
+import { getLocale, pluralForm, t, tn } from "../i18n.js";
 import { confirmAction, formatDay, sheet, todayIso } from "../recipe-ui.js";
 import { cameraAvailable, startScanner, validBarcode } from "../scanner.js";
 import { shoppingActions } from "../shopping.js";
@@ -30,7 +30,7 @@ const number = (value) => {
 
 export function unitText(unit, value) {
   if (!unit) return "";
-  return t(value > 1 ? `unit.${unit}.other` : `unit.${unit}`);
+  return t(pluralForm(value) === "one" ? `unit.${unit}` : `unit.${unit}.other`);
 }
 
 export function quantityText(value, unit) {
@@ -417,7 +417,7 @@ export async function stockQuickView({ query, toast }) {
     const ready = resolved.filter(([, result]) => result.ok);
     const blocked = resolved.length > ready.length;
     add.disabled = ready.length === 0 || blocked;
-    add.textContent = blocked ? t("stock.quick.fix") : ready.length === 0 ? t("stock.quick.add.none") : t(ready.length > 1 ? "stock.quick.add.other" : "stock.quick.add.one", { count: ready.length });
+    add.textContent = blocked ? t("stock.quick.fix") : ready.length === 0 ? t("stock.quick.add.none") : tn("stock.quick.add", ready.length, { count: ready.length });
     add.onclick = async () => {
       add.disabled = true;
       // Relu au moment de valider : l'emplacement choisi ne redessine pas la liste.
@@ -428,7 +428,7 @@ export async function stockQuickView({ query, toast }) {
         return;
       }
       const count = done.added + done.created;
-      toast(t(count > 1 ? "stock.quick.done.other" : "stock.quick.done.one", { count }));
+      toast(tn("stock.quick.done", count, { count }));
       location.hash = back;
     };
   }

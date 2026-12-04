@@ -1,19 +1,23 @@
+// Réglages, sur le modèle de Listo : carte du compte, Général, Informations ;
+// puis Mon compte, Modules et À propos.
+import { getAbout, getAccount } from "../api.js";
 import { h, icon } from "../dom.js";
 import { t } from "../i18n.js";
-import { accentPicker, moduleSwitch, MODULE_ICONS, themePicker } from "../components.js";
+import { accentPicker, moduleSwitch, MODULE_ICONS, segmentedChoice, themePicker } from "../components.js";
 
-function linkRow(href, iconName, title, hint) {
+export function linkRow(href, iconName, title, hint, extra = null) {
   return h(
     "a",
     { class: "row row--link", href },
     h("span", { class: "module-icon module-icon--on" }, icon(iconName)),
-    h("span", { class: "row__main" }, h("span", { class: "row__title" }, title), h("span", { class: "muted small" }, hint)),
+    h("span", { class: "row__main" }, h("span", { class: "row__title" }, title), hint && h("span", { class: "muted small" }, hint)),
+    extra,
     icon("chev-r", "muted"),
   );
 }
 
 // Téléchargement direct de l'archive : le navigateur l'enregistre sous le nom donné par le serveur.
-function exportRow(href, title, hint) {
+export function exportRow(href, title, hint) {
   return h(
     "a",
     { class: "row row--link", href, download: "" },
@@ -22,46 +26,102 @@ function exportRow(href, title, hint) {
   );
 }
 
-export function settingsView({ profile, changeSettings, changeModule, signOut }) {
-  const { user, settings, modules } = profile;
-  const initial = (user.name || "?").trim().charAt(0).toUpperCase();
+export function settingsHead(title, back = "#/reglages") {
+  return h(
+    "header",
+    { class: "page-head" },
+    h("a", { class: "icon-btn icon-btn--flat", href: back, "aria-label": t("common.back") }, icon("chev-l")),
+    h("div", { class: "page-head__text" }, h("h1", { class: "title" }, title)),
+  );
+}
+
+export function section(id, title, ...content) {
+  return h("section", { "aria-labelledby": id }, h("h2", { class: "section-title", id }, title), ...content);
+}
+
+const adminBadge = () => h("span", { class: "badge badge--icon" }, icon("shield", "icon--sm"), t("settings.role.admin.short"));
+const initialOf = (name) => (name || "?").trim().charAt(0).toUpperCase();
+
+function identity(user, sub, { link = false } = {}) {
+  const content = [
+    h("span", { class: "avatar avatar--lg", "aria-hidden": "true" }, initialOf(user.name)),
+    h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, user.name), h("span", { class: "muted small" }, sub)),
+    user.is_admin && adminBadge(),
+  ];
+  return link
+    ? h("a", { class: "group row row--link row--profile", href: "#/reglages/compte" }, ...content, icon("chev-r", "muted"))
+    : h("div", { class: "group row row--profile" }, ...content);
+}
+
+export function settingsView({ profile }) {
+  const { user, modules } = profile;
+  const used = modules.filter((module) => module.allowed).map((module) => t(`module.${module.id}`));
   return [
     h("header", { class: "page-head" }, h("h1", { class: "display page-head__text" }, t("settings.title"))),
     h(
       "div",
       { class: "stack stack--lg" },
-      h(
-        "section",
-        { "aria-labelledby": "s-account" },
-        h("h2", { class: "section-title", id: "s-account" }, t("settings.account")),
+      identity(user, t("settings.account"), { link: true }),
+      section(
+        "s-general",
+        t("settings.general"),
         h(
           "div",
           { class: "group" },
-          h(
-            "div",
-            { class: "row" },
-            h("span", { class: "avatar", "aria-hidden": "true" }, initial),
-            h(
-              "div",
-              { class: "row__main" },
-              h("p", { class: "row__title" }, user.name),
-              h("p", { class: "muted small" }, `@${user.username} · `, user.is_admin ? t("settings.role.admin") : t("settings.role.user")),
-            ),
-          ),
-          linkRow("#/reglages/securite", "lock", t("security.title"), t("security.hint")),
-          linkRow("#/reglages/foyers", "home", t("households.title"), t("households.hint")),
-          linkRow("#/reglages/listo", "send", t("listo.title"), t(profile.listo?.status === "connected" ? "listo.hint.connected" : "listo.hint")),
-          user.is_admin && linkRow("#/reglages/comptes", "users", t("accounts.title"), t("accounts.hint")),
+          linkRow("#/reglages/accueil", "home", t("settings.home"), t("home.edit.hint")),
+          linkRow("#/reglages/modules", "layers", t("settings.modules"), used.join(", ")),
+          linkRow("#/reglages/foyers", "users", t("households.title"), t("households.hint")),
+          user.is_admin && linkRow("#/reglages/comptes", "shield", t("admin.title"), t("admin.hint")),
         ),
       ),
-      h(
-        "section",
-        { "aria-labelledby": "s-appearance" },
-        h("h2", { class: "section-title", id: "s-appearance" }, t("settings.appearance")),
+      section(
+        "s-info",
+        t("settings.info"),
+        h(
+          "div",
+          { class: "group" },
+          linkRow("#/aide", "help", t("help.title"), t("help.guide.hint")),
+          linkRow("#/reglages/apropos", "info", t("about.title"), null),
+        ),
+      ),
+    ),
+  ];
+}
+
+// Mon compte : identité, sécurité, apparence, langue, Listo, mes données, déconnexion.
+export async function myAccountView({ profile, changeSettings, signOut }) {
+  const { user, settings } = profile;
+  const account = await getAccount();
+  const listoHint = t(profile.listo?.status === "connected" ? "listo.hint.connected" : "listo.hint");
+  return [
+    settingsHead(t("settings.account")),
+    h(
+      "div",
+      { class: "stack stack--lg" },
+      identity(user, t("settings.username", { username: user.username })),
+      section(
+        "me-security",
+        t("settings.security"),
+        h(
+          "div",
+          { class: "group" },
+          linkRow("#/reglages/compte/mot-de-passe", "lock", t("security.password"), t(account.password ? "security.password.hint" : "security.password.hint.oidc", { name: account.oidc?.name ?? "" })),
+          linkRow(
+            "#/reglages/compte/double-authentification",
+            "shield",
+            t("security.totp"),
+            t("security.totp.hint"),
+            h("span", { class: account.totp ? "badge badge--success" : "badge" }, t(account.totp ? "security.totp.on" : "security.totp.off")),
+          ),
+        ),
+      ),
+      section(
+        "me-appearance",
+        t("settings.appearance"),
         h(
           "div",
           { class: "card stack" },
-          h("div", { class: "stack stack--sm" }, h("p", { class: "row__title" }, t("settings.theme")), themePicker(settings.theme, (theme) => changeSettings({ theme }))),
+          themePicker(settings.theme, (theme) => changeSettings({ theme })),
           h(
             "div",
             { class: "stack" },
@@ -70,60 +130,78 @@ export function settingsView({ profile, changeSettings, changeModule, signOut })
           ),
         ),
       ),
-      h(
-        "section",
-        { "aria-labelledby": "s-home" },
-        h("h2", { class: "section-title", id: "s-home" }, t("settings.home")),
+      section(
+        "me-language",
+        t("settings.language"),
         h(
           "div",
-          { class: "group" },
+          { class: "card" },
+          segmentedChoice(
+            t("settings.language"),
+            ["auto", "fr", "en"].map((id) => ({ id, content: t(`language.${id}`) })),
+            settings.language,
+            (language) => changeSettings({ language }),
+          ),
+        ),
+        h("p", { class: "muted small section-help" }, t("settings.language.help")),
+      ),
+      section("me-listo", t("listo.title"), h("div", { class: "group" }, linkRow("#/reglages/listo", "send", t("listo.title"), listoHint))),
+      section(
+        "me-data",
+        t("settings.data"),
+        h("div", { class: "group" }, exportRow("/api/export", t("settings.export"), t("settings.export.hint"))),
+        h("p", { class: "muted small section-help" }, t("settings.export.help")),
+      ),
+      h("button", { type: "button", class: "btn btn--secondary btn--block btn--lg", onClick: signOut }, icon("logout"), t("settings.logout")),
+    ),
+  ];
+}
+
+// Modules : ceux que l'admin autorise ; chacun les affiche ou les masque pour lui.
+export function modulesView({ profile, changeModule }) {
+  const shown = profile.modules.filter((module) => module.allowed || !module.available);
+  return [
+    settingsHead(t("settings.modules")),
+    h(
+      "div",
+      { class: "stack stack--lg" },
+      h("p", { class: "muted" }, t("settings.modules.intro")),
+      h(
+        "div",
+        { class: "group" },
+        shown.map((module) =>
           h(
-            "a",
-            { class: "row row--link", href: "#/reglages/accueil" },
-            h("span", { class: "module-icon module-icon--on" }, icon("home")),
-            h("span", { class: "row__main" }, h("span", { class: "row__title" }, t("home.edit")), h("span", { class: "muted small" }, t("home.edit.hint"))),
-            icon("chev-r", "muted"),
+            "div",
+            { class: module.available ? "row" : "row row--off" },
+            h("span", { class: module.enabled ? "module-icon module-icon--on" : "module-icon" }, icon(MODULE_ICONS[module.id])),
+            h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, t(`module.${module.id}`)), h("span", { class: "muted small" }, t(`module.${module.id}.hint`))),
+            moduleSwitch(module, changeModule),
           ),
         ),
       ),
+      profile.modules.some((module) => module.available && !module.allowed) && h("p", { class: "muted small section-help" }, t("settings.modules.withdrawn")),
+      h("p", { class: "muted small section-help" }, t("settings.modules.help")),
+    ),
+  ];
+}
+
+export async function aboutView() {
+  const about = await getAbout();
+  const row = (label, value) => h("div", { class: "row" }, h("span", { class: "row__main row__title" }, label), h("span", { class: "muted" }, value));
+  return [
+    settingsHead(t("about.title")),
+    h(
+      "div",
+      { class: "stack stack--lg" },
       h(
-        "section",
-        { "aria-labelledby": "s-modules" },
-        h("h2", { class: "section-title", id: "s-modules" }, t("settings.modules")),
-        h(
-          "div",
-          { class: "group" },
-          modules.map((module) =>
-            h(
-              "div",
-              { class: module.available ? "row" : "row row--off" },
-              h("span", { class: module.enabled ? "module-icon module-icon--on" : "module-icon" }, icon(MODULE_ICONS[module.id])),
-              h("p", { class: "row__main row__title" }, t(`module.${module.id}`)),
-              moduleSwitch(module, changeModule),
-            ),
-          ),
-        ),
-        h("p", { class: "muted small", style: "margin: 8px 4px 0" }, t("settings.modules.help")),
+        "div",
+        { class: "group" },
+        row(t("about.app"), about.name),
+        row(t("about.version"), about.version),
+        row(t("about.build"), about.build),
+        row(t("about.license"), about.license),
       ),
-      h(
-        "section",
-        { "aria-labelledby": "s-data" },
-        h("h2", { class: "section-title", id: "s-data" }, t("settings.data")),
-        h(
-          "div",
-          { class: "group" },
-          exportRow("/api/export", t("settings.export"), t("settings.export.hint")),
-          user.is_admin && exportRow("/api/export?scope=family", t("settings.export.family"), t("settings.export.family.hint")),
-        ),
-        h("p", { class: "muted small", style: "margin: 8px 4px 0" }, t("settings.export.help")),
-      ),
-      h(
-        "section",
-        { "aria-labelledby": "s-help" },
-        h("h2", { class: "section-title", id: "s-help" }, t("help.title")),
-        h("div", { class: "group" }, linkRow("#/aide", "help", t("help.guide"), t("help.guide.hint"))),
-      ),
-      h("button", { type: "button", class: "btn btn--danger-outline btn--block btn--lg", onClick: signOut }, icon("logout"), t("settings.logout")),
+      h("p", { class: "muted small section-help" }, t("about.text")),
     ),
   ];
 }

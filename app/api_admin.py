@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import accounts, passwords, twofactor
+from . import accounts, passwords, twofactor, users
 from .accounts import AccountError
 from .auth import current_user_id, refuse
 from .db import get_db
@@ -35,6 +35,11 @@ class AccountChange(BaseModel):
     oidc_only: bool | None = None
 
 
+class ModuleGrant(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    allowed: bool
+
+
 class RequestAccept(BaseModel):
     model_config = ConfigDict(extra="forbid")
     username: str = Field(max_length=50)
@@ -45,7 +50,11 @@ class RequestAccept(BaseModel):
 def overview(request: Request, conn) -> dict:
     settings = request.app.state.settings
     return {
-        "accounts": accounts.list_accounts(conn),
+        # Fonctions autorisées : seulement les modules livrés (un admin les a toutes).
+        "accounts": [
+            {**account, "modules": {m: ok for m, ok in users.allowed(conn, account["id"]).items() if users.MODULES[m]}}
+            for account in accounts.list_accounts(conn)
+        ],
         "requests": accounts.list_requests(conn) if settings.oidc else [],
         "oidc": {"name": settings.oidc_name} if settings.oidc else None,
         "local_login": settings.local_login,
@@ -87,6 +96,20 @@ def change_account(account_id: int, body: AccountChange, request: Request, me: i
     _run(lambda: accounts.update(
         conn, account_id, display_name=body.name, is_admin=body.is_admin, active=body.active, oidc_only=body.oidc_only,
     ))
+    return overview(request, conn)
+
+
+@router.put("/accounts/{account_id}/modules/{module}")
+def grant_module(account_id: int, module: str, body: ModuleGrant, request: Request, _: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
+    """Autoriser ou retirer un module à un compte : il disparaît de ses écrans, rien n'est effacé."""
+    if accounts.get(conn, account_id) is None:
+        refuse("not_found", 404)
+    try:
+        users.set_allowed(conn, account_id, module, body.allowed)
+    except KeyError:
+        refuse("not_found", 404)
+    except ValueError:
+        refuse("module_unavailable", 409)
     return overview(request, conn)
 
 

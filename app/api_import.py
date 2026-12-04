@@ -13,11 +13,11 @@ from pydantic import Field
 
 from . import importer, photos, provenance
 from .api_recipes import Strict
-from .auth import current_user_id
+from .auth import current_user_id, module_user
 from .db import get_db
 from .units import fold
 
-router = APIRouter(prefix="/api/import")
+router = APIRouter(prefix="/api/import", dependencies=[Depends(module_user("recipes"))])
 
 
 class UrlIn(Strict):

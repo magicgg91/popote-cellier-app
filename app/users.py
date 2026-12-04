@@ -12,20 +12,76 @@ MODULES: dict[str, bool] = {
 }
 THEMES = ("light", "dark", "auto")
 ACCENTS = ("terracotta", "olive", "blue", "plum", "fir")
-LANGUAGES = ("fr",)
+LANGUAGES = ("auto", "fr", "en")
+
+
+def language(conn: sqlite3.Connection, user_id: int, accept_language: str = "") -> str:
+    """Langue de la personne : son réglage, ou en « auto » celle que demande son navigateur."""
+    row = conn.execute("SELECT language FROM user_settings WHERE user_id = ?", (user_id,)).fetchone()
+    if row and row["language"] in LANGUAGES[1:]:
+        return row["language"]
+    # En-tête Accept-Language : « en-GB,en;q=0.9,fr;q=0.8 ». On suit les préférences dans l'ordre.
+    weighted = []
+    for position, part in enumerate(accept_language.split(",")[:20]):
+        tag, _, params = part.strip().partition(";")
+        try:
+            weight = float(params.strip()[2:]) if params.strip().startswith("q=") else 1.0
+        except ValueError:
+            weight = 0.0
+        weighted.append((-weight, position, tag.strip().lower().split("-")[0]))
+    for _, _, base in sorted(weighted):
+        if base in LANGUAGES[1:]:
+            return base
+    return "fr"
 
 
 def exists(conn: sqlite3.Connection, user_id: int) -> bool:
     return conn.execute("SELECT 1 FROM users WHERE id = ?", (user_id,)).fetchone() is not None
 
 
+def allowed(conn: sqlite3.Connection, user_id: int) -> dict[str, bool]:
+    """Modules que l'admin autorise à ce compte (sans réglage : autorisé ; un admin : tous)."""
+    row = conn.execute("SELECT is_admin FROM users WHERE id = ?", (user_id,)).fetchone()
+    if row is None or row["is_admin"]:
+        return {module: True for module in MODULES}
+    grants = {
+        r["module"]: bool(r["allowed"])
+        for r in conn.execute("SELECT module, allowed FROM user_module_grants WHERE user_id = ?", (user_id,))
+    }
+    return {module: grants.get(module, True) for module in MODULES}
+
+
+def module_allowed(conn: sqlite3.Connection, user_id: int, module: str) -> bool:
+    return MODULES.get(module, False) and allowed(conn, user_id).get(module, False)
+
+
+def set_allowed(conn: sqlite3.Connection, user_id: int, module: str, value: bool) -> None:
+    """Réglage de l'admin ; rien n'est effacé quand un module est retiré."""
+    if module not in MODULES:
+        raise KeyError(module)
+    if not MODULES[module]:
+        raise ValueError(f"Le module {module} n'est pas encore disponible")
+    conn.execute(
+        "INSERT INTO user_module_grants (user_id, module, allowed) VALUES (?, ?, ?)"
+        " ON CONFLICT (user_id, module) DO UPDATE SET allowed = excluded.allowed",
+        (user_id, module, int(value)),
+    )
+
+
 def modules(conn: sqlite3.Connection, user_id: int) -> list[dict]:
+    """Chaque module : livré (available), autorisé par l'admin (allowed), activé par la personne (enabled)."""
     chosen = {
         r["module"]: bool(r["enabled"])
         for r in conn.execute("SELECT module, enabled FROM user_modules WHERE user_id = ?", (user_id,))
     }
+    granted = allowed(conn, user_id)
     return [
-        {"id": module, "available": available, "enabled": available and chosen.get(module, True)}
+        {
+            "id": module,
+            "available": available,
+            "allowed": available and granted[module],
+            "enabled": available and granted[module] and chosen.get(module, True),
+        }
         for module, available in MODULES.items()
     ]
 
@@ -88,6 +144,8 @@ def set_module(conn: sqlite3.Connection, user_id: int, module: str, enabled: boo
         raise KeyError(module)
     if not MODULES[module]:
         raise ValueError(f"Le module {module} n'est pas encore disponible")
+    if not allowed(conn, user_id)[module]:
+        raise PermissionError(module)
     conn.execute(
         "INSERT INTO user_modules (user_id, module, enabled) VALUES (?, ?, ?)"
         " ON CONFLICT (user_id, module) DO UPDATE SET enabled = excluded.enabled",

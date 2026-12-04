@@ -1,7 +1,7 @@
 // Fiche recette : quantités pour N personnes, note, favori, commentaire, historique.
 import { addCooked, deleteCooked, deleteRecipe, getRecipe, photoUrl, updatePersonal } from "../api.js";
 import { h, icon, replaceChildren } from "../dom.js";
-import { t } from "../i18n.js";
+import { t, tn } from "../i18n.js";
 import { formatMinutes, scaleIngredient } from "../quantities.js";
 import { confirmAction, formatDay, isUrl, loadMeta, recipePhoto, sheet, sourceLabel, starRating, todayIso } from "../recipe-ui.js";
 import { shoppingActions } from "../shopping.js";
@@ -110,7 +110,7 @@ export async function recipeView({ params, profile, toast, pane = false }) {
     const n = me.cooked.length;
     replaceChildren(
       cookedSummary,
-      h("p", { class: "muted small" }, n ? t(n === 1 ? "recipe.cooked.one" : "recipe.cooked.other", { n }) : t("recipe.cooked.never")),
+      h("p", { class: "muted small" }, n ? tn("recipe.cooked", n, { n }) : t("recipe.cooked.never")),
       n > 0 && h("p", { class: "small strong" }, t("recipe.cooked.last", { date: formatDay(me.cooked[0].date) })),
     );
     replaceChildren(

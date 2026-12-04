@@ -1,7 +1,7 @@
 // Coquille de l'application : profil, apparence, navigation entre les vues.
 import { ApiError, getProfile, logout, saveModule, saveSettings } from "./api.js";
 import { h, icon, replaceChildren } from "./dom.js";
-import { loadMessages, t, translatePage } from "./i18n.js";
+import { loadMessages, rememberedLanguage, resolveLanguage, t, translatePage, useLanguage } from "./i18n.js";
 import * as timers from "./timers.js";
 import { accountNewView, accountView, accountsView } from "./views/accounts.js";
 import { cookingView } from "./views/cooking.js";
@@ -15,8 +15,8 @@ import { recipeEditView } from "./views/recipe-edit.js";
 import { recipeDeductView, recipeMissingView } from "./views/recipe-stock.js";
 import { recipeView } from "./views/recipe.js";
 import { recipesView } from "./views/recipes.js";
-import { securityView } from "./views/security.js";
-import { settingsView } from "./views/settings.js";
+import { passwordView, totpView } from "./views/security.js";
+import { aboutView, modulesView, myAccountView, settingsView } from "./views/settings.js";
 import { signedOutView } from "./views/signed-out.js";
 import { listoSettingsView } from "./views/listo-settings.js";
 import { stockProductView, stockQuickView, stockScanView, stockView } from "./views/stock.js";
@@ -48,7 +48,12 @@ const ROUTES = [
   { path: /^stock\/(\d+)$/, view: (context) => stockProductView({ ...context, mode: "edit" }), nav: "stock", module: "stock", title: "stock.title" },
   { path: /^reglages$/, view: settingsView, nav: "settings" },
   { path: /^reglages\/accueil$/, view: homeEditView, nav: "settings", title: "home.edit" },
-  { path: /^reglages\/securite$/, view: securityView, nav: "settings", title: "security.title" },
+  { path: /^reglages\/securite$/, redirect: "#/reglages/compte" },
+  { path: /^reglages\/compte$/, view: myAccountView, nav: "settings", title: "settings.account" },
+  { path: /^reglages\/compte\/mot-de-passe$/, view: passwordView, nav: "settings", title: "security.password" },
+  { path: /^reglages\/compte\/double-authentification$/, view: totpView, nav: "settings", title: "security.totp" },
+  { path: /^reglages\/modules$/, view: modulesView, nav: "settings", title: "settings.modules" },
+  { path: /^reglages\/apropos$/, view: aboutView, nav: "settings", title: "about.title" },
   { path: /^reglages\/listo$/, view: listoSettingsView, nav: "settings", title: "listo.title" },
   { path: /^reglages\/foyers$/, view: householdsView, nav: "settings", title: "households.title" },
   { path: /^reglages\/foyers\/(\d+)$/, view: householdView, nav: "settings", title: "households.title" },
@@ -56,7 +61,7 @@ const ROUTES = [
   { path: /^reglages\/foyers\/(\d+)\/demande\/(\d+)$/, view: requestAccessView, nav: "settings", title: "households.title" },
   { path: /^aide$/, view: guideView, nav: "settings", title: "help.title" },
   { path: /^aide\/([a-z0-9-]+)$/, view: guideView, nav: "settings", title: "help.title" },
-  { path: /^reglages\/comptes$/, view: accountsView, nav: "settings", admin: true, title: "accounts.title" },
+  { path: /^reglages\/comptes$/, view: accountsView, nav: "settings", admin: true, title: "admin.title" },
   { path: /^reglages\/comptes\/nouveau$/, view: accountNewView, nav: "settings", admin: true, title: "accounts.add" },
   { path: /^reglages\/comptes\/(\d+)$/, view: accountView, nav: "settings", admin: true, title: "accounts.account" },
   { path: /^bienvenue$/, view: welcomeView, layout: "bare" },
@@ -190,6 +195,7 @@ async function changeSettings(changes, { goHome = false } = {}) {
   const previous = state.profile.settings;
   state.profile.settings = { ...previous, ...changes };
   applyAppearance(state.profile.settings);
+  if (changes.language) await useLanguage(changes.language);
   render();
   try {
     state.profile = await saveSettings(changes);
@@ -197,6 +203,7 @@ async function changeSettings(changes, { goHome = false } = {}) {
   } catch (error) {
     state.profile.settings = previous;
     applyAppearance(previous);
+    await useLanguage(previous.language);
     toast(t("error.save"));
   }
   render();
@@ -215,6 +222,7 @@ async function changeModule(id, enabled) {
 async function signedIn() {
   state.profile = await getProfile();
   applyAppearance(state.profile.settings);
+  await useLanguage(state.profile.settings.language);
   await rememberUser(state.profile.user.id);
   if (location.hash === "#/") render();
   else location.hash = "#/";
@@ -437,7 +445,7 @@ async function start() {
   syncThemeColor();
   showConnectivity();
   registerServiceWorker();
-  await loadMessages("fr");
+  await loadMessages(resolveLanguage(rememberedLanguage()));
   translatePage();
   const { route } = currentRoute();
   if (route.public) {
@@ -455,6 +463,7 @@ async function start() {
     return;
   }
   applyAppearance(state.profile.settings);
+  await useLanguage(state.profile.settings.language);
   await rememberUser(state.profile.user.id);
   lastPath = currentRoute().path;
   render();

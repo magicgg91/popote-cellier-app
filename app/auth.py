@@ -18,7 +18,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import accounts, twofactor
+from . import accounts, twofactor, users
 from .accounts import AccountError
 from .config import Settings
 from .db import connect, get_db
@@ -74,6 +74,17 @@ def current_user_id(request: Request, conn=Depends(get_db)) -> int:
         session.pop("uid", None)
         raise HTTPException(status_code=401, detail="Connexion requise")
     return user_id
+
+
+def module_user(module: str):
+    """Dépendance FastAPI : la personne connectée, si l'admin lui autorise ce module (sinon 403)."""
+
+    def check(user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> int:
+        if not users.module_allowed(conn, user_id, module):
+            refuse("module_forbidden", 403)
+        return user_id
+
+    return check
 
 
 def open_session(request: Request, conn, user_id: int, method: str) -> None:
