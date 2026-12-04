@@ -15,7 +15,7 @@ Deux écrans vous accueillent : le choix de vos modules (Recettes, Stock), puis 
 
 ## Se repérer
 
-La barre de navigation (en bas sur le téléphone, sur le côté sur une tablette ou un ordinateur) mène à l'**Accueil**, aux **Recettes**, à la **Recherche**, au **Stock** et aux **Réglages**. Un module que vous avez masqué n'y apparaît pas.
+La barre de navigation (en bas sur le téléphone, sur le côté sur une tablette ou un ordinateur) mène à l'**Accueil**, aux **Recettes**, au **Stock**, à la **Recherche** (recettes et, avec le module Stock, produits) et aux **Réglages**. Un module que vous avez masqué n'y apparaît pas.
 
 L'accueil se compose de tuiles : recette du jour, favorites, récentes, recherche, ajout ou import d'une recette ; avec le module Stock, les produits bientôt périmés, ceux sous le seuil et un raccourci vers le scanner. Vous choisissez lesquelles, dans quel ordre et à quelle taille (voir [Réglages](reglages.md)).
 
