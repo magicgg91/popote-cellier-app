@@ -16,3 +16,10 @@ def test_modules(logged_client):
     assert response.json()["modules"][0] == {"id": "recipes", "available": True, "allowed": True, "enabled": False}
     assert logged_client.put("/api/me/modules/cellar", json={"enabled": True}).status_code == 409
     assert logged_client.put("/api/me/modules/garage", json={"enabled": True}).status_code == 404
+
+
+def test_about(logged_client):
+    from app import __version__
+
+    about = logged_client.get("/api/about").json()
+    assert about["version"] == __version__ and about["license"] == "Apache-2.0" and about["build"]

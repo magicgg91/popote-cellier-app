@@ -90,6 +90,8 @@ export const adminDisableTotp = (id) => api(`/api/admin/accounts/${id}/totp`, { 
 export const adminUnlinkOidc = (id) => api(`/api/admin/accounts/${id}/oidc`, { method: "DELETE" });
 export const adminAccept = (id, body) => api(`/api/admin/requests/${id}/accept`, { method: "POST", body });
 export const adminRefuse = (id) => api(`/api/admin/requests/${id}/refuse`, { method: "POST" });
+export const adminGrantModule = (id, module, allowed) => api(`/api/admin/accounts/${id}/modules/${module}`, { method: "PUT", body: { allowed } });
+export const getAbout = () => api("/api/about");
 
 // --- Stock : le jour de l'appareil sert aux alertes « bientôt périmé ».
 const withQuery = (path, params) => {

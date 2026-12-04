@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict
 
-from . import users
+from . import __version__, users
 from .auth import current_user_id
 from .db import get_db
 
@@ -30,6 +30,12 @@ class ModuleChange(BaseModel):
 @router.get("/me")
 def me(user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
     return users.profile(conn, user_id)
+
+
+@router.get("/about")
+def about(request: Request, user_id: int = Depends(current_user_id)) -> dict:
+    """Réglages › À propos : version de l'application et empreinte des pages servies."""
+    return {"name": "Popote & Cellier", "version": __version__, "build": request.app.state.build, "license": "Apache-2.0"}
 
 
 @router.patch("/me/settings")

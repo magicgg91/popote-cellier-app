@@ -243,6 +243,11 @@ button { cursor: pointer; }
   display: inline-flex; align-items: center; padding: 2px 10px; border-radius: var(--radius-pill);
   background: var(--color-neutral-soft); color: var(--color-text-2); font-size: var(--text-sm); font-weight: 600; white-space: nowrap;
 }
+.avatar--lg { width: 56px; height: 56px; font-size: var(--text-title); }
+.row--profile { min-height: 80px; }
+.row--profile .row__title { font-size: var(--text-item); font-weight: 600; }
+.badge--icon { gap: 4px; }
+.section-help { margin-top: var(--space-1); padding: 0 var(--space-1); }
 .module-icon {
   width: 44px; height: 44px; flex: none; display: grid; place-items: center;
   border-radius: var(--radius-sm); background: var(--color-neutral-soft); color: var(--color-text-2);

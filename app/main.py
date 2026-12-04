@@ -111,6 +111,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.sealer = Sealer(settings.master_key())
     app.state.limiter = Limiter()
+    app.state.build = web_version()
 
     @app.middleware("http")
     async def same_origin_only(request: Request, call_next):
@@ -163,7 +164,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     worker = (WEB_DIR / "sw.js").read_text(encoding="utf-8")
     if SW_VERSION_LINE not in worker:
         raise RuntimeError(f"web/sw.js doit contenir : {SW_VERSION_LINE}")
-    worker = worker.replace(SW_VERSION_LINE, f'const VERSION = "{web_version()}";')
+    worker = worker.replace(SW_VERSION_LINE, f'const VERSION = "{app.state.build}";')
 
     @app.get("/sw.js", include_in_schema=False)
     def service_worker() -> Response:

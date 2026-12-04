@@ -1,20 +1,14 @@
-// Réglages › Comptes (administrateurs) : liste, demandes de compte, création, fiche d'un compte.
+// Réglages › Administration (administrateurs) : comptes, demandes, création, fiche d'un compte,
+// export de la famille.
 import {
-  adminAccept, adminAccounts, adminChange, adminCreate, adminDisableTotp, adminRefuse, adminResetPassword, adminUnlinkOidc,
+  adminAccept, adminAccounts, adminChange, adminCreate, adminDisableTotp, adminGrantModule, adminRefuse, adminResetPassword, adminUnlinkOidc,
 } from "../api.js";
 import { authError, field, submitter } from "../auth-ui.js";
+import { MODULE_ICONS, segmentedChoice } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
 import { confirmAction } from "../recipe-ui.js";
-
-function head(title, back = "#/reglages") {
-  return h(
-    "header",
-    { class: "page-head" },
-    h("a", { class: "icon-btn icon-btn--flat", href: back, "aria-label": t("common.back") }, icon("chev-l")),
-    h("div", { class: "page-head__text" }, h("p", { class: "muted small" }, t("settings.title")), h("h1", { class: "title" }, title)),
-  );
-}
+import { exportRow, section, settingsHead as head } from "./settings.js";
 
 function statusBox() {
   return h("div", { class: "form-errors", role: "alert", tabindex: "-1" });
@@ -107,10 +101,15 @@ export async function accountsView({ toast }) {
         ),
       ),
       h("a", { class: "btn btn--primary btn--block", href: "#/reglages/comptes/nouveau" }, icon("plus"), t("accounts.add")),
+      section(
+        "acc-data",
+        t("admin.data"),
+        h("div", { class: "group" }, exportRow("/api/export?scope=family", t("settings.export.family"), t("settings.export.family.hint"))),
+      ),
     );
   };
   render(await adminAccounts());
-  return [head(t("accounts.title")), box];
+  return [head(t("admin.title")), box];
 }
 
 export async function accountNewView({ toast }) {
@@ -194,13 +193,18 @@ export async function accountView({ params, profile, toast }) {
       render(await adminChange(id, { name: name.input.value.trim() }));
       toast(t("accounts.saved"));
     });
-    const toggle = (label, checked, onChange, disabled = false) =>
-      h(
-        "div",
-        { class: "row" },
-        h("p", { class: "row__main row__title" }, label),
-        h("button", { type: "button", role: "switch", class: "switch", "aria-checked": String(checked), "aria-label": label, disabled, onClick: () => onChange(!checked) }),
-      );
+    const button = (label, onClick, danger = false) =>
+      h("button", { type: "button", class: danger ? "btn btn--danger-outline" : "btn btn--secondary", onClick }, label);
+    const roleChoice = segmentedChoice(
+      t("accounts.role"),
+      [
+        { id: "user", content: t("accounts.role.user") },
+        { id: "admin", content: t("accounts.role.admin") },
+      ],
+      account.is_admin ? "admin" : "user",
+      (role) => act(() => adminChange(id, { is_admin: role === "admin" })),
+    );
+    const modules = Object.entries(account.modules ?? {});
 
     replaceChildren(
       box,
@@ -211,42 +215,74 @@ export async function accountView({ params, profile, toast }) {
         h("p", { class: "row__title" }, `@${account.username}`, " ", badges(account, oidc)),
         nameForm,
       ),
-      h(
-        "div",
-        { class: "group" },
-        toggle(t("accounts.admin"), account.is_admin, (value) => act(() => adminChange(id, { is_admin: value }))),
-        toggle(
-          t("accounts.active"),
-          account.active,
-          (value) => act(() => adminChange(id, { active: value }), value ? null : { title: t("accounts.disable.title"), text: t("accounts.disable.text"), confirm: t("accounts.disable"), danger: true }),
-          self,
+      section("acc-role", t("accounts.role"), h("div", { class: "card" }, roleChoice)),
+      modules.length > 0 &&
+        section(
+          "acc-modules",
+          t("accounts.modules"),
+          account.is_admin
+            ? h("p", { class: "card muted" }, t("accounts.modules.admin"))
+            : h(
+                "div",
+                { class: "group" },
+                modules.map(([module, allowed]) =>
+                  h(
+                    "div",
+                    { class: "row" },
+                    h("span", { class: allowed ? "module-icon module-icon--on" : "module-icon" }, icon(MODULE_ICONS[module])),
+                    h("span", { class: "row__main row__title" }, t(`module.${module}`)),
+                    h("button", {
+                      type: "button",
+                      role: "switch",
+                      class: "switch",
+                      "aria-checked": String(allowed),
+                      "aria-label": t(`module.${module}`),
+                      onClick: () => act(() => adminGrantModule(id, module, !allowed)),
+                    }),
+                  ),
+                ),
+              ),
+          !account.is_admin && h("p", { class: "muted small section-help" }, t("accounts.modules.help")),
         ),
-        oidc && data.local_login &&
-          toggle(t("accounts.mode.oidc", { name: oidc.name }), account.oidc_only, (value) =>
-            act(() => adminChange(id, { oidc_only: value }), value ? { title: t("accounts.oidc_only.title", { name: oidc.name }), text: t("accounts.oidc_only.text", { name: oidc.name }), confirm: t("common.confirm") } : null),
+      oidc && data.local_login &&
+        section(
+          "acc-login",
+          t("accounts.mode"),
+          h(
+            "div",
+            { class: "card" },
+            segmentedChoice(
+              t("accounts.mode"),
+              [
+                { id: "password", content: t("accounts.mode.password", { name: oidc.name }) },
+                { id: "oidc", content: t("accounts.mode.oidc", { name: oidc.name }) },
+              ],
+              account.oidc_only ? "oidc" : "password",
+              (mode) =>
+                act(
+                  () => adminChange(id, { oidc_only: mode === "oidc" }),
+                  mode === "oidc" ? { title: t("accounts.oidc_only.title", { name: oidc.name }), text: t("accounts.oidc_only.text", { name: oidc.name }), confirm: t("common.confirm") } : null,
+                ),
+            ),
           ),
-      ),
-      h(
-        "div",
-        { class: "stack stack--sm" },
-        data.local_login && !account.oidc_only &&
-          h("button", {
-            type: "button",
-            class: "btn btn--secondary",
-            onClick: () => act(() => adminResetPassword(id), { title: t("accounts.reset.title"), text: t("accounts.reset.text"), confirm: t("accounts.reset") }),
-          }, t("accounts.reset")),
-        account.totp &&
-          h("button", {
-            type: "button",
-            class: "btn btn--danger-outline",
-            onClick: () => act(() => adminDisableTotp(id), { title: t("accounts.totp_off.title"), text: t("accounts.totp_off.text"), confirm: t("accounts.totp_off"), danger: true }),
-          }, t("accounts.totp_off")),
-        oidc && account.oidc_linked &&
-          h("button", {
-            type: "button",
-            class: "btn btn--danger-outline",
-            onClick: () => act(() => adminUnlinkOidc(id), { title: t("accounts.unlink.title", { name: oidc.name }), text: t("accounts.unlink.text", { name: oidc.name }), confirm: t("accounts.unlink", { name: oidc.name }), danger: true }),
-          }, t("accounts.unlink", { name: oidc.name })),
+        ),
+      section(
+        "acc-security",
+        t("settings.security"),
+        h(
+          "div",
+          { class: "stack stack--sm" },
+          data.local_login && !account.oidc_only &&
+            button(t("accounts.reset"), () => act(() => adminResetPassword(id), { title: t("accounts.reset.title"), text: t("accounts.reset.text"), confirm: t("accounts.reset") })),
+          account.totp &&
+            button(t("accounts.totp_off"), () => act(() => adminDisableTotp(id), { title: t("accounts.totp_off.title"), text: t("accounts.totp_off.text"), confirm: t("accounts.totp_off"), danger: true }), true),
+          oidc && account.oidc_linked &&
+            button(t("accounts.unlink", { name: oidc.name }), () => act(() => adminUnlinkOidc(id), { title: t("accounts.unlink.title", { name: oidc.name }), text: t("accounts.unlink.text", { name: oidc.name }), confirm: t("accounts.unlink", { name: oidc.name }), danger: true }), true),
+          !self &&
+            (account.active
+              ? button(t("accounts.disable"), () => act(() => adminChange(id, { active: false }), { title: t("accounts.disable.title"), text: t("accounts.disable.text"), confirm: t("accounts.disable"), danger: true }), true)
+              : button(t("accounts.enable"), () => act(() => adminChange(id, { active: true })))),
+        ),
       ),
     );
   };
