@@ -12,9 +12,11 @@ const SORTS = ["title", "recent", "rating"];
 function card(recipe) {
   const details = [formatMinutes(recipe.total_minutes), t("recipe.servings.count", { n: recipe.servings })].filter(Boolean);
   const source = sourceLabel(recipe.source);
+  const href = `#/recettes/${recipe.id}`;
   return h(
     "a",
-    { class: "recipe-card", href: `#/recettes/${recipe.id}` },
+    // Sur ordinateur, la fiche ouverte à côté de la liste est marquée.
+    { class: "recipe-card", href, "aria-current": location.hash.split("?")[0] === href ? "page" : null },
     recipePhoto(recipe.photo_id, { className: "recipe-card__photo" }),
     h(
       "span",
@@ -32,7 +34,8 @@ function card(recipe) {
   );
 }
 
-export async function recipesView({ search = false, query }) {
+// pane : liste affichée à côté d'une fiche (ordinateur) ; le bouton d'ajout passe dans l'en-tête.
+export async function recipesView({ search = false, query, pane = false }) {
   // Arrivée depuis l'accueil : recherche ou filtre passés dans l'adresse.
   if (query.has("q")) filters.q = query.get("q");
   if (query.get("filtre") === "favorites") filters.quick = "favorites";
@@ -177,9 +180,10 @@ export async function recipesView({ search = false, query }) {
       { class: "page-head" },
       h("h1", { class: "title page-head__text" }, t("recipes.title"), " ", count),
       h("button", { type: "button", class: "icon-btn", "aria-label": t("recipes.options"), onClick: openOptions }, icon("sliders")),
+      pane && h("a", { class: "icon-btn icon-btn--accent", href: "#/recettes/nouvelle", "aria-label": t("recipes.add") }, icon("plus")),
     ),
     h("div", { class: "stack stack--sm list-head" }, h("label", { class: "search" }, icon("search", "icon--sm"), searchInput), chipsRow),
     results,
-    h("a", { class: "fab", href: "#/recettes/nouvelle", "aria-label": t("recipes.add") }, icon("plus")),
+    !pane && h("a", { class: "fab", href: "#/recettes/nouvelle", "aria-label": t("recipes.add") }, icon("plus")),
   ];
 }

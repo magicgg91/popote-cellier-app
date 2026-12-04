@@ -187,6 +187,8 @@ button { cursor: pointer; }
 .group { background: var(--color-surface); border-radius: var(--radius-md); overflow: hidden; box-shadow: var(--shadow-1); }
 .row { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: var(--space-1) var(--space-2); }
 .row + .row { border-top: 1px solid var(--color-border); }
+.row--link { color: inherit; text-decoration: none; }
+.row--link .row__main { display: flex; flex-direction: column; }
 .row__main { flex: 1; min-width: 0; }
 .row__title { font-weight: 500; }
 .row--off .row__title { color: var(--color-text-2); }
@@ -295,6 +297,7 @@ button { cursor: pointer; }
 .btn--danger { background: var(--color-danger); color: var(--color-on-danger); }
 .btn--compact { min-height: var(--tap-min); padding: 0 var(--space-2); }
 .icon-btn--flat { background: transparent; box-shadow: none; color: var(--color-text-2); }
+.icon-btn--accent { background: var(--color-accent); color: var(--color-on-accent); box-shadow: none; }
 .icon-btn--glass { background: var(--color-glass); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
 .icon-btn--glass[aria-pressed="true"] { color: var(--color-accent); }
 .icon-btn--glass[aria-pressed="true"] .icon { fill: currentColor; }
@@ -466,6 +469,7 @@ select.field { padding-right: 8px; }
   height: 140px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
   border: 2px dashed var(--color-control); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text-2);
 }
+.photo-box--over .photo-drop { border-color: var(--color-accent); background: var(--color-accent-soft); color: var(--color-accent-ink); }
 .photo-preview { display: grid; gap: var(--space-1); }
 .photo-preview__img { width: 100%; max-height: 260px; border-radius: var(--radius-md); }
 .tag {
@@ -627,3 +631,98 @@ select.field { padding-right: 8px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
 }
+
+/* ---------- 20. Tablette et ordinateur ----------
+   Téléphone : barre de navigation en bas. À partir de 768 px : menu latéral étroit
+   (tablette) ; à partir de 1200 px : menu latéral avec libellés (ordinateur), et
+   liste des recettes à côté de la fiche ouverte. */
+:root { --rail-w: 0px; }
+.nav__brand { display: none; }
+.wide-only { display: none; }
+/* Le corps de la fiche sert de repère de largeur (pas la vue : elle contient le bouton flottant). */
+.sheet-body { container-type: inline-size; }
+.recipe-columns { display: flex; flex-direction: column; gap: var(--space-2); }
+
+@media (max-width: 767.98px) {
+  .nav--wide-only { display: none; }
+}
+
+@media (min-width: 768px) {
+  :root { --rail-w: 104px; --nav-h: 0px; }
+  .wide-only { display: revert; }
+  .app--nav { padding-left: var(--rail-w); }
+  .nav {
+    left: 0; top: 0; bottom: 0; transform: none;
+    width: var(--rail-w); height: auto;
+    display: flex; flex-direction: column; gap: var(--space-1);
+    padding: calc(var(--space-2) + env(safe-area-inset-top, 0px)) 12px calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
+    border: 0; border-right: 1px solid var(--color-border); border-radius: 0;
+    background: var(--color-surface); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none;
+  }
+  .nav a { flex: none; min-height: 64px; border-radius: var(--radius-md); }
+  .nav__end { margin-top: auto; }
+  .fab { right: max(20px, calc((100% - var(--rail-w)) / 2 - var(--content-max) / 2 + 20px)); }
+}
+
+@media (min-width: 1024px) {
+  .view--wide { max-width: 1240px; padding-left: var(--space-4); padding-right: var(--space-4); }
+  .view--wide.view--flush { padding-top: var(--space-3); }
+  .view--wide .hero { border-radius: var(--radius-lg); overflow: hidden; }
+  .view--wide .sheet-body { margin-top: 0; padding-left: 0; padding-right: 0; border-radius: 0; }
+  .view--wide .edit { margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-4)) 0; }
+
+  /* Accueil : quatre colonnes ; la recherche sur toute la largeur ; la grande tuile
+     prend deux colonnes et deux rangées. */
+  .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
+  .tile.search { grid-column: 1 / -1; }
+  .tile--hero.tile--large { grid-row: span 2; display: flex; flex-direction: column; }
+  .tile--hero.tile--large .tile__photo { flex: 1; height: auto; min-height: 200px; }
+  .tile--section.tile--large { grid-column: 1 / -1; }
+  .tile--section .mini-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .tile--section.tile--large .mini-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .tile--section.tile--large .mini-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-3); }
+  .tile--section.tile--large .mini-list li:nth-child(2) { border-top: 0; }
+
+  /* Édition : informations à gauche, ingrédients et étapes à droite. */
+  .edit-form { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: var(--space-3); align-items: start; padding: var(--space-3) var(--space-4); }
+  .edit-form > :not(.edit-form__info, .edit-form__content) { grid-column: 1 / -1; }
+  .edit-form .photo-drop { height: 180px; }
+  .ingredient-row { grid-template-columns: 80px 140px minmax(0, 1fr) 44px; }
+}
+
+/* Fiche : ingrédients et étapes côte à côte dès que la place le permet. */
+@container (min-width: 720px) {
+  .recipe-columns { display: grid; grid-template-columns: minmax(240px, 2fr) 3fr; align-items: start; }
+}
+
+@media (min-width: 1200px) {
+  :root { --rail-w: 232px; }
+  .nav { gap: 4px; padding-left: 14px; padding-right: 14px; }
+  .nav__brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px var(--space-3); font-size: var(--text-item); font-weight: 700; }
+  .nav__brand img { width: 36px; height: 36px; border-radius: 10px; }
+  .nav a { flex-direction: row; justify-content: flex-start; gap: 12px; min-height: var(--tap); padding: 0 12px; font-size: var(--text-base); }
+}
+
+/* Liste à gauche, fiche à droite ; chacune défile pour elle-même. */
+.view--split { max-width: none; padding: 0; }
+.split { display: grid; grid-template-columns: 400px minmax(0, 1fr); height: 100dvh; }
+.split__list { overflow-y: auto; padding: var(--space-3) var(--space-2) var(--space-4); border-right: 1px solid var(--color-border); }
+.split__detail { overflow-y: auto; }
+.split__detail .hero { height: 240px; }
+.split__empty { height: 100%; display: grid; place-content: center; justify-items: center; gap: 12px; padding: var(--space-4); text-align: center; }
+.recipe-card[aria-current="page"] { box-shadow: inset 3px 0 0 var(--color-accent), var(--shadow-1); }
+
+/* Mode cuisine en paysage sur tablette : l'étape à gauche, les ingrédients à droite. */
+.cook--wide {
+  max-width: none; height: 100dvh; min-height: 0;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 34%); grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.cook--wide .cook__head { grid-column: 1 / -1; padding-left: var(--space-3); padding-right: var(--space-3); border-bottom: 1px solid var(--color-border); }
+.cook--wide .cook__main { grid-column: 1; grid-row: 2; overflow-y: auto; padding: var(--space-3) var(--space-5); }
+.cook--wide .cook__text { font-size: clamp(26px, 3vw, 36px); }
+.cook--wide .cook__foot { grid-column: 1; grid-row: 3; position: static; padding-left: var(--space-5); padding-right: var(--space-5); }
+.cook__side {
+  grid-column: 2; grid-row: 2 / 4; overflow-y: auto; padding: var(--space-3);
+  background: var(--color-bg); border-left: 1px solid var(--color-border);
+}
+.cook__side-title { margin-bottom: var(--space-1); font-size: var(--text-sheet); font-weight: 700; }

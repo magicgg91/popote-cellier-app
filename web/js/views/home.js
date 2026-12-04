@@ -142,10 +142,9 @@ export async function homeView({ profile }) {
         h("p", { class: "muted small" }, today.charAt(0).toUpperCase() + today.slice(1)),
         h("h1", { class: "display" }, t("home.hello", { name: profile.user.name })),
       ),
-      h("a", { class: "icon-btn", href: "#/accueil/modifier", "aria-label": t("home.edit") }, icon("pencil")),
     ),
     data.tiles.length
       ? h("div", { class: "tiles" }, tiles)
-      : h("div", { class: "card empty" }, icon("home", "icon--lg"), h("p", {}, t("home.empty")), h("a", { class: "btn btn--secondary", href: "#/accueil/modifier" }, t("home.edit"))),
+      : h("div", { class: "card empty" }, icon("home", "icon--lg"), h("p", {}, t("home.empty")), h("a", { class: "btn btn--secondary", href: "#/reglages/accueil" }, t("home.edit"))),
   ];
 }

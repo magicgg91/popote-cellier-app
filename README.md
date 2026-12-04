@@ -60,6 +60,13 @@ identity_providers:
 - **Mode cuisine** : depuis une fiche, « Passer en mode cuisine » affiche les étapes une par une en grand, avec les ingrédients à cocher et les minuteurs. L'écran reste allumé tant que le mode est ouvert. Les minuteurs continuent si l'on change d'étape ou de page ; l'avancement est gardé un jour sur l'appareil.
 - **Hors ligne** : les recettes déjà ouvertes restent consultables sans réseau, mode cuisine compris. Les modifications demandent le réseau. Les données gardées sur l'appareil sont effacées à la déconnexion.
 
+## Sur la tablette et l'ordinateur
+
+- **Mise en page** : à partir d'une tablette, la barre du bas devient un menu sur le côté et l'accueil passe sur quatre colonnes. Sur ordinateur, la liste des recettes reste à gauche et la fiche choisie s'ouvre à droite.
+- **Mode cuisine** : sur une tablette en paysage, l'étape et la liste des ingrédients s'affichent côte à côte, sans onglets.
+- **Saisie** : l'édition d'une recette se fait sur deux colonnes. On peut glisser une photo sur la zone prévue ou la coller (Ctrl + V), et enregistrer avec Ctrl + Entrée. La touche « / » place le curseur dans la recherche.
+- **Accueil** : ses tuiles se choisissent dans Réglages, « Personnaliser l'accueil ».
+
 ## Sauvegarde
 
 Tout l'état de l'application est dans le dossier `data/` (base SQLite et dossier `photos/`) : sauvegardez-le.
