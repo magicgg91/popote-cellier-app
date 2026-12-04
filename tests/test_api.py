@@ -14,5 +14,5 @@ def test_modules(logged_client):
     response = logged_client.put("/api/me/modules/recipes", json={"enabled": False})
     assert response.status_code == 200
     assert response.json()["modules"][0] == {"id": "recipes", "available": True, "enabled": False}
-    assert logged_client.put("/api/me/modules/wine", json={"enabled": True}).status_code == 409
+    assert logged_client.put("/api/me/modules/cellar", json={"enabled": True}).status_code == 409
     assert logged_client.put("/api/me/modules/garage", json={"enabled": True}).status_code == 404

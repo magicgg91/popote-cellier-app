@@ -43,7 +43,8 @@ def test_default_profile(conn):
     assert profile["settings"] == {"theme": "auto", "accent": "terracotta", "language": "fr", "onboarded": False}
     modules = {m["id"]: m for m in profile["modules"]}
     assert modules["recipes"] == {"id": "recipes", "available": True, "enabled": True}
-    assert modules["wine"] == {"id": "wine", "available": False, "enabled": False}
+    assert modules["cellar"] == {"id": "cellar", "available": False, "enabled": False}
+    assert list(modules) == ["recipes", "stock", "cellar"]
 
 
 def test_update_settings(conn):

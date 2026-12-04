@@ -9,8 +9,7 @@ from dataclasses import dataclass
 MODULES: dict[str, bool] = {
     "recipes": True,
     "stock": False,
-    "wine": False,
-    "spirits": False,
+    "cellar": False,
 }
 THEMES = ("light", "dark", "auto")
 ACCENTS = ("terracotta", "olive", "blue", "plum", "fir")
