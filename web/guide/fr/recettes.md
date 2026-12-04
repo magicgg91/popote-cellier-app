@@ -4,7 +4,7 @@ Les recettes sont communes à toute la famille. Les favoris, les notes, les comm
 
 ## Trouver une recette
 
-- **Chercher** : le titre, un ingrédient ou une étiquette. La recherche est aussi sur l'accueil et dans l'onglet Chercher.
+- **Chercher** : le titre, un ingrédient ou une étiquette. La recherche est aussi sur l'accueil et dans l'onglet Chercher ; avec le module Stock, ces deux-là montrent aussi les produits du stock qui correspondent, avant les recettes.
 - **Filtres rapides** : toutes les recettes, ou seulement vos favorites ; une catégorie (entrées, plats, desserts…).
 - **Trier et filtrer** : par titre, par date d'ajout ou par votre note ; par étiquette.
 

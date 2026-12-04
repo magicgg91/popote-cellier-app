@@ -97,6 +97,7 @@ const withQuery = (path, params) => {
   return query.size ? `${path}?${query}` : path;
 };
 export const getStock = (params = {}) => api(withQuery("/api/stock", params));
+export const searchStock = (q, day, limit = 5) => api(withQuery("/api/stock/search", { q, day, limit }));
 export const getStockProduct = (id, day) => api(withQuery(`/api/stock/products/${id}`, { day }));
 export const createStockProduct = (body) => api("/api/stock/products", { method: "POST", body });
 export const updateStockProduct = (id, body) => api(`/api/stock/products/${id}`, { method: "PUT", body });

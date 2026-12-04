@@ -19,8 +19,13 @@ function tileClass(tile, extra = "") {
   return `tile tile--${tile.size} ${extra}`.trim();
 }
 
-function searchTile(tile) {
-  const input = h("input", { type: "search", class: "search__input", name: "q", placeholder: t("home.search.placeholder"), "aria-label": t("recipes.search.label"), enterkeyhint: "search" });
+// withStock : la recherche couvre aussi les produits du stock.
+function searchTile(tile, withStock) {
+  const input = h("input", {
+    type: "search", class: "search__input", name: "q", enterkeyhint: "search",
+    placeholder: t(withStock ? "home.search.placeholder.stock" : "home.search.placeholder"),
+    "aria-label": t(withStock ? "search.label" : "recipes.search.label"),
+  });
   return h(
     "form",
     {
@@ -158,7 +163,7 @@ export async function homeView({ profile }) {
   const tiles = data.tiles.map((tile) => {
     switch (tile.id) {
       case "search":
-        return searchTile(tile);
+        return searchTile(tile, profile.modules.some((module) => module.id === "stock" && module.enabled));
       case "recipe_of_day":
         return recipeOfDayTile(tile, data.data.recipe_of_day);
       case "add_recipe":

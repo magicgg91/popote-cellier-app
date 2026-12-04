@@ -16,6 +16,7 @@ from contextlib import contextmanager
 from datetime import date, timedelta
 
 from . import households, openfoodfacts, photos
+from .units import fold
 
 UNITS = ("", "g", "kg", "ml", "cl", "l", "jar", "can", "packet", "sachet")
 CATEGORIES = ("fresh", "dry", "frozen", "grocery", "drinks", "household", "other")
@@ -370,6 +371,33 @@ def alerts(conn: sqlite3.Connection, user_id: int, kind: str, today: date, limit
         "several": len(readable) > 1,
         "items": [{k: p[k] for k in keys} for p in found[:limit]],
         "total": len(found),
+    }
+
+
+def search(conn: sqlite3.Connection, user_id: int, q: str, today: date, limit: int) -> dict:
+    """Recherche globale : produits du foyer affiché dont le nom ou la marque contient
+    chaque mot cherché, sans tenir compte des accents. Lecture seule, comme alerts."""
+    readable = readable_households(conn, user_id)
+    household_id = current_household(conn, user_id)
+    words = fold(q).split()
+    if household_id is None or not words:
+        return {"household": None, "items": [], "total": 0}
+    where, params = [], [household_id]
+    for word in words:
+        like = "%" + word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        where.append("(fold(name) LIKE ? ESCAPE '\\' OR fold(brand) LIKE ? ESCAPE '\\')")
+        params += [like, like]
+    rows = conn.execute(
+        f"SELECT * FROM stock_products WHERE household_id = ? AND {' AND '.join(where)} ORDER BY fold(name), id",
+        params,
+    ).fetchall()
+    lots = _lots(conn, [row["id"] for row in rows[:limit]])
+    keys = ("id", "name", "brand", "unit", "quantity", "lots_count", "threshold", "usual", "next_date", "next_kind", "expired", "soon", "below")
+    household = next(h for h in readable if h["id"] == household_id)
+    return {
+        "household": {"id": household["id"], "name": household["name"]},
+        "items": [{k: p[k] for k in keys} for p in (_summary(row, lots[row["id"]], today) for row in rows[:limit])],
+        "total": len(rows),
     }
 
 

@@ -82,6 +82,14 @@ def overview(
     return _run(lambda: stock.overview(conn, user_id, household, _day(day)))
 
 
+@router.get("/search")
+def search(
+    q: str = Query(default="", max_length=200), limit: int = Query(default=5, ge=1, le=50),
+    day: str | None = Query(default=None, max_length=10), user_id: int = Depends(current_user_id), conn=Depends(get_db),
+) -> dict:
+    return _run(lambda: stock.search(conn, user_id, q, _day(day), limit))
+
+
 @router.get("/products/{product_id}")
 def get_product(product_id: int, day: str | None = Query(default=None, max_length=10), user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
     return _run(lambda: stock.product(conn, product_id, user_id, _day(day)))

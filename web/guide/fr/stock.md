@@ -16,7 +16,7 @@ Les produits sont rangés par emplacement (Frigo, Congélateur, Placard, Cellier
 - **Sous le seuil** : moins que la quantité « Prévenir sous » du produit.
 - **Habituels** : les produits que vous rachetez toujours.
 
-Un filtre correspond à chaque alerte, et « Chercher un produit » filtre par nom.
+Un filtre correspond à chaque alerte, et « Chercher un produit » filtre par nom ou par marque. L'onglet Chercher et la recherche de l'accueil trouvent aussi les produits du foyer affiché.
 
 Avec les filtres « Sous le seuil » et « Habituels », « Copier la liste de courses » copie les produits affichés, avec la quantité qui manque pour revenir au seuil quand il est fixé.
 

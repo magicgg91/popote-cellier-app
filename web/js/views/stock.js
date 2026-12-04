@@ -72,6 +72,21 @@ function productHint(product) {
 
 // --- Liste
 
+// Une ligne de produit, aussi utilisée par la recherche globale.
+export function productRow(product) {
+  return h(
+    "a",
+    { class: "row row--link", href: `#/stock/${product.id}` },
+    h(
+      "span",
+      { class: "row__main row__main--col" },
+      h("span", { class: "row__title" }, product.name),
+      h("span", { class: product.quantity > 0 ? "muted small" : "small warn-text" }, productHint(product)),
+    ),
+    productBadge(product),
+  );
+}
+
 export async function stockView({ query, profile, toast, rerender }) {
   const requested = query.get("foyer");
   const data = await getStock({ household: requested, day: todayIso() });
@@ -98,7 +113,8 @@ export async function stockView({ query, profile, toast, rerender }) {
   const canWrite = household.access === "write";
   // Filtre demandé par un lien (tuile de l'accueil : ?filtre=soon).
   const asked = query.get("filtre");
-  const state = { filter: FILTERS.includes(asked) ? asked : "all", q: "" };
+  // Recherche passée par la recherche globale (« Tous » : ?q=…).
+  const state = { filter: FILTERS.includes(asked) ? asked : "all", q: (query.get("q") ?? "").trim() };
   const results = h("div", { class: "stack stack--lg" });
   const chips = h("div", { class: "filter-row", role: "group", "aria-label": t("stock.filters") });
 
@@ -127,19 +143,6 @@ export async function stockView({ query, profile, toast, rerender }) {
     return fold(`${product.name} ${product.brand}`).includes(fold(state.q));
   };
 
-  const row = (product) =>
-    h(
-      "a",
-      { class: "row row--link", href: `#/stock/${product.id}` },
-      h(
-        "span",
-        { class: "row__main row__main--col" },
-        h("span", { class: "row__title" }, product.name),
-        h("span", { class: product.quantity > 0 ? "muted small" : "small warn-text" }, productHint(product)),
-      ),
-      productBadge(product),
-    );
-
   function draw() {
     const shown = products.filter(matches);
     if (!products.length) {
@@ -165,7 +168,7 @@ export async function stockView({ query, profile, toast, rerender }) {
     replaceChildren(
       results,
       groups.map((group) =>
-        h("section", { class: "stack stack--sm" }, h("h2", { class: "group-name" }, group.name), h("div", { class: "group" }, group.items.map(row))),
+        h("section", { class: "stack stack--sm" }, h("h2", { class: "group-name" }, group.name), h("div", { class: "group" }, group.items.map(productRow))),
       ),
       // Sous le seuil ou habituels : les produits affichés, à coller dans une liste de courses.
       SHOPPING_FILTERS.includes(state.filter) &&
@@ -202,6 +205,7 @@ export async function stockView({ query, profile, toast, rerender }) {
     placeholder: t("stock.search"),
     "aria-label": t("stock.search"),
     enterkeyhint: "search",
+    value: state.q,
   });
   searchInput.addEventListener("input", () => {
     state.q = searchInput.value.trim();
