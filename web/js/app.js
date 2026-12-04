@@ -60,9 +60,20 @@ const state = { profile: null };
 const SPLIT_QUERY = matchMedia("(min-width: 1200px)");
 
 // --- Apparence : appliquée tout de suite, mémorisée sur l'appareil pour éviter un flash au chargement.
+// Barre du navigateur et du système : même couleur que le fond de la page (teinté par l'accent).
+function syncThemeColor() {
+  const color = getComputedStyle(document.body).backgroundColor;
+  for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
+    meta.removeAttribute("media");
+    meta.content = color;
+  }
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", syncThemeColor);
+
 function applyAppearance({ theme, accent }) {
   document.documentElement.dataset.theme = theme;
   document.documentElement.dataset.accent = accent;
+  syncThemeColor();
   try {
     localStorage.setItem(APPEARANCE_KEY, JSON.stringify({ theme, accent }));
   } catch {
@@ -394,6 +405,7 @@ function receiveShare() {
 async function start() {
   receiveShare();
   restoreAppearance();
+  syncThemeColor();
   showConnectivity();
   registerServiceWorker();
   await loadMessages("fr");

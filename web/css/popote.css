@@ -1,7 +1,7 @@
 /* ==========================================================================
    POPOTE & CELLIER — variables de thème et composants
    Inspiré du kit de design de Listo : mêmes tailles, espacements, rayons et
-   zones tactiles ; palette chaude et couleur d'accent au choix.
+   zones tactiles ; la couleur d'accent choisie teinte tout le thème.
    <html data-theme="light|dark|auto" data-accent="terracotta|olive|blue|plum|fir">
    Chaque couleur est écrite une fois : light-dark(clair, sombre).
    ========================================================================== */
@@ -54,13 +54,7 @@
 [data-theme="auto"] { color-scheme: light dark; }
 
 :root {
-  --color-bg: light-dark(#F7F3EE, #16110E);
-  --color-surface: light-dark(#FFFFFF, #221A15);
-  --color-text: light-dark(#2A1D16, #F3EBE4);
-  --color-text-2: light-dark(#6E5D52, #B9A99C);
-  --color-border: light-dark(#E7DDD3, #3A2E26);
-  --color-control: light-dark(#9C8B7E, #7D6D62);        /* bordures des champs (3:1) */
-  --color-neutral-soft: light-dark(#F1E9E0, #2C221C);
+  /* Couleurs d'état : les mêmes quel que soit l'accent. */
   --color-success: light-dark(#2E7D4F, #5CC08A);
   --color-success-ink: light-dark(#23633D, #7BD3A3);
   --color-success-soft: light-dark(#E3EFE6, #1C2E23);
@@ -71,44 +65,88 @@
   --color-danger-ink: light-dark(#B83232, #F58A8A);
   --color-danger-soft: light-dark(#FBE9E9, #3A2230);
   --color-on-danger: light-dark(#FFFFFF, #1A0B0B);
-  --color-inverse-bg: light-dark(#2A1D16, #F3EBE4);
-  --color-inverse-text: light-dark(#F7F3EE, #16110E);
-  --color-scrim: light-dark(rgba(42, 29, 22, 0.42), rgba(0, 0, 0, 0.6));
-  --color-glass: light-dark(rgba(255, 255, 255, 0.86), rgba(34, 26, 21, 0.86));
-  --shadow-1: 0 1px 2px light-dark(rgba(42, 29, 22, 0.06), rgba(0, 0, 0, 0.3));
-  --shadow-pop: 0 8px 24px light-dark(rgba(42, 29, 22, 0.14), rgba(0, 0, 0, 0.4));
+  /* Dérivées des neutres de l'accent (section 3). */
+  --color-inverse-bg: var(--color-text);
+  --color-inverse-text: var(--color-bg);
+  --color-scrim: light-dark(rgba(24, 20, 18, 0.42), rgba(0, 0, 0, 0.6));
+  --shadow-1: 0 1px 2px light-dark(rgba(24, 20, 18, 0.06), rgba(0, 0, 0, 0.3));
+  --shadow-pop: 0 8px 24px light-dark(rgba(24, 20, 18, 0.14), rgba(0, 0, 0, 0.4));
 }
 
-/* ---------- 3. Couleurs d'accent (contraste AA vérifié dans les deux thèmes) ---------- */
+/* ---------- 3. Couleurs d'accent ----------
+   L'accent teinte tout : fond, surfaces, textes, bordures. Les neutres de chaque
+   accent reprennent la clarté de la palette terracotta, avec la teinte de l'accent
+   (OKLCH). Contraste vérifié dans les deux thèmes : texte 7:1, texte secondaire et
+   encre d'accent 4.5:1, bordures des champs 3:1. */
 :root, [data-accent="terracotta"] {
+  --color-bg: light-dark(#F7F3EE, #16110E);
+  --color-surface: light-dark(#FFFFFF, #221A15);
+  --color-text: light-dark(#2A1D16, #F3EBE4);
+  --color-text-2: light-dark(#6E5D52, #B9A99C);
+  --color-border: light-dark(#E7DDD3, #3A2E26);
+  --color-control: light-dark(#98887C, #7D6D62);
+  --color-neutral-soft: light-dark(#F1E9E0, #2C221C);
   --color-accent: light-dark(#B9512C, #E07A52);
   --color-accent-soft: light-dark(#F7E4DA, #3B241A);
   --color-accent-ink: light-dark(#9A3F1F, #F2A27F);
   --color-on-accent: light-dark(#FFFFFF, #1A0D07);
+  --color-glass: light-dark(rgba(255, 255, 255, 0.86), rgba(34, 26, 21, 0.86));
 }
 [data-accent="olive"] {
+  --color-bg: light-dark(#F2F5EC, #11130B);
+  --color-surface: light-dark(#FFFFFF, #1A1E10);
+  --color-text: light-dark(#1E230D, #EBEFE0);
+  --color-text-2: light-dark(#5E6548, #A9B193);
+  --color-border: light-dark(#DCE2CE, #2E341F);
+  --color-control: light-dark(#898F72, #6D7459);
+  --color-neutral-soft: light-dark(#E8EDDC, #232716);
   --color-accent: light-dark(#5E6B2E, #A3B567);
   --color-accent-soft: light-dark(#E9EDD8, #2A3019);
   --color-accent-ink: light-dark(#4A5523, #C3D18C);
   --color-on-accent: light-dark(#FFFFFF, #141808);
+  --color-glass: light-dark(rgba(255, 255, 255, 0.86), rgba(26, 30, 16, 0.86));
 }
 [data-accent="blue"] {
+  --color-bg: light-dark(#EFF4FD, #0E121A);
+  --color-surface: light-dark(#FFFFFF, #151C28);
+  --color-text: light-dark(#162033, #E5EDFB);
+  --color-text-2: light-dark(#53617B, #9EADC7);
+  --color-border: light-dark(#D5DFF2, #273143);
+  --color-control: light-dark(#7E8BA7, #63718A);
+  --color-neutral-soft: light-dark(#E2EBFB, #1C2433);
   --color-accent: light-dark(#2A66DE, #5B8DEF);
   --color-accent-soft: light-dark(#E3ECFD, #1B2A47);
   --color-accent-ink: light-dark(#1F55C7, #9DBBF7);
   --color-on-accent: light-dark(#FFFFFF, #08101D);
+  --color-glass: light-dark(rgba(255, 255, 255, 0.86), rgba(21, 28, 40, 0.86));
 }
 [data-accent="plum"] {
+  --color-bg: light-dark(#FAF1F7, #170F15);
+  --color-surface: light-dark(#FFFFFF, #241720);
+  --color-text: light-dark(#2C1927, #F6E8F1);
+  --color-text-2: light-dark(#72576A, #BFA3B5);
+  --color-border: light-dark(#ECD8E5, #3D2A37);
+  --color-control: light-dark(#A08396, #826779);
+  --color-neutral-soft: light-dark(#F6E5F0, #2E1F29);
   --color-accent: light-dark(#7B3B6A, #C98AB8);
   --color-accent-soft: light-dark(#F3E3EE, #3A2234);
   --color-accent-ink: light-dark(#66304F, #E2B3D5);
   --color-on-accent: light-dark(#FFFFFF, #1C0B17);
+  --color-glass: light-dark(rgba(255, 255, 255, 0.86), rgba(36, 23, 32, 0.86));
 }
 [data-accent="fir"] {
+  --color-bg: light-dark(#ECF7F3, #0A1512);
+  --color-surface: light-dark(#FFFFFF, #0E201B);
+  --color-text: light-dark(#08261F, #E0F1EB);
+  --color-text-2: light-dark(#46695F, #92B5AA);
+  --color-border: light-dark(#CDE5DD, #1C372F);
+  --color-control: light-dark(#709288, #57796E);
+  --color-neutral-soft: light-dark(#DBF0E9, #142923);
   --color-accent: light-dark(#2E6B5B, #6FB8A3);
   --color-accent-soft: light-dark(#DDEEE8, #1D332D);
   --color-accent-ink: light-dark(#235446, #9ED4C4);
   --color-on-accent: light-dark(#FFFFFF, #08170F);
+  --color-glass: light-dark(rgba(255, 255, 255, 0.86), rgba(14, 32, 27, 0.86));
 }
 /* Pastilles du choix de couleur : leur propre teinte, quel que soit l'accent courant. */
 .swatch[data-value="terracotta"] { --swatch: light-dark(#B9512C, #E07A52); }
@@ -120,6 +158,8 @@
 /* ---------- 4. Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
+/* Pas de zoom au double appui (le pincement reste possible). */
+html { touch-action: manipulation; }
 body {
   background: var(--color-bg);
   color: var(--color-text);
