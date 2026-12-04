@@ -1,5 +1,7 @@
 # Dépendances de production, versions figées.
 fastapi==0.165.1
+# Dépendance de FastAPI, figée : la 1.46.0 casse sa télémétrie (get_logger).
+opentelemetry-api==1.45.3
 uvicorn==0.55.0
 authlib==1.9.11
 # Chiffrement du secret de double authentification (déjà requis par authlib).
