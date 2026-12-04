@@ -150,6 +150,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(api_account.router)
     app.include_router(api_admin.router)
     app.include_router(api_recipes.router)
+    app.include_router(api_recipes.photo_router)
     app.include_router(api_import.router)
     app.include_router(api_home.router)
     app.include_router(api_export.router)

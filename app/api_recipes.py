@@ -11,10 +11,13 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from . import photos, provenance, recipes, units
-from .auth import current_user_id
+from .auth import current_user_id, module_user
 from .db import get_db
 
-router = APIRouter(prefix="/api")
+# Module Recettes : refusé à un compte que l'admin n'y autorise pas.
+router = APIRouter(prefix="/api", dependencies=[Depends(module_user("recipes"))])
+# Photos : servent aux recettes comme au stock.
+photo_router = APIRouter(prefix="/api")
 
 Category = Literal["starter", "main", "side", "dessert", "sauce", "drink", "other"]
 PhotoId = Field(None, pattern=photos.ID_PATTERN)
@@ -219,7 +222,7 @@ def delete_cooked(recipe_id: int, entry_id: int, user_id: int = Depends(current_
 # --- Photos : le corps de la requête est l'image elle-même (image/jpeg, image/png…).
 
 
-@router.post("/photos", status_code=201)
+@photo_router.post("/photos", status_code=201)
 async def upload_photo(request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
     if not request.headers.get("content-type", "").startswith("image/"):
         raise HTTPException(status_code=415, detail="Envoyez une image")
@@ -237,7 +240,7 @@ async def upload_photo(request: Request, user_id: int = Depends(current_user_id)
         raise HTTPException(status_code=415, detail=str(error)) from error
 
 
-@router.get("/photos/{photo_id}")
+@photo_router.get("/photos/{photo_id}")
 def get_photo(
     photo_id: str,
     request: Request,

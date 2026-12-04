@@ -9,11 +9,13 @@ from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import importer, openfoodfacts, photos, stock, stock_quick, stock_recipe
-from .auth import current_user_id, refuse
+from .auth import current_user_id, module_user, refuse
 from .db import get_db
 from .stock import StockError
 
-router = APIRouter(prefix="/api/stock")
+router = APIRouter(prefix="/api/stock", dependencies=[Depends(module_user("stock"))])
+# Ce qui relie le stock aux recettes demande aussi le module Recettes.
+RECIPES = [Depends(module_user("recipes"))]
 
 
 class LotIn(BaseModel):
@@ -221,7 +223,7 @@ class DeductIn(BaseModel):
     items: list[DeductItemIn] = Field(max_length=200)
 
 
-@router.get("/recipe/{recipe_id}")
+@router.get("/recipe/{recipe_id}", dependencies=RECIPES)
 def recipe_check(
     recipe_id: int, household: int | None = None, servings: int | None = Query(default=None, ge=1, le=100),
     user_id: int = Depends(current_user_id), conn=Depends(get_db),
@@ -229,17 +231,17 @@ def recipe_check(
     return _run(lambda: stock_recipe.check(conn, user_id, recipe_id, household, servings))
 
 
-@router.put("/links", status_code=204)
+@router.put("/links", status_code=204, dependencies=RECIPES)
 def remember_link(body: LinkIn, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> None:
     _run(lambda: stock_recipe.remember(conn, user_id, body.household_id, body.ingredient, body.product_id))
 
 
-@router.delete("/links", status_code=204)
+@router.delete("/links", status_code=204, dependencies=RECIPES)
 def forget_link(household: int, ingredient: str = Query(max_length=500), user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> None:
     _run(lambda: stock_recipe.forget(conn, user_id, household, ingredient))
 
 
-@router.post("/deduct")
+@router.post("/deduct", dependencies=RECIPES)
 def deduct(body: DeductIn, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
     return _run(lambda: stock_recipe.deduct(conn, user_id, body.household_id, [item.model_dump() for item in body.items]))
 

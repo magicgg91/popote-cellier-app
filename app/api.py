@@ -49,4 +49,6 @@ def change_module(module: str, change: ModuleChange, user_id: int = Depends(curr
         raise HTTPException(status_code=404, detail="Module inconnu") from error
     except ValueError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
+    except PermissionError as error:
+        raise HTTPException(status_code=403, detail={"code": "module_forbidden"}) from error
     return users.profile(conn, user_id)
