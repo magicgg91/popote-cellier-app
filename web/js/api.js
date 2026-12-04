@@ -54,3 +54,9 @@ export async function uploadPhoto(file) {
   return data;
 }
 export const photoUrl = (id, size = "full") => `/api/photos/${id}${size === "thumb" ? "?size=thumb" : ""}`;
+
+// --- Accueil
+export const getHome = (day) => api(`/api/home?day=${encodeURIComponent(day)}`);
+export const getTiles = () => api("/api/me/tiles");
+export const saveTiles = (tiles) => api("/api/me/tiles", { method: "PUT", body: { tiles } });
+export const resetTiles = () => api("/api/me/tiles", { method: "DELETE" });

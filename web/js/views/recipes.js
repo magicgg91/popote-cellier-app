@@ -32,7 +32,10 @@ function card(recipe) {
   );
 }
 
-export async function recipesView({ search = false }) {
+export async function recipesView({ search = false, query }) {
+  // Arrivée depuis l'accueil : recherche ou filtre passés dans l'adresse.
+  if (query.has("q")) filters.q = query.get("q");
+  if (query.get("filtre") === "favorites") filters.quick = "favorites";
   const meta = await loadMeta({ refresh: true });
   const results = h("div", { class: "stack stack--sm", "aria-live": "polite" });
   const count = h("span", { class: "muted count" });
