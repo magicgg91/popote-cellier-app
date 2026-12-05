@@ -1051,21 +1051,42 @@ h3.guide__title { font-size: var(--text-item); }
 .cellar-hero__photo { width: 96px; height: 128px; flex: none; object-fit: cover; border-radius: var(--radius-md); background: var(--color-neutral-soft); }
 .cellar-hero__photo--empty, .cellar-photo--empty { display: grid; place-items: center; align-content: center; gap: 6px; color: var(--color-text-2); }
 .cellar-hero__text { min-width: 0; }
-/* Fiche : quantité en haut, « − n bouteilles + », et le niveau de l'entamée. */
-.qty-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); border-top: 1px solid var(--color-border); padding-top: var(--space-2); }
-.qty-bar--read { justify-content: center; }
-.qty-bar__text { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; min-width: 0; }
-.qty-bar__count { margin: 0; }
-.qty-bar__n { font-size: 1.6rem; font-weight: 700; line-height: 1.1; }
-.qty-btn { flex: none; width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-accent); display: grid; place-items: center; cursor: pointer; }
-.qty-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.qty-btn:focus-visible, .qty-level:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
-.qty-level { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--color-border); background: var(--color-accent-soft); font: inherit; font-weight: 600; color: var(--color-text); }
-button.qty-level { cursor: pointer; }
-/* Blocs de la fiche : les cartes et groupes posés dedans perdent leur ombre. */
-.item-blocks .fold__body .card, .item-blocks .fold__body .group { box-shadow: none; }
-.item-blocks .fold__body .card { padding-left: 0; padding-right: 0; }
-.item-blocks .fold[open] > summary .fold__state { display: none; }
+/* Fiche de la cave : quantité sur une ligne (« 2 bouteilles en cave », jauge, « − | + »). */
+.qty-row { display: flex; align-items: center; gap: var(--space-1); border-top: 1px solid var(--color-border); padding-top: var(--space-1); }
+.qty-row__text { flex: 1; min-width: 0; margin: 0; }
+.qty-row__n { font-size: 1.25rem; font-weight: 700; }
+.qty-step { display: inline-flex; flex: none; border: 1px solid var(--color-border); border-radius: var(--radius-pill); overflow: hidden; background: var(--color-surface); }
+.qty-step button { width: var(--tap-min); height: var(--tap-min); display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--color-accent); cursor: pointer; }
+.qty-step button + button { border-left: 1px solid var(--color-border); }
+.qty-step button:disabled { color: var(--color-text-2); opacity: 0.5; cursor: not-allowed; }
+.qty-step button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -3px; }
+.qty-gauge { width: var(--tap-min); height: var(--tap-min); flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--color-accent-soft); }
+button.qty-gauge { cursor: pointer; }
+.qty-gauge:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.qty-gauge .level__bottle { width: 16px; height: 28px; }
+/* Note du foyer en étoiles, petite, sous le titre. */
+.item-rating { display: flex; align-items: center; gap: 6px; margin: 0; min-height: 24px; }
+.item-rating__stars { display: inline-flex; gap: 1px; }
+.item-rating .star, .item-rating .star .icon { width: 18px; height: 18px; }
+.item-rating .link-button { margin: -10px 0; }
+.link-button--small { font-size: var(--text-sm); font-weight: 600; }
+/* Bouton-icône à bascule (signet « À racheter ») : plein et en couleur une fois posé. */
+.icon-btn--toggle[aria-pressed="true"] { color: var(--color-accent); }
+.icon-btn--toggle[aria-pressed="true"] svg { fill: currentColor; }
+/* Détails en cases légères sur deux colonnes. */
+.detail-grid { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.detail-cell { min-width: 0; padding: 6px 10px; border-radius: 10px; background: color-mix(in srgb, var(--color-neutral-soft) 70%, var(--color-surface)); }
+.detail-cell--wide { grid-column: 1 / -1; }
+.detail-cell dt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12px; line-height: 1.25; color: var(--color-text-2); }
+.detail-cell dt .pill { font-size: 11px; padding: 0 6px; }
+.detail-cell dd { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+/* Onglets de la fiche (des boutons, pas des liens) : barre collante en haut de l'écran. */
+.item-tabs { position: sticky; top: 0; z-index: 5; margin: 0 calc(-1 * var(--space-2)); padding: 0 var(--space-2); background: var(--color-bg); }
+.item-tabs .tabs { margin-bottom: 0; }
+.item-tabs .tabs__tab { white-space: nowrap; padding: 0 6px; border-top: 0; border-left: 0; border-right: 0; background: none; font: inherit; font-weight: 600; cursor: pointer; }
+.item-tabs .tabs__tab[aria-selected="true"] { color: var(--color-text); border-bottom-color: var(--color-accent); }
+.item-panel .card, .item-panel .group { box-shadow: none; }
+.item-panel .card { padding-left: 0; padding-right: 0; }
 .cellar-way { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 72px; text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .cellar-way:disabled { opacity: 0.6; cursor: not-allowed; }
 .option--tall { min-height: 60px; padding-top: 8px; padding-bottom: 8px; }

@@ -36,7 +36,16 @@ At the bottom of the draft, choose the number of bottles, their place, size and 
 
 ![A wine entry](images/cave-fiche.webp)
 
-At the top, the photo, the name and the **number of bottles** in the cellar. Below, foldable blocks: **Details** is open by default, with all the fields of the entry; folded, its line recalls the essentials (for a wine, the producer, the vintage and the grapes; for a spirit, the country, the vintage or age, the strength and the peat). The other blocks are folded and show a summary of their content on their line: where the bottles are, notes, description, cook with, my review, tastings. Tap a line to open or close it; what you open stays open while you are on the entry. Each imported field keeps its source. The pencil at the top edits the entry.
+At the top, the photo, the name, the **household rating** in stars (with no rating, “Rate” opens your review) and the **number of bottles** in the cellar. In the header, the bookmark marks the wine “To buy again” (see below) and the pencil edits the entry.
+
+Below, the **Details** card shows all the fields of the entry, in boxes on two columns; each imported field keeps its source. Then tabs:
+
+- **Storage**: the bottles in the cellar and where they are, “Add bottles” and the bottles taken out;
+- **Notes**: the reference notes, the description and tasting notes, when the entry has some;
+- **Review**: your review and the tastings;
+- **Recipes**: with the Recipes module, the recipes that go with this wine.
+
+The tab you pick stays selected while you are on the entry.
 
 ### Change the quantity in one tap
 
@@ -45,11 +54,11 @@ At the top, the photo, the name and the **number of bottles** in the cellar. Bel
 - **−** takes out a bottle right away, marked as drunk (the opened bottle first, if there is one).
 - **+** adds a bottle right away like the last one: same place, size, price and purchase; in a rack, the first free slot.
 
-The message that appears offers **Undo** for a few seconds: the bottle taken out gets its slot back (if still free) and its level, the bottle added disappears. To add several bottles or store them elsewhere, open **Where they are** then “Add bottles”; for a bottle given away or broken, or to log the tasting, use ⋮ next to the bottle.
+The message that appears offers **Undo** for a few seconds: the bottle taken out gets its slot back (if still free) and its level, the bottle added disappears. To add several bottles or store them elsewhere, open the **Storage** tab then “Add bottles”; for a bottle given away or broken, or to log the tasting, use ⋮ next to the bottle.
 
-With the Recipes module, **Cook with** suggests the family's recipes that go with this wine, based on its pairings or, failing that, its colour (see [Recipes](recettes.md)).
+With the Recipes module, the **Recipes** tab suggests the family's recipes that go with this wine, based on its pairings or, failing that, its colour (see [Recipes](recettes.md)).
 
-Tap ⋮ next to a bottle:
+In **Storage**, tap ⋮ next to a bottle:
 
 - **Take out**: drunk, given away or broken. For a bottle drunk, you can log the tasting right away (rating, comment, with whom, date).
 - **Open**: for a bottle opened but not finished (a whisky, a sweet wine); it stays in the cellar, marked “Opened” (see below).
@@ -58,11 +67,11 @@ Tap ⋮ next to a bottle:
 
 “Taken out” keeps the bottles that left, with their date; “Put back” undoes a mistaken take-out.
 
-**My review** is your rating and comment on this wine; the household rating is the average of the reviews. **Tastings** record each bottle opened: the date, the rating, with whom. Everyone edits or deletes their own.
+In the **Review** tab, **My review** is your rating and comment on this wine; the household rating is the average of the reviews. **Tastings** record each bottle opened: the date, the rating, with whom. Everyone edits or deletes their own.
 
 ## To buy again
 
-On a wine or spirit entry, “+ To buy again” adds it to the buy-again list, shared by the household; “Remove” takes it off. When you take out the last bottle of an entry, the “Take out” sheet also offers a “To buy again” box, unticked: tick it if you want to buy more.
+On a wine or spirit entry, the **bookmark** at the top, next to the pencil, adds it to the buy-again list, shared by the household: it fills in and the entry shows “To buy again”. Tap it again to take it off. When you take out the last bottle of an entry, the “Take out” sheet also offers a “To buy again” box, unticked: tick it if you want to buy more.
 
 The mark goes away by itself when this wine is back in the cellar: bottles added to its entry, or a take-out undone with “Put back”.
 
@@ -86,10 +95,10 @@ The description and reference notes (nose, palate, finish) are the producer's or
 
 ![The level of an opened bottle](images/spiritueux-niveau.webp)
 
-Tap “Opened” at the top of the entry, or the bottle in “Where they are”: the sheet shows when it was opened and its **level**, in quarters (full, ¾, ½, ¼). The gauge also shows in the list and in the racks.
+Tap the gauge next to the number of bottles, at the top of the entry, or the bottle in “Storage”: the sheet shows when it was opened and its **level**, in quarters (full, ¾, ½, ¼). The gauge also shows in the list and in the racks.
 
 - **Bottle finished**: it leaves the cellar, as drunk; logging the tasting is optional.
-- **Not opened after all** (from the bottle in “Where they are”): it becomes a closed bottle again.
+- **Not opened after all** (from the bottle in “Storage”): it becomes a closed bottle again.
 
 ## Completing a wine with GrapeMinds
 
