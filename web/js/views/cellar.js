@@ -187,8 +187,8 @@ export async function cellarView({ query, profile, toast, rerender }) {
   return [
     head(
       t("cellar.title"), null, null,
-      h("a", { class: "icon-btn icon-btn--flat", href: `#/cave/emplacements?foyer=${household.id}`, "aria-label": t("cellar.places.title") }, icon("layers")),
-      h("a", { class: "icon-btn icon-btn--flat", href: `#/cave/reglages?foyer=${household.id}`, "aria-label": t("cellar.settings.title") }, icon("sliders")),
+      h("a", { class: "icon-btn", href: `#/cave/emplacements?foyer=${household.id}`, "aria-label": t("cellar.places.title") }, icon("layers")),
+      h("a", { class: "icon-btn", href: `#/cave/reglages?foyer=${household.id}`, "aria-label": t("cellar.settings.title") }, icon("sliders")),
     ),
     h(
       "div",
@@ -752,7 +752,7 @@ export async function cellarSettingsView({ query, toast }) {
       h(
         "div",
         { class: "group" },
-        h("a", { class: "row row--link", href: "#/reglages/connexions" },
+        h("a", { class: "row row--link", href: "#/reglages/connexions?grapeminds" },
           h("span", { class: "module-icon module-icon--on" }, icon("link")),
           h("span", { class: "row__main" }, h("span", { class: "row__title" }, t("connections.grapeminds")), h("span", { class: "muted small" }, t("cellar.settings.grapeminds.hint"))),
           icon("chev-r", "muted")),

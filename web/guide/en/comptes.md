@@ -34,13 +34,13 @@ In the **Security** part of the page:
 
 ## Label reading
 
-Settings › Label reading, visible to the administrator only, chooses who reads label photos, to add a bottle to the cellar:
+Settings › My account › Connections, under “For the whole installation” (visible to the administrator only): the **Label reading** block chooses who reads label photos, to add a bottle to the cellar:
 
 - **Local model, then Claude**: the family server's model first; Claude only if it does not find the wine's name.
 - **Local model only**: no photo leaves the server.
 - **Claude only**: each photo is sent to Anthropic.
 - **Off**: barcode or manual entry only.
 
-The local model (Ollama) is set in the server configuration (`POPOTE_OLLAMA_URL`, see `.env.example`). For Claude, paste an Anthropic API key: it is encrypted on the server and never shown again. The monthly cap limits the number of Claude reads; beyond it, bottles are entered by hand until the next month. The person always checks the draft before saving.
+The **Local model (Ollama)** block says whether a model is set up: it is set in the server configuration (`POPOTE_OLLAMA_URL`, see `.env.example`). In the **Claude (Anthropic)** block, paste an Anthropic API key: it is encrypted on the server and never shown again. The monthly cap limits the number of Claude reads; beyond it, bottles are entered by hand until the next month. The person always checks the draft before saving.
 
 > There is always at least one active administrator who signs in with a password, for the day the identity provider is down.

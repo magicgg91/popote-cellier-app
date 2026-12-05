@@ -34,13 +34,13 @@ Dans la partie **Sécurité** de la fiche :
 
 ## Lecture des étiquettes
 
-Réglages › Lecture des étiquettes, visible de l'administrateur seulement, choisit qui lit les photos d'étiquettes, pour ajouter une bouteille à la cave :
+Réglages › Mon compte › Connexions, sous « Pour toute l'installation » (visible de l'administrateur seulement) : le bloc **Lecture des étiquettes** choisit qui lit les photos d'étiquettes, pour ajouter une bouteille à la cave :
 
 - **Modèle local, puis Claude** : le modèle du serveur de la famille d'abord ; Claude seulement s'il ne trouve pas le nom du vin.
 - **Modèle local seulement** : aucune photo ne quitte le serveur.
 - **Claude seulement** : chaque photo est envoyée à Anthropic.
 - **Désactivée** : ajout par code-barres ou à la main seulement.
 
-Le modèle local (Ollama) se règle dans la configuration du serveur (`POPOTE_OLLAMA_URL`, voir `.env.example`). Pour Claude, collez une clé d'API Anthropic : elle est chiffrée sur le serveur et n'est jamais réaffichée. Le plafond mensuel limite le nombre de lectures par Claude ; au-delà, l'ajout se fait à la main jusqu'au mois suivant. La personne relit toujours le brouillon avant d'enregistrer.
+Le bloc **Modèle local (Ollama)** dit si un modèle est réglé : il se règle dans la configuration du serveur (`POPOTE_OLLAMA_URL`, voir `.env.example`). Dans le bloc **Claude (Anthropic)**, collez une clé d'API Anthropic : elle est chiffrée sur le serveur et n'est jamais réaffichée. Le plafond mensuel limite le nombre de lectures par Claude ; au-delà, l'ajout se fait à la main jusqu'au mois suivant. La personne relit toujours le brouillon avant d'enregistrer.
 
 > Il reste toujours au moins un administrateur actif qui se connecte par mot de passe, pour le jour où le fournisseur d'identité serait en panne.
