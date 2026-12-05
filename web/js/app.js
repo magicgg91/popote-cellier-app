@@ -41,6 +41,7 @@ const ROUTES = [
   { path: /^recettes\/nouvelle$/, view: (context) => recipeEditView({ ...context, mode: "new" }), nav: "recipes", module: "recipes", layout: "bare", rail: true, wide: true, title: "edit.title.new" },
   { path: /^recettes\/(\d+)$/, view: recipeView, nav: "recipes", module: "recipes", layout: "flush", wide: true, split: "detail", title: "nav.recipes" },
   { path: /^recettes\/(\d+)\/cuisine$/, view: cookingView, module: "recipes", layout: "full", title: "cook.title" },
+  { path: /^recettes\/(\d+)\/vins$/, view: (context) => import("./views/pairing.js").then(({ recipeWinesView }) => recipeWinesView(context)), nav: "recipes", module: "cellar", title: "pairing.drink" },
   { path: /^recettes\/(\d+)\/stock$/, view: recipeMissingView, nav: "recipes", module: "stock", title: "stock.recipe.title" },
   { path: /^recettes\/(\d+)\/retrait$/, view: recipeDeductView, nav: "recipes", module: "stock", title: "stock.deduct.title" },
   { path: /^recettes\/(\d+)\/modifier$/, view: (context) => recipeEditView({ ...context, mode: "edit" }), nav: "recipes", module: "recipes", layout: "bare", rail: true, wide: true, title: "edit.title.edit" },

@@ -2,6 +2,18 @@
 
 Avec les modules Recettes et Stock actifs, une recette sait ce que vous avez déjà, et le stock suit ce que vous cuisinez.
 
+## Avec mon stock
+
+Dans la liste des recettes, le filtre « Avec mon stock » compare toutes les recettes au stock du foyer.
+
+![Les recettes faisables avec le stock](images/avec-mon-stock.webp)
+
+- **À utiliser bientôt** : les produits qui périment dans les prochains jours. Les recettes qui s'en servent passent en tête, avec la pastille « Utilise ».
+- **Tout est là** : les recettes que vous pouvez faire tout de suite.
+- **Il manque 1 ou 2 ingrédients** : avec ce qui manque. « Envoyer les manquants » (ou « Copier » sans Listo) ouvre la liste de ces ingrédients ; décochez ce que vous ne voulez pas, puis envoyez ou copiez.
+
+Le sel, le poivre, l'huile et l'eau comptent comme toujours là, sauf si la recette en donne une quantité en grammes ou en centilitres. La tuile « Avec mon stock » de l'accueil montre les premières de ces recettes ; ajoutez-la dans Réglages › Accueil si votre accueil est déjà personnalisé.
+
 ## Que me manque-t-il ?
 
 Sur la fiche d'une recette, choisissez le nombre de personnes, puis « Ce qui manque ». L'écran « Que me manque-t-il ? » s'ouvre.

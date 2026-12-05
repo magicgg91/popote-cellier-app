@@ -329,6 +329,12 @@ export async function cellarItemView({ params, query, profile, toast }) {
   const box = h("div", { class: "stack stack--lg" });
   const back = `#/cave?foyer=${item.household.id}`;
   const titleNode = h("h1", { class: "title" });
+  // « À cuisiner avec » : seulement avec le module Recettes, chargé une fois pour la fiche.
+  const recipesEnabled = profile.modules.some((module) => module.id === "recipes" && module.enabled);
+  const cookBox = h("div", { class: "pairing-box" });
+  if (item.type === "wine" && recipesEnabled) {
+    import("./pairing.js").then(({ wineRecipesSection }) => replaceChildren(cookBox, wineRecipesSection(id))).catch(() => {});
+  }
 
   const refresh = (next) => {
     item = next;
@@ -724,6 +730,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
       detailsList(),
       texts(),
       referenceNotes(),
+      cookBox,
       bottlesSection(canWrite),
       reviewsSection(),
       tastingsSection(),

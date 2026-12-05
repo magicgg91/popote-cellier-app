@@ -11,7 +11,7 @@ This guide matches the installed version of the app and can also be read offline
 
 ## Recipes
 
-- [Recipes](recettes.md): searching, adjusting the number of people, rating, adding, editing, creating a variant.
+- [Recipes](recettes.md): searching, adjusting the number of people, rating, the wines that go with it, adding, editing, creating a variant.
 - [Import a recipe](importer.md): from a link or from copied text.
 - [Cooking mode](mode-cuisine.md): the steps one by one, timers, a screen that stays on.
 
@@ -19,7 +19,7 @@ This guide matches the installed version of the app and can also be read offline
 
 - [Households](foyers.md): the household that owns the stock, the people who join it and their access.
 - [Stock](stock.md): products, batches and dates, alerts, barcode scanning, quick entry.
-- [Recipes and stock](recettes-et-stock.md): what's missing for a recipe, and removing the ingredients after cooking.
+- [Recipes and stock](recettes-et-stock.md): the recipes you can make with the stock, what's missing for a recipe, and removing the ingredients after cooking.
 - [Send to Listo](listo.md): linking your Listo and sending the products to buy again, each to its own list.
 
 ## Cellar

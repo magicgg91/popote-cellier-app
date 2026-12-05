@@ -5,16 +5,28 @@ d'abord (la personne a choisi une fois), sinon même nom, sinon début du nom.
 Les quantités suivent le nombre de personnes choisi et se convertissent à
 l'intérieur d'une famille d'unités (g et kg, ml, cl et l). Rien n'est retiré
 du stock sans validation.
+
+Les aliments de base (sel, poivre, huile, eau) sont comptés comme toujours là,
+sauf si la recette en donne une quantité pesée ou mesurée (g, cl…).
 """
 
 from __future__ import annotations
 
 import sqlite3
+from datetime import date, timedelta
 
-from . import stock, stock_quick
+from . import stock, stock_quick, units
 from .stock import StockError
 
 EPSILON = 1e-9
+# Aliments de base : premier mot du nom (forme de comparaison, au singulier).
+BASIC_FIRST_WORDS = ("sel", "poivre", "eau", "salt", "pepper", "water")
+BASIC_OILS = (
+    "huile", "huile d olive", "huile de tournesol", "huile neutre", "huile vegetale", "huile de colza",
+    "oil", "olive oil", "vegetable oil", "sunflower oil",
+)
+# « Avec mon stock » : au plus deux ingrédients manquants.
+MAX_MISSING = 2
 
 
 def ingredient_key(name: str) -> str:
@@ -38,6 +50,14 @@ def _products(conn: sqlite3.Connection, household_id: int) -> list[dict]:
     ]
 
 
+def is_basic(name: str, unit: str) -> bool:
+    """Aliment de base compté comme toujours là : pas avec une quantité pesée ou mesurée."""
+    key = ingredient_key(name)
+    if not key or units.UNITS.get(unit, ("",))[0] in ("mass", "volume"):
+        return False
+    return key.split()[0] in BASIC_FIRST_WORDS or key in BASIC_OILS
+
+
 def _guess(products: list[dict], name: str) -> dict | None:
     """Même nom ; sinon un produit dont le nom commence par celui de l'ingrédient
     (« farine » : « Farine de blé T55 ») ; sinon l'inverse (« gruyère râpé » : « Gruyère »).
@@ -54,6 +74,97 @@ def _guess(products: list[dict], name: str) -> dict | None:
         if found:
             return max(found, key=lambda p: p["stock"] > 0)
     return None
+
+
+def _evaluate(row, factor: float, products: list[dict], by_id: dict, links: dict) -> dict:
+    """Un ingrédient face au stock : ok, partial (pas assez), missing, untracked (pas suivi)."""
+    key = ingredient_key(row["name"])
+    quantity = round(row["quantity"] * factor, 6) if row["quantity"] else None
+    remembered = key in links
+    product = by_id.get(links[key]) if remembered else _guess(products, row["name"])
+    basic = is_basic(row["name"], row["unit"])
+    item = {
+        "position": row["position"], "name": row["name"], "note": row["note"], "quantity": quantity, "unit": row["unit"],
+        "remembered": remembered, "basic": basic, "product": None, "needed": None, "missing": None,
+    }
+    if product is None:
+        # Sans produit : à acheter s'il a une quantité, sinon pas suivi (sel, poivre…).
+        item["status"] = "untracked" if remembered or basic or quantity is None else "missing"
+        return item
+    item["product"] = product
+    needed = stock_quick.convert(quantity, row["unit"], product["unit"]) if quantity else None
+    item["needed"] = needed
+    if product["stock"] <= EPSILON:
+        item["status"] = "untracked" if basic else "missing"
+    elif needed is None or basic or product["stock"] + EPSILON >= needed:
+        item["status"] = "ok"
+    else:
+        item["status"] = "partial"
+        item["missing"] = stock_quick.convert(needed - product["stock"], product["unit"], row["unit"])
+    return item
+
+
+def _soon(product: dict, today: date) -> str | None:
+    """Date limite proche d'un produit en stock (mêmes délais que le stock), sinon None."""
+    if product["stock"] <= EPSILON:
+        return None
+    limits = (("use_by", stock.SOON_USE_BY), ("best_before", stock.SOON_BEST_BEFORE))
+    dates = [lot[kind] for lot in product["lots"] for kind, days in limits if lot[kind] and lot[kind] <= (today + timedelta(days=days)).isoformat()]
+    return min(dates) if dates else None
+
+
+def suggest(conn: sqlite3.Connection, user_id: int, requested: int | None, today: date, limit: int = 200) -> dict:
+    """« Avec mon stock » : recettes faisables (tout est là) ou presque (1 ou 2 manquants),
+    celles qui utilisent un produit à consommer bientôt d'abord."""
+    households = stock.readable_households(conn, user_id)
+    household_id = stock.current_household(conn, user_id, requested)
+    if household_id is None:
+        return {"households": households, "household": None, "soon": [], "ready": [], "almost": [], "total": 0}
+    stock.require(conn, household_id, user_id)
+    products = _products(conn, household_id)
+    by_id = {p["id"]: p for p in products}
+    links = {
+        row["ingredient_key"]: row["product_id"]
+        for row in conn.execute("SELECT ingredient_key, product_id FROM stock_ingredient_links WHERE household_id = ?", (household_id,))
+    }
+    soon = {p["id"]: d for p in products if (d := _soon(p, today))}
+    ingredients: dict[int, list] = {}
+    for row in conn.execute(
+        "SELECT recipe_id, position, quantity, quantity_max, unit, name, note FROM recipe_ingredients ORDER BY recipe_id, position"
+    ):
+        ingredients.setdefault(row["recipe_id"], []).append(row)
+    recipes = conn.execute(
+        "SELECT r.id, r.title, r.category, r.servings, r.photo_id, r.prep_minutes, r.cook_minutes, r.rest_minutes, ru.favorite"
+        " FROM recipes r LEFT JOIN recipe_user ru ON ru.recipe_id = r.id AND ru.user_id = ? ORDER BY fold(r.title), r.id",
+        (user_id,),
+    ).fetchall()
+    ready, almost = [], []
+    for recipe in recipes:
+        items = [_evaluate(row, 1, products, by_id, links) for row in ingredients.get(recipe["id"], [])]
+        found = [i for i in items if i["status"] == "ok" and i["product"]]
+        missing = [i["name"] for i in items if i["status"] in ("missing", "partial")]
+        if not found or len(missing) > MAX_MISSING:
+            continue
+        uses = sorted({i["product"]["name"] for i in found if i["product"]["id"] in soon}, key=str.casefold)
+        entry = {
+            **{k: recipe[k] for k in ("id", "title", "category", "servings", "photo_id")},
+            "total_minutes": sum(recipe[k] or 0 for k in ("prep_minutes", "cook_minutes", "rest_minutes")) or None,
+            "favorite": bool(recipe["favorite"]),
+            "missing": missing,
+            "uses": uses,
+        }
+        (almost if missing else ready).append(entry)
+    order = lambda r: (not r["uses"], len(r["missing"]), not r["favorite"])  # noqa: E731 — tri stable : titre ensuite
+    ready.sort(key=order)
+    almost.sort(key=order)
+    return {
+        "households": households,
+        "household": {"id": household_id, "name": next(h["name"] for h in households if h["id"] == household_id)},
+        "soon": sorted(({"id": pid, "name": by_id[pid]["name"], "date": d} for pid, d in soon.items()), key=lambda p: (p["date"], p["name"].casefold())),
+        "ready": ready[:limit],
+        "almost": almost[:limit],
+        "total": len(ready) + len(almost),
+    }
 
 
 def check(conn: sqlite3.Connection, user_id: int, recipe_id: int, requested: int | None, servings: int | None) -> dict:
@@ -74,33 +185,12 @@ def check(conn: sqlite3.Connection, user_id: int, recipe_id: int, requested: int
         for row in conn.execute("SELECT ingredient_key, product_id FROM stock_ingredient_links WHERE household_id = ?", (household_id,))
     }
     factor = servings / recipe["servings"] if recipe["servings"] else 1
-    items = []
-    for row in conn.execute(
-        "SELECT position, quantity, quantity_max, unit, name, note FROM recipe_ingredients WHERE recipe_id = ? ORDER BY position", (recipe_id,)
-    ):
-        key = ingredient_key(row["name"])
-        quantity = round(row["quantity"] * factor, 6) if row["quantity"] else None
-        remembered = key in links
-        product = by_id.get(links[key]) if remembered else _guess(products, row["name"])
-        item = {
-            "position": row["position"], "name": row["name"], "note": row["note"], "quantity": quantity, "unit": row["unit"],
-            "remembered": remembered, "product": None, "needed": None, "missing": None,
-        }
-        if product is None:
-            # Sans produit : à acheter s'il a une quantité, sinon pas suivi (sel, poivre…).
-            item["status"] = "untracked" if remembered or quantity is None else "missing"
-        else:
-            item["product"] = product
-            needed = stock_quick.convert(quantity, row["unit"], product["unit"]) if quantity else None
-            item["needed"] = needed
-            if product["stock"] <= EPSILON:
-                item["status"] = "missing"
-            elif needed is None or product["stock"] + EPSILON >= needed:
-                item["status"] = "ok"
-            else:
-                item["status"] = "partial"
-                item["missing"] = stock_quick.convert(needed - product["stock"], product["unit"], row["unit"])
-        items.append(item)
+    items = [
+        _evaluate(row, factor, products, by_id, links)
+        for row in conn.execute(
+            "SELECT position, quantity, quantity_max, unit, name, note FROM recipe_ingredients WHERE recipe_id = ? ORDER BY position", (recipe_id,)
+        )
+    ]
     return {
         **base,
         "household": {"id": household_id, "name": next(h["name"] for h in households if h["id"] == household_id), "access": access},

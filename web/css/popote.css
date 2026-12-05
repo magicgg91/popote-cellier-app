@@ -1106,3 +1106,9 @@ details > summary { cursor: pointer; min-height: var(--tap-min); display: flex; 
 .item-end { display: flex; flex-direction: column; align-items: center; margin-top: calc(-1 * var(--space-1)); }
 .item-end:empty { display: none; }
 .clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* Accords recette ↔ vin : liste dans une carte, raisons en pastilles. */
+.group--in-card { margin: 0 calc(-1 * var(--space-2)); box-shadow: none; background: transparent; }
+.pairing-why { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.pairing-box { display: contents; }
+.suggestion-missing { color: var(--color-text-2); }

@@ -65,12 +65,14 @@ async function cellarResults(q) {
 
 // pane : liste affichée à côté d'une fiche (ordinateur) ; le bouton d'ajout passe dans l'en-tête.
 // search : onglet Chercher, qui cherche aussi dans le stock quand le module est actif.
-export async function recipesView({ search = false, query, pane = false, profile }) {
-  const withStock = search && profile.modules.some((module) => module.id === "stock" && module.enabled);
+export async function recipesView({ search = false, query, pane = false, profile, toast }) {
+  const stockEnabled = profile.modules.some((module) => module.id === "stock" && module.enabled);
+  const withStock = search && stockEnabled;
   const withCellar = search && profile.modules.some((module) => module.id === "cellar" && module.enabled);
   // Arrivée depuis l'accueil : recherche ou filtre passés dans l'adresse.
   if (query.has("q")) filters.q = query.get("q");
   if (query.get("filtre") === "favorites") filters.quick = "favorites";
+  if (query.get("filtre") === "stock") filters.quick = "stock";
   const meta = await loadMeta({ refresh: true });
   const results = h("div", { class: "stack stack--sm", "aria-live": "polite" });
   const count = h("span", { class: "muted count" });
@@ -79,9 +81,11 @@ export async function recipesView({ search = false, query, pane = false, profile
 
   const quickFilters = [
     { id: "all", label: t("recipes.filter.all") },
+    // « Avec mon stock » : seulement avec le module Stock, et pas dans la recherche globale.
+    stockEnabled && !search && { id: "stock", label: [icon("basket", "icon--sm"), " ", t("recipes.filter.stock")] },
     { id: "favorites", label: t("recipes.filter.favorites") },
     ...meta.categories.filter((c) => meta.category_counts[c]).map((c) => ({ id: c, label: t(`category.${c}.plural`) })),
-  ];
+  ].filter(Boolean);
   if (!quickFilters.some((f) => f.id === filters.quick)) filters.quick = "all";
   const chipsRow = h("div", { class: "filter-row", role: "group", "aria-label": t("recipes.filter.label") });
 
@@ -105,6 +109,7 @@ export async function recipesView({ search = false, query, pane = false, profile
   }
 
   async function refresh() {
+    if (filters.quick === "stock") return refreshStock();
     const params = {
       q: filters.q,
       sort: filters.sort,
@@ -158,6 +163,20 @@ export async function recipesView({ search = false, query, pane = false, profile
       summary,
       data.items.length ? data.items.map(card) : h("p", { class: "card empty" }, t(filtered ? "recipes.nomatch" : "recipes.empty")),
     );
+  }
+
+  async function refreshStock() {
+    const asked = ++latest;
+    let nodes;
+    try {
+      const { stockSuggestions } = await import("./recipes-stock.js");
+      nodes = await stockSuggestions({ q: filters.q, profile, toast });
+    } catch {
+      nodes = h("p", { class: "card empty", role: "alert" }, t("error.server"));
+    }
+    if (asked !== latest) return;
+    count.textContent = "";
+    replaceChildren(results, nodes);
   }
 
   const searchInput = h("input", {

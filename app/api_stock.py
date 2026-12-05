@@ -232,6 +232,15 @@ def recipe_check(
     return _run(lambda: stock_recipe.check(conn, user_id, recipe_id, household, servings))
 
 
+@router.get("/suggestions", dependencies=RECIPES)
+def suggestions(
+    household: int | None = None, day: str | None = Query(default=None, max_length=10),
+    user_id: int = Depends(current_user_id), conn=Depends(get_db),
+) -> dict:
+    """« Avec mon stock » : recettes faisables ou presque avec le stock du foyer."""
+    return _run(lambda: stock_recipe.suggest(conn, user_id, household, _day(day)))
+
+
 @router.put("/links", status_code=204, dependencies=RECIPES)
 def remember_link(body: LinkIn, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> None:
     _run(lambda: stock_recipe.remember(conn, user_id, body.household_id, body.ingredient, body.product_id))

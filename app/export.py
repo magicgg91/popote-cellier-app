@@ -96,6 +96,8 @@ def _recipes(conn: sqlite3.Connection) -> list[dict]:
     for row in conn.execute("SELECT recipe_id, text, photo_id, timer_minutes FROM recipe_steps ORDER BY recipe_id, position"):
         steps.setdefault(row["recipe_id"], []).append({"text": row["text"], "photo_id": row["photo_id"], "timer_minutes": row["timer_minutes"]})
     result = []
+    # Familles de plat choisies pour les accords (absentes : déduites de la recette).
+    families = {row["recipe_id"]: json.loads(row["families"]) for row in conn.execute("SELECT recipe_id, families FROM recipe_families")}
     for row in conn.execute("SELECT r.*, u.display_name AS author FROM recipes r LEFT JOIN users u ON u.id = r.created_by ORDER BY r.id"):
         rid = row["id"]
         result.append(
@@ -111,6 +113,7 @@ def _recipes(conn: sqlite3.Connection) -> list[dict]:
                 "ingredients": ingredients.get(rid, []),
                 "steps": steps.get(rid, []),
                 "provenance": provenance.of(conn, rid),
+                "pairing_families": families.get(rid),
             }
         )
     return result

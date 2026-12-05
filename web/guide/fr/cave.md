@@ -38,6 +38,8 @@ En bas du brouillon, choisissez le nombre de bouteilles, leur emplacement, leur 
 
 La fiche réunit les détails du vin (chaque champ importé garde sa source), sa description et son profil de goût, puis ses bouteilles. Le crayon en haut modifie la fiche.
 
+Avec le module Recettes, **À cuisiner avec** propose les recettes de la famille qui vont avec ce vin, d'après ses accords ou, à défaut, sa couleur (voir [Les recettes](recettes.md)).
+
 Touchez ⋮ à côté d'une bouteille :
 
 - **Sortir de la cave** : bue, offerte ou cassée. Pour une bouteille bue, vous pouvez noter la dégustation tout de suite (note, commentaire, avec qui, date).

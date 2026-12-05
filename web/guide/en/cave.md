@@ -38,6 +38,8 @@ At the bottom of the draft, choose the number of bottles, their place, size and 
 
 The entry gathers the wine's details (each imported field keeps its source), its description and taste profile, then its bottles. The pencil at the top edits the entry.
 
+With the Recipes module, **Cook with** suggests the family's recipes that go with this wine, based on its pairings or, failing that, its colour (see [Recipes](recettes.md)).
+
 Tap ⋮ next to a bottle:
 
 - **Take out**: drunk, given away or broken. For a bottle drunk, you can log the tasting right away (rating, comment, with whom, date).

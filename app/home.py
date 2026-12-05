@@ -6,7 +6,7 @@ import random
 import sqlite3
 from datetime import date, timedelta
 
-from . import cellar, stock, users
+from . import cellar, stock, stock_recipe, users
 
 # Tuiles connues : module dont elles dépendent, contenus possibles, largeur et contenu par défaut.
 # Toutes se règlent en moitié ou en pleine largeur, comme dans Listo ; le contenu
@@ -23,11 +23,15 @@ TILES: dict[str, dict] = {
     "stock_soon": {"module": "stock", "contents": COUNTS, "default": ("full", "3")},
     "stock_below": {"module": "stock", "contents": COUNTS, "default": ("full", "3")},
     "scan_product": {"module": "stock", "contents": (), "default": ("half", "")},
+    # Demande aussi les recettes (voir ALSO).
+    "stock_recipes": {"module": "stock", "contents": COUNTS, "default": ("full", "3")},
     "cellar_now": {"module": "cellar", "contents": COUNTS, "default": ("full", "3")},
     "cellar_tastings": {"module": "cellar", "contents": COUNTS, "default": ("full", "3")},
     "add_bottle": {"module": "cellar", "contents": (), "default": ("half", "")},
 }
-DEFAULT_LAYOUT = ["search", "recipe_of_day", "add_recipe", "stock_soon", "stock_below", "cellar_now", "favorites", "recent"]
+# Tuiles qui demandent un second module actif.
+ALSO = {"stock_recipes": "recipes"}
+DEFAULT_LAYOUT = ["search", "recipe_of_day", "add_recipe", "stock_soon", "stock_below", "stock_recipes", "cellar_now", "favorites", "recent"]
 # La recette du jour évite celles tirées ces derniers jours.
 NO_REPEAT_DAYS = 30
 
@@ -44,7 +48,11 @@ def layout(conn: sqlite3.Connection, user_id: int) -> list[dict]:
     else:
         tiles = [default_tile(tile) for tile in DEFAULT_LAYOUT]
     enabled = _enabled_modules(conn, user_id)
-    return [tile for tile in tiles if TILES[tile["id"]]["module"] in enabled]
+    return [tile for tile in tiles if _available(tile["id"], enabled)]
+
+
+def _available(tile_id: str, enabled: set[str]) -> bool:
+    return TILES[tile_id]["module"] in enabled and ALSO.get(tile_id, TILES[tile_id]["module"]) in enabled
 
 
 def default_tile(tile_id: str) -> dict:
@@ -68,7 +76,7 @@ def save_layout(conn: sqlite3.Connection, user_id: int, tiles: list[dict]) -> No
         seen.add(tile["id"])
     # Les tuiles d'un module désactivé restent enregistrées à leur place.
     enabled = _enabled_modules(conn, user_id)
-    hidden = [t for t in _stored(conn, user_id) if TILES.get(t["id"], {}).get("module") not in enabled and t["id"] not in seen]
+    hidden = [t for t in _stored(conn, user_id) if t["id"] in TILES and not _available(t["id"], enabled) and t["id"] not in seen]
     conn.execute("BEGIN IMMEDIATE")
     try:
         conn.execute("DELETE FROM user_tiles WHERE user_id = ?", (user_id,))
@@ -99,7 +107,7 @@ def catalog(conn: sqlite3.Connection, user_id: int) -> list[dict]:
     return [
         {"id": tile, "module": spec["module"], "contents": list(spec["contents"]), "default": default_tile(tile)}
         for tile, spec in TILES.items()
-        if spec["module"] in enabled
+        if _available(tile, enabled)
     ]
 
 
@@ -174,6 +182,19 @@ def recent(conn: sqlite3.Connection, user_id: int, limit: int) -> list[dict]:
     return [{**_card(row), "event": kind, "date": day} for day, kind, row in events[:limit]]
 
 
+def stock_recipes_tile(conn: sqlite3.Connection, user_id: int, today: date, limit: int) -> dict:
+    """Tuile « Avec mon stock » : les recettes faisables d'abord, puis celles où il manque peu."""
+    found = stock_recipe.suggest(conn, user_id, None, today)
+    recipes = [*found["ready"], *found["almost"]]
+    return {
+        "household": found["household"],
+        "several": len(found["households"]) > 1,
+        "items": recipes[:limit],
+        "total": found["total"],
+        "ready": len(found["ready"]),
+    }
+
+
 def home(conn: sqlite3.Connection, user_id: int, today: date) -> dict:
     tiles = layout(conn, user_id)
     data: dict = {}
@@ -187,6 +208,8 @@ def home(conn: sqlite3.Connection, user_id: int, today: date) -> dict:
         elif tile["id"] in ("stock_soon", "stock_below"):
             kind = tile["id"].removeprefix("stock_")
             data[tile["id"]] = stock.alerts(conn, user_id, kind, today, int(tile["content"]))
+        elif tile["id"] == "stock_recipes":
+            data["stock_recipes"] = stock_recipes_tile(conn, user_id, today, int(tile["content"]))
         elif tile["id"] == "cellar_now":
             data["cellar_now"] = cellar.now(conn, user_id, today, int(tile["content"]))
         elif tile["id"] == "cellar_tastings":

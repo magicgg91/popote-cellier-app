@@ -9,7 +9,7 @@ import { itemDot, itemTitle, number, typeText, windowBadge } from "../cellar-ui.
 
 export const TILE_ICONS = {
   search: "search", recipe_of_day: "meal", add_recipe: "plus", import_recipe: "import", favorites: "heart", recent: "history",
-  stock_soon: "clock", stock_below: "basket", scan_product: "barcode", cellar_now: "wine", cellar_tastings: "star", add_bottle: "bottle",
+  stock_soon: "clock", stock_below: "basket", stock_recipes: "book", scan_product: "barcode", cellar_now: "wine", cellar_tastings: "star", add_bottle: "bottle",
 };
 
 function details(recipe) {
@@ -149,6 +149,37 @@ function stockTile(tile, data) {
   return sectionTile(tile, title, body, more);
 }
 
+// Tuile « Avec mon stock » : recettes faisables avec le stock du foyer, puis presque.
+function stockRecipesTile(tile, data) {
+  const title = data.several ? `${t("home.tile.stock_recipes")} · ${data.household.name}` : t("home.tile.stock_recipes");
+  if (!data.household) {
+    return sectionTile(tile, title, h("p", { class: "muted small" }, h("a", { href: "#/stock" }, t("home.stock.no_household"))));
+  }
+  const more = data.total > data.items.length && h("a", { class: "small tile__more", href: "#/recettes?filtre=stock" }, t("home.more", { n: data.total }));
+  const hint = (recipe) => (recipe.missing.length
+    ? t("stock.suggest.missing", { list: recipe.missing.map((name) => name.charAt(0).toLocaleLowerCase() + name.slice(1)).join(", ") })
+    : t("home.stock_recipes.ready"));
+  const body = data.items.length
+    ? h(
+        "ul",
+        { class: "mini-list" },
+        data.items.map((recipe) =>
+          h(
+            "li",
+            {},
+            h(
+              "a",
+              { class: "mini-row", href: `#/recettes/${recipe.id}` },
+              recipePhoto(recipe.photo_id, { className: "mini-row__photo" }),
+              h("span", { class: "row__main" }, h("span", { class: "mini-row__title" }, recipe.title), h("span", { class: "muted small" }, hint(recipe))),
+            ),
+          ),
+        ),
+      )
+    : h("p", { class: "muted small" }, t("home.stock_recipes.empty"));
+  return sectionTile(tile, title, body, more);
+}
+
 // Tuiles de la cave : à boire maintenant (fenêtre ouverte, passée ou bientôt finie), dernières dégustations.
 function cellarNowTile(tile, data) {
   const title = data.several && data.household ? `${t("home.tile.cellar_now")} · ${data.household.name}` : t("home.tile.cellar_now");
@@ -207,6 +238,8 @@ export async function homeView({ profile }) {
       case "stock_soon":
       case "stock_below":
         return stockTile(tile, data.data[tile.id]);
+      case "stock_recipes":
+        return stockRecipesTile(tile, data.data.stock_recipes);
       case "cellar_now":
         return cellarNowTile(tile, data.data.cellar_now);
       case "cellar_tastings":

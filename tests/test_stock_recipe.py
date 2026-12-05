@@ -1,5 +1,7 @@
 """Recette face au stock : ce qui manque, associations retenues, retrait après cuisson. Données inventées."""
 
+from datetime import date
+
 import pytest
 
 from app import households, recipes, stock, stock_recipe
@@ -142,3 +144,55 @@ def test_api_recipe_stock(logged_client):
     assert logged_client.post("/api/stock/deduct", json={"household_id": hid, "items": [{"product_id": pid, "quantity": 4}]}).json() == {"removed": 1}
     assert logged_client.get(f"/api/stock/products/{pid}").json()["quantity"] == 2
     assert logged_client.get("/api/stock/recipe/999").status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("name", "unit", "basic"),
+    [
+        ("Sel", "", True), ("sel et poivre", "", True), ("huile d'olive", "tbsp", True), ("Eau tiède", "", True),
+        ("sel", "g", False), ("eau", "cl", False), ("poivron", "", False), ("huile de truffe", "", False),
+    ],
+)
+def test_basic_foods(name, unit, basic):
+    assert stock_recipe.is_basic(name, unit) is basic
+
+
+def test_basic_food_counts_as_there_unless_measured(kitchen):
+    conn, _, alix, _, _, _ = kitchen
+    recipe = recipes.save_recipe(conn, alix, {"title": "Vinaigrette", "servings": 2, "ingredients": [
+        {"quantity": 3, "unit": "tbsp", "name": "huile d'olive"}, {"quantity": 50, "unit": "cl", "name": "eau"},
+    ]})
+    items = by_name(stock_recipe.check(conn, alix, recipe, None, None))
+    assert items["huile d'olive"]["status"] == "untracked" and items["huile d'olive"]["basic"]
+    assert items["eau"]["status"] == "missing" and not items["eau"]["basic"]
+
+
+def test_suggestions_with_my_stock(kitchen):
+    conn, hid, alix, _, ids, tart = kitchen
+    omelette = recipes.save_recipe(conn, alix, {"title": "Omelette", "servings": 2, "ingredients": [
+        {"quantity": 3, "unit": "", "name": "œufs"}, {"quantity": 1, "unit": "tbsp", "name": "huile"}, {"quantity": None, "unit": "", "name": "sel"},
+    ]})
+    crepes = recipes.save_recipe(conn, alix, {"title": "Crêpes", "servings": 4, "ingredients": [
+        {"quantity": 250, "unit": "g", "name": "farine"}, {"quantity": 2, "unit": "", "name": "œufs"},
+        {"quantity": 50, "unit": "cl", "name": "lait"}, {"quantity": 50, "unit": "g", "name": "sucre"},
+    ]})
+    recipes.save_recipe(conn, alix, {"title": "Gratin", "servings": 4, "ingredients": [{"quantity": 1, "unit": "kg", "name": "pommes de terre"}]})
+    found = stock_recipe.suggest(conn, alix, None, date(2026, 12, 6))
+    assert found["household"]["id"] == hid
+    # Les œufs périment le 8 : ils sont « à utiliser bientôt », et l'omelette passe devant.
+    assert found["soon"] == [{"id": ids["eggs"], "name": "Œufs", "date": "2026-12-08"}]
+    assert [(r["id"], r["uses"], r["missing"]) for r in found["ready"]] == [(omelette, ["Œufs"], [])]
+    assert [(r["id"], r["missing"]) for r in found["almost"]] == [(crepes, ["sucre"])]
+    # La tarte (3 manquants) et le gratin (rien en stock) ne sont pas proposés.
+    assert tart not in [r["id"] for r in found["ready"] + found["almost"]] and found["total"] == 2
+
+
+def test_suggestions_api_and_tile(logged_client):
+    c = logged_client
+    hid = c.post("/api/households", json={"name": "Chez nous"}).json()["id"]
+    c.post("/api/stock/products", json={"household_id": hid, "name": "Œufs", "lots": [{"quantity": 6}]})
+    rid = c.post("/api/recipes", json={"title": "Œufs durs", "servings": 2, "ingredients": [{"quantity": 4, "name": "œufs"}, {"name": "sel"}]}).json()["id"]
+    found = c.get("/api/stock/suggestions").json()
+    assert [r["id"] for r in found["ready"]] == [rid]
+    tile = c.get("/api/home").json()["data"]["stock_recipes"]
+    assert tile["ready"] == 1 and tile["items"][0]["title"] == "Œufs durs"
