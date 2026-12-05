@@ -151,9 +151,12 @@ export async function recipeView({ params, profile, toast, pane = false }) {
 
   const ratingCard = h(
     "div",
-    { class: "card rating-card" },
-    h("div", { class: "rating-card__main" }, h("p", { class: "muted small" }, t("rating.mine")), starRating(me.rating, (rating) => savePersonal({ rating }))),
-    cookedSummary,
+    { class: "card stack stack--sm" },
+    h("div", { class: "rating-card" },
+      h("div", { class: "rating-card__main" }, h("p", { class: "muted small" }, t("rating.mine")), starRating(me.rating, (rating) => savePersonal({ rating }))),
+      cookedSummary),
+    h("button", { type: "button", class: "btn btn--secondary btn--block", onClick: () => markCooked() }, icon("check"), t("recipe.cooked.mark")),
+    history,
   );
 
   // --- Nombre de personnes et ingrédients.
@@ -327,7 +330,6 @@ export async function recipeView({ params, profile, toast, pane = false }) {
         {},
         h("h1", { class: "display" }, recipe.title),
         h("p", { class: "muted small" }, subtitle.join(" · ")),
-        isUrl(recipe.source) && h("a", { class: "small source-link", href: recipe.source, target: "_blank", rel: "noopener noreferrer" }, t("recipe.source.open"), icon("ext-link", "icon--xs")),
       ),
       times.length > 0 && h("p", { class: "recipe-meta" }, times),
       h("div", { class: "recipe-actions" }, (recipe.steps.length > 0 || recipe.ingredients.length > 0) && cookLink, missingLink, shoppingButton),
@@ -363,11 +365,11 @@ export async function recipeView({ params, profile, toast, pane = false }) {
         ),
       ),
       ratingCard,
-      history,
       commentBox,
       versions.length > 0 && h("div", { class: "card stack stack--sm" }, versions),
-      h("button", { type: "button", class: "btn btn--secondary btn--block btn--lg", onClick: markCooked }, icon("check"), t("recipe.cooked.mark")),
-      recipe.author && h("p", { class: "muted small center" }, t("recipe.added.by", { name: recipe.author, date: formatDay(recipe.created_at.slice(0, 10), { day: "numeric", month: "long", year: "numeric" }) })),
+      h("p", { class: "recipe-footer muted small" },
+        recipe.author && h("span", {}, t("recipe.added.by", { name: recipe.author, date: formatDay(recipe.created_at.slice(0, 10), { day: "numeric", month: "long", year: "numeric" }) })),
+        isUrl(recipe.source) && h("a", { class: "source-link", href: recipe.source, target: "_blank", rel: "noopener noreferrer" }, t("recipe.source.open"), icon("ext-link", "icon--xs"))),
     ),
   ];
 }

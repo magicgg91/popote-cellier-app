@@ -510,14 +510,14 @@ select.field { padding-right: 8px; }
 .hero__photo--empty { display: grid; place-items: center; color: var(--color-accent-ink); }
 .hero__bar { position: absolute; top: var(--space-2); left: var(--space-2); right: var(--space-2); display: flex; gap: var(--space-1); }
 .sheet-body {
-  position: relative; margin-top: calc(-1 * var(--space-3)); padding: 20px var(--space-2) var(--space-4);
+  position: relative; margin-top: calc(-1 * var(--space-3)); padding: 20px var(--space-2) 0;
   border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: var(--color-bg);
 }
-.source-link { display: inline-flex; align-items: center; gap: 4px; margin-top: var(--space-0); min-height: var(--tap-min); }
+.source-link { display: inline-flex; align-items: center; gap: 4px; min-height: var(--tap-min); }
 .rating-card { display: flex; align-items: center; gap: 12px; }
 .rating-card__main { flex: 1; }
 .cooked-summary { text-align: right; }
-.history { padding: 0 var(--space-2); }
+.history { padding: 0; }
 .history summary { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap-min); cursor: pointer; color: var(--color-accent-ink); font-weight: 600; }
 .history__item { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--color-border); }
 .history__item span::first-letter { text-transform: uppercase; }
@@ -796,7 +796,7 @@ select.field { padding-right: 8px; }
   .view--wide { max-width: 1240px; padding-left: var(--space-4); padding-right: var(--space-4); }
   .view--wide.view--flush { padding-top: var(--space-3); }
   .view--wide .hero { border-radius: var(--radius-lg); overflow: hidden; }
-  .view--wide .sheet-body { margin-top: 0; padding-left: 0; padding-right: 0; border-radius: 0; }
+  .view--wide .sheet-body { margin-top: 0; padding-left: 0; padding-right: 0; padding-bottom: var(--space-2); border-radius: 0; }
   .view--wide .edit { margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-4)) 0; }
 
   /* Accueil : quatre colonnes ; une moitié en prend deux, la pleine largeur toute la ligne. */
@@ -1085,3 +1085,4 @@ details > summary { cursor: pointer; min-height: var(--tap-min); display: flex; 
 .stepper--sm { padding: 2px; }
 .stepper--sm .stepper__btn { width: 40px; height: 40px; }
 .stepper--sm .stepper__value { min-width: 52px; font-size: var(--text-md, 16px); }
+.recipe-footer { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 12px; margin: 0; text-align: center; }
