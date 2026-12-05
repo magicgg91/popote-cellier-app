@@ -57,7 +57,7 @@ const ROUTES = [
   { path: /^cave\/reglages$/, redirect: "#/reglages/modules/cave" },
   { path: /^cave\/emplacements$/, view: cellarPlacesView, nav: "cellar", module: "cellar", title: "cellar.places.title" },
   { path: /^cave\/emplacements\/(\d+)$/, view: cellarPlaceView, nav: "cellar", module: "cellar", wide: true, title: "cellar.places.title" },
-  { path: /^cave\/(\d+)$/, view: cellarItemView, nav: "cellar", module: "cellar", title: "cellar.title" },
+  { path: /^cave\/(\d+)$/, view: cellarItemView, nav: "cellar", module: "cellar", wide: true, title: "cellar.title" },
   { path: /^cave\/(\d+)\/modifier$/, view: cellarEditView, nav: "cellar", module: "cellar", title: "cellar.edit" },
   { path: /^reglages$/, view: settingsView, nav: "settings" },
   { path: /^reglages\/accueil$/, view: homeEditView, nav: "settings", title: "home.edit" },

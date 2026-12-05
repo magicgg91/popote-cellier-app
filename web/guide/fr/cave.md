@@ -36,7 +36,7 @@ En bas du brouillon, choisissez le nombre de bouteilles, leur emplacement, leur 
 
 ![La fiche d'un vin](images/cave-fiche.webp)
 
-En haut, la photo, le nom, la **note du foyer** en étoiles (sans note, « Noter » ouvre votre avis) et le **nombre de bouteilles** en cave. Dans l'en-tête, le signet marque le vin « À racheter » (voir plus bas) et le crayon modifie la fiche.
+En haut, la photo, le nom, la **note du foyer** en étoiles (touchez-la, ou « Noter » s'il n'y en a pas encore, pour ouvrir l'onglet Avis) et le **nombre de bouteilles** en cave (« 2 bt »), avec − et + juste à côté. Dans l'en-tête, le signet marque le vin « À racheter » (voir plus bas) et le crayon modifie la fiche.
 
 Dessous, la carte **Détails** montre tous les champs de la fiche, en cases sur deux colonnes ; chaque champ importé garde sa source. Puis des onglets :
 
@@ -47,6 +47,10 @@ Dessous, la carte **Détails** montre tous les champs de la fiche, en cases sur 
 - **Recettes** : avec le module Recettes, les recettes qui vont avec ce vin.
 
 Le premier onglet s'ouvre d'office ; celui que vous choisissez le reste tant que vous êtes sur la fiche.
+
+Sur un ordinateur, la fiche tient sur deux colonnes : à gauche, la photo et les détails restent en vue ; à droite, les onglets.
+
+![La fiche sur un ordinateur](images/cave-fiche-ordinateur.webp)
 
 ### Changer la quantité d'un geste
 
@@ -96,7 +100,7 @@ La description et les notes de référence (nez, bouche, finale) sont celles du 
 
 ![Le niveau d'une bouteille entamée](images/spiritueux-niveau.webp)
 
-Touchez la jauge à côté du nombre de bouteilles, en haut de la fiche, ou la bouteille dans « Rangement » : la feuille donne sa date d'ouverture et son **niveau**, par quarts (pleine, ¾, ½, ¼). Touchez un niveau : il est enregistré et la feuille se ferme. La jauge se retrouve dans la liste et dans les casiers.
+Touchez la jauge, à droite en haut de la fiche, ou la bouteille dans « Rangement » : la feuille donne sa date d'ouverture et son **niveau**, par quarts (pleine, ¾, ½, ¼). Touchez un niveau : il est enregistré et la feuille se ferme. La jauge se retrouve dans la liste et dans les casiers.
 
 - **Bouteille terminée** : elle sort de la cave, comme bue ; noter la dégustation est facultatif.
 - **Pas entamée finalement** (depuis la bouteille dans « Rangement ») : elle redevient une bouteille fermée.
