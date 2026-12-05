@@ -173,13 +173,15 @@ function recipeCard(recipe) {
 }
 
 // Section « À cuisiner avec » d'une bouteille de vin ; rien si aucune recette ne va avec.
-export function wineRecipesSection(itemId) {
-  const section = h("section", { class: "stack stack--sm", "aria-labelledby": "item-cook", hidden: true });
+// title : false dans un bloc repliable qui porte déjà le titre ; onLoad(total) une fois chargé.
+export function wineRecipesSection(itemId, { title = true, onLoad = null } = {}) {
+  const section = h("section", { class: "stack stack--sm", "aria-labelledby": title ? "item-cook" : null, hidden: true });
   getWineRecipes(itemId, todayIso(), 3).then((data) => {
+    onLoad?.(data.total);
     if (!data.total) return;
     replaceChildren(
       section,
-      h("h2", { class: "section-title", id: "item-cook" }, t("pairing.cook")),
+      title && h("h2", { class: "section-title", id: "item-cook" }, t("pairing.cook")),
       h("p", { class: "muted small" }, forText(data.families)),
       h("div", { class: "stack stack--sm" }, data.recipes.map(recipeCard)),
     );

@@ -10,6 +10,23 @@ export const THEMES = [
 export const ACCENTS = ["terracotta", "olive", "blue", "plum", "fir", "graphite"];
 export const MODULE_ICONS = { recipes: "book", stock: "basket", cellar: "wine" };
 
+// Bloc repliable : l'en-tête (icône, nom, état sur une ligne) reste, le contenu se redessine
+// sans refermer le bloc. Réglages › Connexions, fiche d'une bouteille de la cave.
+export function fold(id, iconName, title) {
+  const state = h("span", { class: "muted small fold__state" });
+  const body = h("div", { class: "fold__body stack" });
+  const element = h(
+    "details",
+    { class: "fold", id },
+    h("summary", { class: "row fold__head" },
+      h("span", { class: "module-icon module-icon--on" }, icon(iconName)),
+      h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, title), state),
+      icon("chev-d", "muted fold__chev")),
+    body,
+  );
+  return { element, state, body };
+}
+
 // Groupe de boutons radio : un seul choix, flèches gauche et droite pour changer.
 function radioGroup(label, className, items, current, onChoose) {
   const group = h("div", { role: "radiogroup", "aria-label": label, class: className });
