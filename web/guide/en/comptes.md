@@ -34,7 +34,7 @@ In the **Security** part of the page:
 
 ## House model
 
-Settings › Administration, **Settings** tab, **House model** section (with the Cellar module): a vision model served by [Ollama](https://ollama.com) on the family server, which every account can use to read labels. It needs no key and no subscription, and no photo leaves the server.
+Settings › Administration, **Settings** tab, **House model** block (with the Cellar module), tap it to open; closed, it shows the model in use: a vision model served by [Ollama](https://ollama.com) on the family server, which every account can use to read labels. It needs no key and no subscription, and no photo leaves the server.
 
 - **Ollama address**: for example `http://ollama:11434` if Ollama runs in a neighbouring container.
 - **Model**: a vision model already downloaded in Ollama (`ollama pull qwen2.5vl`, for example).

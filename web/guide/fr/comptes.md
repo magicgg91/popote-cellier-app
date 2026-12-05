@@ -34,7 +34,7 @@ Dans la partie **Sécurité** de la fiche :
 
 ## Modèle de la maison
 
-Réglages › Administration, onglet **Réglages**, section **Modèle de la maison** (avec le module Cave) : un modèle de vision servi par [Ollama](https://ollama.com) sur le serveur de la famille, que tous les comptes peuvent utiliser pour lire les étiquettes. Il ne demande ni clé ni abonnement, et aucune photo ne quitte le serveur.
+Réglages › Administration, onglet **Réglages**, bloc **Modèle de la maison** (avec le module Cave), à toucher pour l'ouvrir ; fermé, il dit le modèle réglé : un modèle de vision servi par [Ollama](https://ollama.com) sur le serveur de la famille, que tous les comptes peuvent utiliser pour lire les étiquettes. Il ne demande ni clé ni abonnement, et aucune photo ne quitte le serveur.
 
 - **Adresse d'Ollama** : par exemple `http://ollama:11434` si Ollama tourne dans un conteneur voisin.
 - **Modèle** : un modèle de vision déjà téléchargé dans Ollama (`ollama pull qwen2.5vl`, par exemple).

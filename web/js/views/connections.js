@@ -19,7 +19,7 @@ const longDay = (iso) => formatDay(iso.slice(0, 10), { day: "numeric", month: "l
 
 // Bloc repliable : l'en-tête (icône, nom, état sur une ligne) reste, le contenu se redessine
 // sans refermer le bloc.
-function fold(id, iconName, title) {
+export function fold(id, iconName, title) {
   const state = h("span", { class: "muted small fold__state" });
   const body = h("div", { class: "fold__body stack" });
   const element = h(
@@ -255,10 +255,12 @@ async function aiFold(toast) {
 
 // --- Administration › Réglages › Modèle de la maison : le serveur Ollama de la famille, commun
 // à tous les comptes, sans clé. Réglé ici plutôt que dans le fichier compose ; une valeur posée
-// par l'environnement sert tant que rien n'est enregistré ici.
-export async function houseModelPanel({ toast }) {
+// par l'environnement sert tant que rien n'est enregistré ici. Un bloc repliable, comme ceux de
+// Connexions : fermé, il dit si le modèle est réglé.
+export async function houseModelFold({ toast }) {
+  const house = fold("a-house", "camera", t("house.title"));
   let home = await getHouseModel();
-  const box = h("div", { class: "stack" });
+  const box = house.body;
   const problem = h("div", { class: "form-errors", role: "alert", tabindex: "-1" });
 
   async function run(action, message) {
@@ -278,7 +280,7 @@ export async function houseModelPanel({ toast }) {
     const url = h("input", { class: "field", id: "h-url", type: "url", inputmode: "url", autocomplete: "off", spellcheck: "false", maxlength: "300", value: home.url, placeholder: "http://ollama:11434" });
     const model = h("input", { class: "field", id: "h-model", autocomplete: "off", spellcheck: "false", maxlength: "120", value: home.model });
     const save = h("button", { type: "submit", class: "btn btn--primary btn--fit" }, t("common.save"));
-    const form = h("form", { class: "card stack stack--sm", novalidate: true },
+    const form = h("form", { class: "stack stack--sm", novalidate: true },
       h("div", { class: "stack stack--xs" }, h("label", { class: "label", for: "h-url" }, t("house.url")), url, h("p", { class: "muted small" }, t("house.url.hint"))),
       h("div", { class: "stack stack--xs" }, h("label", { class: "label", for: "h-model" }, t("house.model")), model, h("p", { class: "muted small" }, t("house.model.hint"))),
       h("div", {}, save));
@@ -288,11 +290,10 @@ export async function houseModelPanel({ toast }) {
       const result = await run(() => saveHouseModel({ url: url.value, model: model.value.trim() || home.model }), t("common.saved"));
       if (result) { home = result; draw(); } else save.disabled = false;
     });
+    house.state.textContent = home.configured ? t("house.state.on", { model: home.model }) : t("house.state.off");
     replaceChildren(
       box,
       h("p", { class: "muted small" }, t("house.intro")),
-      h("p", { class: home.configured ? "notice notice--success" : "notice", role: "status" },
-        home.configured ? t("house.state.on", { model: home.model }) : t("house.state.off")),
       home.from_env && h("p", { class: "muted small" }, t("house.from_env")),
       home.checked_at && h("p", { class: "muted small" }, t("connections.gm.checked", { date: longDay(home.checked_at) })),
       problem,
@@ -313,5 +314,5 @@ export async function houseModelPanel({ toast }) {
     );
   }
   draw();
-  return box;
+  return house.element;
 }
