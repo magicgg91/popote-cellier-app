@@ -66,3 +66,11 @@ def test_invalid_config_stops_with_readable_message(tmp_path):
     message = str(stop.value.code)
     assert message.startswith("Configuration invalide :\n- ")
     assert "oidc-client-secret" in message
+
+
+def test_label_reading_settings():
+    settings = Settings.from_env({"POPOTE_DEV_USER": "Camille", "POPOTE_OLLAMA_URL": "http://ollama:11434/"})
+    assert settings.ollama_url == "http://ollama:11434" and settings.ollama_model == "qwen2.5vl"
+    assert settings.claude_model == "claude-opus-5-5" and settings.check() == []
+    wrong = Settings.from_env({"POPOTE_DEV_USER": "Camille", "POPOTE_OLLAMA_URL": "ollama:11434"})
+    assert any("POPOTE_OLLAMA_URL" in error for error in wrong.check())

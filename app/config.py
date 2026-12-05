@@ -49,6 +49,10 @@ class Settings:
     local_login: bool = True
     dev_user: str = ""
     update_check: bool = True
+    # Lecture des étiquettes : modèle de vision local (Ollama), et modèle de Claude en secours.
+    ollama_url: str = ""
+    ollama_model: str = "qwen2.5vl"
+    claude_model: str = "claude-opus-5-5"
     renamed: tuple[str, ...] = ()
     invalid: tuple[str, ...] = ()
 
@@ -92,6 +96,9 @@ class Settings:
             local_login=_on(env.get("POPOTE_LOCAL_LOGIN"), True),
             dev_user=env.get("POPOTE_DEV_USER", "").strip(),
             update_check=_on(env.get("POPOTE_UPDATE_CHECK"), True),
+            ollama_url=env.get("POPOTE_OLLAMA_URL", "").strip().rstrip("/"),
+            ollama_model=env.get("POPOTE_OLLAMA_MODEL", "").strip() or "qwen2.5vl",
+            claude_model=env.get("POPOTE_CLAUDE_MODEL", "").strip() or "claude-opus-5-5",
             renamed=tuple(name for name in RENAMED if env.get(name)),
             invalid=tuple(invalid),
         )
@@ -112,6 +119,8 @@ class Settings:
         for old in self.renamed:
             new = RENAMED[old]
             errors.append(f"{old} n'est plus lue : " + (f"utilisez {new}" if new else "retirez-la"))
+        if self.ollama_url and not self.ollama_url.startswith(("https://", "http://")):
+            errors.append("POPOTE_OLLAMA_URL doit commencer par http:// ou https://")
         if self.dev:
             if self.public_url:
                 errors.append("POPOTE_DEV_USER sert au développement seulement : il est refusé avec POPOTE_PUBLIC_URL")
