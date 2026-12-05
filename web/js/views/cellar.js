@@ -6,12 +6,12 @@ import {
   saveAiService, updateCellarBottle, updateCellarTasting,
 } from "../api.js";
 import {
-  attempt, categoryText, countText, itemDot, itemRow, itemTitle, levelGauge, levelText, number, fieldOriginPill, parseNumber, placeText, slotText, sourceLine,
+  attempt, categoryText, itemDot, itemRow, itemTitle, levelGauge, levelText, number, fieldOriginPill, parseNumber, placeText, slotText, sourceLine,
   styleText, typeText, volumeText, windowBadge, windowYears,
 } from "../cellar-ui.js";
-import { segmentedChoice } from "../components.js";
+import { fold as foldBlock, segmentedChoice } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
-import { t } from "../i18n.js";
+import { t, tn } from "../i18n.js";
 import { confirmAction, formatDay, sheet, starRating, todayIso } from "../recipe-ui.js";
 import { copyButton } from "../shopping.js";
 import { grapeMindsSheet } from "./cellar-grapeminds.js";
@@ -368,9 +368,18 @@ export async function cellarItemView({ params, query, profile, toast }) {
   // « À cuisiner avec » : seulement avec le module Recettes, chargé une fois pour la fiche.
   const recipesEnabled = profile.modules.some((module) => module.id === "recipes" && module.enabled);
   const cookBox = h("div", { class: "pairing-box" });
+  let cookTotal = 0;
   if (item.type === "wine" && recipesEnabled) {
-    import("./pairing.js").then(({ wineRecipesSection }) => replaceChildren(cookBox, wineRecipesSection(id))).catch(() => {});
+    import("./pairing.js").then(({ wineRecipesSection }) => replaceChildren(cookBox, wineRecipesSection(id, {
+      title: false,
+      onLoad: (total) => {
+        cookTotal = total;
+        if (total) draw();
+      },
+    }))).catch(() => {});
   }
+  // Blocs ouverts pendant la visite (pas retenus d'une fiche à l'autre) : « L'essentiel » d'office.
+  const openBlocks = new Set(["essentials"]);
 
   const refresh = (next) => {
     item = next;
@@ -582,10 +591,14 @@ export async function cellarItemView({ params, query, profile, toast }) {
   // (valeur déduite, lecture à vérifier) restent à côté du champ. Le vin garde ses pastilles.
   const fieldPill = (key) => fieldOriginPill(item.provenance[key], item.type);
 
-  function detailsList() {
+  // L'essentiel, ouvert d'office : domaine, millésime, cépages d'un vin ; pays, année, âge,
+  // degré et tourbe d'un spiritueux. Le reste des détails dans son propre bloc.
+  const ESSENTIALS = item.type === "wine" ? ["producer", "vintage", "grapes"] : ["country", "vintage", "age", "abv", "peat"];
+
+  function detailRows() {
     const d = item.details;
     const row = (key, label, value) =>
-      value != null && value !== "" && value !== false && h("div", { class: "detail-row" }, h("dt", { class: "muted small" }, label, " ", fieldPill(key)), h("dd", {}, String(value)));
+      value != null && value !== "" && value !== false && h("div", { class: "detail-row", "data-key": key }, h("dt", { class: "muted small" }, label, " ", fieldPill(key)), h("dd", {}, String(value)));
     const list = (value) => (value?.length ? value.join(", ") : "");
     const rows = [
       row("producer", t(item.type === "wine" ? "cellar.field.producer.wine" : "cellar.field.producer.spirit"), item.producer),
@@ -611,8 +624,17 @@ export async function cellarItemView({ params, query, profile, toast }) {
       row("decanting", t("cellar.field.decanting"), d.decanting != null && t("cellar.decanting.value", { n: d.decanting })),
       row("pairings", t("cellar.field.pairings"), list(d.pairings)),
     ].filter(Boolean);
-    return rows.length ? h("dl", { class: "card stack stack--sm detail-list" }, rows) : null;
+    return rows;
   }
+
+  function detailsList(essentials) {
+    const rows = detailRows().filter((row) => ESSENTIALS.includes(row.dataset.key) === essentials);
+    return rows.length ? h("dl", { class: "stack stack--sm detail-list" }, rows) : null;
+  }
+
+  // Résumé d'un bloc replié : ses premières valeurs.
+  const detailsState = (essentials) =>
+    detailRows().filter((row) => ESSENTIALS.includes(row.dataset.key) === essentials).slice(0, 3).map((row) => row.querySelector("dd").textContent).join(" · ");
 
   // Lien vers la fiche d'origine, en pied de page comme pour une recette.
   function sourceFooter() {
@@ -633,11 +655,10 @@ export async function cellarItemView({ params, query, profile, toast }) {
     const d = item.details;
     const keys = ["nose", "palate", "finish"].filter((key) => d[key]);
     if (!keys.length) return null;
-    // Ouvertes d'office (on peut les replier) ; textes longs : l'étiquette au-dessus du texte.
+    // Textes longs : l'étiquette au-dessus du texte.
     return h(
-      "details",
-      { class: "card stack stack--sm", open: true },
-      h("summary", { class: "card-title" }, t("cellar.notes.title")),
+      "div",
+      { class: "stack" },
       h("div", { class: "stack" }, keys.map((key) =>
         h("div", { class: "stack stack--xs" }, h("p", { class: "muted small" }, t(`cellar.field.${key}`), " ", fieldPill(key)), h("p", { class: "pre-line" }, d[key])))),
     );
@@ -649,14 +670,13 @@ export async function cellarItemView({ params, query, profile, toast }) {
     const flavor = d.flavor && Object.keys(d.flavor).length > 0;
     if (!sections.length && !flavor) return null;
     return h(
-      "section",
-      { class: "stack stack--sm", "aria-labelledby": "item-texts" },
-      h("h2", { class: "section-title", id: "item-texts" }, t("cellar.texts")),
+      "div",
+      { class: "stack" },
       sections.map((key) =>
-        h("div", { class: "card stack stack--xs" }, h("h3", { class: "card-title" }, t(`cellar.field.${key}`)), h("p", { class: "pre-line" }, d[key]), item.type === "wine" && sourceLine(item.provenance[key]))),
+        h("div", { class: "stack stack--xs" }, h("h3", { class: "card-title" }, t(`cellar.field.${key}`)), h("p", { class: "pre-line" }, d[key]), item.type === "wine" && sourceLine(item.provenance[key]))),
       flavor && h(
         "div",
-        { class: "card stack stack--sm" },
+        { class: "stack stack--sm" },
         h("h3", { class: "card-title" }, t("cellar.field.flavor")),
         h("dl", { class: "flavor" }, FLAVORS.filter((key) => d.flavor[key] != null).map((key) =>
           h("div", { class: "flavor__row" },
@@ -684,10 +704,9 @@ export async function cellarItemView({ params, query, profile, toast }) {
         : h("div", { class: "row" }, content);
     };
     return h(
-      "section",
-      { class: "stack stack--sm", "aria-labelledby": "item-bottles" },
-      h("h2", { class: "section-title", id: "item-bottles" }, present.length ? t("cellar.bottles.present", { n: present.length }) : t("cellar.bottles.none")),
-      present.length > 0 && h("div", { class: "group" }, present.map(line)),
+      "div",
+      { class: "stack stack--sm" },
+      present.length > 0 ? h("div", { class: "group group--flat" }, present.map(line)) : h("p", { class: "muted small" }, t("cellar.bottles.none")),
       canWrite && h("button", { type: "button", class: "btn btn--soft btn--block", onClick: addBottlesSheet }, icon("plus"), t("cellar.bottles.add")),
       gone.length > 0 && h(
         "details",
@@ -711,12 +730,11 @@ export async function cellarItemView({ params, query, profile, toast }) {
     let rating = mine?.rating ?? null;
     const save = (message) => act(() => reviewCellarItem(item.id, { rating, comment: comment.value.trim() }, todayIso()), message);
     return h(
-      "section",
-      { class: "stack stack--sm", "aria-labelledby": "item-review" },
-      h("h2", { class: "section-title", id: "item-review" }, t("cellar.review.title")),
+      "div",
+      { class: "stack stack--sm" },
       h(
         "div",
-        { class: "card stack stack--sm" },
+        { class: "stack stack--sm" },
         starRating(rating, (value) => {
           rating = value;
           save(t("cellar.review.saved"));
@@ -725,7 +743,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
         comment,
         h("button", { type: "button", class: "btn btn--secondary btn--fit", onClick: () => save(t("cellar.review.saved")) }, t("cellar.review.save")),
       ),
-      others.length > 0 && h("div", { class: "group" }, others.map((review) =>
+      others.length > 0 && h("div", { class: "group group--flat" }, others.map((review) =>
         h("div", { class: "row" },
           h("span", { class: "avatar avatar--xs", "aria-hidden": "true" }, (review.name || "?").charAt(0).toUpperCase()),
           h("span", { class: "row__main row__main--col" },
@@ -736,10 +754,9 @@ export async function cellarItemView({ params, query, profile, toast }) {
 
   function tastingsSection() {
     return h(
-      "section",
-      { class: "stack stack--sm", "aria-labelledby": "item-tastings" },
-      h("h2", { class: "section-title", id: "item-tastings" }, t("cellar.tastings")),
-      item.tastings.length > 0 && h("div", { class: "group" }, item.tastings.map((tasting) => {
+      "div",
+      { class: "stack stack--sm" },
+      item.tastings.length > 0 && h("div", { class: "group group--flat" }, item.tastings.map((tasting) => {
         const content = [
           h("span", { class: "row__main row__main--col" },
             h("span", { class: "row__title" }, [dayText(tasting.tasted_on), tasting.name, tasting.rating != null && t("rating.value", { value: number(tasting.rating) })].filter(Boolean).join(" · ")),
@@ -752,6 +769,142 @@ export async function cellarItemView({ params, query, profile, toast }) {
       })),
       h("button", { type: "button", class: "btn btn--soft btn--compact btn--block", onClick: () => tastingSheet() }, icon("plus"), t("cellar.tasting.add")),
     );
+  }
+
+  const presentBottles = () => item.bottles.filter((b) => ["cellar", "opened"].includes(b.status));
+  // Bouteille entamée montrée en haut : la plus anciennement ouverte.
+  const openedBottle = () => presentBottles().filter((b) => b.status === "opened").sort((a, b) => String(a.opened_on).localeCompare(String(b.opened_on)))[0];
+  let busy = false;
+  const once = async (action) => {
+    if (busy) return;
+    busy = true;
+    try {
+      await action();
+    } finally {
+      busy = false;
+    }
+  };
+
+  // « − » : une bouteille sortie tout de suite, comme bue (l'entamée d'abord), avec « Annuler ».
+  function quickOut() {
+    return once(async () => {
+      const bottle = openedBottle() ?? presentBottles()[0];
+      if (!bottle) return;
+      const next = await attempt(() => takeOutCellarBottle(bottle.id, { status: "drunk" }, todayIso()), toast);
+      if (!next) return;
+      refresh(next);
+      toast(t(next.count ? "cellar.qty.out.done" : "cellar.qty.out.last"), {
+        label: t("common.undo"),
+        onClick: async () => {
+          const back = await attempt(() => restoreCellarBottle(bottle.id, todayIso(), { slot_row: bottle.slot_row, slot_col: bottle.slot_col }), toast);
+          if (back) refresh(back);
+        },
+      });
+    });
+  }
+
+  // « + » : une bouteille ajoutée tout de suite, comme la dernière (emplacement, contenance,
+  // prix, achat ; première case libre d'un casier), avec « Annuler ».
+  function quickAdd() {
+    return once(async () => {
+      const model = [...item.bottles].sort((a, b) => b.id - a.id)[0];
+      const place = model && item.places_list.find((p) => p.id === model.place_id);
+      if (!model || (model.place_id != null && !place)) {
+        addBottlesSheet();
+        return;
+      }
+      let slot = [null, null];
+      if (place?.kind === "grid") {
+        const free = await attempt(() => freeSlots(place.id, 1), toast);
+        if (!free) return;
+        slot = free[0] ?? slot;
+      }
+      const body = {
+        place_id: model.place_id, slot_row: slot[0], slot_col: slot[1], volume_ml: model.volume_ml, price: model.price,
+        purchased_on: model.purchased_on, purchased_at: model.purchased_at, barcode: model.barcode,
+      };
+      const known = new Set(item.bottles.map((b) => b.id));
+      const next = await attempt(() => addCellarBottles(item.id, [body], todayIso()), toast);
+      if (!next) return;
+      refresh(next);
+      const added = next.bottles.find((b) => !known.has(b.id));
+      toast(t("cellar.qty.add.done", { where: added ? bottleLine(added).where : "" }), added && {
+        label: t("common.undo"),
+        onClick: async () => {
+          const back = await attempt(() => deleteCellarBottle(added.id, todayIso()), toast);
+          if (back) refresh(back);
+        },
+      });
+    });
+  }
+
+  // Niveau d'une bouteille entamée, d'un geste depuis le haut de la fiche.
+  function levelSheet(bottle) {
+    const dialog = sheet(
+      t("cellar.level.sheet", { name: itemTitle(item) }),
+      bottle.opened_on && h("p", { class: "notice", role: "status" }, t("cellar.bottle.opened.since", { date: dayText(bottle.opened_on) })),
+      levelPicker(bottle),
+      h("button", { type: "button", class: "btn btn--primary btn--block", onClick: () => {
+        dialog.close();
+        outSheet(bottle, { finished: true });
+      } }, t("cellar.finished.action")),
+    );
+  }
+
+  // Quantité en haut de la fiche : « − n bouteilles + », et le niveau de l'entamée.
+  function quantityBar(canWrite) {
+    const n = presentBottles().length;
+    const opened = openedBottle();
+    let sub = h("span", { class: "muted small" }, t(n ? "cellar.qty.in_cellar" : "cellar.count.none"));
+    if (opened) {
+      const label = opened.level ? t("cellar.qty.opened.level", { level: levelText(opened.level) }) : t("cellar.qty.opened");
+      const content = [opened.level && levelGauge(opened.level, { label: false }), h("span", {}, label)];
+      sub = canWrite
+        ? h("button", { type: "button", class: "qty-level", "aria-label": t("cellar.qty.level.label", { state: label }), onClick: () => levelSheet(opened) }, content)
+        : h("span", { class: "qty-level" }, content);
+    }
+    return h(
+      "div",
+      { class: canWrite ? "qty-bar" : "qty-bar qty-bar--read" },
+      canWrite && h("button", { type: "button", class: "qty-btn", "aria-label": t("cellar.qty.out"), disabled: n === 0, onClick: quickOut }, icon("minus")),
+      h("div", { class: "qty-bar__text" }, h("p", { class: "qty-bar__count" }, h("span", { class: "qty-bar__n" }, String(n)), " ", tn("cellar.qty.unit", n)), sub),
+      canWrite && h("button", { type: "button", class: "qty-btn", "aria-label": t("cellar.qty.add"), onClick: quickAdd }, icon("plus")),
+    );
+  }
+
+  // Un bloc repliable de la fiche, avec le résumé de son contenu quand il est replié.
+  function block(id, iconName, title, state, content) {
+    if (!content) return null;
+    const { element, state: stateNode, body } = foldBlock(`item-${id}`, iconName, title);
+    stateNode.textContent = state || "";
+    element.open = openBlocks.has(id);
+    element.addEventListener("toggle", () => (element.open ? openBlocks.add(id) : openBlocks.delete(id)));
+    replaceChildren(body, content);
+    return element;
+  }
+
+  function bottlesState() {
+    const present = presentBottles();
+    const where = [...new Set(present.map((b) => (b.place_id ? placeText(b.place) : t("cellar.place.none"))))].join(", ");
+    const gone = item.bottles.length - present.length;
+    return [present.length ? where : t("cellar.count.none"), gone > 0 && tn("cellar.fold.gone", gone, { n: gone })].filter(Boolean).join(" · ");
+  }
+
+  function reviewState() {
+    const mine = item.reviews.find((r) => r.mine);
+    return mine?.rating != null ? t("cellar.fold.review.mine", { value: t("rating.value", { value: number(mine.rating) }) }) : t("cellar.fold.review.none");
+  }
+
+  function tastingsState() {
+    const n = item.tastings.length;
+    return n ? `${tn("cellar.fold.tastings", n, { n })} · ${dayText(item.tastings[0].tasted_on)}` : t("cellar.fold.tastings.none");
+  }
+
+  function textsState() {
+    const d = item.details;
+    const keys = ["description", "tasting_note", "pairing_note", "window_note"].filter((key) => d[key]).map((key) => t(`cellar.field.${key}`));
+    if (d.flavor && Object.keys(d.flavor).length) keys.push(t("cellar.field.flavor"));
+    return keys.join(", ");
   }
 
   // « À racheter » : marque commune au foyer, posée ou enlevée d'un geste.
@@ -772,33 +925,37 @@ export async function cellarItemView({ params, query, profile, toast }) {
     document.title = `${itemTitle(item)} · ${t("app.name")}`;
     replaceChildren(
       box,
-      h(
+      h("div", { class: "card stack stack--sm" }, h(
         "div",
-        { class: "card cellar-hero" },
+        { class: "cellar-hero" },
         item.photo_id ? h("img", { class: "cellar-hero__photo", src: photoUrl(item.photo_id, "thumb"), alt: "" }) : h("div", { class: "cellar-hero__photo cellar-hero__photo--empty", "aria-hidden": "true" }, itemDot(item), icon("bottle", "icon--lg")),
         h(
           "div",
           { class: "stack stack--xs cellar-hero__text" },
           h("p", { class: "muted small" }, (item.type === "wine" ? [typeText(item), item.producer] : [typeText(item), categoryText(item), item.country]).filter(Boolean).join(" · ")),
-          h("p", { class: "strong" }, [countText(item), item.opened > 0 && t(item.opened === 1 ? "cellar.opened.count.one" : "cellar.opened.count.other", { n: item.opened })].filter(Boolean).join(" · ")),
           FLAGS.some((flag) => item.details[flag]) && h("div", { class: "facts" }, FLAGS.filter((flag) => item.details[flag]).map((flag) => h("span", { class: "chip" }, t(`cellar.flag.${flag}`)))),
           h("div", { class: "row-actions row-actions--wrap" }, windowBadge(item.window), windowYears(item) && h("span", { class: "muted small" }, windowYears(item))),
           rebuyActions(canWrite),
           item.rating != null && h("p", { class: "small" }, t("cellar.rating.household", { value: number(item.rating) })),
         ),
+      ), quantityBar(canWrite)),
+      h("div", { class: "group item-blocks" },
+        block("essentials", "info", t("cellar.fold.essentials"), detailsState(true), detailsList(true)),
+        block("bottles", "bottle", t("cellar.fold.bottles"), bottlesState(), bottlesSection(canWrite)),
+        block("details", "sliders", t("cellar.fold.details"), detailsState(false), (detailsList(false) || (item.type === "wine" && canWrite)) && [
+          item.type === "wine" && canWrite && h("button", { type: "button", class: "btn btn--secondary btn--block", onClick: () => grapeMindsSheet({
+            household: item.household.id, name: item.name, producer: item.producer, vintage: item.vintage, profile, toast,
+            current: item,
+            onApply: async (fields) => Boolean(await act(() => applyItem(fields), t("cellar.grapeminds.applied"))),
+          }) }, icon("link"), t("cellar.grapeminds.button")),
+          detailsList(false),
+        ]),
+        block("notes", "book", t("cellar.notes.title"), ["nose", "palate", "finish"].filter((key) => item.details[key]).map((key) => t(`cellar.field.${key}`)).join(", "), referenceNotes()),
+        block("texts", "book", t("cellar.texts"), textsState(), texts()),
+        cookTotal > 0 && block("cook", "meal", t("pairing.cook"), tn("cellar.fold.cook", cookTotal, { n: cookTotal }), cookBox),
+        block("review", "star", t("cellar.review.title"), reviewState(), reviewsSection()),
+        block("tastings", "history", t("cellar.tastings"), tastingsState(), tastingsSection()),
       ),
-      item.type === "wine" && canWrite && h("button", { type: "button", class: "btn btn--secondary btn--block", onClick: () => grapeMindsSheet({
-        household: item.household.id, name: item.name, producer: item.producer, vintage: item.vintage, profile, toast,
-        current: item,
-        onApply: async (fields) => Boolean(await act(() => applyItem(fields), t("cellar.grapeminds.applied"))),
-      }) }, icon("link"), t("cellar.grapeminds.button")),
-      detailsList(),
-      texts(),
-      referenceNotes(),
-      cookBox,
-      bottlesSection(canWrite),
-      reviewsSection(),
-      tastingsSection(),
       // Bas de fiche resserré : supprimer, puis la ligne du lien vers la source.
       h("div", { class: "item-end" }, canWrite && h("button", { type: "button", class: "btn btn--ghost btn--compact btn--danger-text", onClick: async () => {
         const ok = await confirmAction({ title: t("cellar.delete.title", { name: itemTitle(item) }), text: t("cellar.delete.text"), confirm: t("cellar.delete"), danger: true });

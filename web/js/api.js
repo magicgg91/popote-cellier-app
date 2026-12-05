@@ -160,7 +160,7 @@ export const swapCellarBottles = (id, otherId) => api(`/api/cellar/bottles/${id}
 export const openCellarBottle = (id, day) => api(withQuery(`/api/cellar/bottles/${id}/open`, { day }), { method: "POST" });
 export const setCellarBottleLevel = (id, level, day) => api(withQuery(`/api/cellar/bottles/${id}/level`, { day }), { method: "PUT", body: { level } });
 export const takeOutCellarBottle = (id, body, day) => api(withQuery(`/api/cellar/bottles/${id}/out`, { day }), { method: "POST", body });
-export const restoreCellarBottle = (id, day) => api(withQuery(`/api/cellar/bottles/${id}/restore`, { day }), { method: "POST" });
+export const restoreCellarBottle = (id, day, slot = null) => api(withQuery(`/api/cellar/bottles/${id}/restore`, { day }), { method: "POST", ...(slot && { body: slot }) });
 export const deleteCellarBottle = (id, day) => api(withQuery(`/api/cellar/bottles/${id}`, { day }), { method: "DELETE" });
 export const getCellarPlaces = (household) => api(`/api/cellar/places?household=${household}`);
 export const getCellarPlace = (id) => api(`/api/cellar/places/${id}`);

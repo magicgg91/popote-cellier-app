@@ -9,6 +9,7 @@ import {
   deleteGrapeMindsKey, getAiService, getGrapeMindsKey, getHouseModel, saveAiService, saveGrapeMindsKey, saveHouseModel, testAiService, testGrapeMindsKey, testHouseModel,
 } from "../api.js";
 import { cellarErrorText, number } from "../cellar-ui.js";
+import { fold } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t, tn } from "../i18n.js";
 import { confirmAction, formatDay } from "../recipe-ui.js";
@@ -17,22 +18,8 @@ import { section, settingsHead } from "./settings.js";
 
 const longDay = (iso) => formatDay(iso.slice(0, 10), { day: "numeric", month: "long", year: "numeric" });
 
-// Bloc repliable : l'en-tête (icône, nom, état sur une ligne) reste, le contenu se redessine
-// sans refermer le bloc.
-export function fold(id, iconName, title) {
-  const state = h("span", { class: "muted small fold__state" });
-  const body = h("div", { class: "fold__body stack" });
-  const element = h(
-    "details",
-    { class: "fold", id },
-    h("summary", { class: "row fold__head" },
-      h("span", { class: "module-icon module-icon--on" }, icon(iconName)),
-      h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, title), state),
-      icon("chev-d", "muted fold__chev")),
-    body,
-  );
-  return { element, state, body };
-}
+// Bloc repliable : partagé avec la fiche de la cave (components.js).
+export { fold };
 
 export async function connectionsView({ profile, toast, query, state, rerender }) {
   const cellarOn = profile.modules.some((module) => module.id === "cellar" && module.allowed);

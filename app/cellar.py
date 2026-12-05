@@ -1102,8 +1102,24 @@ def take_out(
     return bottle["item_id"]
 
 
-def restore(conn: sqlite3.Connection, bottle_id: int, user_id: int) -> int:
-    """Annule une sortie ou une ouverture : la bouteille revient en cave, sans case."""
+def _slot_back(conn: sqlite3.Connection, bottle, slot_row, slot_col) -> tuple:
+    """Case où remettre une bouteille sortie (« Annuler » juste après la sortie) : seulement
+    une case de son emplacement, dans la grille et encore libre ; sinon, pas de case."""
+    if slot_row is None or slot_col is None or bottle["place_id"] is None:
+        return None, None
+    place = conn.execute("SELECT * FROM cellar_places WHERE id = ?", (bottle["place_id"],)).fetchone()
+    if place is None or place["kind"] != "grid" or not (1 <= slot_row <= place["rows"] and 1 <= slot_col <= place["cols"]):
+        return None, None
+    try:
+        _slot_free(conn, {"place_id": place["id"], "slot_row": slot_row, "slot_col": slot_col}, except_id=bottle["id"])
+    except CellarError:
+        return None, None
+    return slot_row, slot_col
+
+
+def restore(conn: sqlite3.Connection, bottle_id: int, user_id: int, slot_row: int | None = None, slot_col: int | None = None) -> int:
+    """Annule une sortie ou une ouverture. Une bouteille sortie revient comme elle était : entamée
+    (avec son niveau) si elle l'était, dans la case donnée si elle est encore libre, sinon sans case."""
     bottle, _ = _bottle_access(conn, bottle_id, user_id)
     if bottle["status"] == "cellar":
         raise CellarError("status_invalid", 409)
@@ -1111,7 +1127,12 @@ def restore(conn: sqlite3.Connection, bottle_id: int, user_id: int) -> int:
         if bottle["status"] == "opened":
             conn.execute("UPDATE cellar_bottles SET status = 'cellar', opened_on = NULL, level = NULL WHERE id = ?", (bottle_id,))
         else:
-            conn.execute("UPDATE cellar_bottles SET status = 'cellar', out_on = NULL WHERE id = ?", (bottle_id,))
+            row, col = _slot_back(conn, bottle, slot_row, slot_col)
+            status = "opened" if bottle["opened_on"] else "cellar"
+            conn.execute(
+                "UPDATE cellar_bottles SET status = ?, out_on = NULL, slot_row = ?, slot_col = ? WHERE id = ?",
+                (status, row, col, bottle_id),
+            )
             _clear_rebuy(conn, bottle["item_id"])
         _touch(conn, bottle["item_id"])
     return bottle["item_id"]

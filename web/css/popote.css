@@ -1051,6 +1051,21 @@ h3.guide__title { font-size: var(--text-item); }
 .cellar-hero__photo { width: 96px; height: 128px; flex: none; object-fit: cover; border-radius: var(--radius-md); background: var(--color-neutral-soft); }
 .cellar-hero__photo--empty, .cellar-photo--empty { display: grid; place-items: center; align-content: center; gap: 6px; color: var(--color-text-2); }
 .cellar-hero__text { min-width: 0; }
+/* Fiche : quantité en haut, « − n bouteilles + », et le niveau de l'entamée. */
+.qty-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); border-top: 1px solid var(--color-border); padding-top: var(--space-2); }
+.qty-bar--read { justify-content: center; }
+.qty-bar__text { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; min-width: 0; }
+.qty-bar__count { margin: 0; }
+.qty-bar__n { font-size: 1.6rem; font-weight: 700; line-height: 1.1; }
+.qty-btn { flex: none; width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-accent); display: grid; place-items: center; cursor: pointer; }
+.qty-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.qty-btn:focus-visible, .qty-level:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.qty-level { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--color-border); background: var(--color-accent-soft); font: inherit; font-weight: 600; color: var(--color-text); }
+button.qty-level { cursor: pointer; }
+/* Blocs de la fiche : les cartes et groupes posés dedans perdent leur ombre. */
+.item-blocks .fold__body .card, .item-blocks .fold__body .group { box-shadow: none; }
+.item-blocks .fold__body .card { padding-left: 0; padding-right: 0; }
+.item-blocks .fold[open] > summary .fold__state { display: none; }
 .cellar-way { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 72px; text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .cellar-way:disabled { opacity: 0.6; cursor: not-allowed; }
 .option--tall { min-height: 60px; padding-top: 8px; padding-bottom: 8px; }
