@@ -15,7 +15,7 @@ The card at the top of the settings opens **My account**. Everything in it only 
 - **Connections**: the services linked to Popote, one block per service. Closed, a block says in one line how the service stands (connected, key saved, requests left…); tap it to open it.
   - **Listo**: your Listo address and the connection that enables “Send to Listo”. See [Send to Listo](listo.md).
   - **GrapeMinds** (with the Cellar module): your GrapeMinds API key, to complete wine entries (see [The cellar](cave.md)). Paste the key, then “Save the key”; “Test the connection” checks that GrapeMinds accepts it and updates the number of requests left this month. The key is encrypted on the server and never shown again: only its last 4 characters are. Nobody else, not even the administrator, can read it. “Replace the key” and “Delete the key” are next to it.
-  - **AI service** (with the Cellar module): your own service, to read labels: OpenAI (ChatGPT), Anthropic (Claude), Mistral, Gemini, OpenRouter, or an OpenAI-compatible address (Ollama on your computer, LM Studio…). Choose the service, keep the suggested model or change it, paste your API key, then “Save”; “Test the connection” checks that the service answers and knows the model. A consumer subscription (ChatGPT Plus, Claude Pro…) does not come with a key: it is created in the provider's developer console. As with GrapeMinds, the key is encrypted and never shown again, not even to the administrator. The monthly cap limits the number of reads by your service. Who reads your labels (the house model, this service, or one then the other) is chosen in the cellar settings: see [The cellar](cave.md).
+  - **AI service** (with the Cellar module): your own service, to read labels: OpenAI (ChatGPT), Anthropic (Claude), Mistral, Gemini, OpenRouter, or an OpenAI-compatible address (Ollama on your computer, LM Studio…). Choose the service, keep the suggested model or change it, paste your API key, then “Save”; “Test the connection” checks that the service answers and knows the model. A consumer subscription (ChatGPT Plus, Claude Pro…) does not come with a key: it is created in the provider's developer console. As with GrapeMinds, the key is encrypted and never shown again, not even to the administrator. The monthly cap limits the number of reads by your service. Who reads your labels (the house model, this service, or one then the other) is chosen in Modules › Cellar: see [The cellar](cave.md).
 
 ![Settings › Connections](images/connexions.webp)
 - **My data**: “Export my data” downloads a ZIP file: all the recipes and their photos, with your favourites, ratings, comments and history, your households, and the stock and cellar you can see (without your GrapeMinds key). The data is in JSON format, readable by other software.
@@ -32,6 +32,8 @@ Chooses the tiles, their order, their width and what they show. The preview at t
 Show or hide Recipes, Stock and Cellar. A hidden module keeps all its data, and this choice changes nothing for other accounts.
 
 Only the modules the administrator allows you appear here (see [Family accounts](comptes.md)).
+
+Under “Module settings”, **Cellar** opens the cellar settings: types shown, “Drink soon” alert, label reading (see [The cellar](cave.md)).
 
 ## Households
 

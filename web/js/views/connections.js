@@ -240,7 +240,7 @@ async function aiFold(toast) {
       limitForm,
       h("p", { class: "muted small" }, t("ai.used", { used: data.used, limit: data.limit })),
       h("p", { class: "muted small" }, t("ai.subscription")),
-      h("p", { class: "muted small" }, t("ai.reading"), " ", h("a", { href: "#/cave/reglages" }, t("ai.reading.link"))),
+      h("p", { class: "muted small" }, t("ai.reading"), " ", h("a", { href: "#/reglages/modules/cave" }, t("ai.reading.link"))),
       h("p", { class: "muted small" }, t("ai.privacy")),
     );
   }

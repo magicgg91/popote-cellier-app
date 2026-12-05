@@ -97,15 +97,14 @@ Ajouter, renommer ou supprimer un emplacement demande l'accès « Modifier » à
 
 ## Réglages de la cave
 
-L'icône des réglages, en haut de la liste :
+Dans [Réglages](reglages.md) › Modules › Cave :
 
 - **Types affichés** : masquez les types qui ne vous intéressent pas (par exemple les rhums). Ils disparaissent de vos menus, de l'accueil et de la recherche ; rien n'est effacé, et les autres personnes du foyer les voient toujours.
 - **Alerte « Bientôt passé »** : 3, 6, 12 ou 24 mois avant la fin de la période de garde.
-- **Lecture des étiquettes** : qui lit vos photos d'étiquettes, un choix de chacun. Le service d'IA lui-même (fournisseur, clé, plafond) se relie dans [Réglages](reglages.md), Connexions ; le modèle de la maison est réglé par l'administrateur (voir [Les comptes de la famille](comptes.md)).
-  - **Modèle de la maison, puis le mien** : le modèle du serveur de la famille d'abord ; votre service d'IA seulement s'il ne trouve pas le nom.
-  - **Modèle de la maison seulement** : aucune photo ne quitte le serveur.
-  - **Mon service seulement** : chaque photo part chez votre fournisseur.
-  - **Désactivée** : code-barres ou saisie à la main.
+- **Lire les étiquettes en photo** : éteint, on ajoute par code-barres ou à la main. Allumé, la page dit qui lit vos photos : le modèle de la maison, sur le serveur de la famille, ou votre propre service d'IA (relié dans [Réglages](reglages.md), Connexions ; le modèle de la maison est réglé par l'administrateur, voir [Les comptes de la famille](comptes.md)). Quand les deux existent, choisissez :
+  - **D'abord à la maison, sinon Claude** (ou le nom de votre service) : votre service seulement si le serveur de la famille ne trouve pas le nom ;
+  - **Seulement à la maison** : les photos ne quittent pas le serveur ;
+  - **Seulement Claude** : chaque photo part chez votre service.
 
 ## Les accès
 

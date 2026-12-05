@@ -15,7 +15,7 @@ La carte en haut des réglages ouvre **Mon compte**. Tout ce qui s'y trouve ne c
 - **Connexions** : les services reliés à Popote, un bloc par service. Fermé, un bloc dit en une ligne où en est le service (connecté, clé enregistrée, requêtes restantes…) ; touchez-le pour l'ouvrir.
   - **Listo** : l'adresse de votre Listo et la connexion qui permet « Envoyer à Listo ». Voir [Envoyer à Listo](listo.md).
   - **GrapeMinds** (avec le module Cave) : votre clé d'API GrapeMinds, pour compléter les fiches de vin (voir [La cave](cave.md)). Collez la clé, puis « Enregistrer la clé » ; « Tester la connexion » vérifie que GrapeMinds l'accepte et met à jour le nombre de requêtes restantes ce mois-ci. La clé est chiffrée sur le serveur et n'est jamais réaffichée : seuls ses 4 derniers caractères le sont. Personne d'autre, pas même l'administrateur, ne peut la lire. « Remplacer la clé » et « Supprimer la clé » sont à côté.
-  - **Service d'IA** (avec le module Cave) : votre propre service, pour lire les étiquettes : OpenAI (ChatGPT), Anthropic (Claude), Mistral, Gemini, OpenRouter, ou une adresse compatible OpenAI (un Ollama sur votre ordinateur, LM Studio…). Choisissez le service, gardez le modèle proposé ou changez-le, collez votre clé d'API, puis « Enregistrer » ; « Tester la connexion » vérifie que le service répond et connaît le modèle. Un abonnement grand public (ChatGPT Plus, Claude Pro…) ne donne pas de clé : elle se crée dans la console développeur du fournisseur. Comme pour GrapeMinds, la clé est chiffrée et n'est jamais réaffichée, même à l'administrateur. Le plafond mensuel limite le nombre de lectures par votre service. Qui lit vos étiquettes (le modèle de la maison, ce service, ou l'un puis l'autre) se choisit dans les réglages de la cave : voir [La cave](cave.md).
+  - **Service d'IA** (avec le module Cave) : votre propre service, pour lire les étiquettes : OpenAI (ChatGPT), Anthropic (Claude), Mistral, Gemini, OpenRouter, ou une adresse compatible OpenAI (un Ollama sur votre ordinateur, LM Studio…). Choisissez le service, gardez le modèle proposé ou changez-le, collez votre clé d'API, puis « Enregistrer » ; « Tester la connexion » vérifie que le service répond et connaît le modèle. Un abonnement grand public (ChatGPT Plus, Claude Pro…) ne donne pas de clé : elle se crée dans la console développeur du fournisseur. Comme pour GrapeMinds, la clé est chiffrée et n'est jamais réaffichée, même à l'administrateur. Le plafond mensuel limite le nombre de lectures par votre service. Qui lit vos étiquettes (le modèle de la maison, ce service, ou l'un puis l'autre) se choisit dans Modules › Cave : voir [La cave](cave.md).
 
 ![Réglages › Connexions](images/connexions.webp)
 - **Mes données** : « Exporter mes données » télécharge un fichier ZIP : toutes les recettes et leurs photos, avec vos favoris, notes, commentaires et historique, vos foyers, le stock et la cave que vous voyez (sans votre clé GrapeMinds). Les données sont au format JSON, lisible par d'autres logiciels.
@@ -32,6 +32,8 @@ Choisit les tuiles, leur ordre, leur largeur et ce qu'elles montrent. L'aperçu,
 Affichez ou masquez Recettes, Stock et Cave. Un module masqué garde toutes ses données, et ce choix ne change rien pour les autres comptes.
 
 Seuls les modules que l'administrateur vous autorise apparaissent ici (voir [Les comptes de la famille](comptes.md)).
+
+Sous « Réglages des modules », **Cave** ouvre les réglages de la cave : types affichés, alerte « Bientôt passé », lecture des étiquettes (voir [La cave](cave.md)).
 
 ## Foyers
 

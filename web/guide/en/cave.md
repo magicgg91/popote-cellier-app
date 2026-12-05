@@ -97,15 +97,14 @@ Adding, renaming or deleting a place needs “Edit” access to the cellar. A ra
 
 ## Cellar settings
 
-The settings icon, at the top of the list:
+In [Settings](reglages.md) › Modules › Cellar:
 
 - **Types shown**: hide the types you don't care about (rums, for example). They disappear from your menus, home and search; nothing is deleted, and others in the household still see them.
 - **“Drink soon” alert**: 3, 6, 12 or 24 months before the end of the drinking window.
-- **Label reading**: who reads your label photos, each person's own choice. The AI service itself (provider, key, cap) is linked in [Settings](reglages.md), Connections; the house model is set up by the administrator (see [Family accounts](comptes.md)).
-  - **House model, then mine**: the family server's model first; your AI service only if it does not find the name.
-  - **House model only**: no photo leaves the server.
-  - **My service only**: each photo goes to your provider.
-  - **Off**: barcode or manual entry.
+- **Read labels from a photo**: off, you add by barcode or by hand. On, the page says who reads your photos: the house model, on the family server, or your own AI service (linked in [Settings](reglages.md), Connections; the house model is set up by the administrator, see [Family accounts](comptes.md)). When both exist, choose:
+  - **At home first, otherwise Claude** (or the name of your service): your service only if the family server does not find the name;
+  - **At home only**: photos never leave the server;
+  - **Claude only**: each photo goes to your service.
 
 ## Access
 
