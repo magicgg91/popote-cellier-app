@@ -253,18 +253,20 @@ export async function recipeView({ params, profile, toast, pane = false }) {
   // --- Commentaire personnel.
   const commentBox = h("section", { class: "card stack stack--sm", "aria-labelledby": "r-comment" });
   function drawComment(editing = false) {
-    const heading = h("h2", { class: "card-title", id: "r-comment" }, t("recipe.comment"));
+    const heading = h("h2", { class: "card-label", id: "r-comment" }, t("recipe.comment"));
     if (!editing) {
+      // Condensée : petite étiquette, texte dessous, crayon à droite.
       replaceChildren(
         commentBox,
-        h("div", { class: "card-head" }, heading, h("button", {
-          type: "button",
-          class: "icon-btn icon-btn--flat",
-          "aria-label": t(me.comment ? "recipe.comment.edit" : "recipe.comment.add"),
-          "data-focus-key": "comment-edit",
-          onClick: () => drawComment(true),
-        }, icon("pencil", "icon--sm"))),
-        h("p", { class: me.comment ? "pre-line" : "muted" }, me.comment || t("recipe.comment.empty")),
+        h("div", { class: "comment-card" },
+          h("div", { class: "comment-card__main" }, heading, h("p", { class: me.comment ? "pre-line" : "muted" }, me.comment || t("recipe.comment.empty"))),
+          h("button", {
+            type: "button",
+            class: "icon-btn icon-btn--flat",
+            "aria-label": t(me.comment ? "recipe.comment.edit" : "recipe.comment.add"),
+            "data-focus-key": "comment-edit",
+            onClick: () => drawComment(true),
+          }, icon("pencil", "icon--sm"))),
       );
       return;
     }

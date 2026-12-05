@@ -20,7 +20,7 @@ Recipes are shared by the whole family. Favourites, ratings, comments and histor
 - **At the bottom, under the steps**:
   - **My rating**: from half a star to five stars. It's used by the “My highest rated” sort. Next to it, how many times you've cooked it, and when you last did.
   - **I cooked this recipe**, in the same card: records today's date in the history. A date can be removed from **History**.
-  - **My comment**: a tip, an oven setting; only you can see it.
+  - **My comment**: a tip, an oven setting; only you can see it. The pencil adds or edits it.
   - **At the very bottom**: who added the recipe and when, and, if it comes from a website, the **See the original recipe** link.
 
 ## Adding a recipe

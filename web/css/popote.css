@@ -516,6 +516,10 @@ select.field { padding-right: 8px; }
 .source-link { display: inline-flex; align-items: center; gap: 4px; min-height: var(--tap-min); }
 .rating-card { display: flex; align-items: center; gap: 12px; }
 .rating-card__main { flex: 1; }
+.card-label { font-size: var(--text-sm); font-weight: 400; color: var(--color-text-2); margin: 0; }
+.comment-card { display: flex; align-items: flex-start; gap: var(--space-1); }
+.comment-card__main { flex: 1; min-width: 0; }
+.comment-card .icon-btn { margin: -6px -8px 0 0; }
 .cooked-summary { text-align: right; }
 .history { padding: 0; }
 .history summary { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap-min); cursor: pointer; color: var(--color-accent-ink); font-weight: 600; }

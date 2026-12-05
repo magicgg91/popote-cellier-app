@@ -20,7 +20,7 @@ Les recettes sont communes à toute la famille. Les favoris, les notes, les comm
 - **En bas, sous les étapes** :
   - **Ma note** : de une demi-étoile à cinq étoiles. Elle sert au tri « Mieux notées par moi ». À côté, combien de fois vous l'avez cuisinée, et quand pour la dernière fois.
   - **J'ai cuisiné cette recette**, dans la même carte : note la date du jour dans l'historique. Une date se retire depuis **Historique**.
-  - **Mon commentaire** : une astuce, un réglage du four ; vous seul le voyez.
+  - **Mon commentaire** : une astuce, un réglage du four ; vous seul le voyez. Le crayon l'ajoute ou le modifie.
   - **Tout en bas** : qui a ajouté la recette et quand, et, si elle vient d'un site, le lien **Voir la recette d'origine**.
 
 ## Ajouter une recette
