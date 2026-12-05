@@ -1099,7 +1099,6 @@
   "cellar.status.drunk": "Bue",
   "cellar.status.gifted": "Offerte",
   "cellar.status.broken": "Cassée",
-  "cellar.rating.household": "Note du foyer : {value} sur 5",
   "cellar.age.value": "{n} ans",
   "cellar.decanting.value": "{n} min",
   "cellar.photo": "Photo",
@@ -1627,5 +1626,6 @@
   "cellar.rate": "Noter",
   "cellar.rating.short": "{value}/5",
   "cellar.rating.household.short": "· foyer",
-  "cellar.tab.description": "Description"
+  "cellar.tab.description": "Description",
+  "cellar.rating.open": "Note du foyer : {value} sur 5. Voir les avis"
 }

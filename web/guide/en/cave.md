@@ -36,7 +36,7 @@ At the bottom of the draft, choose the number of bottles, their place, size and 
 
 ![A wine entry](images/cave-fiche.webp)
 
-At the top, the photo, the name, the **household rating** in stars (with no rating, “Rate” opens your review) and the **number of bottles** in the cellar. In the header, the bookmark marks the wine “To buy again” (see below) and the pencil edits the entry.
+At the top, the photo, the name, the **household rating** in stars (tap it, or “Rate” if there is none yet, to open the Review tab) and the **number of bottles** in the cellar. In the header, the bookmark marks the wine “To buy again” (see below) and the pencil edits the entry.
 
 Below, the **Details** card shows all the fields of the entry, in boxes on two columns; each imported field keeps its source. Then tabs:
 

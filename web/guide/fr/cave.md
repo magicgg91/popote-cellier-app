@@ -36,7 +36,7 @@ En bas du brouillon, choisissez le nombre de bouteilles, leur emplacement, leur 
 
 ![La fiche d'un vin](images/cave-fiche.webp)
 
-En haut, la photo, le nom, la **note du foyer** en étoiles (sans note, « Noter » ouvre votre avis) et le **nombre de bouteilles** en cave. Dans l'en-tête, le signet marque le vin « À racheter » (voir plus bas) et le crayon modifie la fiche.
+En haut, la photo, le nom, la **note du foyer** en étoiles (touchez-la, ou « Noter » s'il n'y en a pas encore, pour ouvrir l'onglet Avis) et le **nombre de bouteilles** en cave. Dans l'en-tête, le signet marque le vin « À racheter » (voir plus bas) et le crayon modifie la fiche.
 
 Dessous, la carte **Détails** montre tous les champs de la fiche, en cases sur deux colonnes ; chaque champ importé garde sa source. Puis des onglets :
 

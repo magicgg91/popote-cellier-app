@@ -899,22 +899,22 @@ export async function cellarItemView({ params, query, profile, toast }) {
     );
   }
 
-  // Note du foyer en étoiles ; sans note, « Noter » ouvre l'onglet « Avis ».
+  // Note du foyer en étoiles ; la toucher, ou « Noter » sans note, ouvre l'onglet « Avis ».
   function householdRating() {
     if (item.rating == null) {
       return h("p", { class: "item-rating" }, h("button", { type: "button", class: "link-button link-button--small", onClick: rateNow }, icon("star", "icon--sm"), t("cellar.rate")));
     }
     const value = number(item.rating);
-    return h(
-      "p",
-      { class: "item-rating", role: "img", "aria-label": t("cellar.rating.household", { value }) },
+    return h("p", { class: "item-rating" }, h(
+      "button",
+      { type: "button", class: "item-rating__button", "aria-label": t("cellar.rating.open", { value }), onClick: rateNow },
       h("span", { class: "item-rating__stars", "aria-hidden": "true" }, [1, 2, 3, 4, 5].map((n) => {
         const fill = Math.max(0, Math.min(1, item.rating - (n - 1)));
         return h("span", { class: "star", style: `--fill: ${fill * 100}%` }, icon("star", "star__empty"), h("span", { class: "star__full" }, icon("star")));
       })),
       h("span", { class: "small strong", "aria-hidden": "true" }, t("cellar.rating.short", { value })),
       h("span", { class: "muted small", "aria-hidden": "true" }, t("cellar.rating.household.short")),
-    );
+    ));
   }
 
   // Onglets sous les détails : le premier qui existe s'ouvre d'office, puis l'onglet
