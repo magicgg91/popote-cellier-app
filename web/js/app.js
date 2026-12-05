@@ -7,7 +7,7 @@ import { accountNewView, accountView, accountsView } from "./views/accounts.js";
 import { cellarItemView, cellarSettingsView, cellarView } from "./views/cellar.js";
 import { cellarAddView, cellarEditView } from "./views/cellar-form.js";
 import { cellarPlacesView, cellarPlaceView } from "./views/cellar-places.js";
-import { connectionsView, visionSettingsView } from "./views/connections.js";
+import { connectionsView } from "./views/connections.js";
 import { cookingView } from "./views/cooking.js";
 import { guideView } from "./views/guide.js";
 import { homeEditView } from "./views/home-edit.js";
@@ -67,7 +67,7 @@ const ROUTES = [
   { path: /^reglages\/apropos$/, view: aboutView, nav: "settings", title: "about.title" },
   { path: /^reglages\/connexions$/, view: connectionsView, nav: "settings", title: "connections.title" },
   { path: /^reglages\/listo$/, view: listoSettingsView, nav: "settings", title: "listo.title" },
-  { path: /^reglages\/lecture-etiquettes$/, view: visionSettingsView, nav: "settings", admin: true, title: "vision.title" },
+  { path: /^reglages\/lecture-etiquettes$/, redirect: "#/reglages/connexions?etiquettes" },
   { path: /^reglages\/foyers$/, view: householdsView, nav: "settings", title: "households.title" },
   { path: /^reglages\/foyers\/(\d+)$/, view: householdView, nav: "settings", title: "households.title" },
   { path: /^reglages\/foyers\/(\d+)\/personnes\/(\d+)$/, view: memberAccessView, nav: "settings", title: "households.title" },

@@ -72,7 +72,6 @@ export function settingsView({ profile }) {
           linkRow("#/reglages/modules", "layers", t("settings.modules"), used.join(", ")),
           linkRow("#/reglages/foyers", "users", t("households.title"), t("households.hint")),
           user.is_admin && linkRow("#/reglages/comptes", "shield", t("admin.title"), t("admin.hint")),
-          user.is_admin && profile.modules.some((module) => module.id === "cellar" && module.allowed) && linkRow("#/reglages/lecture-etiquettes", "camera", t("vision.title"), t("vision.hint")),
         ),
       ),
       section(
@@ -146,7 +145,7 @@ export async function myAccountView({ profile, changeSettings, signOut }) {
         ),
         h("p", { class: "muted small section-help" }, t("settings.language.help")),
       ),
-      section("me-connections", t("connections.title"), h("div", { class: "group" }, linkRow("#/reglages/connexions", "link", t("connections.title"), profile.modules.some((module) => module.id === "cellar" && module.allowed) ? t("connections.hint") : listoHint))),
+      section("me-connections", t("connections.title"), h("div", { class: "group" }, linkRow("#/reglages/connexions", "link", t("connections.title"), profile.modules.some((module) => module.id === "cellar" && module.allowed) ? t(user.is_admin ? "connections.hint.admin" : "connections.hint") : listoHint))),
       section(
         "me-data",
         t("settings.data"),

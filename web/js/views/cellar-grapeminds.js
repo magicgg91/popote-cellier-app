@@ -106,7 +106,7 @@ export function grapeMindsSheet({ household, name, producer, vintage, current, o
         body,
         h("p", {}, t("cellar.grapeminds.unknown")),
         status(t("cellar.grapeminds.no_key")),
-        h("a", { class: "btn btn--secondary btn--block", href: "#/reglages/connexions", onClick: () => dialog.close() }, t("cellar.grapeminds.add_key")),
+        h("a", { class: "btn btn--secondary btn--block", href: "#/reglages/connexions?grapeminds", onClick: () => dialog.close() }, t("cellar.grapeminds.add_key")),
       );
       return;
     }
