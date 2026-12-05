@@ -39,7 +39,7 @@ Les emplacements se règlent sur la fiche du foyer (Réglages › Foyers), avec 
 Le bouton + du stock ouvre le scanner. Visez le code-barres avec la caméra :
 
 - **Produit déjà dans le stock du foyer** : sa fiche s'ouvre sur « Ajouter un lot ».
-- **Produit nouveau** : la fiche se préremplit depuis Open Food Facts, une base collaborative de produits (nom, marque, quantité du paquet, photo). Seul le code-barres lui est envoyé.
+- **Produit nouveau** : la fiche se préremplit depuis Open Food Facts, une base collaborative de produits (nom, marque, quantité du paquet, photo). Le nom est pris dans la langue de votre compte quand la base l'a. Seul le code-barres lui est envoyé.
 
 Les champs repris portent une pastille « Open Food Facts », ou « À vérifier » pour l'unité, déduite du texte de la base. Une pastille disparaît dès que vous changez le champ.
 

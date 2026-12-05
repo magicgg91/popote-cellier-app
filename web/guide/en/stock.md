@@ -39,7 +39,7 @@ Locations are managed on the household page (Settings › Households), with “E
 The stock's + button opens the scanner. Point the camera at the barcode:
 
 - **Product already in the household's stock**: its page opens on “Add a batch”.
-- **New product**: the page is pre-filled from Open Food Facts, a collaborative product database (name, brand, pack quantity, photo). Only the barcode is sent to it.
+- **New product**: the page is pre-filled from Open Food Facts, a collaborative product database (name, brand, pack quantity, photo). The name is taken in your account's language when the database has it. Only the barcode is sent to it.
 
 Fields picked up carry an “Open Food Facts” badge, or “To check” for the unit, which is inferred from the database text. A badge disappears as soon as you change the field.
 

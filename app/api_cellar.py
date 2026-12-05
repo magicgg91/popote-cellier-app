@@ -9,7 +9,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import cellar, grapeminds, importer, lmdw, openfoodfacts, pairing, photos, vision
+from . import cellar, grapeminds, importer, lmdw, openfoodfacts, pairing, photos, users, vision
 from .auth import current_user_id, module_user, refuse
 from .cellar import CellarError
 from .db import get_db
@@ -348,7 +348,7 @@ def barcode(code: str, household: int, request: Request, user_id: int = Depends(
     if known is not None:
         return {"barcode": code, "item_id": known}
     try:
-        found = openfoodfacts.lookup(code)
+        found = openfoodfacts.lookup(code, users.language(conn, user_id, request.headers.get("accept-language", "")))
     except openfoodfacts.Unavailable:
         return {"barcode": code, "item_id": None, "found": False, "unavailable": True}
     if found is None:

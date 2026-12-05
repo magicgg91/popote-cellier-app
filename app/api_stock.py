@@ -145,7 +145,7 @@ def barcode(code: str, household: int, request: Request, user_id: int = Depends(
     if known is not None:
         return {"barcode": code, "product_id": known}
     try:
-        found = openfoodfacts.lookup(code)
+        found = openfoodfacts.lookup(code, users.language(conn, user_id, request.headers.get("accept-language", "")))
     except openfoodfacts.Unavailable:
         return {"barcode": code, "product_id": None, "found": False, "unavailable": True}
     if found is None:
