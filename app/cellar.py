@@ -44,7 +44,7 @@ WINE_DETAILS = (
 )
 SPIRIT_DETAILS = (
     "category", "age", "cask", "style", "botanicals", "pairings", "bottler", "peat",
-    "non_chill_filtered", "natural_color", "limited_edition", "sugar", "nose", "palate", "finish", "source_url",
+    "non_chill_filtered", "natural_color", "limited_edition", "sugar", "nose", "palate", "finish", "description", "source_url",
 )
 # Catégories proposées par type (codes traduits dans l'interface) ; le style d'un gin reste libre
 # (codes proposés dans l'interface, texte accepté).

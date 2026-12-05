@@ -18,7 +18,7 @@ const FLAVORS = ["sweetness", "acidity", "tannins", "alcohol", "body", "finish"]
 const WINE_KEYS = ["appellation", "color", "grapes", "drink_from", "drink_until", "peak", "serving_temp", "decanting", "pairings", "description", "tasting_note", "pairing_note", "window_note", "flavor"];
 const SPIRIT_KEYS = [
   "category", "age", "cask", "style", "botanicals", "pairings", "bottler", "peat",
-  "non_chill_filtered", "natural_color", "limited_edition", "sugar", "nose", "palate", "finish", "source_url",
+  "non_chill_filtered", "natural_color", "limited_edition", "sugar", "nose", "palate", "finish", "description", "source_url",
 ];
 const CATEGORIES = {
   whisky: ["single_malt", "blended_malt", "single_grain", "blend", "bourbon", "rye", "other"],
@@ -281,19 +281,22 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
     h("div", { "data-for": "gin" }, text("botanicals", t("cellar.field.botanicals"), { maxlength: "600" }, t("cellar.field.list.hint"))),
     h("div", { "data-for": initial.style ? "whisky rum other_spirit" : "other_spirit" }, styleText),
   );
+  // La description sert au vin comme aux spiritueux : le même champ passe d'une carte à l'autre.
+  const descriptionField = text("description", t("cellar.field.description"), { rows: "4", maxlength: "3000" });
+  const spiritNotesBox = h("div", { class: "stack" }, ["nose", "palate", "finish"].map((key) => text(key, t(`cellar.field.${key}`), { rows: "2", maxlength: "1000" })));
   const spiritNotes = h(
     "details",
     { class: "card stack", "data-for": "spirit" },
-    h("summary", { class: "card-title" }, t("cellar.notes.title")),
-    h("div", { class: "stack" }, ["nose", "palate", "finish"].map((key) => text(key, t(`cellar.field.${key}`), { rows: "2", maxlength: "1000" }))),
+    h("summary", { class: "card-title" }, t("cellar.texts")),
+    spiritNotesBox,
   );
-  if (["nose", "palate", "finish"].some((key) => initial[key])) spiritNotes.open = true;
+  if (["nose", "palate", "finish", "description"].some((key) => initial[key])) spiritNotes.open = true;
   const shared = h("section", { class: "card stack", "aria-label": t("cellar.field.pairings") }, text("pairings", t("cellar.field.pairings"), { maxlength: "600" }, t("cellar.field.list.hint")));
   const notes = h(
     "details",
     { class: "card stack", "data-for": "wine" },
     h("summary", { class: "card-title" }, t("cellar.form.texts")),
-    text("description", t("cellar.field.description"), { rows: "4", maxlength: "3000" }),
+    descriptionField,
     text("tasting_note", t("cellar.field.tasting_note"), { rows: "3", maxlength: "3000" }),
     text("pairing_note", t("cellar.field.pairing_note"), { rows: "3", maxlength: "3000" }),
     text("window_note", t("cellar.field.window_note"), { rows: "2", maxlength: "3000" }),
@@ -308,6 +311,8 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
       const targets = target.split(" ");
       node.hidden = !(targets.includes(type) || (targets.includes("spirit") && type !== "wine"));
     }
+    if (type === "wine") notes.querySelector("summary").after(descriptionField);
+    else spiritNotesBox.prepend(descriptionField);
     producerLabel.textContent = t(type === "wine" ? "cellar.field.producer.wine" : "cellar.field.producer.spirit");
     regionLabel.textContent = t(type === "rum" ? "cellar.field.zone" : "cellar.field.region");
     spiritTitle.textContent = t(`cellar.form.spirit.${type}`);

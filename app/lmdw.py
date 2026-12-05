@@ -2,10 +2,10 @@
 
 La personne colle l'adresse d'une fiche ; le serveur la lit une fois (avec l'accord
 de La Maison du Whisky), en tire un brouillon de fiche de cave, et la personne le
-relit avant d'enregistrer. Seuls des faits sont repris (nom, distillerie, pays,
-région, âge, degré, contenance, catégorie, embouteilleur, tourbe, code-barres,
-photo) ; les notes de dégustation, le prix et les avis restent sur le site, qu'un
-lien permet d'ouvrir.
+relit avant d'enregistrer. Sont repris : nom, distillerie, pays, région, âge,
+degré, contenance, catégorie, embouteilleur, tourbe, code-barres, photo, la
+description courte et les notes de dégustation (nez, bouche, finale) ; le prix et
+les avis restent sur le site, qu'un lien permet d'ouvrir.
 
 Politesse : une requête à la fois, au moins deux secondes entre deux lectures,
 un User-Agent qui nomme l'appli, et un cache des fiches déjà lues.
@@ -13,6 +13,7 @@ un User-Agent qui nomme l'appli, et un cache des fiches déjà lues.
 
 from __future__ import annotations
 
+import html
 import json
 import re
 import threading
@@ -30,6 +31,9 @@ MAX_BYTES = 3 * 1024 * 1024
 DELAY = 2.0
 CACHE_SECONDS = 24 * 3600
 CACHE_SIZE = 200
+# Longueurs acceptées par la cave (cellar.LONG_MAX, cellar.NOTE_MAX).
+DESCRIPTION_MAX = 3000
+NOTE_MAX = 1000
 
 _lock = threading.Lock()
 _last = 0.0
@@ -201,6 +205,23 @@ def _next_product(page: str) -> dict:
     return product if isinstance(product, dict) else {}
 
 
+def _text(value, limit: int) -> str:
+    """Texte simple tiré d'un fragment HTML de la fiche : paragraphes gardés, intertitres
+    en capitales remis en casse (« WHISKY ÉCOSSAIS » → « Whisky écossais »), coupé au mot."""
+    if isinstance(value, dict):
+        value = value.get("html")
+    if not isinstance(value, str):
+        return ""
+    raw = re.sub(r"<(strong|b)>([^<]{1,60})</\1>", lambda m: m.group(2).capitalize() if m.group(2).isupper() else m.group(2), value)
+    raw = re.sub(r"<br\s*/?>|</p>|</li>", "\n", raw, flags=re.I)
+    raw = html.unescape(re.sub(r"<[^>]+>", "", raw))
+    lines = [re.sub(r"[ \t\u00a0]+", " ", line).strip() for line in raw.split("\n")]
+    text = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+    if len(text) > limit:
+        text = text[: limit - 1].rsplit(" ", 1)[0].rstrip(" ,;:") + "…"
+    return text[:1].upper() + text[1:]
+
+
 def from_html(page: str, url: str) -> dict:
     """Brouillon de fiche : {fields, origin, bottle, barcode, photo_url, url}."""
     product = _next_product(page)
@@ -255,6 +276,14 @@ def from_html(page: str, url: str) -> dict:
         style = _gin_style(family)
         if style:
             details["style"] = style
+    description = _text(product.get("short_description"), DESCRIPTION_MAX) or _text(product.get("descriptionHTML"), DESCRIPTION_MAX)
+    if description:
+        details["description"] = description
+    # Notes de dégustation : nez, bouche et finale (« overall » sur le site).
+    for key, source in (("nose", "nose"), ("palate", "palate"), ("finish", "overall")):
+        note = _text(product.get(source), NOTE_MAX)
+        if note:
+            details[key] = note
     details["source_url"] = url
     bottle: dict = {}
     volume = _number(product.get("volume"))

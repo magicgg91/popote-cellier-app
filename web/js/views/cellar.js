@@ -561,8 +561,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
     return rows.length ? h("dl", { class: "card stack stack--sm detail-list" }, rows) : null;
   }
 
-  // Lien vers la fiche d'origine, en pied de page comme pour une recette
-  // (les notes de dégustation et les avis restent sur le site).
+  // Lien vers la fiche d'origine, en pied de page comme pour une recette.
   function sourceFooter() {
     const url = item.details.source_url;
     if (!url) return null;
@@ -575,12 +574,13 @@ export async function cellarItemView({ params, query, profile, toast }) {
     const d = item.details;
     const keys = ["nose", "palate", "finish"].filter((key) => d[key]);
     if (!keys.length) return null;
+    // Ouvertes d'office (on peut les replier) ; textes longs : l'étiquette au-dessus du texte.
     return h(
       "details",
-      { class: "card stack stack--sm" },
+      { class: "card stack stack--sm", open: true },
       h("summary", { class: "card-title" }, t("cellar.notes.title")),
-      h("dl", { class: "stack stack--sm detail-list" }, keys.map((key) =>
-        h("div", { class: "detail-row" }, h("dt", { class: "muted small" }, t(`cellar.field.${key}`), " ", fieldPill(key)), h("dd", { class: "pre-line" }, d[key])))),
+      h("div", { class: "stack" }, keys.map((key) =>
+        h("div", { class: "stack stack--xs" }, h("p", { class: "muted small" }, t(`cellar.field.${key}`), " ", fieldPill(key)), h("p", { class: "pre-line" }, d[key])))),
     );
   }
 
@@ -594,7 +594,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
       { class: "stack stack--sm", "aria-labelledby": "item-texts" },
       h("h2", { class: "section-title", id: "item-texts" }, t("cellar.texts")),
       sections.map((key) =>
-        h("div", { class: "card stack stack--xs" }, h("h3", { class: "card-title" }, t(`cellar.field.${key}`)), h("p", { class: "pre-line" }, d[key]), sourceLine(item.provenance[key]))),
+        h("div", { class: "card stack stack--xs" }, h("h3", { class: "card-title" }, t(`cellar.field.${key}`)), h("p", { class: "pre-line" }, d[key]), item.type === "wine" && sourceLine(item.provenance[key]))),
       flavor && h(
         "div",
         { class: "card stack stack--sm" },
@@ -721,8 +721,8 @@ export async function cellarItemView({ params, query, profile, toast }) {
         onApply: async (fields) => Boolean(await act(() => applyItem(fields), t("cellar.grapeminds.applied"))),
       }) }, icon("link"), t("cellar.grapeminds.button")),
       detailsList(),
-      referenceNotes(),
       texts(),
+      referenceNotes(),
       bottlesSection(canWrite),
       reviewsSection(),
       tastingsSection(),
