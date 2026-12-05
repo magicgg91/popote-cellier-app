@@ -39,7 +39,7 @@ Voir [Les foyers](foyers.md).
 
 ## Administration
 
-Pour l'administrateur seulement : **Administration** (les comptes de la famille et l'export des données de toute la famille) et **Modèle de la maison** (le modèle de vision du serveur, qui lit les étiquettes pour tous). Voir [Les comptes de la famille](comptes.md).
+Pour l'administrateur seulement : les comptes de la famille, le **modèle de la maison** (le modèle de vision du serveur, qui lit les étiquettes pour tous) et l'export des données de toute la famille. Voir [Les comptes de la famille](comptes.md).
 
 ## Aide et À propos
 

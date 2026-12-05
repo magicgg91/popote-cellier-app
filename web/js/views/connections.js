@@ -247,7 +247,7 @@ async function aiFold(toast) {
 }
 
 
-// --- Réglages › Modèle de la maison (administrateur) : le serveur Ollama de la famille, commun
+// --- Réglages › Administration › Modèle de la maison (administrateur) : le serveur Ollama de la famille, commun
 // à tous les comptes, sans clé. Réglé ici plutôt que dans le fichier compose ; une valeur posée
 // par l'environnement sert tant que rien n'est enregistré ici.
 export async function houseModelView({ toast }) {
@@ -308,5 +308,5 @@ export async function houseModelView({ toast }) {
     );
   }
   draw();
-  return [settingsHead(t("house.title")), box];
+  return [settingsHead(t("house.title"), "#/reglages/comptes"), box];
 }

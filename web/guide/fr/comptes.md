@@ -1,6 +1,6 @@
 # Les comptes de la famille
 
-Cette page concerne l'administrateur : **Réglages › Administration**. On y trouve la liste des comptes, les demandes de compte et l'export des données de toute la famille.
+Cette page concerne l'administrateur : **Réglages › Administration**. On y trouve la liste des comptes, les demandes de compte, le modèle de la maison et l'export des données de toute la famille.
 
 ## Créer un compte
 
@@ -34,7 +34,7 @@ Dans la partie **Sécurité** de la fiche :
 
 ## Modèle de la maison
 
-Réglages › **Modèle de la maison** (administrateur seulement, avec le module Cave) : un modèle de vision servi par [Ollama](https://ollama.com) sur le serveur de la famille, que tous les comptes peuvent utiliser pour lire les étiquettes. Il ne demande ni clé ni abonnement, et aucune photo ne quitte le serveur.
+Réglages › Administration › **Modèle de la maison**, sous « Pour toute l'installation » (avec le module Cave) : un modèle de vision servi par [Ollama](https://ollama.com) sur le serveur de la famille, que tous les comptes peuvent utiliser pour lire les étiquettes. Il ne demande ni clé ni abonnement, et aucune photo ne quitte le serveur.
 
 - **Adresse d'Ollama** : par exemple `http://ollama:11434` si Ollama tourne dans un conteneur voisin.
 - **Modèle** : un modèle de vision déjà téléchargé dans Ollama (`ollama pull qwen2.5vl`, par exemple).

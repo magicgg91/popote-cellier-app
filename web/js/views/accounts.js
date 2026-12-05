@@ -8,7 +8,7 @@ import { MODULE_ICONS, segmentedChoice } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
 import { confirmAction } from "../recipe-ui.js";
-import { exportRow, section, settingsHead as head } from "./settings.js";
+import { exportRow, linkRow, section, settingsHead as head } from "./settings.js";
 
 function statusBox() {
   return h("div", { class: "form-errors", role: "alert", tabindex: "-1" });
@@ -64,7 +64,8 @@ function requestCard(request, refresh, toast) {
   return form;
 }
 
-export async function accountsView({ toast }) {
+export async function accountsView({ profile, toast }) {
+  const cellar = profile.modules.some((module) => module.id === "cellar" && module.available);
   const box = h("div", { class: "stack stack--lg" });
   const render = (data) => {
     replaceChildren(
@@ -101,6 +102,11 @@ export async function accountsView({ toast }) {
         ),
       ),
       h("a", { class: "btn btn--primary btn--block", href: "#/reglages/comptes/nouveau" }, icon("plus"), t("accounts.add")),
+      cellar && section(
+        "acc-install",
+        t("admin.install"),
+        h("div", { class: "group" }, linkRow("#/reglages/modele-maison", "camera", t("house.title"), t("house.hint"))),
+      ),
       section(
         "acc-data",
         t("admin.data"),

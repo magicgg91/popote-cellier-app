@@ -625,6 +625,8 @@
   "security.recovery.renew": "New recovery codes",
   "admin.title": "Administration",
   "admin.hint": "Family accounts, data export",
+  "admin.hint.house": "Family accounts, house model, data export",
+  "admin.install": "For the whole installation",
   "admin.data": "Family data",
   "accounts.role": "Role",
   "accounts.role.user": "User",

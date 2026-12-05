@@ -625,6 +625,8 @@
   "security.recovery.renew": "Nouveaux codes de secours",
   "admin.title": "Administration",
   "admin.hint": "Comptes de la famille, export des données",
+  "admin.hint.house": "Comptes de la famille, modèle de la maison, export des données",
+  "admin.install": "Pour toute l'installation",
   "admin.data": "Données de la famille",
   "accounts.role": "Rôle",
   "accounts.role.user": "Utilisateur",

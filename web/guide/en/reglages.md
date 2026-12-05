@@ -39,7 +39,7 @@ See [Households](foyers.md).
 
 ## Administration
 
-For the administrator only: **Administration** (the family's accounts and the export of the whole family's data) and **House model** (the server's vision model, which reads labels for everyone). See [Family accounts](comptes.md).
+For the administrator only: the family's accounts, the **house model** (the server's vision model, which reads labels for everyone) and the export of the whole family's data. See [Family accounts](comptes.md).
 
 ## Help and About
 

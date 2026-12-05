@@ -1,6 +1,6 @@
 # Family accounts
 
-This page is for the administrator: **Settings › Administration**. It holds the list of accounts, account requests and the export of the whole family's data.
+This page is for the administrator: **Settings › Administration**. It holds the list of accounts, account requests, the house model and the export of the whole family's data.
 
 ## Creating an account
 
@@ -34,7 +34,7 @@ In the **Security** part of the page:
 
 ## House model
 
-Settings › **House model** (administrator only, with the Cellar module): a vision model served by [Ollama](https://ollama.com) on the family server, which every account can use to read labels. It needs no key and no subscription, and no photo leaves the server.
+Settings › Administration › **House model**, under “For the whole installation” (with the Cellar module): a vision model served by [Ollama](https://ollama.com) on the family server, which every account can use to read labels. It needs no key and no subscription, and no photo leaves the server.
 
 - **Ollama address**: for example `http://ollama:11434` if Ollama runs in a neighbouring container.
 - **Model**: a vision model already downloaded in Ollama (`ollama pull qwen2.5vl`, for example).
