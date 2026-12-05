@@ -698,7 +698,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
           ? h("button", { type: "button", class: "row row--link row--button", "aria-label": t("cellar.tasting.edit.label", { date: dayText(tasting.tasted_on) }), onClick: () => tastingSheet(tasting) }, content, icon("pencil", "muted"))
           : h("div", { class: "row" }, content);
       })),
-      h("button", { type: "button", class: "btn btn--soft btn--block", onClick: () => tastingSheet() }, icon("plus"), t("cellar.tasting.add")),
+      h("button", { type: "button", class: "btn btn--soft btn--compact btn--block", onClick: () => tastingSheet() }, icon("plus"), t("cellar.tasting.add")),
     );
   }
 
@@ -733,15 +733,15 @@ export async function cellarItemView({ params, query, profile, toast }) {
       bottlesSection(canWrite),
       reviewsSection(),
       tastingsSection(),
-      canWrite && h("button", { type: "button", class: "btn btn--ghost btn--danger-text btn--block", onClick: async () => {
+      // Bas de fiche resserré : supprimer, puis la ligne du lien vers la source.
+      h("div", { class: "item-end" }, canWrite && h("button", { type: "button", class: "btn btn--ghost btn--compact btn--danger-text", onClick: async () => {
         const ok = await confirmAction({ title: t("cellar.delete.title", { name: itemTitle(item) }), text: t("cellar.delete.text"), confirm: t("cellar.delete"), danger: true });
         if (!ok) return;
         if (await attempt(() => deleteCellarItem(item.id).then(() => true), toast)) {
           toast(t("cellar.deleted"));
           location.hash = back;
         }
-      } }, t("cellar.delete")),
-      sourceFooter(),
+      } }, t("cellar.delete")), sourceFooter()),
     );
   }
 
