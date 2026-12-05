@@ -32,13 +32,13 @@ export function listoButton(items, { profile, toast }, extraClass = "btn--primar
         return;
       }
       for (const dialog of document.querySelectorAll("dialog[open]")) dialog.close();
-      location.hash = "#/reglages/listo";
+      location.hash = "#/reglages/connexions?listo";
     },
   }, icon("send"), t("listo.send"));
 }
 
 function settingsLink(dialog) {
-  return h("a", { class: "btn btn--secondary btn--block", href: "#/reglages/listo", onClick: () => dialog.close() }, t("listo.settings.open"));
+  return h("a", { class: "btn btn--secondary btn--block", href: "#/reglages/connexions?listo", onClick: () => dialog.close() }, t("listo.settings.open"));
 }
 
 async function openSendSheet(items, toast) {

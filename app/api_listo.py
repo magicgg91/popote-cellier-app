@@ -101,7 +101,7 @@ def come_back(request: Request, conn=Depends(get_db)) -> RedirectResponse:
         # Fenêtre à part, sans la session de Popote : la connexion se termine dans Popote.
         return RedirectResponse("/#/listo-fin", status_code=303)
     request.session.pop(SESSION_STATE, None)
-    return RedirectResponse(f"/#/reglages/listo?retour={result}", status_code=303)
+    return RedirectResponse(f"/#/reglages/connexions?listo&retour={result}", status_code=303)
 
 
 @router.post("/api/listo/resume")

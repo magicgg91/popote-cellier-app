@@ -607,7 +607,7 @@ def test_api_flow(logged_client, fake, caplog):
     assert parse_qs(urlsplit(authorize).query)["redirect_uri"] == ["http://testserver/listo/retour"]
     answer = fake.authorize(authorize)
     back = logged_client.get("/listo/retour", params=answer, follow_redirects=False)
-    assert back.status_code == 303 and back.headers["location"] == "/#/reglages/listo?retour=connected"
+    assert back.status_code == 303 and back.headers["location"] == "/#/reglages/connexions?listo&retour=connected"
     state = logged_client.get("/api/listo").json()
     assert state["status"] == "connected"
     assert logged_client.get("/api/me").json()["listo"] == {"status": "connected"}

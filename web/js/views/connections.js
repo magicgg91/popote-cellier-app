@@ -1,4 +1,5 @@
-// Réglages › Connexions : les services reliés au compte (Listo, GrapeMinds, service d'IA). Le modèle de la maison (serveur Ollama), commun à tous, se règle
+// Réglages › Connexions : les services reliés au compte (Listo, GrapeMinds, service d'IA), chacun
+// dans un bloc qui se déplie sur place. Le modèle de la maison (serveur Ollama), commun à tous, se règle
 // dans l'administration : Réglages › Modèle de la maison.
 // Chaque service est un bloc repliable : fermé, il tient sur une ligne qui dit son état.
 // La clé GrapeMinds appartient à la personne : le serveur la garde chiffrée et n'en renvoie
@@ -11,7 +12,8 @@ import { cellarErrorText, number } from "../cellar-ui.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
 import { confirmAction, formatDay } from "../recipe-ui.js";
-import { linkRow, section, settingsHead } from "./settings.js";
+import { listoPanel } from "./listo-settings.js";
+import { section, settingsHead } from "./settings.js";
 
 const longDay = (iso) => formatDay(iso.slice(0, 10), { day: "numeric", month: "long", year: "numeric" });
 
@@ -32,11 +34,15 @@ function fold(id, iconName, title) {
   return { element, state, body };
 }
 
-export async function connectionsView({ profile, toast, query }) {
+export async function connectionsView({ profile, toast, query, state, rerender }) {
   const cellarOn = profile.modules.some((module) => module.id === "cellar" && module.allowed);
   let key = cellarOn ? await getGrapeMindsKey() : null;
   const reading = cellarOn ? await aiFold(toast) : null;
-  const listoState = t(profile.listo?.status === "connected" ? "connections.listo.on" : "connections.listo.off");
+  const listo = fold("c-listo", "send", t("listo.title"));
+  const listoContent = await listoPanel({ query, state, toast, rerender });
+  listo.state.textContent = t(state.profile.listo?.status === "connected" ? "connections.listo.on" : "connections.listo.off");
+  replaceChildren(listo.body, listoContent.body);
+  if (query?.has("listo") || listoContent.returned) listo.element.open = true;
   const gm = fold("c-gm", "wine", t("connections.grapeminds"));
   const problem = h("div", { class: "form-errors", role: "alert", tabindex: "-1" });
 
@@ -121,7 +127,7 @@ export async function connectionsView({ profile, toast, query }) {
       "div",
       { class: "stack stack--lg" },
       section("c-mine", t("connections.mine"), h("div", { class: "group" },
-        linkRow("#/reglages/listo", "send", t("listo.title"), listoState),
+        listo.element,
         cellarOn && gm.element,
         reading?.mine)),
     ),
