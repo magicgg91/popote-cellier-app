@@ -391,3 +391,29 @@ def test_rebuy(conn, home):
     cellar.update_settings(conn, p["Alix"], hidden_types=["wine"])
     assert cellar.rebuy(conn, p["Alix"], TODAY, 6)["total"] == 0
     assert cellar.export(conn, p["Alix"], False)[0]["items"][0]["rebuy_at"]
+
+
+def test_restore_puts_back_as_it_was(conn, home):
+    """« Annuler » juste après une sortie : la bouteille reprend sa case si elle est libre,
+    et revient entamée, avec son niveau, si elle l'était."""
+    hid, p = home
+    place = grid(conn, hid, p["Alix"], rows=2, cols=2)
+    item = wine(conn, hid, p["Alix"], bottles=[{"place_id": place, "slot_row": 1, "slot_col": 2}, {"place_id": place, "slot_row": 2, "slot_col": 2}])
+    first, second = (b["id"] for b in cellar.item(conn, item, p["Alix"], TODAY)["bottles"])
+    cellar.take_out(conn, first, p["Alix"], "drunk", TODAY)
+    cellar.restore(conn, first, p["Alix"], 1, 2)
+    back = cellar.item(conn, item, p["Alix"], TODAY)["bottles"][0]
+    assert (back["status"], back["slot_row"], back["slot_col"]) == ("cellar", 1, 2)
+    # Entamée avec son niveau : elle revient entamée.
+    cellar.open_bottle(conn, second, p["Alix"], TODAY)
+    cellar.set_level(conn, second, p["Alix"], 1)
+    cellar.take_out(conn, second, p["Alix"], "drunk", TODAY)
+    # Sa case a été reprise entre-temps : elle revient sans case.
+    cellar.add_bottles(conn, item, p["Alix"], [{"place_id": place, "slot_row": 2, "slot_col": 2}])
+    cellar.restore(conn, second, p["Alix"], 2, 2)
+    back = next(b for b in cellar.item(conn, item, p["Alix"], TODAY)["bottles"] if b["id"] == second)
+    assert (back["status"], back["level"], back["slot_row"]) == ("opened", 1, None)
+    # Une case hors de la grille est ignorée.
+    cellar.take_out(conn, first, p["Alix"], "drunk", TODAY)
+    cellar.restore(conn, first, p["Alix"], 9, 9)
+    assert cellar.item(conn, item, p["Alix"], TODAY)["bottles"][0]["slot_row"] is None

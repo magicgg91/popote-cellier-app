@@ -84,6 +84,11 @@ class RebuyIn(Strict):
     on: bool
 
 
+class RestoreIn(Strict):
+    slot_row: int | None = None
+    slot_col: int | None = None
+
+
 class LevelIn(Strict):
     level: int | None = None
 
@@ -266,8 +271,9 @@ def take_out(bottle_id: int, body: OutIn, day: str | None = DAY, user_id: int = 
 
 
 @router.post("/bottles/{bottle_id}/restore")
-def restore(bottle_id: int, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
-    item_id = _run(lambda: cellar.restore(conn, bottle_id, user_id))
+def restore(bottle_id: int, body: RestoreIn | None = None, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    slot = body or RestoreIn()
+    item_id = _run(lambda: cellar.restore(conn, bottle_id, user_id, slot.slot_row, slot.slot_col))
     return _item(conn, item_id, user_id, day)
 
 

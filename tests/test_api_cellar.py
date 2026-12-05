@@ -103,6 +103,10 @@ def test_rebuy_api(logged_client):
     bottle = item["bottles"][0]["id"]
     out = c.post(f"/api/cellar/bottles/{bottle}/out", json={"status": "drunk", "rebuy": True}).json()
     assert out["count"] == 0 and out["rebuy_at"]
+    # « Annuler » : la bouteille reprend sa place.
+    back = c.post(f"/api/cellar/bottles/{bottle}/restore", json={"slot_row": None, "slot_col": None}).json()
+    assert back["count"] == 1 and back["rebuy_at"] is None
+    assert c.post(f"/api/cellar/bottles/{bottle}/restore", json={"slot_row": "x"}).status_code == 422
     assert c.put("/api/cellar/items/999/rebuy", json={"on": True}).status_code == 404
     assert c.put(f"/api/cellar/items/{item['id']}/rebuy", json={}).status_code == 422
 
