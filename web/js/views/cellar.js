@@ -6,7 +6,7 @@ import {
   saveAiService, updateCellarBottle, updateCellarTasting,
 } from "../api.js";
 import {
-  attempt, categoryText, countText, itemDot, itemRow, itemTitle, levelGauge, levelText, number, originPill, parseNumber, placeText, slotText, sourceLine,
+  attempt, categoryText, countText, itemDot, itemRow, itemTitle, levelGauge, levelText, number, fieldOriginPill, parseNumber, placeText, slotText, sourceLine,
   styleText, typeText, volumeText, windowBadge, windowYears,
 } from "../cellar-ui.js";
 import { segmentedChoice } from "../components.js";
@@ -523,12 +523,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
 
   // Spiritueux : la source est dite une fois, en pied de page ; seuls les avertissements
   // (valeur déduite, lecture à vérifier) restent à côté du champ. Le vin garde ses pastilles.
-  function fieldPill(key) {
-    const entry = item.provenance[key];
-    if (!entry || item.type === "wine") return originPill(entry);
-    const warning = entry.method === "deduced" || (entry.source === "label" && entry.confidence === "low");
-    return warning ? originPill(entry) : null;
-  }
+  const fieldPill = (key) => fieldOriginPill(item.provenance[key], item.type);
 
   function detailsList() {
     const d = item.details;

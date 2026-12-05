@@ -129,6 +129,14 @@ export function itemRow(item, { where = null } = {}) {
 }
 
 // Provenance d'un champ : étiquette, base (Open Food Facts, GrapeMinds), ou déduit.
+// Pastille d'un champ selon le type : pour un spiritueux, la source n'est pas répétée
+// à chaque champ (un seul lien en bas de la fiche) ; seuls les avertissements restent.
+export function fieldOriginPill(entry, type) {
+  if (!entry || type === "wine") return originPill(entry);
+  const warning = entry.method === "deduced" || (entry.source === "label" && entry.confidence === "low");
+  return warning ? originPill(entry) : null;
+}
+
 export function originPill(entry) {
   if (!entry) return null;
   let tone = "label";
