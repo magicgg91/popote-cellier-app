@@ -36,7 +36,16 @@ En bas du brouillon, choisissez le nombre de bouteilles, leur emplacement, leur 
 
 ![La fiche d'un vin](images/cave-fiche.webp)
 
-En haut, la photo, le nom et le **nombre de bouteilles** en cave. Dessous, des blocs repliables : **Détails** est ouvert d'office, avec tous les champs de la fiche ; replié, sa ligne rappelle l'essentiel (pour un vin, le domaine, le millésime et les cépages ; pour un spiritueux, le pays, le millésime ou l'âge, le degré et la tourbe). Les autres blocs sont repliés et montrent sur leur ligne un résumé de leur contenu : où sont les bouteilles, notes, description, à cuisiner avec, mon avis, dégustations. Touchez une ligne pour l'ouvrir ou la refermer ; ce que vous ouvrez le reste tant que vous êtes sur la fiche. Chaque champ importé garde sa source. Le crayon en haut modifie la fiche.
+En haut, la photo, le nom, la **note du foyer** en étoiles (sans note, « Noter » ouvre votre avis) et le **nombre de bouteilles** en cave. Dans l'en-tête, le signet marque le vin « À racheter » (voir plus bas) et le crayon modifie la fiche.
+
+Dessous, la carte **Détails** montre tous les champs de la fiche, en cases sur deux colonnes ; chaque champ importé garde sa source. Puis des onglets :
+
+- **Rangement** : les bouteilles en cave et leur emplacement, « Ajouter des bouteilles » et les sorties ;
+- **Notes** : les notes de référence, la description et la dégustation, quand la fiche en a ;
+- **Avis** : votre avis et les dégustations ;
+- **Recettes** : avec le module Recettes, les recettes qui vont avec ce vin.
+
+L'onglet choisi le reste tant que vous êtes sur la fiche.
 
 ### Changer la quantité d'un geste
 
@@ -45,11 +54,11 @@ En haut, la photo, le nom et le **nombre de bouteilles** en cave. Dessous, des b
 - **−** sort une bouteille tout de suite, notée comme bue (la bouteille entamée d'abord, s'il y en a une).
 - **+** ajoute tout de suite une bouteille comme la dernière : même emplacement, contenance, prix et achat ; dans un casier, la première case libre.
 
-Le message qui s'affiche propose **Annuler** quelques secondes : la bouteille sortie reprend sa case (si elle est encore libre) et son niveau, la bouteille ajoutée disparaît. Pour ajouter plusieurs bouteilles ou les ranger ailleurs, ouvrez **Où sont-elles** puis « Ajouter des bouteilles » ; pour une sortie offerte ou cassée, ou noter la dégustation, passez par ⋮ à côté de la bouteille.
+Le message qui s'affiche propose **Annuler** quelques secondes : la bouteille sortie reprend sa case (si elle est encore libre) et son niveau, la bouteille ajoutée disparaît. Pour ajouter plusieurs bouteilles ou les ranger ailleurs, ouvrez l'onglet **Rangement** puis « Ajouter des bouteilles » ; pour une sortie offerte ou cassée, ou noter la dégustation, passez par ⋮ à côté de la bouteille.
 
-Avec le module Recettes, **À cuisiner avec** propose les recettes de la famille qui vont avec ce vin, d'après ses accords ou, à défaut, sa couleur (voir [Les recettes](recettes.md)).
+Avec le module Recettes, l'onglet **Recettes** propose les recettes de la famille qui vont avec ce vin, d'après ses accords ou, à défaut, sa couleur (voir [Les recettes](recettes.md)).
 
-Touchez ⋮ à côté d'une bouteille :
+Dans **Rangement**, touchez ⋮ à côté d'une bouteille :
 
 - **Sortir de la cave** : bue, offerte ou cassée. Pour une bouteille bue, vous pouvez noter la dégustation tout de suite (note, commentaire, avec qui, date).
 - **Entamer** : pour une bouteille ouverte qui n'est pas finie (un whisky, un vin doux) ; elle reste en cave, marquée « Entamée » (voir plus bas).
@@ -58,11 +67,11 @@ Touchez ⋮ à côté d'une bouteille :
 
 « Sorties » garde les bouteilles parties, avec leur date ; « Remettre en cave » annule une sortie faite par erreur.
 
-**Mon avis** est votre note et votre commentaire sur ce vin ; la note du foyer est la moyenne des avis. Les **dégustations** gardent chaque bouteille ouverte : la date, la note, avec qui. Chacun modifie ou supprime les siennes.
+Dans l'onglet **Avis**, **Mon avis** est votre note et votre commentaire sur ce vin ; la note du foyer est la moyenne des avis. Les **dégustations** gardent chaque bouteille ouverte : la date, la note, avec qui. Chacun modifie ou supprime les siennes.
 
 ## À racheter
 
-Sur la fiche d'un vin ou d'un spiritueux, « + À racheter » le met dans la liste à racheter, commune au foyer ; « Retirer » l'en sort. Quand vous sortez la dernière bouteille d'une fiche, la feuille « Sortir » propose aussi la case « À racheter », décochée : cochez-la si vous voulez en racheter.
+Sur la fiche d'un vin ou d'un spiritueux, le **signet** en haut, à côté du crayon, le met dans la liste à racheter, commune au foyer : il se remplit et la fiche affiche « À racheter ». Touchez-le de nouveau pour l'en sortir. Quand vous sortez la dernière bouteille d'une fiche, la feuille « Sortir » propose aussi la case « À racheter », décochée : cochez-la si vous voulez en racheter.
 
 La marque s'enlève toute seule quand ce vin revient en cave : des bouteilles ajoutées sur sa fiche, ou une sortie annulée par « Remettre en cave ».
 
@@ -86,10 +95,10 @@ La description et les notes de référence (nez, bouche, finale) sont celles du 
 
 ![Le niveau d'une bouteille entamée](images/spiritueux-niveau.webp)
 
-Touchez « Entamée » en haut de la fiche, ou la bouteille dans « Où sont-elles » : la feuille donne sa date d'ouverture et son **niveau**, par quarts (pleine, ¾, ½, ¼). La jauge se retrouve dans la liste et dans les casiers.
+Touchez la jauge à côté du nombre de bouteilles, en haut de la fiche, ou la bouteille dans « Rangement » : la feuille donne sa date d'ouverture et son **niveau**, par quarts (pleine, ¾, ½, ¼). La jauge se retrouve dans la liste et dans les casiers.
 
 - **Bouteille terminée** : elle sort de la cave, comme bue ; noter la dégustation est facultatif.
-- **Pas entamée finalement** (depuis la bouteille dans « Où sont-elles ») : elle redevient une bouteille fermée.
+- **Pas entamée finalement** (depuis la bouteille dans « Rangement ») : elle redevient une bouteille fermée.
 
 ## Compléter un vin avec GrapeMinds
 
