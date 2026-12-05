@@ -1052,9 +1052,17 @@ h3.guide__title { font-size: var(--text-item); }
 .cellar-hero__photo--empty, .cellar-photo--empty { display: grid; place-items: center; align-content: center; gap: 6px; color: var(--color-text-2); }
 .cellar-hero__text { min-width: 0; }
 /* Fiche de la cave : quantité sur une ligne (« 2 bouteilles en cave », jauge, « − | + »). */
-.qty-row { display: flex; align-items: center; gap: var(--space-1); border-top: 1px solid var(--color-border); padding-top: var(--space-1); }
-.qty-row__text { flex: 1; min-width: 0; margin: 0; }
-.qty-row__n { font-size: 1.25rem; font-weight: 700; }
+/* Fiche resserrée : en-tête, cartes et carte du haut plus proches. */
+.page-head--tight { margin-bottom: var(--space-1); }
+.item-layout, .item-side, .item-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.item-top .cellar-hero { align-items: flex-start; }
+.item-top .cellar-hero__text { flex: 1; }
+/* À côté de la photo : la note, puis « 2 bt − | + » ; la jauge à droite sur les deux lignes. */
+.item-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-1); row-gap: 2px; align-items: center; }
+.item-meta .item-rating { grid-column: 1; grid-row: 1; margin: 0; }
+.item-meta__qty { grid-column: 1; grid-row: 2; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.item-meta__count { margin: 0; white-space: nowrap; }
+.item-meta__n { font-size: 1.25rem; font-weight: 700; }
 .qty-step { display: inline-flex; flex: none; border: 1px solid var(--color-border); border-radius: var(--radius-pill); overflow: hidden; background: var(--color-surface); }
 .qty-step button { width: var(--tap-min); height: var(--tap-min); display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--color-accent); cursor: pointer; }
 .qty-step button + button { border-left: 1px solid var(--color-border); }
@@ -1064,6 +1072,15 @@ h3.guide__title { font-size: var(--text-item); }
 button.qty-gauge { cursor: pointer; }
 .qty-gauge:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .qty-gauge .level__bottle { width: 16px; height: 28px; }
+/* Petit « − | + » de la fiche : 36 × 32 visibles, zone tactile gardée à 44 px. */
+.qty-step--small { overflow: visible; }
+.qty-step--small button { position: relative; width: 36px; height: 32px; }
+.qty-step--small button:first-child { border-radius: var(--radius-pill) 0 0 var(--radius-pill); }
+.qty-step--small button:last-child { border-radius: 0 var(--radius-pill) var(--radius-pill) 0; }
+.qty-step--small button::before { content: ""; position: absolute; inset: -6px -4px; }
+.qty-step--small .icon { width: 18px; height: 18px; }
+.item-meta .qty-gauge { grid-column: 2; grid-row: 1 / span 2; width: 60px; height: 72px; border-radius: 16px; }
+.item-meta .qty-gauge .level__bottle { width: 22px; height: 44px; border-radius: 6px; }
 /* Note du foyer en étoiles, petite, sous le titre. */
 .item-rating { display: flex; align-items: center; gap: 6px; margin: 0; min-height: 24px; }
 .item-rating__stars { display: inline-flex; gap: 1px; }

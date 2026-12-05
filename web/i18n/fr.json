@@ -1627,5 +1627,6 @@
   "cellar.rating.short": "{value}/5",
   "cellar.rating.household.short": "· foyer",
   "cellar.tab.description": "Description",
-  "cellar.rating.open": "Note du foyer : {value} sur 5. Voir les avis"
+  "cellar.rating.open": "Note du foyer : {value} sur 5. Voir les avis",
+  "cellar.qty.short": "bt"
 }

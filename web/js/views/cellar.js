@@ -362,7 +362,7 @@ function bottleLine(bottle) {
 export async function cellarItemView({ params, query, profile, toast }) {
   const id = Number(params[0]);
   let item = await getCellarItem(id, todayIso());
-  const box = h("div", { class: "stack stack--lg" });
+  const box = h("div", { class: "item-layout" });
   const back = `#/cave?foyer=${item.household.id}`;
   const titleNode = h("h1", { class: "title" });
   // « À cuisiner avec » : seulement avec le module Recettes, chargé une fois pour la fiche.
@@ -879,23 +879,30 @@ export async function cellarItemView({ params, query, profile, toast }) {
     );
   }
 
-  // Quantité en haut de la fiche, sur une ligne : « 2 bouteilles en cave », la jauge de
-  // l'entamée (un bouton vers son niveau) et le sélecteur « − | + ».
-  function quantityRow(canWrite) {
+  // Haut de la fiche, à côté de la photo : la note (ligne 1), « 2 bt » et un petit
+  // « − | + » (ligne 2), et à droite, sur les deux lignes, la jauge de l'entamée.
+  function itemMeta(canWrite) {
     const n = presentBottles().length;
     const opened = openedBottle();
     const gaugeLabel = opened && t("cellar.qty.level.label", { level: opened.level ? levelText(opened.level) : t("cellar.bottle.opened") });
     const gauge = opened && (canWrite
       ? h("button", { type: "button", class: "qty-gauge", "aria-label": gaugeLabel, onClick: () => levelSheet(opened) }, levelGauge(opened.level ?? 4, { label: false }))
-      : h("span", { class: "qty-gauge" }, levelGauge(opened.level ?? 4, { label: false })));
+      : h("span", { class: "qty-gauge", role: "img", "aria-label": gaugeLabel }, levelGauge(opened.level ?? 4, { label: false })));
     return h(
       "div",
-      { class: "qty-row" },
-      h("p", { class: "qty-row__text" }, h("span", { class: "qty-row__n" }, String(n)), " ", tn("cellar.qty.unit", n), " ", h("span", { class: "muted small" }, t("cellar.qty.in_cellar"))),
+      { class: "item-meta" },
+      householdRating(),
+      h(
+        "div",
+        { class: "item-meta__qty" },
+        h("p", { class: "item-meta__count" },
+          h("span", { "aria-hidden": "true" }, h("span", { class: "item-meta__n" }, String(n)), " ", t("cellar.qty.short")),
+          h("span", { class: "visually-hidden" }, `${n} ${tn("cellar.qty.unit", n)} ${t("cellar.qty.in_cellar")}`)),
+        canWrite && h("span", { class: "qty-step qty-step--small" },
+          h("button", { type: "button", "aria-label": t("cellar.qty.out"), disabled: n === 0, onClick: quickOut }, icon("minus")),
+          h("button", { type: "button", "aria-label": t("cellar.qty.add"), onClick: quickAdd }, icon("plus"))),
+      ),
       gauge,
-      canWrite && h("span", { class: "qty-step" },
-        h("button", { type: "button", "aria-label": t("cellar.qty.out"), disabled: n === 0, onClick: quickOut }, icon("minus")),
-        h("button", { type: "button", "aria-label": t("cellar.qty.add"), onClick: quickAdd }, icon("plus"))),
     );
   }
 
@@ -997,31 +1004,40 @@ export async function cellarItemView({ params, query, profile, toast }) {
     drawTabs();
     replaceChildren(
       box,
-      h("div", { class: "card stack stack--sm" }, h(
+      // La carte du haut et les détails, puis les onglets et le bas de fiche.
+      h(
         "div",
-        { class: "cellar-hero" },
-        item.photo_id ? h("img", { class: "cellar-hero__photo", src: photoUrl(item.photo_id, "thumb"), alt: "" }) : h("div", { class: "cellar-hero__photo cellar-hero__photo--empty", "aria-hidden": "true" }, itemDot(item), icon("bottle", "icon--lg")),
-        h(
+        { class: "item-side" },
+        h("div", { class: "card item-top" }, h(
           "div",
-          { class: "stack stack--xs cellar-hero__text" },
-          h("p", { class: "muted small" }, (item.type === "wine" ? [typeText(item), item.producer] : [typeText(item), categoryText(item), item.country]).filter(Boolean).join(" · ")),
-          FLAGS.some((flag) => item.details[flag]) && h("div", { class: "facts" }, FLAGS.filter((flag) => item.details[flag]).map((flag) => h("span", { class: "chip" }, t(`cellar.flag.${flag}`)))),
-          h("div", { class: "row-actions row-actions--wrap" }, windowBadge(item.window), windowYears(item) && h("span", { class: "muted small" }, windowYears(item))),
-          householdRating(),
-          item.rebuy_at && h("p", {}, h("span", { class: "chip chip--accent" }, icon("bookmark", "icon--xs"), t("cellar.rebuy.on"))),
-        ),
-      ), quantityRow(canWrite)),
-      detailsCard(canWrite),
-      tabsBox,
-      // Bas de fiche resserré : supprimer, puis la ligne du lien vers la source.
-      h("div", { class: "item-end" }, canWrite && h("button", { type: "button", class: "btn btn--ghost btn--compact btn--danger-text", onClick: async () => {
-        const ok = await confirmAction({ title: t("cellar.delete.title", { name: itemTitle(item) }), text: t("cellar.delete.text"), confirm: t("cellar.delete"), danger: true });
-        if (!ok) return;
-        if (await attempt(() => deleteCellarItem(item.id).then(() => true), toast)) {
-          toast(t("cellar.deleted"));
-          location.hash = back;
-        }
-      } }, t("cellar.delete")), sourceFooter()),
+          { class: "cellar-hero" },
+          item.photo_id ? h("img", { class: "cellar-hero__photo", src: photoUrl(item.photo_id, "thumb"), alt: "" }) : h("div", { class: "cellar-hero__photo cellar-hero__photo--empty", "aria-hidden": "true" }, itemDot(item), icon("bottle", "icon--lg")),
+          h(
+            "div",
+            { class: "stack stack--xs cellar-hero__text" },
+            h("p", { class: "muted small" }, (item.type === "wine" ? [typeText(item), item.producer] : [typeText(item), categoryText(item), item.country]).filter(Boolean).join(" · ")),
+            FLAGS.some((flag) => item.details[flag]) && h("div", { class: "facts" }, FLAGS.filter((flag) => item.details[flag]).map((flag) => h("span", { class: "chip" }, t(`cellar.flag.${flag}`)))),
+            h("div", { class: "row-actions row-actions--wrap" }, windowBadge(item.window), windowYears(item) && h("span", { class: "muted small" }, windowYears(item))),
+            itemMeta(canWrite),
+            item.rebuy_at && h("p", {}, h("span", { class: "chip chip--accent" }, icon("bookmark", "icon--xs"), t("cellar.rebuy.on"))),
+          ),
+        )),
+        detailsCard(canWrite),
+      ),
+      h(
+        "div",
+        { class: "item-main" },
+        tabsBox,
+        // Bas de fiche resserré : supprimer, puis la ligne du lien vers la source.
+        h("div", { class: "item-end" }, canWrite && h("button", { type: "button", class: "btn btn--ghost btn--compact btn--danger-text", onClick: async () => {
+          const ok = await confirmAction({ title: t("cellar.delete.title", { name: itemTitle(item) }), text: t("cellar.delete.text"), confirm: t("cellar.delete"), danger: true });
+          if (!ok) return;
+          if (await attempt(() => deleteCellarItem(item.id).then(() => true), toast)) {
+            toast(t("cellar.deleted"));
+            location.hash = back;
+          }
+        } }, t("cellar.delete")), sourceFooter()),
+      ),
     );
   }
 
@@ -1032,7 +1048,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
   return [
     h(
       "header",
-      { class: "page-head" },
+      { class: "page-head page-head--tight" },
       h("a", { class: "icon-btn icon-btn--flat", href: back, "aria-label": t("common.back") }, icon("chev-l")),
       h("div", { class: "page-head__text" }, h("p", { class: "muted small" }, item.household.name), titleNode),
       rebuyButton,
