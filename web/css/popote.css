@@ -955,3 +955,80 @@ h3.guide__title { font-size: var(--text-item); }
 .button-pair { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .button-pair > .btn { flex: 1 1 auto; width: auto; white-space: nowrap; }
 .listo-steps { margin: 0; padding-left: 1.4em; display: grid; gap: 6px; }
+
+/* ---------- 22. Cave ----------
+   Couleurs des vins (pastilles, cases du casier) et pastilles de provenance :
+   étiquette (vert), base de données (bleu), déduit ou à vérifier (ambre). */
+:root {
+  --wine-red: light-dark(#7B2235, #D0566F);
+  --wine-white: light-dark(#C9AE4F, #E2CB7E);
+  --wine-rose: light-dark(#D9787A, #E59A97);
+  --wine-sparkling: light-dark(#B3A245, #D6C77A);
+  --wine-sweet: light-dark(#C58A1E, #E3B254);
+  --wine-orange: light-dark(#C96A22, #E8955A);
+  --wine-spirit: light-dark(#A86A1F, #D9A055);
+  --wine-unknown: var(--color-control);
+  --pill-base-bg: light-dark(#E2EAF5, #1D2A3A);
+  --pill-base-ink: light-dark(#2B4F7A, #A9C5EA);
+}
+@media (max-width: 767.98px) {
+  .nav a.nav__wide { display: none; }
+}
+.home-search { align-self: flex-start; }
+.wine-dot { flex: none; width: 12px; height: 12px; border-radius: var(--radius-pill); background: var(--wine, var(--wine-unknown)); }
+.wine-dot--red, .cell--red { --wine: var(--wine-red); }
+.wine-dot--white, .cell--white { --wine: var(--wine-white); }
+.wine-dot--rose, .cell--rose { --wine: var(--wine-rose); }
+.wine-dot--sparkling, .cell--sparkling { --wine: var(--wine-sparkling); }
+.wine-dot--sweet, .cell--sweet { --wine: var(--wine-sweet); }
+.wine-dot--orange, .cell--orange { --wine: var(--wine-orange); }
+.wine-dot--spirit, .cell--spirit { --wine: var(--wine-spirit); }
+.filter-chip .wine-dot { display: inline-block; margin-right: 6px; vertical-align: middle; }
+.pill {
+  display: inline-flex; align-items: center; padding: 1px 8px; border-radius: var(--radius-pill);
+  font-size: 13px; font-weight: 600; white-space: nowrap; line-height: 1.5;
+}
+.pill--label { background: var(--color-success-soft); color: var(--color-success-ink); }
+.pill--base { background: var(--pill-base-bg); color: var(--pill-base-ink); }
+.pill--deduced { background: var(--color-warn-soft); color: var(--color-warn-ink); }
+.pill-host:empty { display: none; }
+.detail-row dt .pill { margin-left: 4px; vertical-align: 1px; }
+.cellar-summary { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1); }
+.cellar-row__end { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
+.cellar-count { font-weight: 600; font-size: var(--text-sm); white-space: nowrap; }
+.cellar-count--none { color: var(--color-text-2); font-weight: 500; }
+.cellar-hero { display: flex; gap: var(--space-2); align-items: center; }
+.cellar-hero__photo { width: 96px; height: 128px; flex: none; object-fit: cover; border-radius: var(--radius-md); background: var(--color-neutral-soft); }
+.cellar-hero__photo--empty, .cellar-photo--empty { display: grid; place-items: center; align-content: center; gap: 6px; color: var(--color-text-2); }
+.cellar-hero__text { min-width: 0; }
+.cellar-way { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 72px; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.cellar-way:disabled { opacity: 0.6; cursor: not-allowed; }
+.option--tall { min-height: 60px; padding-top: 8px; padding-bottom: 8px; }
+.group--flat { margin-top: var(--space-1); box-shadow: none; }
+.row--selected { background: var(--color-accent-soft); }
+details > summary { cursor: pointer; min-height: var(--tap-min); display: flex; align-items: center; }
+/* Profil de goût : six traits de 0 à 5. */
+.flavor { display: grid; gap: 6px; margin: 0; }
+.flavor__row { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); align-items: center; gap: var(--space-1); }
+.flavor__row dd { margin: 0; height: 10px; border-radius: var(--radius-pill); background: var(--color-neutral-soft); overflow: hidden; }
+.flavor__bar { display: block; height: 100%; width: var(--level); background: var(--color-accent); border-radius: inherit; }
+.flavor-edit { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: var(--space-1); }
+.flavor-edit__item { display: grid; gap: 2px; }
+/* Casier : une case par bouteille ; ligne en lettre, colonne en chiffre. */
+.casier-scroll { overflow-x: auto; padding-bottom: 4px; }
+.casier {
+  display: grid; gap: 4px; width: max-content; min-width: 100%;
+  grid-template-columns: 24px repeat(var(--cols), minmax(var(--tap-min), 64px));
+}
+.casier__head, .casier__corner { display: grid; place-items: center; font-size: var(--text-sm); color: var(--color-text-2); font-weight: 600; }
+.cell {
+  aspect-ratio: 1; min-width: var(--tap-min); padding: 2px; display: grid; place-items: center; align-content: center;
+  border-radius: var(--radius-pill); border: 2px dashed var(--color-control); background: transparent;
+  font: inherit; font-size: var(--text-sm); font-weight: 700; color: var(--color-text); cursor: pointer;
+}
+.cell--full { border: 3px solid var(--wine, var(--wine-unknown)); background: color-mix(in oklab, var(--wine, var(--wine-unknown)) 22%, var(--color-surface)); }
+.cell--opened { border-style: dotted; }
+.cell--hidden { border: 2px solid var(--color-control); background: var(--color-neutral-soft); cursor: default; }
+.cell--selected { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+.cell__name { display: none; }
+.selection-bar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1); position: sticky; top: var(--space-1); z-index: 2; }

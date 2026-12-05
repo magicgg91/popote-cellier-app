@@ -56,12 +56,14 @@ export function accessSummary(access) {
   if (!access) return "";
   const { stock, cellar, cellar_types: types } = access;
   if (stock === "none" && cellar === "none") return t("households.summary.none");
-  if (stock === cellar && stock !== "none" && !types) return t(`households.summary.both.${stock}`);
+  const places = access.cellar_places;
+  if (stock === cellar && stock !== "none" && !types && !places) return t(`households.summary.both.${stock}`);
   const parts = [];
   if (stock !== "none") parts.push(t(`households.summary.stock.${stock}`));
   if (cellar !== "none") {
     const text = t(`households.summary.cellar.${cellar}`);
     parts.push(types ? t("households.summary.only", { text, types: types.map((type) => t(`cellar.type.plural.${type}`)).join(", ") }) : text);
+    if (places) parts.push(t(places.length === 1 ? "households.summary.places.one" : "households.summary.places.other", { n: places.length }));
   }
   return parts.join(" · ");
 }
@@ -317,8 +319,12 @@ function locationsSection(householdId, toast) {
 
 // --- Accès d'une personne (ou d'une demande à accepter)
 
-function accessEditor(initialValue, types, onChange) {
-  const value = { stock: initialValue.stock, cellar: initialValue.cellar, cellar_types: initialValue.cellar_types ? [...initialValue.cellar_types] : null };
+function accessEditor(initialValue, types, places, onChange) {
+  const value = {
+    stock: initialValue.stock, cellar: initialValue.cellar,
+    cellar_types: initialValue.cellar_types ? [...initialValue.cellar_types] : null,
+    cellar_places: initialValue.cellar_places ? [...initialValue.cellar_places] : null,
+  };
   const root = h("div", { class: "stack" });
   const levelItems = LEVELS.map((level) => ({ id: level, content: t(`households.level.${level}`) }));
 
@@ -376,6 +382,37 @@ function accessEditor(initialValue, types, onChange) {
               ),
             ),
           limited && value.cellar_types.length === 0 && h("p", { class: "small warn-text", role: "status" }, t("households.scope.empty")),
+          // Emplacements : toute la cave, ou seulement certains (le bar du salon, pas la cave du sous-sol).
+          places.length > 0 && [
+            h("p", { class: "label" }, t("households.places")),
+            segmentedChoice(
+              t("households.places"),
+              [
+                { id: "all", content: t("households.places.all") },
+                { id: "some", content: t("households.places.some") },
+              ],
+              value.cellar_places !== null ? "some" : "all",
+              (scope) => {
+                value.cellar_places = scope === "all" ? null : value.cellar_places ?? [];
+                changed();
+              },
+            ),
+            value.cellar_places !== null &&
+              h("div", { class: "filter-row filter-row--wrap", role: "group", "aria-label": t("households.places.list") },
+                places.map((place) =>
+                  h("button", {
+                    type: "button",
+                    class: "filter-chip filter-chip--tap",
+                    "aria-pressed": String(value.cellar_places.includes(place.id)),
+                    "data-focus-key": `place:${place.id}`,
+                    onClick: () => {
+                      const list = value.cellar_places;
+                      value.cellar_places = list.includes(place.id) ? list.filter((x) => x !== place.id) : [...list, place.id];
+                      changed();
+                    },
+                  }, `${place.room} › ${place.name}`))),
+            value.cellar_places !== null && h("p", { class: "muted small" }, t(value.cellar_places.length ? "households.places.hint" : "households.places.empty")),
+          ],
         ],
       ),
     );
@@ -386,12 +423,17 @@ function accessEditor(initialValue, types, onChange) {
     draw();
     onChange(valid());
   }
-  const valid = () => !(value.cellar !== "none" && value.cellar_types && value.cellar_types.length === 0);
+  const valid = () =>
+    !(value.cellar !== "none" && ((value.cellar_types && value.cellar_types.length === 0) || (value.cellar_places && value.cellar_places.length === 0)));
 
   draw();
   return {
     node: root,
-    value: () => ({ stock: value.stock, cellar: value.cellar, cellar_types: value.cellar === "none" ? null : value.cellar_types }),
+    value: () => ({
+      stock: value.stock, cellar: value.cellar,
+      cellar_types: value.cellar === "none" ? null : value.cellar_types,
+      cellar_places: value.cellar === "none" ? null : value.cellar_places,
+    }),
     valid,
   };
 }
@@ -419,7 +461,7 @@ export async function memberAccessView({ params, toast }) {
         location.hash = `${BASE}/${id}`;
       }
     } }, t("common.save"));
-    if (!coowner) editor = accessEditor(current.access, data.cellar_types, (ok) => (save.disabled = !ok));
+    if (!coowner) editor = accessEditor(current.access, data.cellar_types, data.cellar_places ?? [], (ok) => (save.disabled = !ok));
 
     replaceChildren(
       box,
@@ -480,7 +522,7 @@ export async function requestAccessView({ params, toast }) {
   const request = data.requests.find((r) => r.id === person);
   if (!request) return [head(t("households.title"), `${BASE}/${id}`, ""), h("p", { class: "card empty" }, t("error.notfound"))];
   const accept = h("button", { type: "button", class: "btn btn--primary btn--block btn--lg" }, t("households.request.accept", { name: request.name }));
-  const editor = accessEditor({ stock: "none", cellar: "none", cellar_types: null }, data.cellar_types, (ok) => (accept.disabled = !ok));
+  const editor = accessEditor({ stock: "none", cellar: "none", cellar_types: null, cellar_places: null }, data.cellar_types, data.cellar_places ?? [], (ok) => (accept.disabled = !ok));
   accept.addEventListener("click", async () => {
     if (await attempt(() => acceptRequest(id, person, editor.value()), toast)) {
       toast(t("households.request.accepted", { name: request.name }));

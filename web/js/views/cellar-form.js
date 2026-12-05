@@ -1,0 +1,522 @@
+// Ajout d'une bouteille (photo de l'étiquette, code-barres ou saisie) et formulaire d'une fiche,
+// partagé avec la modification. Rien n'est enregistré avant « Ajouter à la cave » :
+// la personne relit le brouillon, chaque champ lu garde sa pastille de provenance tant qu'elle n'y touche pas.
+import {
+  ApiError, createCellarItem, getCellar, getCellarItem, getCellarSettings, lookupCellarBarcode, photoUrl, readCellarLabel, updateCellarItem, uploadPhoto,
+} from "../api.js";
+import { attempt, cellarErrorText, itemTitle, originPill, parseNumber } from "../cellar-ui.js";
+import { h, icon, replaceChildren } from "../dom.js";
+import { t } from "../i18n.js";
+import { todayIso } from "../recipe-ui.js";
+import { cameraAvailable, startScanner, validBarcode } from "../scanner.js";
+import { bottlesEditor } from "./cellar.js";
+import { grapeMindsSheet } from "./cellar-grapeminds.js";
+
+const TYPES = ["wine", "whisky", "rum", "gin", "other_spirit"];
+const COLORS = ["red", "white", "rose", "sparkling", "sweet", "orange"];
+const FLAVORS = ["sweetness", "acidity", "tannins", "alcohol", "body", "finish"];
+const WINE_KEYS = ["appellation", "color", "grapes", "drink_from", "drink_until", "peak", "serving_temp", "decanting", "pairings", "description", "tasting_note", "pairing_note", "window_note", "flavor"];
+const SPIRIT_KEYS = ["age", "cask", "style", "botanicals", "pairings"];
+const LISTS = ["grapes", "botanicals", "pairings"];
+const INTEGERS = ["vintage", "drink_from", "drink_until", "peak", "decanting", "age"];
+const GRAPEMINDS = { source: "grapeminds", method: "read", confidence: "high", reader: "" };
+
+function head(title, back, kicker) {
+  return h(
+    "header",
+    { class: "page-head" },
+    h("a", { class: "icon-btn icon-btn--flat", href: back, "aria-label": t("common.back") }, icon("chev-l")),
+    h("div", { class: "page-head__text" }, kicker && h("p", { class: "muted small" }, kicker), h("h1", { class: "title" }, title)),
+  );
+}
+
+// Valeur d'un champ sous forme de texte, pour comparer à ce qui a été lu.
+function asText(value) {
+  if (value == null) return "";
+  if (Array.isArray(value)) return value.join(", ");
+  if (typeof value === "object") return JSON.stringify(Object.fromEntries(FLAVORS.filter((k) => value[k] != null).map((k) => [k, value[k]])));
+  return String(value);
+}
+
+// --- Formulaire d'une fiche
+
+// draft : { type, name, …, details, photo_id } ; origin : provenance des champs lus.
+function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bottle = {}, barcode = null, matches = [], toast, onTypeChange }) {
+  const isNew = mode === "new";
+  const values = { type: draft.type ?? "wine", photo_id: draft.photo_id ?? null };
+  const origin = { ...givenOrigin };
+  const imported = {};
+  const controls = {};
+  const pills = {};
+  const status = h("div", { class: "form-errors", role: "alert", tabindex: "-1" });
+  const initial = { ...draft, ...(draft.details ?? {}) };
+
+  function refreshPill(key) {
+    const host = pills[key];
+    if (!host) return;
+    const same = origin[key] && controls[key].get() === imported[key];
+    replaceChildren(host, same ? originPill(origin[key]) : null);
+  }
+  const watch = (key) => () => refreshPill(key);
+
+  // Un champ avec son étiquette et sa pastille.
+  function labelRow(key, label, forId) {
+    pills[key] = h("span", { class: "pill-host" });
+    return h("div", { class: "label-row" }, forId ? h("label", { class: "label", for: forId }, label) : h("p", { class: "label" }, label), pills[key]);
+  }
+
+  function text(key, label, props = {}, hint = null) {
+    const id = `f-${key}`;
+    const input = h(props.rows ? "textarea" : "input", { class: "field", id, autocomplete: "off", ...props });
+    input.value = asText(initial[key]);
+    input.addEventListener("input", watch(key));
+    controls[key] = { get: () => input.value.trim(), set: (value) => (input.value = asText(value)), input };
+    return h("div", { class: "form-row" }, labelRow(key, label, id), input, hint && h("p", { class: "muted small field-hint" }, hint));
+  }
+
+  function colorField() {
+    let value = initial.color ?? "";
+    const root = h("div", { class: "filter-row filter-row--wrap", role: "radiogroup", "aria-label": t("cellar.field.color") });
+    const draw = () => replaceChildren(root, COLORS.map((color) =>
+      h("button", {
+        type: "button", role: "radio", class: "filter-chip filter-chip--tap", "aria-checked": String(value === color),
+        onClick: () => {
+          value = value === color ? "" : color;
+          draw();
+          refreshPill("color");
+        },
+      }, h("span", { class: `wine-dot wine-dot--${color}`, "aria-hidden": "true" }), t(`cellar.color.short.${color}`))));
+    controls.color = { get: () => value, set: (next) => { value = next ?? ""; draw(); } };
+    draw();
+    return h("div", { class: "form-row" }, labelRow("color", t("cellar.field.color")), root);
+  }
+
+  function flavorField() {
+    const current = { ...(initial.flavor ?? {}) };
+    const selects = FLAVORS.map((key) => {
+      const select = h("select", { class: "field field--small", id: `f-flavor-${key}` },
+        h("option", { value: "" }, "—"), [0, 1, 2, 3, 4, 5].map((n) => h("option", { value: String(n) }, String(n))));
+      select.value = current[key] != null ? String(current[key]) : "";
+      select.addEventListener("change", watch("flavor"));
+      return { key, select };
+    });
+    const read = () => Object.fromEntries(selects.filter(({ select }) => select.value !== "").map(({ key, select }) => [key, Number(select.value)]));
+    controls.flavor = {
+      get: () => asText(read()),
+      value: read,
+      set: (next) => selects.forEach(({ key, select }) => (select.value = next?.[key] != null ? String(next[key]) : "")),
+    };
+    return h("div", { class: "form-row" }, labelRow("flavor", t("cellar.field.flavor")),
+      h("div", { class: "flavor-edit" }, selects.map(({ key, select }) => h("label", { class: "flavor-edit__item", for: select.id }, h("span", { class: "small" }, t(`cellar.flavor.${key}`)), select))),
+      h("p", { class: "muted small field-hint" }, t("cellar.field.flavor.hint")));
+  }
+
+  // Photo : celle de l'étiquette, d'Open Food Facts, ou une autre prise par la personne.
+  const photoBox = h("div", { class: "product-photo" });
+  const photoInput = h("input", { type: "file", accept: "image/*", class: "visually-hidden", tabindex: "-1", "aria-hidden": "true" });
+  controls.photo = { get: () => values.photo_id ?? "", set: (id) => (values.photo_id = id) };
+  photoInput.addEventListener("change", async () => {
+    const file = photoInput.files?.[0];
+    photoInput.value = "";
+    if (!file) return;
+    try {
+      values.photo_id = (await uploadPhoto(file)).id;
+      drawPhoto();
+    } catch (error) {
+      toast(error instanceof ApiError && [413, 415].includes(error.status) ? t("edit.photo.invalid") : t("error.save"));
+    }
+  });
+  function drawPhoto() {
+    pills.photo = pills.photo ?? h("span", { class: "pill-host" });
+    replaceChildren(
+      photoBox,
+      values.photo_id ? h("img", { class: "product-photo__img", src: photoUrl(values.photo_id, "thumb"), alt: "" }) : h("div", { class: "product-photo__img cellar-photo--empty", "aria-hidden": "true" }, icon("bottle", "icon--lg")),
+      h("div", { class: "product-photo__actions" },
+        h("div", { class: "label-row" }, h("p", { class: "label" }, t("cellar.photo")), pills.photo),
+        h("div", { class: "filter-row" },
+          h("button", { type: "button", class: "btn btn--soft btn--fit", onClick: () => photoInput.click() }, icon("camera"), t(values.photo_id ? "stock.photo.change" : "stock.photo.add")),
+          values.photo_id && h("button", { type: "button", class: "btn btn--ghost btn--fit", onClick: () => {
+            values.photo_id = null;
+            drawPhoto();
+          } }, t("stock.photo.remove")))),
+      photoInput,
+    );
+    refreshPill("photo");
+  }
+
+  // Type : choisi à l'ajout seulement (les détails en dépendent).
+  const typeRow = h("div", { class: "filter-row filter-row--wrap", role: "radiogroup", "aria-label": t("cellar.field.type") });
+  const drawTypes = () => replaceChildren(typeRow, TYPES.map((type) =>
+    h("button", {
+      type: "button", role: "radio", class: "filter-chip filter-chip--tap", "aria-checked": String(values.type === type),
+      onClick: () => {
+        values.type = type;
+        drawTypes();
+        showSections();
+        onTypeChange?.(type);
+      },
+    }, t(`cellar.type.${type}`))));
+
+  const producerLabel = h("span");
+  const identity = h(
+    "section",
+    { class: "card stack", "aria-label": t("cellar.form.identity") },
+    photoBox,
+    isNew && h("div", { class: "form-row" }, h("p", { class: "label" }, t("cellar.field.type")), typeRow),
+    text("name", t("cellar.field.name"), { maxlength: "120", required: true }),
+    h("div", { "data-for": "other_spirit" }, text("subtype", t("cellar.field.subtype"), { maxlength: "60", placeholder: t("cellar.field.subtype.placeholder") })),
+    text("producer", "", { maxlength: "120" }),
+    h("div", { class: "grid-2" },
+      text("vintage", t("cellar.field.vintage"), { inputmode: "numeric", maxlength: "4" }),
+      text("abv", t("cellar.field.abv"), { inputmode: "decimal", maxlength: "5" })),
+    h("div", { class: "stack", "data-for": "wine" }, colorField(), text("appellation", t("cellar.field.appellation"), { maxlength: "120" })),
+    h("div", { class: "grid-2" }, text("region", t("cellar.field.region"), { maxlength: "80" }), text("country", t("cellar.field.country"), { maxlength: "60" })),
+  );
+  // L'étiquette du producteur dépend du type (domaine pour un vin, marque ou distillerie sinon).
+  identity.querySelector('label[for="f-producer"]').replaceChildren(producerLabel);
+
+  const wineDetails = h(
+    "section",
+    { class: "card stack", "data-for": "wine", "aria-labelledby": "f-wine-title" },
+    h("h2", { class: "card-title", id: "f-wine-title" }, t("cellar.form.wine")),
+    text("grapes", t("cellar.field.grapes"), { maxlength: "600" }, t("cellar.field.list.hint")),
+    h("div", { class: "grid-3" },
+      text("drink_from", t("cellar.field.drink_from"), { inputmode: "numeric", maxlength: "4" }),
+      text("drink_until", t("cellar.field.drink_until"), { inputmode: "numeric", maxlength: "4" }),
+      text("peak", t("cellar.field.peak"), { inputmode: "numeric", maxlength: "4" })),
+    h("div", { class: "grid-2" },
+      text("serving_temp", t("cellar.field.serving_temp"), { maxlength: "40", placeholder: t("cellar.field.serving_temp.placeholder") }),
+      text("decanting", t("cellar.field.decanting.minutes"), { inputmode: "numeric", maxlength: "4" })),
+  );
+  const spiritDetails = h(
+    "section",
+    { class: "card stack", "data-for": "spirit", "aria-labelledby": "f-spirit-title" },
+    h("h2", { class: "card-title", id: "f-spirit-title" }, t("cellar.form.spirit")),
+    h("div", { class: "grid-2" }, text("age", t("cellar.field.age.years"), { inputmode: "numeric", maxlength: "3" }), text("cask", t("cellar.field.cask"), { maxlength: "120" })),
+    text("style", t("cellar.field.style"), { maxlength: "120" }),
+    h("div", { "data-for": "gin" }, text("botanicals", t("cellar.field.botanicals"), { maxlength: "600" }, t("cellar.field.list.hint"))),
+  );
+  const shared = h("section", { class: "card stack", "aria-label": t("cellar.field.pairings") }, text("pairings", t("cellar.field.pairings"), { maxlength: "600" }, t("cellar.field.list.hint")));
+  const notes = h(
+    "details",
+    { class: "card stack", "data-for": "wine" },
+    h("summary", { class: "card-title" }, t("cellar.form.texts")),
+    text("description", t("cellar.field.description"), { rows: "4", maxlength: "3000" }),
+    text("tasting_note", t("cellar.field.tasting_note"), { rows: "3", maxlength: "3000" }),
+    text("pairing_note", t("cellar.field.pairing_note"), { rows: "3", maxlength: "3000" }),
+    text("window_note", t("cellar.field.window_note"), { rows: "2", maxlength: "3000" }),
+    flavorField(),
+  );
+
+  function showSections() {
+    const type = values.type;
+    for (const node of [identity, wineDetails, spiritDetails, notes, shared].flatMap((root) => [root, ...root.querySelectorAll("[data-for]")])) {
+      const target = node.dataset?.for;
+      if (!target) continue;
+      node.hidden = !(target === type || (target === "spirit" && type !== "wine"));
+    }
+    producerLabel.textContent = t(type === "wine" ? "cellar.field.producer.wine" : "cellar.field.producer.spirit");
+  }
+
+  // Ce que la personne voit maintenant (pour GrapeMinds : ne rien remplacer d'office).
+  function currentValues() {
+    const details = {};
+    for (const key of WINE_KEYS) {
+      if (key === "flavor") details.flavor = controls.flavor.value();
+      else if (LISTS.includes(key)) details[key] = controls[key].get() ? controls[key].get().split(",").map((s) => s.trim()).filter(Boolean) : [];
+      else details[key] = controls[key].get();
+    }
+    return { region: controls.region.get(), country: controls.country.get(), color: controls.color.get(), details };
+  }
+
+  function mark(key, entry) {
+    origin[key] = entry;
+    imported[key] = controls[key].get();
+    refreshPill(key);
+  }
+
+  // Champs validés dans la feuille GrapeMinds : repris dans le brouillon, avec leur provenance.
+  function takeProposal(fields, proposal) {
+    for (const field of fields) {
+      const value = proposal[field];
+      if (field === "window") {
+        for (const key of ["drink_from", "drink_until"]) {
+          if (value[key]) {
+            controls[key].set(value[key]);
+            mark(key, { ...GRAPEMINDS, method: "deduced", confidence: "medium" });
+          }
+        }
+        if (value.note) {
+          controls.window_note.set(value.note);
+          mark("window_note", { ...GRAPEMINDS, method: "deduced", confidence: "medium" });
+        }
+        continue;
+      }
+      controls[field].set(value);
+      mark(field, GRAPEMINDS);
+    }
+    if (fields.some((f) => ["description", "tasting_note", "pairing_note", "flavor", "window"].includes(f))) notes.open = true;
+    return true;
+  }
+
+  const grapeMindsButton = h("button", { type: "button", class: "btn btn--secondary btn--block", "data-for": "wine", onClick: () => {
+    const name = controls.name.get();
+    if (!name) {
+      replaceChildren(status, h("p", {}, t("cellar.error.name_invalid")));
+      status.focus();
+      return;
+    }
+    const vintage = parseNumber(controls.vintage.get());
+    grapeMindsSheet({ household: household.id, name, producer: controls.producer.get(), vintage: Number.isInteger(vintage) ? vintage : null, current: currentValues(), onApply: takeProposal });
+  } }, icon("link"), t("cellar.grapeminds.button"));
+  identity.append(grapeMindsButton);
+
+  const bottles = isNew ? bottlesEditor(places, { volume: bottle.volume_ml ?? null, limited: household.places_limited }) : null;
+
+  // Corps envoyé au serveur ; { error } si un nombre ne se lit pas.
+  function read() {
+    const type = values.type;
+    const keys = type === "wine" ? WINE_KEYS : SPIRIT_KEYS;
+    const out = { name: controls.name.get(), producer: controls.producer.get(), country: controls.country.get(), region: controls.region.get(), subtype: type === "other_spirit" ? controls.subtype.get() : "" };
+    const parse = (key) => {
+      const raw = controls[key].get();
+      if (!raw) return null;
+      const value = parseNumber(raw);
+      if (Number.isNaN(value) || (INTEGERS.includes(key) && !Number.isInteger(value))) throw new Error(key === "vintage" ? "vintage_invalid" : key === "age" ? "age_invalid" : key === "decanting" ? "details_invalid" : "year_invalid");
+      return value;
+    };
+    try {
+      out.vintage = parse("vintage");
+      const abv = controls.abv.get() ? parseNumber(controls.abv.get()) : null;
+      if (Number.isNaN(abv)) throw new Error("abv_invalid");
+      out.abv = abv;
+      const details = {};
+      for (const key of keys) {
+        if (key === "flavor") details.flavor = controls.flavor.value();
+        else if (key === "color") details.color = controls.color.get() || null;
+        else if (LISTS.includes(key)) details[key] = controls[key].get().split(",").map((s) => s.trim()).filter(Boolean);
+        else if (INTEGERS.includes(key)) details[key] = parse(key);
+        else details[key] = controls[key].get();
+      }
+      if (type !== "gin") delete details.botanicals;
+      out.details = details;
+    } catch (error) {
+      return { error: error.message };
+    }
+    if (!out.name) return { error: "name_invalid" };
+    out.photo_id = values.photo_id;
+    return { body: out };
+  }
+
+  // Seuls les champs laissés tels qu'ils ont été lus gardent leur provenance.
+  function keptOrigin() {
+    return Object.fromEntries(Object.entries(origin).filter(([key, entry]) => entry && controls[key] && controls[key].get() === imported[key]));
+  }
+
+  const matchBox = matches.length > 0 && h(
+    "div",
+    { class: "notice notice--warn stack stack--xs", role: "status" },
+    h("p", { class: "strong" }, t("cellar.matches.title")),
+    h("div", { class: "stack stack--xs" }, matches.map((match) =>
+      h("a", { class: "btn btn--secondary btn--block", href: `#/cave/${match.id}?ajout=1` }, t("cellar.matches.add", { name: itemTitle(match), n: match.count })))),
+    h("p", { class: "small" }, t("cellar.matches.hint")),
+  );
+
+  for (const key of Object.keys(controls)) imported[key] = controls[key].get();
+  drawTypes();
+  drawPhoto();
+  showSections();
+  for (const key of Object.keys(pills)) refreshPill(key);
+
+  const node = h(
+    "div",
+    { class: "stack stack--lg" },
+    status,
+    matchBox,
+    identity,
+    wineDetails,
+    spiritDetails,
+    shared,
+    notes,
+    bottles && h("section", { class: "card stack", "aria-labelledby": "f-bottles" }, h("h2", { class: "card-title", id: "f-bottles" }, t("cellar.form.bottles")), bottles.node),
+  );
+
+  async function collect() {
+    replaceChildren(status);
+    const result = read();
+    const fail = (code) => {
+      replaceChildren(status, h("p", {}, t(`cellar.error.${code}`)));
+      status.focus();
+      return null;
+    };
+    if (result.error) return fail(result.error);
+    const body = { ...result.body };
+    if (isNew) {
+      const bottleList = await bottles.read();
+      if (bottleList.error) return fail(bottleList.error);
+      body.household_id = household.id;
+      body.type = values.type;
+      body.bottles = bottleList.bottles.map((b) => ({ ...b, barcode }));
+      body.origin = keptOrigin();
+    }
+    return body;
+  }
+  return { node, collect, showStatus: (text) => {
+    replaceChildren(status, h("p", {}, text));
+    status.focus();
+  } };
+}
+
+// --- Ajouter : choisir comment, puis relire le brouillon
+
+export async function cellarAddView({ query, profile, toast, onLeave }) {
+  const [data, settings] = await Promise.all([getCellar({ household: query.get("foyer"), day: todayIso() }), getCellarSettings()]);
+  if (!data.household || data.household.access !== "write") return [h("p", { class: "card empty" }, t("error.notfound"))];
+  const household = data.household;
+  const back = `#/cave?foyer=${household.id}`;
+  const box = h("div", { class: "stack stack--lg" });
+  const allowed = TYPES.filter((type) => (!household.types || household.types.includes(type)) && !data.hidden_types.includes(type));
+  let scanner = null;
+  onLeave(() => scanner?.stop());
+
+  function showDraft({ fields = {}, origin = {}, bottle = {}, barcode = null, matches = [], note = null }) {
+    scanner?.stop();
+    const type = allowed.includes(fields.type) ? fields.type : allowed[0] ?? "wine";
+    const form = itemForm({ mode: "new", household, places: data.places, draft: { ...fields, type }, origin, bottle, barcode, matches, toast });
+    const save = h("button", { type: "button", class: "btn btn--primary btn--block btn--lg" }, t("cellar.add.confirm"));
+    save.addEventListener("click", async () => {
+      save.disabled = true;
+      const body = await form.collect();
+      if (!body) {
+        save.disabled = false;
+        return;
+      }
+      try {
+        const item = await createCellarItem(body, todayIso());
+        toast(t("cellar.added"));
+        location.hash = `#/cave/${item.id}`;
+      } catch (error) {
+        form.showStatus(cellarErrorText(error));
+        save.disabled = false;
+      }
+    });
+    replaceChildren(box, note, form.node, save, h("button", { type: "button", class: "btn btn--ghost btn--block", onClick: choose }, t("cellar.add.restart")));
+    window.scrollTo(0, 0);
+  }
+
+  async function readLabel(file) {
+    replaceChildren(box, h("div", { class: "card empty", role: "status" }, icon("camera", "icon--lg"), h("p", {}, t("cellar.label.reading")), h("p", { class: "muted small" }, t("cellar.label.wait"))));
+    try {
+      const photo = await uploadPhoto(file);
+      const result = await readCellarLabel(household.id, photo.id);
+      const reader = t(`cellar.label.reader.${result.reader}`);
+      const note = h("p", { class: "notice notice--success", role: "status" }, icon("check"),
+        h("span", {}, t(result.fallback ? "cellar.label.read.fallback" : "cellar.label.read", { reader, seconds: Math.round(result.seconds) }), " ", t("cellar.label.check")));
+      showDraft({ fields: result.fields, origin: result.origin, bottle: result.bottle, matches: result.matches, note });
+    } catch (error) {
+      choose(cellarErrorText(error));
+    }
+  }
+
+  async function barcodeFound(code) {
+    scanner?.stop();
+    replaceChildren(box, h("p", { class: "loading muted", role: "status" }, t("stock.scan.looking")));
+    try {
+      const result = await lookupCellarBarcode(code, household.id);
+      if (result.item_id) {
+        toast(t("cellar.barcode.known"));
+        location.hash = `#/cave/${result.item_id}?ajout=1`;
+        return;
+      }
+      const note = !result.found && h("p", { class: "notice notice--warn", role: "status" }, icon("barcode"), h("span", {}, t(result.unavailable ? "stock.scan.unavailable" : "stock.scan.unknown")));
+      showDraft({ fields: { ...(result.fields ?? {}), type: undefined }, origin: result.origin ?? {}, barcode: code, note });
+    } catch (error) {
+      choose(cellarErrorText(error));
+    }
+  }
+
+  function barcodePanel() {
+    const video = h("video", { class: "scanner__video", "aria-hidden": "true" });
+    const cameraStatus = h("p", { class: "scanner__status", role: "status" });
+    const camera = h("div", { class: "scanner" }, video, h("div", { class: "scanner__aim", "aria-hidden": "true" }), cameraStatus);
+    const input = h("input", { class: "field", id: "cb-code", inputmode: "numeric", autocomplete: "off", maxlength: "14", pattern: "[0-9]*", enterkeyhint: "search" });
+    const problem = h("p", { class: "small warn-text", role: "alert" });
+    const form = h("form", { class: "card stack", novalidate: true },
+      h("label", { class: "label", for: "cb-code" }, t("stock.scan.code")), input, problem,
+      h("button", { type: "submit", class: "btn btn--secondary btn--block" }, icon("search"), t("stock.scan.search")));
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const value = input.value.replace(/\s/g, "");
+      if (!validBarcode(value)) {
+        problem.textContent = t("stock.error.barcode_invalid");
+        return;
+      }
+      barcodeFound(value);
+    });
+    if (cameraAvailable()) {
+      cameraStatus.textContent = t("stock.scan.aim");
+      scanner = startScanner(video, barcodeFound);
+      scanner.ready.catch(() => {
+        camera.classList.add("scanner--off");
+        cameraStatus.textContent = t("stock.scan.no_camera");
+      });
+    } else {
+      camera.classList.add("scanner--off");
+      cameraStatus.textContent = t("stock.scan.no_camera");
+    }
+    replaceChildren(box, camera, form, h("button", { type: "button", class: "btn btn--ghost btn--block", onClick: () => choose() }, t("common.back")));
+  }
+
+  function choose(problem = null) {
+    scanner?.stop();
+    scanner = null;
+    const photoInput = h("input", { type: "file", accept: "image/*", capture: "environment", class: "visually-hidden", tabindex: "-1", "aria-hidden": "true" });
+    photoInput.addEventListener("change", () => {
+      const file = photoInput.files?.[0];
+      photoInput.value = "";
+      if (file) readLabel(file);
+    });
+    const vision = settings.vision;
+    const way = (iconName, title, hint, onClick, disabled = false) =>
+      h("button", { type: "button", class: "choice-card cellar-way", disabled, onClick }, h("span", { class: "module-icon module-icon--on" }, icon(iconName)),
+        h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, title), h("span", { class: "muted small" }, hint)));
+    replaceChildren(
+      box,
+      problem && h("p", { class: "notice notice--warn", role: "alert" }, problem),
+      h("div", { class: "stack stack--sm" },
+        way("camera", t("cellar.add.label"), vision.available ? t(vision.remote ? "cellar.add.label.remote" : "cellar.add.label.local") : t("cellar.add.label.off"), () => photoInput.click(), !vision.available),
+        way("barcode", t("cellar.add.barcode"), t("cellar.add.barcode.hint"), barcodePanel),
+        way("pencil", t("cellar.add.manual"), t("cellar.add.manual.hint"), () => showDraft({}))),
+      photoInput,
+    );
+  }
+
+  choose();
+  return [head(t("cellar.add"), back, household.name), box];
+}
+
+// --- Modifier une fiche
+
+export async function cellarEditView({ params, toast }) {
+  const item = await getCellarItem(Number(params[0]), todayIso());
+  const back = `#/cave/${item.id}`;
+  if (item.household.access !== "write") return [head(itemTitle(item), back), h("p", { class: "card empty" }, t("error.notfound"))];
+  const form = itemForm({ mode: "edit", household: item.household, places: item.places_list, draft: item, origin: item.provenance, toast });
+  const save = h("button", { type: "button", class: "btn btn--primary btn--block btn--lg" }, t("common.save"));
+  save.addEventListener("click", async () => {
+    save.disabled = true;
+    const body = await form.collect();
+    if (!body) {
+      save.disabled = false;
+      return;
+    }
+    if (await attempt(() => updateCellarItem(item.id, body, todayIso()), (text) => form.showStatus(text))) {
+      toast(t("cellar.saved"));
+      location.hash = back;
+      return;
+    }
+    save.disabled = false;
+  });
+  return [head(t("cellar.edit"), back, itemTitle(item)), h("div", { class: "stack stack--lg" }, form.node, save)];
+}
+

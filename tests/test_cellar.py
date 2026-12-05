@@ -169,6 +169,10 @@ def test_window(conn, home):
     cellar.update_settings(conn, p["Alix"], hidden_types=[])
     assert {i["id"]: i["window"] for i in cellar.now(conn, p["Alix"], TODAY, 10)["items"]}[ending] == "ready"
     assert early not in [i["id"] for i in cellar.now(conn, p["Alix"], TODAY, 10)["items"]]
+    # Plus aucune bouteille en cave : la fiche quitte la tuile.
+    gone = cellar.item(conn, past, p["Alix"], TODAY)["bottles"][0]["id"]
+    cellar.take_out(conn, gone, p["Alix"], "drunk", TODAY)
+    assert past not in [i["id"] for i in cellar.now(conn, p["Alix"], TODAY, 10)["items"]]
 
 
 def test_limited_access_by_type_and_place(conn, home):

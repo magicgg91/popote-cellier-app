@@ -694,7 +694,7 @@ def now(conn: sqlite3.Connection, user_id: int, today: date, limit: int) -> dict
     order = {"past": 0, "ending": 1, "ready": 2}
     found = [
         i for i in _visible_items(conn, household_id, access, user_id, today)
-        if i["type"] not in hidden and i["window"] in order
+        if i["type"] not in hidden and i["window"] in order and i["count"] > 0
     ]
     found.sort(key=lambda i: (order[i["window"]], i["drink_until"] or 9999, fold(i["name"]), i["id"]))
     household = next(h for h in readable if h["id"] == household_id)

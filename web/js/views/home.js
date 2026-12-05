@@ -5,10 +5,11 @@ import { getLocale, t } from "../i18n.js";
 import { formatMinutes } from "../quantities.js";
 import { formatDay, loadMeta, recipePhoto, todayIso } from "../recipe-ui.js";
 import { dayText, quantityText } from "./stock.js";
+import { itemDot, itemTitle, number, typeText, windowBadge } from "../cellar-ui.js";
 
 export const TILE_ICONS = {
   search: "search", recipe_of_day: "meal", add_recipe: "plus", import_recipe: "import", favorites: "heart", recent: "history",
-  stock_soon: "clock", stock_below: "basket", scan_product: "barcode",
+  stock_soon: "clock", stock_below: "basket", scan_product: "barcode", cellar_now: "wine", cellar_tastings: "star", add_bottle: "bottle",
 };
 
 function details(recipe) {
@@ -20,11 +21,11 @@ function tileClass(tile, extra = "") {
 }
 
 // withStock : la recherche couvre aussi les produits du stock.
-function searchTile(tile, withStock) {
+function searchTile(tile, withStock, withCellar) {
   const input = h("input", {
     type: "search", class: "search__input", name: "q", enterkeyhint: "search",
-    placeholder: t(withStock ? "home.search.placeholder.stock" : "home.search.placeholder"),
-    "aria-label": t(withStock ? "search.label" : "recipes.search.label"),
+    placeholder: t(withCellar ? "home.search.placeholder.cellar" : withStock ? "home.search.placeholder.stock" : "home.search.placeholder"),
+    "aria-label": t(withStock || withCellar ? "search.label" : "recipes.search.label"),
   });
   return h(
     "form",
@@ -148,6 +149,33 @@ function stockTile(tile, data) {
   return sectionTile(tile, title, body, more);
 }
 
+// Tuiles de la cave : à boire maintenant (fenêtre ouverte, passée ou bientôt finie), dernières dégustations.
+function cellarNowTile(tile, data) {
+  const title = data.several && data.household ? `${t("home.tile.cellar_now")} · ${data.household.name}` : t("home.tile.cellar_now");
+  if (!data.household) return sectionTile(tile, title, h("p", { class: "muted small" }, h("a", { href: "#/cave" }, t("home.cellar.no_household"))));
+  const more = data.total > data.items.length && h("a", { class: "small tile__more", href: `#/cave?foyer=${data.household.id}&fenetre=now` }, t("home.more", { n: data.total }));
+  const body = data.items.length
+    ? h("ul", { class: "mini-list" }, data.items.map((item) =>
+        h("li", {}, h("a", { class: "mini-row", href: `#/cave/${item.id}` },
+          itemDot(item),
+          h("span", { class: "row__main" }, h("span", { class: "mini-row__title" }, itemTitle(item)), h("span", { class: "muted small" }, [typeText(item), item.count > 1 && t("cellar.count.other", { n: item.count })].filter(Boolean).join(" · "))),
+          windowBadge(item.window)))))
+    : h("p", { class: "muted small" }, t("home.cellar_now.empty"));
+  return sectionTile(tile, title, body, more);
+}
+
+function cellarTastingsTile(tile, data) {
+  if (!data.household) return sectionTile(tile, t("home.tile.cellar_tastings"), h("p", { class: "muted small" }, h("a", { href: "#/cave" }, t("home.cellar.no_household"))));
+  const body = data.items.length
+    ? h("ul", { class: "mini-list" }, data.items.map((tasting) =>
+        h("li", {}, h("a", { class: "mini-row", href: `#/cave/${tasting.item_id}` },
+          h("span", { class: "row__main" },
+            h("span", { class: "mini-row__title" }, tasting.vintage ? `${tasting.item_name} ${tasting.vintage}` : tasting.item_name),
+            h("span", { class: "muted small" }, [formatDay(tasting.tasted_on, { day: "numeric", month: "short" }), tasting.name, tasting.rating != null && t("rating.value", { value: number(tasting.rating) })].filter(Boolean).join(" · ")))))))
+    : h("p", { class: "muted small" }, t("home.cellar_tastings.empty"));
+  return sectionTile(tile, t("home.tile.cellar_tastings"), body);
+}
+
 function eventText(recipe) {
   const today = todayIso();
   const yesterday = (() => {
@@ -165,7 +193,7 @@ export async function homeView({ profile }) {
   const tiles = data.tiles.map((tile) => {
     switch (tile.id) {
       case "search":
-        return searchTile(tile, profile.modules.some((module) => module.id === "stock" && module.enabled));
+        return searchTile(tile, profile.modules.some((module) => module.id === "stock" && module.enabled), profile.modules.some((module) => module.id === "cellar" && module.enabled));
       case "recipe_of_day":
         return recipeOfDayTile(tile, data.data.recipe_of_day);
       case "add_recipe":
@@ -179,6 +207,12 @@ export async function homeView({ profile }) {
       case "stock_soon":
       case "stock_below":
         return stockTile(tile, data.data[tile.id]);
+      case "cellar_now":
+        return cellarNowTile(tile, data.data.cellar_now);
+      case "cellar_tastings":
+        return cellarTastingsTile(tile, data.data.cellar_tastings);
+      case "add_bottle":
+        return h("a", { class: tileClass(tile, "tile--action"), href: "#/cave/ajouter" }, icon("bottle", "icon--lg"), h("span", { class: "tile__action-label" }, t("cellar.add")));
       case "scan_product":
         return h("a", { class: tileClass(tile, "tile--action"), href: "#/stock/scanner" }, icon("barcode", "icon--lg"), h("span", { class: "tile__action-label" }, t("stock.scan.title")));
       default:
@@ -195,6 +229,9 @@ export async function homeView({ profile }) {
         h("p", { class: "muted small" }, today.charAt(0).toUpperCase() + today.slice(1)),
         h("h1", { class: "display" }, t("home.hello", { name: profile.user.name })),
       ),
+      // Barre du bas sans « Chercher » sur téléphone : la loupe y mène.
+      profile.modules.some((module) => module.id === "recipes" && module.enabled) &&
+        h("a", { class: "icon-btn icon-btn--soft home-search", href: "#/chercher", "aria-label": t("nav.search") }, icon("search")),
     ),
     data.tiles.length
       ? h("div", { class: "tiles" }, tiles)

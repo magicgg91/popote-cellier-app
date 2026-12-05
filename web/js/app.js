@@ -4,6 +4,10 @@ import { h, icon, replaceChildren } from "./dom.js";
 import { loadMessages, rememberedLanguage, resolveLanguage, t, translatePage, useLanguage } from "./i18n.js";
 import * as timers from "./timers.js";
 import { accountNewView, accountView, accountsView } from "./views/accounts.js";
+import { cellarItemView, cellarSettingsView, cellarView } from "./views/cellar.js";
+import { cellarAddView, cellarEditView } from "./views/cellar-form.js";
+import { cellarPlacesView, cellarPlaceView } from "./views/cellar-places.js";
+import { connectionsView, visionSettingsView } from "./views/connections.js";
 import { cookingView } from "./views/cooking.js";
 import { guideView } from "./views/guide.js";
 import { homeEditView } from "./views/home-edit.js";
@@ -46,6 +50,13 @@ const ROUTES = [
   { path: /^stock\/saisie$/, view: stockQuickView, nav: "stock", module: "stock", title: "stock.quick.title" },
   { path: /^stock\/nouveau$/, view: (context) => stockProductView({ ...context, mode: "new" }), nav: "stock", module: "stock", title: "stock.add" },
   { path: /^stock\/(\d+)$/, view: (context) => stockProductView({ ...context, mode: "edit" }), nav: "stock", module: "stock", title: "stock.title" },
+  { path: /^cave$/, view: cellarView, nav: "cellar", module: "cellar" },
+  { path: /^cave\/ajouter$/, view: cellarAddView, nav: "cellar", module: "cellar", title: "cellar.add" },
+  { path: /^cave\/reglages$/, view: cellarSettingsView, nav: "cellar", module: "cellar", title: "cellar.settings.title" },
+  { path: /^cave\/emplacements$/, view: cellarPlacesView, nav: "cellar", module: "cellar", title: "cellar.places.title" },
+  { path: /^cave\/emplacements\/(\d+)$/, view: cellarPlaceView, nav: "cellar", module: "cellar", wide: true, title: "cellar.places.title" },
+  { path: /^cave\/(\d+)$/, view: cellarItemView, nav: "cellar", module: "cellar", title: "cellar.title" },
+  { path: /^cave\/(\d+)\/modifier$/, view: cellarEditView, nav: "cellar", module: "cellar", title: "cellar.edit" },
   { path: /^reglages$/, view: settingsView, nav: "settings" },
   { path: /^reglages\/accueil$/, view: homeEditView, nav: "settings", title: "home.edit" },
   { path: /^reglages\/securite$/, redirect: "#/reglages/compte" },
@@ -54,7 +65,9 @@ const ROUTES = [
   { path: /^reglages\/compte\/double-authentification$/, view: totpView, nav: "settings", title: "security.totp" },
   { path: /^reglages\/modules$/, view: modulesView, nav: "settings", title: "settings.modules" },
   { path: /^reglages\/apropos$/, view: aboutView, nav: "settings", title: "about.title" },
+  { path: /^reglages\/connexions$/, view: connectionsView, nav: "settings", title: "connections.title" },
   { path: /^reglages\/listo$/, view: listoSettingsView, nav: "settings", title: "listo.title" },
+  { path: /^reglages\/lecture-etiquettes$/, view: visionSettingsView, nav: "settings", admin: true, title: "vision.title" },
   { path: /^reglages\/foyers$/, view: householdsView, nav: "settings", title: "households.title" },
   { path: /^reglages\/foyers\/(\d+)$/, view: householdView, nav: "settings", title: "households.title" },
   { path: /^reglages\/foyers\/(\d+)\/personnes\/(\d+)$/, view: memberAccessView, nav: "settings", title: "households.title" },
@@ -73,7 +86,9 @@ const NAV = [
   { id: "home", href: "#/", icon: "home" },
   { id: "recipes", href: "#/recettes", icon: "book", module: "recipes" },
   { id: "stock", href: "#/stock", icon: "basket", module: "stock" },
-  { id: "search", href: "#/chercher", icon: "search", module: "recipes" },
+  { id: "cellar", href: "#/cave", icon: "wine", module: "cellar" },
+  // Sur téléphone, la recherche passe dans l'en-tête de l'accueil (loupe) ; le menu latéral la garde.
+  { id: "search", href: "#/chercher", icon: "search", module: "recipes", wideOnly: true },
   { id: "settings", href: "#/reglages", icon: "sliders" },
 ];
 const APPEARANCE_KEY = "popote.appearance";
@@ -264,7 +279,7 @@ function renderNav(activeNav) {
     items.map((item) =>
       h(
         "a",
-        { href: item.href, class: item.id === "settings" ? "nav__end" : null, "aria-current": item.id === activeNav ? "page" : null },
+        { href: item.href, class: item.id === "settings" ? "nav__end" : item.wideOnly ? "nav__wide" : null, "aria-current": item.id === activeNav ? "page" : null },
         icon(item.icon),
         h("span", {}, t(`nav.${item.id}`)),
       ),
