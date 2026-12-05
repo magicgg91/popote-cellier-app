@@ -162,6 +162,8 @@ def test_key_is_sealed_never_shown_and_never_follows_another_address(conn, tmp_p
     assert KEY not in stored
     status = vision.status(conn, s, SEALER, ME)
     assert KEY not in json.dumps(status) and status["key_hint"] == "1234" and status["ready"]
+    # Nom court pour les phrases de l'interface (« Seulement ChatGPT »).
+    assert status["service"] == "OpenAI (ChatGPT)" and status["service_short"] == "ChatGPT"
     # Scellée pour ce compte : illisible sous le contexte d'un autre, ou avec une autre clé maîtresse.
     with pytest.raises(Exception):
         SEALER.open(stored, f"ai-key:{OTHER}")
@@ -172,6 +174,7 @@ def test_key_is_sealed_never_shown_and_never_follows_another_address(conn, tmp_p
     vision.update(conn, SEALER, ME, {"provider": "custom", "base_url": "http://pc-de-camille:11434/v1/", "model": "qwen2.5vl"})
     status = vision.status(conn, s, SEALER, ME)
     assert not status["key_set"] and status["base_url"] == "http://pc-de-camille:11434/v1" and status["service"] == "pc-de-camille"
+    assert status["service_short"] == "pc-de-camille"
     # Adresse libre : la clé est facultative.
     assert status["ready"]
     vision.update(conn, SEALER, ME, {"api_key": KEY})

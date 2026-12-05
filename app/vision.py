@@ -52,11 +52,11 @@ REMOTE_TIMEOUT = 120.0
 CHECK_TIMEOUT = 15.0
 # Services proposés : adresse de l'API et modèle suggéré (modifiable). « custom » : adresse libre.
 PROVIDERS = {
-    "openai": {"name": "OpenAI (ChatGPT)", "url": "https://api.openai.com/v1", "model": "gpt-5-mini"},
-    "anthropic": {"name": "Anthropic (Claude)", "url": "https://api.anthropic.com", "model": "claude-opus-5-5"},
-    "mistral": {"name": "Mistral", "url": "https://api.mistral.ai/v1", "model": "mistral-medium-latest"},
-    "gemini": {"name": "Google Gemini", "url": "https://generativelanguage.googleapis.com/v1beta/openai", "model": "gemini-2.5-flash"},
-    "openrouter": {"name": "OpenRouter", "url": "https://openrouter.ai/api/v1", "model": "openai/gpt-5-mini"},
+    "openai": {"name": "OpenAI (ChatGPT)", "short": "ChatGPT", "url": "https://api.openai.com/v1", "model": "gpt-5-mini"},
+    "anthropic": {"name": "Anthropic (Claude)", "short": "Claude", "url": "https://api.anthropic.com", "model": "claude-opus-5-5"},
+    "mistral": {"name": "Mistral", "short": "Mistral", "url": "https://api.mistral.ai/v1", "model": "mistral-medium-latest"},
+    "gemini": {"name": "Google Gemini", "short": "Gemini", "url": "https://generativelanguage.googleapis.com/v1beta/openai", "model": "gemini-2.5-flash"},
+    "openrouter": {"name": "OpenRouter", "short": "OpenRouter", "url": "https://openrouter.ai/api/v1", "model": "openai/gpt-5-mini"},
     "custom": {"name": "", "url": "", "model": ""},
 }
 DEFAULT_OLLAMA_MODEL = "qwen2.5vl"
@@ -229,6 +229,16 @@ def service_name(row) -> str:
     return PROVIDERS[row["provider"]]["name"]
 
 
+def service_short(row) -> str:
+    """Nom court du service pour les phrases de l'interface (« Seulement Claude ») : le produit,
+    ou l'hôte d'une adresse libre."""
+    if row is None or not row["provider"]:
+        return ""
+    if row["provider"] == "custom":
+        return service_name(row)
+    return PROVIDERS[row["provider"]]["short"]
+
+
 def _url(row) -> str:
     return row["base_url"] if row["provider"] == "custom" else PROVIDERS[row["provider"]]["url"]
 
@@ -261,6 +271,7 @@ def status(conn: sqlite3.Connection, settings: Settings, sealer: Sealer, user_id
     return {
         "provider": provider,
         "service": service_name(row),
+        "service_short": service_short(row),
         "base_url": row["base_url"] if provider == "custom" else "",
         "model": row["model"] if provider else "",
         "key_set": bool(key),

@@ -178,6 +178,7 @@ export function appearanceView({ profile, changeSettings }) {
 // Modules : ceux que l'admin autorise ; chacun les affiche ou les masque pour lui.
 export function modulesView({ profile, changeModule }) {
   const shown = profile.modules.filter((module) => module.allowed || !module.available);
+  const cellar = profile.modules.find((module) => module.id === "cellar" && module.allowed && module.available);
   return [
     settingsHead(t("settings.modules")),
     h(
@@ -198,6 +199,17 @@ export function modulesView({ profile, changeModule }) {
       ),
       profile.modules.some((module) => module.available && !module.allowed) && h("p", { class: "muted small section-help" }, t("settings.modules.withdrawn")),
       h("p", { class: "muted small section-help" }, t("settings.modules.help")),
+      // Les réglages propres à un module, quand il est actif (la cave seulement, pour l'instant).
+      cellar?.enabled && h(
+        "section",
+        { class: "stack stack--sm", "aria-labelledby": "mod-settings" },
+        h("h2", { class: "section-title", id: "mod-settings" }, t("settings.modules.settings")),
+        h("div", { class: "group" },
+          h("a", { class: "row row--link", href: "#/reglages/modules/cave" },
+            h("span", { class: "module-icon module-icon--on" }, icon(MODULE_ICONS.cellar)),
+            h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, t("module.cellar")), h("span", { class: "muted small" }, t("settings.modules.cellar.hint"))),
+            icon("chev-r", "muted"))),
+      ),
     ),
   ];
 }

@@ -25,10 +25,10 @@ The + button offers four ways:
 
 - **Photograph the label**: a vision model reads the label and fills in the entry (name, producer, vintage, appellation, colour…). Depending on your setting (cellar settings, below), the photo is read by the house model, on the family server, or sent to your own AI service; the screen says so before the photo.
 - **Scan the barcode**: mostly useful for spirits; name and brand come from Open Food Facts when it knows them. A bottle already in the cellar opens its entry directly, on “Add bottles”.
-- **La Maison du Whisky page**: for a spirit, paste the address of its page on whisky.fr; Popote reads the name, distillery, country, region, strength, age, category, bottler, peat, photo, description and tasting notes (nose, palate, finish). On the entry, the source is not repeated on every field: a single link to the page, at the very bottom. Next to it, “Update” reads the page again and offers what has changed or is missing (and the photo, if the entry has none): tick what you take. A field you have edited is not ticked by default.
+- **La Maison du Whisky page**: for a spirit, paste the address of its page on whisky.fr; Popote reads the name, distillery, country, region, strength, age, category, bottler, peat, photo, description and tasting notes (nose, palate, finish). On the entry and in the form, the source is not repeated on every field: a single link to the page, at the very bottom of the entry. Next to it, “Update” reads the page again and offers what has changed or is missing (and the photo, if the entry has none): tick what you take. A field you have edited is not ticked by default.
 - **Enter by hand**: the name is enough; the rest can wait.
 
-Nothing is saved before “Add to the cellar”: check the draft. Fields taken from a label or a database carry a badge (“Label”, “Open Food Facts”, “whisky.fr”, “GrapeMinds”, “To check”) that disappears as soon as you change the field. If the cellar already has an entry with the same name, Popote offers to add the bottles to it rather than create a second one.
+Nothing is saved before “Add to the cellar”: check the draft. For a wine, fields taken from a label or a database carry a badge (“Label”, “Open Food Facts”, “GrapeMinds”, “To check”) that disappears as soon as you change the field; for a spirit, only “To check” remains. If the cellar already has an entry with the same name, Popote offers to add the bottles to it rather than create a second one.
 
 At the bottom of the draft, choose the number of bottles, their place, size and price. In a rack, they take the first free slots; move them afterwards if needed.
 
@@ -97,15 +97,14 @@ Adding, renaming or deleting a place needs “Edit” access to the cellar. A ra
 
 ## Cellar settings
 
-The settings icon, at the top of the list:
+In [Settings](reglages.md) › Modules › Cellar:
 
 - **Types shown**: hide the types you don't care about (rums, for example). They disappear from your menus, home and search; nothing is deleted, and others in the household still see them.
 - **“Drink soon” alert**: 3, 6, 12 or 24 months before the end of the drinking window.
-- **Label reading**: who reads your label photos, each person's own choice. The AI service itself (provider, key, cap) is linked in [Settings](reglages.md), Connections; the house model is set up by the administrator (see [Family accounts](comptes.md)).
-  - **House model, then mine**: the family server's model first; your AI service only if it does not find the name.
-  - **House model only**: no photo leaves the server.
-  - **My service only**: each photo goes to your provider.
-  - **Off**: barcode or manual entry.
+- **Read labels from a photo**: off, you add by barcode or by hand. On, the page says who reads your photos: the house model, on the family server, or your own AI service (linked in [Settings](reglages.md), Connections; the house model is set up by the administrator, see [Family accounts](comptes.md)). When both exist, choose:
+  - **At home first, otherwise Claude** (or the name of your service): your service only if the family server does not find the name;
+  - **At home only**: photos never leave the server;
+  - **Claude only**: each photo goes to your service.
 
 ## Access
 

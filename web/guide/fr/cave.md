@@ -25,10 +25,10 @@ Le bouton + propose quatre façons :
 
 - **Photographier l'étiquette** : un modèle de vision lit l'étiquette et préremplit la fiche (nom, domaine, millésime, appellation, couleur…). Selon votre réglage (réglages de la cave, plus bas), la photo est lue par le modèle de la maison, sur le serveur de la famille, ou envoyée à votre propre service d'IA ; l'écran le dit avant la photo.
 - **Scanner le code-barres** : surtout utile pour les spiritueux ; le nom et la marque viennent d'Open Food Facts quand il les connaît. Une bouteille déjà en cave ouvre directement sa fiche, sur « Ajouter des bouteilles ».
-- **Fiche de La Maison du Whisky** : pour un spiritueux, collez l'adresse de sa page sur whisky.fr ; Popote lit le nom, la distillerie, le pays, la région, le degré, l'âge, la catégorie, l'embouteilleur, la tourbe, la photo, la description et les notes de dégustation (nez, bouche, finale). Sur la fiche, la source n'est pas répétée à chaque champ : un seul lien vers la page, tout en bas. À côté, « Mettre à jour » relit la page et propose ce qui a changé ou manque (et la photo, si la fiche n'en a pas) : cochez ce que vous reprenez. Un champ que vous avez modifié n'est pas coché d'office.
+- **Fiche de La Maison du Whisky** : pour un spiritueux, collez l'adresse de sa page sur whisky.fr ; Popote lit le nom, la distillerie, le pays, la région, le degré, l'âge, la catégorie, l'embouteilleur, la tourbe, la photo, la description et les notes de dégustation (nez, bouche, finale). Sur la fiche et dans le formulaire, la source n'est pas répétée à chaque champ : un seul lien vers la page, tout en bas de la fiche. À côté, « Mettre à jour » relit la page et propose ce qui a changé ou manque (et la photo, si la fiche n'en a pas) : cochez ce que vous reprenez. Un champ que vous avez modifié n'est pas coché d'office.
 - **Saisir à la main** : le nom suffit ; le reste peut attendre.
 
-Rien n'est enregistré avant « Ajouter à la cave » : relisez le brouillon. Les champs repris d'une étiquette ou d'une base portent une pastille (« Étiquette », « Open Food Facts », « whisky.fr », « GrapeMinds », « À vérifier ») qui disparaît dès que vous changez le champ. Si la cave a déjà une fiche du même nom, Popote propose d'y ajouter les bouteilles plutôt que d'en créer une seconde.
+Rien n'est enregistré avant « Ajouter à la cave » : relisez le brouillon. Pour un vin, les champs repris d'une étiquette ou d'une base portent une pastille (« Étiquette », « Open Food Facts », « GrapeMinds », « À vérifier ») qui disparaît dès que vous changez le champ ; pour un spiritueux, seule « À vérifier » reste. Si la cave a déjà une fiche du même nom, Popote propose d'y ajouter les bouteilles plutôt que d'en créer une seconde.
 
 En bas du brouillon, choisissez le nombre de bouteilles, leur emplacement, leur contenance et leur prix. Dans un casier, elles prennent les premières cases libres ; déplacez-les ensuite si besoin.
 
@@ -97,15 +97,14 @@ Ajouter, renommer ou supprimer un emplacement demande l'accès « Modifier » à
 
 ## Réglages de la cave
 
-L'icône des réglages, en haut de la liste :
+Dans [Réglages](reglages.md) › Modules › Cave :
 
 - **Types affichés** : masquez les types qui ne vous intéressent pas (par exemple les rhums). Ils disparaissent de vos menus, de l'accueil et de la recherche ; rien n'est effacé, et les autres personnes du foyer les voient toujours.
 - **Alerte « Bientôt passé »** : 3, 6, 12 ou 24 mois avant la fin de la période de garde.
-- **Lecture des étiquettes** : qui lit vos photos d'étiquettes, un choix de chacun. Le service d'IA lui-même (fournisseur, clé, plafond) se relie dans [Réglages](reglages.md), Connexions ; le modèle de la maison est réglé par l'administrateur (voir [Les comptes de la famille](comptes.md)).
-  - **Modèle de la maison, puis le mien** : le modèle du serveur de la famille d'abord ; votre service d'IA seulement s'il ne trouve pas le nom.
-  - **Modèle de la maison seulement** : aucune photo ne quitte le serveur.
-  - **Mon service seulement** : chaque photo part chez votre fournisseur.
-  - **Désactivée** : code-barres ou saisie à la main.
+- **Lire les étiquettes en photo** : éteint, on ajoute par code-barres ou à la main. Allumé, la page dit qui lit vos photos : le modèle de la maison, sur le serveur de la famille, ou votre propre service d'IA (relié dans [Réglages](reglages.md), Connexions ; le modèle de la maison est réglé par l'administrateur, voir [Les comptes de la famille](comptes.md)). Quand les deux existent, choisissez :
+  - **D'abord à la maison, sinon Claude** (ou le nom de votre service) : votre service seulement si le serveur de la famille ne trouve pas le nom ;
+  - **Seulement à la maison** : les photos ne quittent pas le serveur ;
+  - **Seulement Claude** : chaque photo part chez votre service.
 
 ## Les accès
 

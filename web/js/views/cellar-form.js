@@ -4,7 +4,7 @@
 import {
   ApiError, createCellarItem, getCellar, getCellarItem, getCellarSettings, lookupCellarBarcode, photoUrl, readCellarLabel, readLmdw, updateCellarItem, uploadPhoto,
 } from "../api.js";
-import { GIN_STYLES, attempt, cellarErrorText, itemTitle, originPill, parseNumber } from "../cellar-ui.js";
+import { GIN_STYLES, attempt, cellarErrorText, fieldOriginPill, itemTitle, parseNumber } from "../cellar-ui.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
 import { todayIso } from "../recipe-ui.js";
@@ -68,7 +68,7 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
     const host = pills[key];
     if (!host) return;
     const same = origin[key] && controls[key].get() === imported[key];
-    replaceChildren(host, same ? originPill(origin[key]) : null);
+    replaceChildren(host, same ? fieldOriginPill(origin[key], values.type) : null);
   }
   const watch = (key) => () => refreshPill(key);
 
@@ -217,6 +217,7 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
         values.type = type;
         drawTypes();
         showSections();
+        for (const key of Object.keys(pills)) refreshPill(key);
         onTypeChange?.(type);
       },
     }, t(`cellar.type.${type}`))));
