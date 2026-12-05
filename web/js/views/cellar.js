@@ -747,7 +747,7 @@ export async function cellarSettingsView({ query, toast }) {
         "section",
         { class: "stack stack--sm", "aria-labelledby": "cs-label" },
         h("h2", { class: "section-title", id: "cs-label" }, t("cellar.settings.reading")),
-        h("p", { class: "card small" }, t(settings.vision.available ? (settings.vision.remote ? "cellar.settings.reading.remote" : "cellar.settings.reading.local") : "cellar.settings.reading.off")),
+        h("p", { class: "card small" }, t(settings.vision.available ? (settings.vision.remote ? "cellar.settings.reading.remote" : "cellar.settings.reading.local") : "cellar.settings.reading.off", { service: settings.vision.service })),
       ),
       h(
         "div",

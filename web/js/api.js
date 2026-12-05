@@ -170,6 +170,12 @@ export const fetchWine = (household, producer, name, wineId, vintage) => api(wit
 export const fetchWinePeriod = (household, producer, name, vintage) => api(withQuery("/api/cellar/grapeminds/period", { vintage }), { method: "POST", body: { household_id: household, producer, name } });
 export const applyWine = (id, fields, day) => api(withQuery(`/api/cellar/items/${id}/grapeminds`, { day }), { method: "POST", body: { fields } });
 
-// --- Lecture des étiquettes (administration)
-export const getVisionSettings = () => api("/api/admin/vision");
-export const saveVisionSettings = (body) => api("/api/admin/vision", { method: "PUT", body });
+// --- Lecture des étiquettes
+// Service d'IA de la personne (lecture des étiquettes) : la clé n'est jamais renvoyée.
+export const getAiService = () => api("/api/me/ai");
+export const saveAiService = (body) => api("/api/me/ai", { method: "PUT", body });
+export const testAiService = () => api("/api/me/ai/test", { method: "POST" });
+// Modèle de la maison (serveur Ollama), réglé par l'administrateur.
+export const getHouseModel = () => api("/api/admin/house-model");
+export const saveHouseModel = (body) => api("/api/admin/house-model", { method: "PUT", body });
+export const testHouseModel = () => api("/api/admin/house-model/test", { method: "POST" });
