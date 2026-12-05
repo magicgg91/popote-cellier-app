@@ -34,6 +34,7 @@ def test_home_without_recipes(logged_client):
     assert data["data"] == {
         "recipe_of_day": None, "favorites": {"items": [], "total": 0}, "recent": [],
         "stock_soon": empty_stock, "stock_below": empty_stock, "cellar_now": empty_stock,
+        "stock_recipes": {**empty_stock, "ready": 0},
     }
 
 
@@ -219,3 +220,13 @@ def test_old_sizes_converted(tmp_path):
         ("search", "half", ""), ("recipe_of_day", "full", "compact"), ("favorites", "full", "6"),
         ("recent", "full", "3"), ("scan_product", "half", ""), ("add_recipe", "full", ""), ("stock_soon", "full", "6"),
     ]
+
+
+def test_stock_recipes_tile_needs_recipes_and_stock(logged_client, settings):
+    conn = connect(settings.db_path)
+    uid = conn.execute("SELECT id FROM users").fetchone()["id"]
+    assert "stock_recipes" in [t["id"] for t in home.catalog(conn, uid)]
+    users.set_module(conn, uid, "recipes", False)
+    assert "stock_recipes" not in [t["id"] for t in home.catalog(conn, uid)]
+    assert "stock_recipes" not in [t["id"] for t in home.layout(conn, uid)]
+    conn.close()
