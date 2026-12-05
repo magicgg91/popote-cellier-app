@@ -155,6 +155,14 @@ def test_spirit_details(conn, home):
     assert cellar.item(conn, gin, p["Alix"], TODAY)["details"]["botanicals"] == ["Genièvre", "algue", "citron"]
 
 
+def test_matches_ignore_common_words(conn, home):
+    hid, p = home
+    highland = cellar.create_item(conn, p["Alix"], hid, {"type": "whisky", "name": "Highland 12 ans", "producer": "Distillerie de Glenmorvan"}, [{}])
+    # « ans » ou « distillerie » ne suffisent pas ; un mot du nom, si.
+    assert cellar.matches(conn, hid, p["Alix"], "whisky", "Port Charlotte 10 ans", "Distillerie Bruichladdich", None) == []
+    assert [m["id"] for m in cellar.matches(conn, hid, p["Alix"], "whisky", "Highland 15 ans", "", None)] == [highland]
+
+
 def test_opened_level(conn, home):
     hid, p = home
     item = cellar.create_item(conn, p["Alix"], hid, {"type": "whisky", "name": "Niveau d'Essai"}, [{}, {}])

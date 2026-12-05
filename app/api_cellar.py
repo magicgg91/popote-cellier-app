@@ -9,7 +9,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import cellar, grapeminds, importer, openfoodfacts, photos, vision
+from . import cellar, grapeminds, importer, lmdw, openfoodfacts, photos, vision
 from .auth import current_user_id, module_user, refuse
 from .cellar import CellarError
 from .db import get_db
@@ -108,6 +108,11 @@ class NewPlaceIn(PlaceIn):
 class SettingsIn(Strict):
     hidden_types: list[Literal[cellar.TYPES]] | None = Field(default=None, max_length=10)  # type: ignore[valid-type]
     alert_months: int | None = None
+
+
+class LmdwIn(Strict):
+    household_id: int
+    url: str = Field(max_length=1000)
 
 
 class LabelIn(Strict):
@@ -364,6 +369,33 @@ def barcode(code: str, household: int, request: Request, user_id: int = Depends(
         except (importer.ImportFailed, photos.InvalidImage):
             pass
     return {"barcode": code, "item_id": None, "found": True, "fields": fields, "origin": origin}
+
+
+@router.post("/lmdw")
+def read_lmdw(body: LmdwIn, request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    """Brouillon tiré d'une fiche de La Maison du Whisky dont la personne a collé l'adresse.
+    Bouteille déjà connue du foyer (même code-barres) : son numéro, pour y ajouter des bouteilles."""
+    _run(lambda: cellar.require(conn, body.household_id, user_id, write=True))
+    try:
+        found = lmdw.read(body.url)
+    except lmdw.LmdwError as error:
+        refuse(error.code, error.status)
+    code = found["barcode"]
+    known = cellar.find_by_barcode(conn, body.household_id, user_id, code) if code else None
+    if known is not None:
+        return {"barcode": code, "item_id": known}
+    fields = {**found["fields"], "photo_id": None}
+    origin = found["origin"]
+    if found["photo_url"]:
+        # Comme pour Open Food Facts : la photo est gardée tout de suite (orpheline si rien n'est enregistré).
+        try:
+            _, _, content = importer.fetch(found["photo_url"], photos.MAX_BYTES, accept="image/avif,image/webp,image/*;q=0.8", user_agent=lmdw.USER_AGENT)
+            fields["photo_id"] = photos.store(conn, request.app.state.settings.data_dir, content, user_id)["id"]
+            origin["photo"] = {"source": lmdw.SOURCE, "method": "read", "confidence": "high", "reader": ""}
+        except (importer.ImportFailed, photos.InvalidImage):
+            pass
+    matches = cellar.matches(conn, body.household_id, user_id, fields["type"], fields.get("name", ""), fields.get("producer", ""), fields.get("vintage"))
+    return {"barcode": code, "item_id": None, "fields": fields, "origin": origin, "bottle": found["bottle"], "url": found["url"], "matches": matches}
 
 
 # --- GrapeMinds : clé personnelle, recherche d'un vin, choix du candidat, application à une fiche.

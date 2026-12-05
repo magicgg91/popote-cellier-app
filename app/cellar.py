@@ -34,7 +34,7 @@ GRID_MAX = 30
 MAX_BOTTLES = 120
 MAX_GUESTS = 20
 CONFIDENCES = ("high", "medium", "low")
-SOURCES = ("label", "openfoodfacts", "grapeminds")
+SOURCES = ("label", "openfoodfacts", "grapeminds", "lmdw")
 METHODS = ("read", "deduced")
 # Champs d'une fiche (colonnes) et détails propres à chaque type (JSON).
 ITEM_FIELDS = ("subtype", "name", "producer", "country", "region", "vintage", "abv")
@@ -44,7 +44,7 @@ WINE_DETAILS = (
 )
 SPIRIT_DETAILS = (
     "category", "age", "cask", "style", "botanicals", "pairings", "bottler", "peat",
-    "non_chill_filtered", "natural_color", "limited_edition", "sugar", "nose", "palate", "finish",
+    "non_chill_filtered", "natural_color", "limited_edition", "sugar", "nose", "palate", "finish", "source_url",
 )
 # Catégories proposées par type (codes traduits dans l'interface) ; le style d'un gin reste libre
 # (codes proposés dans l'interface, texte accepté).
@@ -350,6 +350,11 @@ def clean_details(item_type: str, details: dict | None) -> dict:
         elif key == "sugar":
             # Sucre ajouté en grammes par litre.
             value = _number(value, 0, 500, "sugar_invalid")
+        elif key == "source_url":
+            # Fiche d'origine (La Maison du Whisky…), ouverte par un lien.
+            value = str(value or "").strip()
+            if value and (not value.startswith("https://") or len(value) > 500 or any(c.isspace() for c in value)):
+                raise CellarError("details_invalid")
         elif key in NOTE_DETAILS:
             value = str(value or "").strip()
             if len(value) > NOTE_MAX:
@@ -788,10 +793,17 @@ def find_by_barcode(conn: sqlite3.Connection, household_id: int, user_id: int, b
     return None
 
 
+# Mots trop courants pour rapprocher deux fiches (« 12 ans » ne fait pas un doublon).
+MATCH_STOP_WORDS = {
+    "ans", "years", "year", "old", "les", "des", "the", "and", "aux", "sur", "domaine", "chateau", "maison", "distillerie",
+    "distillery", "distilleries", "rhumerie", "whisky", "whiskey", "rhum", "rum", "gin", "single", "malt", "cuvee",
+}
+
+
 def matches(conn: sqlite3.Connection, household_id: int, user_id: int, item_type: str, name: str, producer: str, vintage: int | None, limit: int = 3) -> list[dict]:
     """Fiches proches d'une lecture d'étiquette (« déjà en cave ? ») : même type, nom ou producteur communs."""
     access = require(conn, household_id, user_id)
-    words = [w for w in fold(f"{name} {producer}").split() if len(w) > 2][:8]
+    words = [w for w in fold(f"{name} {producer}").split() if len(w) > 2 and w not in MATCH_STOP_WORDS][:8]
     if not words or item_type not in TYPES:
         return []
     clauses = " OR ".join(["fold(name) LIKE ? OR fold(producer) LIKE ?"] * len(words))

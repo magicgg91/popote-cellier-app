@@ -2,7 +2,7 @@
 // partagé avec la modification. Rien n'est enregistré avant « Ajouter à la cave » :
 // la personne relit le brouillon, chaque champ lu garde sa pastille de provenance tant qu'elle n'y touche pas.
 import {
-  ApiError, createCellarItem, getCellar, getCellarItem, getCellarSettings, lookupCellarBarcode, photoUrl, readCellarLabel, updateCellarItem, uploadPhoto,
+  ApiError, createCellarItem, getCellar, getCellarItem, getCellarSettings, lookupCellarBarcode, photoUrl, readCellarLabel, readLmdw, updateCellarItem, uploadPhoto,
 } from "../api.js";
 import { GIN_STYLES, attempt, cellarErrorText, itemTitle, originPill, parseNumber } from "../cellar-ui.js";
 import { h, icon, replaceChildren } from "../dom.js";
@@ -18,7 +18,7 @@ const FLAVORS = ["sweetness", "acidity", "tannins", "alcohol", "body", "finish"]
 const WINE_KEYS = ["appellation", "color", "grapes", "drink_from", "drink_until", "peak", "serving_temp", "decanting", "pairings", "description", "tasting_note", "pairing_note", "window_note", "flavor"];
 const SPIRIT_KEYS = [
   "category", "age", "cask", "style", "botanicals", "pairings", "bottler", "peat",
-  "non_chill_filtered", "natural_color", "limited_edition", "sugar", "nose", "palate", "finish",
+  "non_chill_filtered", "natural_color", "limited_edition", "sugar", "nose", "palate", "finish", "source_url",
 ];
 const CATEGORIES = {
   whisky: ["single_malt", "blended_malt", "single_grain", "blend", "bourbon", "rye", "other"],
@@ -171,6 +171,9 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
       h("div", { class: "flavor-edit" }, selects.map(({ key, select }) => h("label", { class: "flavor-edit__item", for: select.id }, h("span", { class: "small" }, t(`cellar.flavor.${key}`)), select))),
       h("p", { class: "muted small field-hint" }, t("cellar.field.flavor.hint")));
   }
+
+  // Adresse de la fiche d'origine (La Maison du Whisky) : gardée telle quelle, sans champ à remplir.
+  controls.source_url = { get: () => initial.source_url ?? "", set: () => {} };
 
   // Photo : celle de l'étiquette, d'Open Food Facts, ou une autre prise par la personne.
   const photoBox = h("div", { class: "product-photo" });
@@ -565,6 +568,41 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
     replaceChildren(box, camera, form, h("button", { type: "button", class: "btn btn--ghost btn--block", onClick: () => choose() }, t("common.back")));
   }
 
+  async function lmdwFound(url) {
+    replaceChildren(box, h("p", { class: "loading muted", role: "status" }, t("cellar.lmdw.reading")));
+    try {
+      const result = await readLmdw(household.id, url);
+      if (result.item_id) {
+        toast(t("cellar.barcode.known"));
+        location.hash = `#/cave/${result.item_id}?ajout=1`;
+        return;
+      }
+      const note = h("p", { class: "notice notice--success", role: "status" }, icon("check"), h("span", {}, t("cellar.lmdw.read"), " ", t("cellar.label.check")));
+      showDraft({ fields: result.fields, origin: result.origin, bottle: result.bottle, barcode: result.barcode, matches: result.matches, note });
+    } catch (error) {
+      lmdwPanel(url, cellarErrorText(error));
+    }
+  }
+
+  function lmdwPanel(value = "", problem = "") {
+    const input = h("input", { class: "field", id: "lmdw-url", type: "url", inputmode: "url", autocomplete: "off", maxlength: "1000", placeholder: "https://www.whisky.fr/…", enterkeyhint: "go", value });
+    const alert = h("p", { class: "small warn-text", role: "alert" }, problem);
+    const form = h("form", { class: "card stack", novalidate: true },
+      h("label", { class: "label", for: "lmdw-url" }, t("cellar.lmdw.url")), input, alert,
+      h("button", { type: "submit", class: "btn btn--secondary btn--block" }, icon("link"), t("cellar.lmdw.read.action")));
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const url = input.value.trim();
+      if (!/^https:\/\/(www\.)?whisky\.fr\/\S+\.html/.test(url)) {
+        alert.textContent = t("cellar.error.lmdw_url_invalid");
+        return;
+      }
+      lmdwFound(url);
+    });
+    replaceChildren(box, form, h("button", { type: "button", class: "btn btn--ghost btn--block", onClick: () => choose() }, t("common.back")));
+    input.focus();
+  }
+
   function choose(problem = null) {
     scanner?.stop();
     scanner = null;
@@ -584,6 +622,7 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
       h("div", { class: "stack stack--sm" },
         way("camera", t("cellar.add.label"), vision.available ? t(vision.remote ? "cellar.add.label.remote" : "cellar.add.label.local", { service: vision.service }) : t("cellar.add.label.off"), () => photoInput.click(), !vision.available),
         way("barcode", t("cellar.add.barcode"), t("cellar.add.barcode.hint"), barcodePanel),
+        allowed.some((type) => type !== "wine") && way("link", t("cellar.add.lmdw"), t("cellar.add.lmdw.hint"), () => lmdwPanel()),
         way("pencil", t("cellar.add.manual"), null, () => showDraft({}))),
       photoInput,
     );

@@ -157,6 +157,7 @@ export const updateCellarPlace = (id, body) => api(`/api/cellar/places/${id}`, {
 export const deleteCellarPlace = (id) => api(`/api/cellar/places/${id}`, { method: "DELETE" });
 export const getCellarSettings = () => api("/api/cellar/settings");
 export const saveCellarSettings = (body) => api("/api/cellar/settings", { method: "PUT", body });
+export const readLmdw = (household, url) => api("/api/cellar/lmdw", { method: "POST", body: { household_id: household, url } });
 export const readCellarLabel = (household, photoId) => api("/api/cellar/label", { method: "POST", body: { household_id: household, photo_id: photoId } });
 export const lookupCellarBarcode = (code, household) => api(withQuery(`/api/cellar/barcode/${encodeURIComponent(code)}`, { household }));
 

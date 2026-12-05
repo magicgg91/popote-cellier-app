@@ -139,6 +139,9 @@ export function originPill(entry) {
   } else if (entry.source === "openfoodfacts") {
     tone = "base";
     text = t("cellar.origin.openfoodfacts");
+  } else if (entry.source === "lmdw") {
+    tone = "base";
+    text = t("cellar.origin.lmdw");
   }
   if (entry.method === "deduced") {
     tone = "deduced";

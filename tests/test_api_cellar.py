@@ -9,7 +9,7 @@ import httpx
 
 from PIL import Image
 
-from app import openfoodfacts, vision
+from app import importer, openfoodfacts, vision
 from app.db import connect
 
 KEY = "sk-ant-essai-0000000000009876"
@@ -187,3 +187,45 @@ def test_grapeminds_key_routes(logged_client, monkeypatch):
     assert c.delete("/api/me/grapeminds").json() == {"set": False}
     refused = c.post("/api/cellar/grapeminds/search", json={"household_id": hid, "producer": "Domaine", "name": "Vin d'Essai"})
     assert refused.status_code == 409 and refused.json()["detail"]["code"] == "grapeminds_no_key"
+
+
+def test_lmdw_route(logged_client, monkeypatch):
+    from app import lmdw
+
+    from tests.test_lmdw import PORT_CHARLOTTE, URL
+
+    c = logged_client
+    hid = household(c)
+    monkeypatch.setattr(lmdw, "read", lambda url: lmdw.from_html(PORT_CHARLOTTE, lmdw.check_url(url)))
+
+    def no_photo(*args, **kwargs):
+        raise importer.ImportFailed("unreachable", "hors ligne")
+
+    monkeypatch.setattr(importer, "fetch", no_photo)
+    bad = c.post("/api/cellar/lmdw", json={"household_id": hid, "url": "https://example.invalid/a.html"})
+    assert bad.status_code == 422 and bad.json()["detail"]["code"] == "lmdw_url_invalid"
+    draft = c.post("/api/cellar/lmdw", json={"household_id": hid, "url": URL}).json()
+    assert draft["fields"]["name"] == "Port Charlotte 10 ans" and draft["fields"]["photo_id"] is None
+    assert draft["barcode"] == "5055807409940" and draft["bottle"] == {"volume_ml": 700} and draft["matches"] == []
+    # Enregistrer le brouillon relu : provenance « La Maison du Whisky », adresse de la fiche gardée.
+    item = c.post("/api/cellar/items", json={
+        "household_id": hid, "type": draft["fields"]["type"], "name": draft["fields"]["name"], "producer": draft["fields"]["producer"],
+        "country": draft["fields"]["country"], "region": draft["fields"]["region"], "abv": draft["fields"]["abv"], "details": draft["fields"]["details"],
+        "bottles": [{**draft["bottle"], "barcode": draft["barcode"]}], "origin": draft["origin"],
+    }).json()
+    assert item["provenance"]["peat"]["source"] == "lmdw" and item["details"]["source_url"] == URL
+    # La même fiche une seconde fois : la bouteille est reconnue par son code-barres.
+    assert c.post("/api/cellar/lmdw", json={"household_id": hid, "url": URL}).json() == {"barcode": "5055807409940", "item_id": item["id"]}
+
+
+def test_lmdw_photo_kept(logged_client, monkeypatch):
+    from app import lmdw
+
+    from tests.test_lmdw import PORT_CHARLOTTE, URL
+
+    c = logged_client
+    hid = household(c)
+    monkeypatch.setattr(lmdw, "read", lambda url: {**lmdw.from_html(PORT_CHARLOTTE, URL), "barcode": None})
+    monkeypatch.setattr(importer, "fetch", lambda *args, **kwargs: (args[0], "image/jpeg", jpeg()))
+    draft = c.post("/api/cellar/lmdw", json={"household_id": hid, "url": URL}).json()
+    assert draft["fields"]["photo_id"] and draft["origin"]["photo"]["source"] == "lmdw"

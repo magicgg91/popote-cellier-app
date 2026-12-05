@@ -553,6 +553,15 @@ export async function cellarItemView({ params, query, profile, toast }) {
     return rows.length ? h("dl", { class: "card stack stack--sm detail-list" }, rows) : null;
   }
 
+  // Lien vers la fiche d'origine (les notes de dégustation et les avis restent sur le site).
+  function sourceLink() {
+    const url = item.details.source_url;
+    if (!url) return null;
+    const lmdw = /^https:\/\/(www\.)?whisky\.fr\//.test(url);
+    return h("a", { class: "btn btn--ghost btn--block", href: url, target: "_blank", rel: "noopener noreferrer" },
+      t(lmdw ? "cellar.lmdw.open" : "cellar.source.open"), icon("ext-link", "icon--xs"));
+  }
+
   function referenceNotes() {
     const d = item.details;
     const keys = ["nose", "palate", "finish"].filter((key) => d[key]);
@@ -703,6 +712,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
         onApply: async (fields) => Boolean(await act(() => applyItem(fields), t("cellar.grapeminds.applied"))),
       }) }, icon("link"), t("cellar.grapeminds.button")),
       detailsList(),
+      sourceLink(),
       referenceNotes(),
       texts(),
       bottlesSection(canWrite),
