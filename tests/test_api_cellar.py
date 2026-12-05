@@ -86,6 +86,27 @@ def test_settings_and_tiles(logged_client):
     assert c.put("/api/cellar/settings", json={"alert_months": 99}).status_code == 422
 
 
+def test_rebuy_api(logged_client):
+    c = logged_client
+    hid = household(c)
+    item = c.post("/api/cellar/items", json={
+        "household_id": hid, "type": "rum", "name": "Ambré d'Essai", "producer": "Rhumerie Inventée", "bottles": [{"purchased_at": "Caviste du Port"}],
+    }).json()
+    assert item["rebuy_at"] is None and item["bought_at"] == "Caviste du Port"
+    marked = c.put(f"/api/cellar/items/{item['id']}/rebuy", json={"on": True}).json()
+    assert marked["rebuy_at"]
+    assert c.get("/api/cellar").json()["items"][0]["rebuy_at"] == marked["rebuy_at"]
+    c.put("/api/me/tiles", json={"tiles": [{"id": "cellar_rebuy", "width": "full", "content": "3"}]})
+    assert c.get("/api/home").json()["data"]["cellar_rebuy"]["items"][0]["bought_at"] == "Caviste du Port"
+    assert c.put(f"/api/cellar/items/{item['id']}/rebuy", json={"on": False}).json()["rebuy_at"] is None
+    # À la sortie, seulement si la personne a coché.
+    bottle = item["bottles"][0]["id"]
+    out = c.post(f"/api/cellar/bottles/{bottle}/out", json={"status": "drunk", "rebuy": True}).json()
+    assert out["count"] == 0 and out["rebuy_at"]
+    assert c.put("/api/cellar/items/999/rebuy", json={"on": True}).status_code == 404
+    assert c.put(f"/api/cellar/items/{item['id']}/rebuy", json={}).status_code == 422
+
+
 def test_module_disabled(logged_client):
     logged_client.put("/api/me/modules/cellar", json={"enabled": False})
     # Désactivé par la personne : les routes restent permises (l'admin seul retire un module).

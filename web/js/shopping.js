@@ -18,11 +18,12 @@ export function shoppingText(lines) {
 }
 
 // Bouton « Copier la liste de courses » ; lines() donne les lignes au moment du clic.
-export function copyButton(lines, toast, extraClass = "btn--primary btn--lg", label = "shopping.copy") {
+// separator : « ; » pour la saisie multi-articles de Listo, un retour à la ligne pour une liste à lire.
+export function copyButton(lines, toast, extraClass = "btn--primary btn--lg", label = "shopping.copy", separator = null, copied = "shopping.copied") {
   return h("button", { type: "button", class: `btn btn--block ${extraClass}`, onClick: async () => {
     try {
-      await navigator.clipboard.writeText(shoppingText(lines()));
-      toast(t("shopping.copied"));
+      await navigator.clipboard.writeText(separator == null ? shoppingText(lines()) : lines().filter(Boolean).join(separator));
+      toast(t(copied));
     } catch {
       toast(t("shopping.copy_failed"));
     }

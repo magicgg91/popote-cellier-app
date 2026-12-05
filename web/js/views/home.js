@@ -10,7 +10,7 @@ import { itemDot, itemTitle, number, typeText, windowBadge } from "../cellar-ui.
 
 export const TILE_ICONS = {
   search: "search", recipe_of_day: "meal", add_recipe: "plus", import_recipe: "import", favorites: "heart", recent: "history",
-  stock_soon: "clock", stock_below: "basket", stock_recipes: "book", scan_product: "barcode", cellar_now: "wine", cellar_tastings: "star", add_bottle: "bottle",
+  stock_soon: "clock", stock_below: "basket", stock_recipes: "book", scan_product: "barcode", cellar_now: "wine", cellar_rebuy: "wine", cellar_tastings: "star", add_bottle: "bottle",
 };
 
 function details(recipe) {
@@ -196,6 +196,19 @@ function cellarNowTile(tile, data) {
   return sectionTile(tile, title, body, more);
 }
 
+// « À racheter » : les fiches marquées du foyer, avec le dernier lieu d'achat (sinon le producteur).
+function cellarRebuyTile(tile, data) {
+  const title = data.several && data.household ? `${t("home.tile.cellar_rebuy")} · ${data.household.name}` : t("home.tile.cellar_rebuy");
+  if (!data.household) return sectionTile(tile, title, h("p", { class: "muted small" }, h("a", { href: "#/cave" }, t("home.cellar.no_household"))));
+  const more = data.total > data.items.length && h("a", { class: "small tile__more", href: `#/cave?foyer=${data.household.id}&filtre=racheter` }, t("home.more", { n: data.total }));
+  const body = data.items.length
+    ? h("ul", { class: "mini-list" }, data.items.map((item) =>
+        h("li", {}, h("a", { class: "mini-row", href: `#/cave/${item.id}` },
+          h("span", { class: "row__main" }, h("span", { class: "mini-row__title" }, itemTitle(item)), h("span", { class: "muted small" }, item.bought_at || item.producer || typeText(item)))))))
+    : h("p", { class: "muted small" }, t("home.cellar_rebuy.empty"));
+  return sectionTile(tile, title, body, more);
+}
+
 function cellarTastingsTile(tile, data) {
   if (!data.household) return sectionTile(tile, t("home.tile.cellar_tastings"), h("p", { class: "muted small" }, h("a", { href: "#/cave" }, t("home.cellar.no_household"))));
   const body = data.items.length
@@ -254,6 +267,8 @@ export async function homeView({ profile }) {
         return stockRecipesTile(tile, data.data.stock_recipes);
       case "cellar_now":
         return cellarNowTile(tile, data.data.cellar_now);
+      case "cellar_rebuy":
+        return cellarRebuyTile(tile, data.data.cellar_rebuy);
       case "cellar_tastings":
         return cellarTastingsTile(tile, data.data.cellar_tastings);
       case "add_bottle":

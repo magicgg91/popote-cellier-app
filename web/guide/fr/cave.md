@@ -15,9 +15,9 @@ Les fiches sont rangées par type (vins, whiskys, rhums…). Pour chacune : le n
 - **Bientôt passé** : la fin de la période approche (6 mois avant, par défaut) ;
 - **Passé** : la période est finie.
 
-Les filtres croisent le type, la période de garde, la couleur et l'emplacement ; « Entamées » montre les fiches qui ont une bouteille ouverte, avec son niveau ; « Plus en cave » montre les fiches dont toutes les bouteilles sont sorties. « Chercher » trouve un vin par son nom, son domaine, sa région ou son appellation. L'onglet Chercher et la recherche de l'accueil trouvent aussi les bouteilles.
+Les filtres croisent le type, la période de garde, la couleur et l'emplacement ; « Entamées » montre les fiches qui ont une bouteille ouverte, avec son niveau ; « Plus en cave » montre les fiches dont toutes les bouteilles sont sorties ; « À racheter », celles que le foyer veut racheter (voir plus bas). « Chercher » trouve un vin par son nom, son domaine, sa région ou son appellation. L'onglet Chercher et la recherche de l'accueil trouvent aussi les bouteilles.
 
-Sur l'accueil, la tuile « À boire » montre les bouteilles à ouvrir en priorité (passées, puis bientôt passées, puis à boire), et « Dernières dégustations » ce que le foyer a noté. Elles s'ajoutent dans Réglages › Accueil, avec le raccourci « Ajouter une bouteille ».
+Sur l'accueil, la tuile « À boire » montre les bouteilles à ouvrir en priorité (passées, puis bientôt passées, puis à boire), « À racheter » les vins à racheter, et « Dernières dégustations » ce que le foyer a noté. Elles s'ajoutent dans Réglages › Accueil, avec le raccourci « Ajouter une bouteille ».
 
 ## Ajouter une bouteille
 
@@ -50,6 +50,18 @@ Touchez ⋮ à côté d'une bouteille :
 « Sorties » garde les bouteilles parties, avec leur date ; « Remettre en cave » annule une sortie faite par erreur.
 
 **Mon avis** est votre note et votre commentaire sur ce vin ; la note du foyer est la moyenne des avis. Les **dégustations** gardent chaque bouteille ouverte : la date, la note, avec qui. Chacun modifie ou supprime les siennes.
+
+## À racheter
+
+Sur la fiche d'un vin ou d'un spiritueux, « + À racheter » le met dans la liste à racheter, commune au foyer ; « Retirer » l'en sort. Quand vous sortez la dernière bouteille d'une fiche, la feuille « Sortir » propose aussi la case « À racheter », décochée : cochez-la si vous voulez en racheter.
+
+La marque s'enlève toute seule quand ce vin revient en cave : des bouteilles ajoutées sur sa fiche, ou une sortie annulée par « Remettre en cave ».
+
+Dans la cave, le filtre « À racheter » montre ces vins, en cave ou non, regroupés par lieu d'achat (le dernier noté sur leurs bouteilles), sinon par producteur. « Copier la liste » copie le tout, groupe par groupe, à coller où vous voulez. Cette liste n'est jamais envoyée à Listo : on rachète un vin chez un caviste ou un producteur, pas au supermarché.
+
+![Le filtre « À racheter »](images/a-racheter.webp)
+
+Sur l'accueil, la tuile « À racheter » montre les derniers vins marqués avec leur lieu d'achat ou leur producteur ; ajoutez-la dans Réglages › Accueil si votre accueil est déjà personnalisé.
 
 ## Les spiritueux
 

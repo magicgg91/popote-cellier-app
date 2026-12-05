@@ -2,7 +2,7 @@
 // avis, dégustations), réglages de la personne.
 import {
   addCellarBottles, addCellarTasting, applyWine, createHousehold, deleteCellarBottle, deleteCellarItem, deleteCellarTasting, getCellar, getCellarItem,
-  getAiService, getCellarPlace, getCellarSettings, openCellarBottle, photoUrl, restoreCellarBottle, reviewCellarItem, saveCellarSettings, setCellarBottleLevel, takeOutCellarBottle,
+  getAiService, getCellarPlace, getCellarSettings, openCellarBottle, photoUrl, restoreCellarBottle, reviewCellarItem, saveCellarSettings, setCellarBottleLevel, setCellarRebuy, takeOutCellarBottle,
   saveAiService, updateCellarBottle, updateCellarTasting,
 } from "../api.js";
 import {
@@ -13,6 +13,7 @@ import { segmentedChoice } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
 import { confirmAction, formatDay, sheet, starRating, todayIso } from "../recipe-ui.js";
+import { copyButton } from "../shopping.js";
 import { grapeMindsSheet } from "./cellar-grapeminds.js";
 import { lmdwUpdateSheet } from "./cellar-lmdw.js";
 
@@ -98,6 +99,7 @@ export async function cellarView({ query, profile, toast, rerender }) {
     q: (query.get("q") ?? "").trim(),
     out: false,
     opened: query.get("entamees") === "1",
+    rebuy: query.get("filtre") === "racheter",
   };
   const base = "#/cave";
   const results = h("div", { class: "stack stack--lg", "aria-live": "polite" });
@@ -105,7 +107,10 @@ export async function cellarView({ query, profile, toast, rerender }) {
 
   const windowOf = (item, filter) => (filter === "now" ? ["ready", "ending"].includes(item.window) : item.window === filter);
   function matches(item, { ignore = null } = {}) {
-    if (state.out ? item.count > 0 : item.count === 0) return false;
+    // « À racheter » : en cave ou plus en cave, seulement les fiches marquées.
+    if (state.rebuy) {
+      if (!item.rebuy_at) return false;
+    } else if (state.out ? item.count > 0 : item.count === 0) return false;
     if (ignore !== "type" && state.type !== "all" && item.type !== state.type) return false;
     if (ignore !== "color" && state.color && item.color !== state.color) return false;
     if (ignore !== "window" && state.window && !windowOf(item, state.window)) return false;
@@ -123,6 +128,7 @@ export async function cellarView({ query, profile, toast, rerender }) {
     const colors = data.colors.filter((color) => items.some((item) => item.color === color && matches(item, { ignore: "color" })));
     const windows = WINDOW_FILTERS.filter((filter) => items.some((item) => windowOf(item, filter) && matches(item, { ignore: "window" })));
     const outCount = items.filter((item) => item.count === 0).length;
+    const rebuyCount = items.filter((item) => item.rebuy_at).length;
     const openedCount = items.filter((item) => matches(item, { ignore: "opened" })).reduce((sum, item) => sum + item.opened, 0);
     replaceChildren(
       filters,
@@ -130,13 +136,14 @@ export async function cellarView({ query, profile, toast, rerender }) {
         h("div", { class: "filter-row", role: "group", "aria-label": t("cellar.filter.type") },
           chip(t("cellar.filter.all"), state.type === "all", () => change({ type: "all", color: null }), "type:all"),
           presentTypes.map((type) => chip(`${t(`cellar.type.${type}`)} · ${data.counts[type]}`, state.type === type, () => change({ type, color: type === "wine" ? state.color : null }), `type:${type}`))),
-      (windows.length > 0 || (colors.length > 1 && ["all", "wine"].includes(state.type)) || outCount > 0 || openedCount > 0 || state.opened) &&
+      (windows.length > 0 || (colors.length > 1 && ["all", "wine"].includes(state.type)) || outCount > 0 || openedCount > 0 || state.opened || rebuyCount > 0 || state.rebuy) &&
         h("div", { class: "filter-row", role: "group", "aria-label": t("cellar.filter.more") },
+          (rebuyCount > 0 || state.rebuy) && chip(t("cellar.filter.rebuy", { n: rebuyCount }), state.rebuy, () => change({ rebuy: !state.rebuy, out: false }), "rebuy"),
           (openedCount > 0 || state.opened) && chip(t("cellar.filter.opened", { n: openedCount }), state.opened, () => change({ opened: !state.opened }), "opened"),
           windows.map((filter) => chip(t(`cellar.filter.window.${filter}`), state.window === filter, () => change({ window: state.window === filter ? null : filter }), `window:${filter}`)),
           ["all", "wine"].includes(state.type) && colors.length > 1 &&
             colors.map((color) => chip([h("span", { class: `wine-dot wine-dot--${color}`, "aria-hidden": "true" }), t(`cellar.color.short.${color}`)], state.color === color, () => change({ color: state.color === color ? null : color }), `color:${color}`)),
-          outCount > 0 && chip(t("cellar.filter.out", { n: outCount }), state.out, () => change({ out: !state.out }), "out")),
+          outCount > 0 && chip(t("cellar.filter.out", { n: outCount }), state.out, () => change({ out: !state.out, rebuy: false }), "out")),
       places.length > 1 &&
         h("div", { class: "filter-row", role: "group", "aria-label": t("cellar.filter.place") },
           places.filter((place) => place.bottles > 0).map((place) => chip(`${place.name} · ${place.bottles}`, state.place === place.id, () => change({ place: state.place === place.id ? null : place.id }), `place:${place.id}`))),
@@ -168,6 +175,10 @@ export async function cellarView({ query, profile, toast, rerender }) {
     const shown = items.filter((item) => matches(item));
     if (!shown.length) {
       replaceChildren(results, h("p", { class: "card empty" }, t("cellar.nomatch")));
+      return;
+    }
+    if (state.rebuy) {
+      replaceChildren(results, rebuyGroups(shown, toast));
       return;
     }
     const groups = types.map((type) => ({ type, items: shown.filter((item) => item.type === type) })).filter((group) => group.items.length);
@@ -206,6 +217,31 @@ export async function cellarView({ query, profile, toast, rerender }) {
     results,
     canWrite && items.length > 0 && h("div", { class: "fab-space", "aria-hidden": "true" }),
     canWrite && items.length > 0 && h("a", { class: "fab", href: `#/cave/ajouter?foyer=${household.id}`, "aria-label": t("cellar.add") }, icon("plus")),
+  ];
+}
+
+// « À racheter » : groupé par dernier lieu d'achat, sinon par producteur ; « Copier la liste ».
+// Jamais envoyé à Listo : on rachète chez un caviste, un producteur…
+function rebuyGroups(items, toast) {
+  const groups = new Map();
+  for (const item of items) {
+    const kind = item.bought_at ? "bought" : item.producer ? "producer" : "none";
+    const name = item.bought_at || item.producer || "";
+    const key = `${kind}:${fold(name)}`;
+    if (!groups.has(key)) groups.set(key, { kind, name, items: [] });
+    groups.get(key).items.push(item);
+  }
+  const order = { bought: 0, producer: 1, none: 2 };
+  const sorted = [...groups.values()].sort((a, b) => order[a.kind] - order[b.kind] || fold(a.name).localeCompare(fold(b.name)));
+  const title = (group) => (group.kind === "none" ? t("cellar.rebuy.group.none") : group.name);
+  const lines = () => sorted.flatMap((group) => [title(group), ...group.items.map((item) => `- ${itemTitle(item)}`)]);
+  return [
+    sorted.map((group) =>
+      h("section", { class: "stack stack--sm" },
+        h("h2", { class: "group-name" }, title(group)),
+        group.kind !== "none" && h("p", { class: "muted small" }, t(`cellar.rebuy.group.${group.kind}`)),
+        h("div", { class: "group" }, group.items.map((item) => itemRow(item))))),
+    copyButton(lines, toast, "btn--secondary", "cellar.rebuy.copy", "\n", "cellar.rebuy.copied"),
   ];
 }
 
@@ -366,6 +402,21 @@ export async function cellarItemView({ params, query, profile, toast }) {
       h("div", { class: "form-row" }, h("label", { class: "label", for: "out-date" }, t("cellar.tasting.date")), date),
     );
     const save = h("button", { type: "button", class: "btn btn--primary btn--block" }, t(finished ? "cellar.finished.confirm" : "cellar.out.confirm"));
+    // Dernière bouteille de la fiche : « À racheter » proposé, décoché (un choix de la personne).
+    const last = !item.rebuy_at && item.bottles.filter((b) => ["cellar", "opened"].includes(b.status)).length === 1;
+    let rebuy = false;
+    const rebuyBox = h("button", {
+      type: "button", role: "checkbox", class: "pick-box", "aria-checked": "false", "aria-labelledby": "out-rebuy", "aria-describedby": "out-rebuy-hint",
+      onClick: () => {
+        rebuy = !rebuy;
+        rebuyBox.setAttribute("aria-checked", String(rebuy));
+        rebuyRow.classList.toggle("pick-row--off", !rebuy);
+      },
+    }, icon("check", "icon--sm"));
+    const rebuyRow = last && h("div", { class: "pick-row pick-row--off" }, rebuyBox,
+      h("span", { class: "row__main row__main--col" },
+        h("span", { class: "row__title", id: "out-rebuy" }, t("cellar.rebuy.on")),
+        h("span", { class: "muted small", id: "out-rebuy-hint" }, t("cellar.rebuy.last"))));
     replaceChildren(
       box2,
       !finished && segmentedChoice(t("cellar.out.status"), ["drunk", "gifted", "broken"].map((id2) => ({ id: id2, content: t(`cellar.status.${id2}`) })), status, (next) => {
@@ -378,6 +429,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
         tasting.hidden = next !== "drunk";
       }),
       tasting,
+      rebuyRow,
       save,
     );
     const dialog = sheet(t(finished ? "cellar.finished.title" : "cellar.out.title", { name: itemTitle(item) }), box2);
@@ -385,7 +437,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
       save.disabled = true;
       const text = comment.value.trim();
       const people = guests.value.split(",").map((g) => g.trim()).filter(Boolean);
-      const body = { status };
+      const body = { status, rebuy };
       if (status === "drunk" && (rating || text || people.length)) body.tasting = { rating, comment: text, guests: people, tasted_on: date.value || null };
       const next = await act(() => takeOutCellarBottle(bottle.id, body, todayIso()), t(finished ? "cellar.finished.done" : `cellar.out.done.${status}`));
       save.disabled = false;
@@ -702,6 +754,18 @@ export async function cellarItemView({ params, query, profile, toast }) {
     );
   }
 
+  // « À racheter » : marque commune au foyer, posée ou enlevée d'un geste.
+  function rebuyActions(canWrite) {
+    const toggle = (on) => act(() => setCellarRebuy(item.id, on, todayIso()), t(on ? "cellar.rebuy.added" : "cellar.rebuy.removed"));
+    if (item.rebuy_at) {
+      return h("div", { class: "row-actions row-actions--wrap" },
+        h("span", { class: "chip chip--accent" }, icon("check", "icon--sm"), t("cellar.rebuy.on")),
+        canWrite && h("button", { type: "button", class: "btn btn--ghost btn--compact btn--fit", "aria-label": t("cellar.rebuy.remove.label"), onClick: () => toggle(false) }, t("cellar.rebuy.remove")));
+    }
+    return canWrite && h("div", { class: "row-actions row-actions--wrap" },
+      h("button", { type: "button", class: "btn btn--soft btn--compact btn--fit", onClick: () => toggle(true) }, icon("plus", "icon--sm"), t("cellar.rebuy.add")));
+  }
+
   function draw() {
     const canWrite = item.household.access === "write";
     titleNode.textContent = itemTitle(item);
@@ -719,6 +783,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
           h("p", { class: "strong" }, [countText(item), item.opened > 0 && t(item.opened === 1 ? "cellar.opened.count.one" : "cellar.opened.count.other", { n: item.opened })].filter(Boolean).join(" · ")),
           FLAGS.some((flag) => item.details[flag]) && h("div", { class: "facts" }, FLAGS.filter((flag) => item.details[flag]).map((flag) => h("span", { class: "chip" }, t(`cellar.flag.${flag}`)))),
           h("div", { class: "row-actions row-actions--wrap" }, windowBadge(item.window), windowYears(item) && h("span", { class: "muted small" }, windowYears(item))),
+          rebuyActions(canWrite),
           item.rating != null && h("p", { class: "small" }, t("cellar.rating.household", { value: number(item.rating) })),
         ),
       ),

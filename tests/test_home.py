@@ -33,7 +33,7 @@ def test_home_without_recipes(logged_client):
     empty_stock = {"household": None, "several": False, "items": [], "total": 0}
     assert data["data"] == {
         "recipe_of_day": None, "favorites": {"items": [], "total": 0}, "recent": [],
-        "stock_soon": empty_stock, "stock_below": empty_stock, "cellar_now": empty_stock,
+        "stock_soon": empty_stock, "stock_below": empty_stock, "cellar_now": empty_stock, "cellar_rebuy": empty_stock,
         "stock_recipes": {**empty_stock, "ready": 0},
     }
 

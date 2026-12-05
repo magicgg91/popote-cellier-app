@@ -26,12 +26,13 @@ TILES: dict[str, dict] = {
     # Demande aussi les recettes (voir ALSO).
     "stock_recipes": {"module": "stock", "contents": COUNTS, "default": ("full", "3")},
     "cellar_now": {"module": "cellar", "contents": COUNTS, "default": ("full", "3")},
+    "cellar_rebuy": {"module": "cellar", "contents": COUNTS, "default": ("full", "3")},
     "cellar_tastings": {"module": "cellar", "contents": COUNTS, "default": ("full", "3")},
     "add_bottle": {"module": "cellar", "contents": (), "default": ("half", "")},
 }
 # Tuiles qui demandent un second module actif.
 ALSO = {"stock_recipes": "recipes"}
-DEFAULT_LAYOUT = ["search", "recipe_of_day", "add_recipe", "stock_soon", "stock_below", "stock_recipes", "cellar_now", "favorites", "recent"]
+DEFAULT_LAYOUT = ["search", "recipe_of_day", "add_recipe", "stock_soon", "stock_below", "stock_recipes", "cellar_now", "cellar_rebuy", "favorites", "recent"]
 # La recette du jour évite celles tirées ces derniers jours.
 NO_REPEAT_DAYS = 30
 
@@ -212,6 +213,8 @@ def home(conn: sqlite3.Connection, user_id: int, today: date) -> dict:
             data["stock_recipes"] = stock_recipes_tile(conn, user_id, today, int(tile["content"]))
         elif tile["id"] == "cellar_now":
             data["cellar_now"] = cellar.now(conn, user_id, today, int(tile["content"]))
+        elif tile["id"] == "cellar_rebuy":
+            data["cellar_rebuy"] = cellar.rebuy(conn, user_id, today, int(tile["content"]))
         elif tile["id"] == "cellar_tastings":
             data["cellar_tastings"] = cellar.recent_tastings(conn, user_id, int(tile["content"]))
     return {"tiles": tiles, "data": data}
