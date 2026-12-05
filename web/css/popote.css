@@ -330,6 +330,17 @@ button { cursor: pointer; }
 /* Pastille de la couleur en cours, au bout de la ligne « Apparence » de Mon compte. */
 .swatch--dot { width: 20px; height: 20px; flex: none; }
 
+/* Onglets soulignés, comme l'administration de Listo : une ligne sous l'en-tête, l'onglet
+   courant en couleur d'accent. Ce sont des liens (l'onglet est dans l'adresse). */
+.tabs { display: flex; border-bottom: 1px solid var(--color-border); margin-bottom: var(--space-2); }
+.tabs__tab {
+  flex: 1; min-height: var(--tap); display: grid; place-items: center; padding: 0 var(--space-1);
+  color: var(--color-text-2); font-weight: 600; text-decoration: none;
+  border-bottom: 3px solid transparent; margin-bottom: -1px;
+}
+.tabs__tab[aria-current="page"] { color: var(--color-text); border-bottom-color: var(--color-accent); }
+.tabs__tab:focus-visible { outline-offset: -3px; }
+
 /* ---------- 9. Navigation du bas (verre) ---------- */
 .nav {
   position: fixed; z-index: 10;

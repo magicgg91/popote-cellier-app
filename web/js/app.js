@@ -7,7 +7,7 @@ import { accountNewView, accountView, accountsView } from "./views/accounts.js";
 import { cellarItemView, cellarSettingsView, cellarView } from "./views/cellar.js";
 import { cellarAddView, cellarEditView } from "./views/cellar-form.js";
 import { cellarPlacesView, cellarPlaceView } from "./views/cellar-places.js";
-import { connectionsView, houseModelView } from "./views/connections.js";
+import { connectionsView } from "./views/connections.js";
 import { cookingView } from "./views/cooking.js";
 import { guideView } from "./views/guide.js";
 import { homeEditView } from "./views/home-edit.js";
@@ -76,7 +76,7 @@ const ROUTES = [
   { path: /^aide$/, view: guideView, nav: "settings", title: "help.title" },
   { path: /^aide\/([a-z0-9-]+)$/, view: guideView, nav: "settings", title: "help.title" },
   { path: /^reglages\/comptes$/, view: accountsView, nav: "settings", admin: true, title: "admin.title" },
-  { path: /^reglages\/modele-maison$/, view: houseModelView, nav: "settings", admin: true, title: "house.title" },
+  { path: /^reglages\/modele-maison$/, redirect: "#/reglages/comptes?onglet=reglages" },
   { path: /^reglages\/comptes\/nouveau$/, view: accountNewView, nav: "settings", admin: true, title: "accounts.add" },
   { path: /^reglages\/comptes\/(\d+)$/, view: accountView, nav: "settings", admin: true, title: "accounts.account" },
   { path: /^bienvenue$/, view: welcomeView, layout: "bare" },

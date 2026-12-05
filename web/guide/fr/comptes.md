@@ -1,6 +1,6 @@
 # Les comptes de la famille
 
-Cette page concerne l'administrateur : **Réglages › Administration**. On y trouve la liste des comptes, les demandes de compte, le modèle de la maison et l'export des données de toute la famille.
+Cette page concerne l'administrateur : **Réglages › Administration**, en deux onglets. **Comptes** : la liste des comptes et les demandes de compte. **Réglages** : le modèle de la maison et l'export des données de toute la famille.
 
 ## Créer un compte
 
@@ -34,12 +34,12 @@ Dans la partie **Sécurité** de la fiche :
 
 ## Modèle de la maison
 
-Réglages › Administration › **Modèle de la maison**, sous « Pour toute l'installation » (avec le module Cave) : un modèle de vision servi par [Ollama](https://ollama.com) sur le serveur de la famille, que tous les comptes peuvent utiliser pour lire les étiquettes. Il ne demande ni clé ni abonnement, et aucune photo ne quitte le serveur.
+Réglages › Administration, onglet **Réglages**, section **Modèle de la maison** (avec le module Cave) : un modèle de vision servi par [Ollama](https://ollama.com) sur le serveur de la famille, que tous les comptes peuvent utiliser pour lire les étiquettes. Il ne demande ni clé ni abonnement, et aucune photo ne quitte le serveur.
 
 - **Adresse d'Ollama** : par exemple `http://ollama:11434` si Ollama tourne dans un conteneur voisin.
 - **Modèle** : un modèle de vision déjà téléchargé dans Ollama (`ollama pull qwen2.5vl`, par exemple).
 
-![Réglages › Modèle de la maison](images/modele-maison.webp)
+![Administration, onglet Réglages](images/modele-maison.webp)
 
 « Tester la connexion » vérifie qu'Ollama répond et qu'il a bien ce modèle. « Retirer le modèle de la maison » le désactive pour tout le monde : seuls les comptes qui ont relié leur propre service d'IA peuvent alors lire les étiquettes. Si une adresse est déjà donnée par la configuration du serveur (`POPOTE_OLLAMA_URL`), la page la reprend ; ce qui est enregistré ici la remplace.
 

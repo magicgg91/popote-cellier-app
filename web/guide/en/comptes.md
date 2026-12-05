@@ -1,6 +1,6 @@
 # Family accounts
 
-This page is for the administrator: **Settings › Administration**. It holds the list of accounts, account requests, the house model and the export of the whole family's data.
+This page is for the administrator: **Settings › Administration**, in two tabs. **Accounts**: the list of accounts and account requests. **Settings**: the house model and the export of the whole family's data.
 
 ## Creating an account
 
@@ -34,12 +34,12 @@ In the **Security** part of the page:
 
 ## House model
 
-Settings › Administration › **House model**, under “For the whole installation” (with the Cellar module): a vision model served by [Ollama](https://ollama.com) on the family server, which every account can use to read labels. It needs no key and no subscription, and no photo leaves the server.
+Settings › Administration, **Settings** tab, **House model** section (with the Cellar module): a vision model served by [Ollama](https://ollama.com) on the family server, which every account can use to read labels. It needs no key and no subscription, and no photo leaves the server.
 
 - **Ollama address**: for example `http://ollama:11434` if Ollama runs in a neighbouring container.
 - **Model**: a vision model already downloaded in Ollama (`ollama pull qwen2.5vl`, for example).
 
-![Settings › House model](images/modele-maison.webp)
+![Administration, Settings tab](images/modele-maison.webp)
 
 “Test the connection” checks that Ollama answers and has that model. “Remove the house model” turns it off for everyone: only accounts that linked their own AI service can then read labels. If an address is already given by the server configuration (`POPOTE_OLLAMA_URL`), the page shows it; what you save here replaces it.
 

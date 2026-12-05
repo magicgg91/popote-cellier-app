@@ -247,12 +247,12 @@ async function aiFold(toast) {
 }
 
 
-// --- Réglages › Administration › Modèle de la maison (administrateur) : le serveur Ollama de la famille, commun
+// --- Administration › Réglages › Modèle de la maison : le serveur Ollama de la famille, commun
 // à tous les comptes, sans clé. Réglé ici plutôt que dans le fichier compose ; une valeur posée
 // par l'environnement sert tant que rien n'est enregistré ici.
-export async function houseModelView({ toast }) {
+export async function houseModelPanel({ toast }) {
   let home = await getHouseModel();
-  const box = h("div", { class: "stack stack--lg" });
+  const box = h("div", { class: "stack" });
   const problem = h("div", { class: "form-errors", role: "alert", tabindex: "-1" });
 
   async function run(action, message) {
@@ -284,7 +284,7 @@ export async function houseModelView({ toast }) {
     });
     replaceChildren(
       box,
-      h("p", { class: "muted" }, t("house.intro")),
+      h("p", { class: "muted small" }, t("house.intro")),
       h("p", { class: home.configured ? "notice notice--success" : "notice", role: "status" },
         home.configured ? t("house.state.on", { model: home.model }) : t("house.state.off")),
       home.from_env && h("p", { class: "muted small" }, t("house.from_env")),
@@ -304,9 +304,8 @@ export async function houseModelView({ toast }) {
           const result = await run(() => saveHouseModel({ url: "" }), t("house.removed"));
           if (result) { home = result; draw(); }
         } }, t("house.remove"))),
-      h("p", { class: "muted small section-help" }, t("house.privacy")),
     );
   }
   draw();
-  return [settingsHead(t("house.title"), "#/reglages/comptes"), box];
+  return box;
 }
