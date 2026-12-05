@@ -4,7 +4,7 @@
 import {
   ApiError, createCellarItem, getCellar, getCellarItem, getCellarSettings, lookupCellarBarcode, photoUrl, readCellarLabel, updateCellarItem, uploadPhoto,
 } from "../api.js";
-import { attempt, cellarErrorText, itemTitle, originPill, parseNumber } from "../cellar-ui.js";
+import { GIN_STYLES, attempt, cellarErrorText, itemTitle, originPill, parseNumber } from "../cellar-ui.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
 import { todayIso } from "../recipe-ui.js";
@@ -16,7 +16,20 @@ const TYPES = ["wine", "whisky", "rum", "gin", "other_spirit"];
 const COLORS = ["red", "white", "rose", "sparkling", "sweet", "orange"];
 const FLAVORS = ["sweetness", "acidity", "tannins", "alcohol", "body", "finish"];
 const WINE_KEYS = ["appellation", "color", "grapes", "drink_from", "drink_until", "peak", "serving_temp", "decanting", "pairings", "description", "tasting_note", "pairing_note", "window_note", "flavor"];
-const SPIRIT_KEYS = ["age", "cask", "style", "botanicals", "pairings"];
+const SPIRIT_KEYS = [
+  "category", "age", "cask", "style", "botanicals", "pairings", "bottler", "peat",
+  "non_chill_filtered", "natural_color", "limited_edition", "sugar", "nose", "palate", "finish",
+];
+const CATEGORIES = {
+  whisky: ["single_malt", "blended_malt", "single_grain", "blend", "bourbon", "rye", "other"],
+  rum: ["agricole", "traditional", "molasses", "spiced", "other"],
+};
+const FLAGS = ["non_chill_filtered", "natural_color", "limited_edition"];
+// Détails propres à certains types de spiritueux (retirés de l'envoi pour les autres).
+const ONLY_FOR = {
+  category: ["whisky", "rum"], bottler: ["whisky"], peat: ["whisky"], non_chill_filtered: ["whisky"], natural_color: ["whisky"],
+  limited_edition: ["whisky"], sugar: ["rum"], botanicals: ["gin"],
+};
 const LISTS = ["grapes", "botanicals", "pairings"];
 const INTEGERS = ["vintage", "drink_from", "drink_until", "peak", "decanting", "age"];
 const GRAPEMINDS = { source: "grapeminds", method: "read", confidence: "high", reader: "" };
@@ -72,6 +85,54 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
     input.addEventListener("input", watch(key));
     controls[key] = { get: () => input.value.trim(), set: (value) => (input.value = asText(value)), input };
     return h("div", { class: "form-row" }, labelRow(key, label, id), input, hint && h("p", { class: "muted small field-hint" }, hint));
+  }
+
+  function selectField(key, label, options) {
+    const id = `f-${key}`;
+    const select = h("select", { class: "field", id });
+    let type = null;
+    const fill = (forType) => {
+      type = forType;
+      const codes = options(forType);
+      const value = initial[key] ?? "";
+      // Une valeur libre déjà enregistrée (ancien style de gin) reste proposée.
+      const extra = value && !codes.includes(value) && (key !== "category") ? [value] : [];
+      replaceChildren(select, h("option", { value: "" }, "—"), [...codes, ...extra].map((code) =>
+        h("option", { value: code }, codes.includes(code) ? t(`cellar.${key === "style" ? "gin_style" : `category.${forType}`}.${code}`) : code)));
+      select.value = [...codes, ...extra].includes(value) ? value : "";
+    };
+    select.addEventListener("change", watch(key));
+    controls[key] = { get: () => select.value, set: (value) => (select.value = value ?? ""), fill, type: () => type };
+    fill(values.type);
+    return h("div", { class: "form-row" }, labelRow(key, label, id), select);
+  }
+
+  function segmentField(key, label, codes, textKey) {
+    let value = initial[key] ?? "";
+    const root = h("div", { class: "segmented", role: "radiogroup", "aria-label": label });
+    const draw = () => replaceChildren(root, codes.map((code) =>
+      h("button", {
+        type: "button", role: "radio", "aria-checked": String(value === code),
+        // Toucher le choix actif l'efface (champ facultatif).
+        onClick: () => {
+          value = value === code ? "" : code;
+          draw();
+          refreshPill(key);
+        },
+      }, t(`${textKey}.${code}`))));
+    controls[key] = { get: () => value, set: (next) => { value = next ?? ""; draw(); } };
+    draw();
+    return h("div", { class: "form-row" }, labelRow(key, label), root);
+  }
+
+  function checkField(key) {
+    const id = `f-${key}`;
+    const input = h("input", { type: "checkbox", id });
+    input.checked = Boolean(initial[key]);
+    input.addEventListener("change", watch(key));
+    controls[key] = { get: () => (input.checked ? "true" : ""), value: () => input.checked, set: (next) => (input.checked = Boolean(next)) };
+    pills[key] = h("span", { class: "pill-host" });
+    return h("label", { class: "check", for: id }, input, h("span", {}, t(`cellar.flag.${key}`)), pills[key]);
   }
 
   function colorField() {
@@ -172,8 +233,11 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
     h("div", { class: "stack", "data-for": "wine" }, colorField(), text("appellation", t("cellar.field.appellation"), { maxlength: "120" })),
     h("div", { class: "grid-2" }, text("region", t("cellar.field.region"), { maxlength: "80" }), text("country", t("cellar.field.country"), { maxlength: "60" })),
   );
-  // L'étiquette du producteur dépend du type (domaine pour un vin, marque ou distillerie sinon).
+  // L'étiquette du producteur dépend du type (domaine pour un vin, marque ou distillerie sinon),
+  // celle de la région aussi (zone pour un rhum).
   identity.querySelector('label[for="f-producer"]').replaceChildren(producerLabel);
+  const regionLabel = h("span");
+  identity.querySelector('label[for="f-region"]').replaceChildren(regionLabel);
 
   const wineDetails = h(
     "section",
@@ -188,14 +252,39 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
       text("serving_temp", t("cellar.field.serving_temp"), { maxlength: "40", placeholder: t("cellar.field.serving_temp.placeholder") }),
       text("decanting", t("cellar.field.decanting.minutes"), { inputmode: "numeric", maxlength: "4" })),
   );
+  // Style : liste pour un gin, texte libre pour les autres (montré seulement s'il est rempli, sauf « autre spiritueux »).
+  const styleSelect = selectField("style", t("cellar.field.style"), () => GIN_STYLES);
+  const styleSelectControl = controls.style;
+  const styleText = text("style", t("cellar.field.style"), { maxlength: "120" });
+  const styleTextControl = controls.style;
+  controls.style = {
+    get: () => (values.type === "gin" ? styleSelectControl.get() : styleTextControl.get()),
+    set: (value) => (values.type === "gin" ? styleSelectControl.set(value) : styleTextControl.set(value)),
+  };
+  const spiritTitle = h("h2", { class: "card-title", id: "f-spirit-title" });
   const spiritDetails = h(
     "section",
     { class: "card stack", "data-for": "spirit", "aria-labelledby": "f-spirit-title" },
-    h("h2", { class: "card-title", id: "f-spirit-title" }, t("cellar.form.spirit")),
-    h("div", { class: "grid-2" }, text("age", t("cellar.field.age.years"), { inputmode: "numeric", maxlength: "3" }), text("cask", t("cellar.field.cask"), { maxlength: "120" })),
-    text("style", t("cellar.field.style"), { maxlength: "120" }),
+    spiritTitle,
+    h("div", { "data-for": "whisky rum" }, selectField("category", t("cellar.field.category"), (type) => CATEGORIES[type] ?? [])),
+    h("div", { "data-for": "gin" }, styleSelect),
+    h("div", { "data-for": "whisky" }, segmentField("bottler", t("cellar.field.bottler"), ["official", "independent"], "cellar.bottler")),
+    h("div", { "data-for": "whisky rum other_spirit", class: "stack" },
+      h("div", { class: "grid-2" }, text("age", t("cellar.field.age.years"), { inputmode: "numeric", maxlength: "3" })),
+      text("cask", t("cellar.field.cask.finish"), { maxlength: "120" })),
+    h("div", { "data-for": "whisky" }, segmentField("peat", t("cellar.field.peat"), ["none", "light", "peated"], "cellar.peat")),
+    h("div", { "data-for": "whisky" }, FLAGS.map(checkField)),
+    h("div", { "data-for": "rum" }, text("sugar", t("cellar.field.sugar.unit"), { inputmode: "decimal", maxlength: "6" }, t("cellar.field.sugar.hint"))),
     h("div", { "data-for": "gin" }, text("botanicals", t("cellar.field.botanicals"), { maxlength: "600" }, t("cellar.field.list.hint"))),
+    h("div", { "data-for": initial.style ? "whisky rum other_spirit" : "other_spirit" }, styleText),
   );
+  const spiritNotes = h(
+    "details",
+    { class: "card stack", "data-for": "spirit" },
+    h("summary", { class: "card-title" }, t("cellar.notes.title")),
+    h("div", { class: "stack" }, ["nose", "palate", "finish"].map((key) => text(key, t(`cellar.field.${key}`), { rows: "2", maxlength: "1000" }))),
+  );
+  if (["nose", "palate", "finish"].some((key) => initial[key])) spiritNotes.open = true;
   const shared = h("section", { class: "card stack", "aria-label": t("cellar.field.pairings") }, text("pairings", t("cellar.field.pairings"), { maxlength: "600" }, t("cellar.field.list.hint")));
   const notes = h(
     "details",
@@ -210,12 +299,16 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
 
   function showSections() {
     const type = values.type;
-    for (const node of [identity, wineDetails, spiritDetails, notes, shared].flatMap((root) => [root, ...root.querySelectorAll("[data-for]")])) {
+    for (const node of [identity, wineDetails, spiritDetails, spiritNotes, notes, shared].flatMap((root) => [root, ...root.querySelectorAll("[data-for]")])) {
       const target = node.dataset?.for;
       if (!target) continue;
-      node.hidden = !(target === type || (target === "spirit" && type !== "wine"));
+      const targets = target.split(" ");
+      node.hidden = !(targets.includes(type) || (targets.includes("spirit") && type !== "wine"));
     }
     producerLabel.textContent = t(type === "wine" ? "cellar.field.producer.wine" : "cellar.field.producer.spirit");
+    regionLabel.textContent = t(type === "rum" ? "cellar.field.zone" : "cellar.field.region");
+    spiritTitle.textContent = t(`cellar.form.spirit.${type}`);
+    if (CATEGORIES[type] && controls.category.type() !== type) controls.category.fill(type);
   }
 
   // Ce que la personne voit maintenant (pour GrapeMinds : ne rien remplacer d'office).
@@ -282,7 +375,9 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
       const raw = controls[key].get();
       if (!raw) return null;
       const value = parseNumber(raw);
-      if (Number.isNaN(value) || (INTEGERS.includes(key) && !Number.isInteger(value))) throw new Error(key === "vintage" ? "vintage_invalid" : key === "age" ? "age_invalid" : key === "decanting" ? "details_invalid" : "year_invalid");
+      if (Number.isNaN(value) || (INTEGERS.includes(key) && !Number.isInteger(value))) {
+        throw new Error({ vintage: "vintage_invalid", age: "age_invalid", decanting: "details_invalid", sugar: "sugar_invalid" }[key] ?? "year_invalid");
+      }
       return value;
     };
     try {
@@ -295,10 +390,12 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
         if (key === "flavor") details.flavor = controls.flavor.value();
         else if (key === "color") details.color = controls.color.get() || null;
         else if (LISTS.includes(key)) details[key] = controls[key].get().split(",").map((s) => s.trim()).filter(Boolean);
-        else if (INTEGERS.includes(key)) details[key] = parse(key);
+        else if (INTEGERS.includes(key) || key === "sugar") details[key] = parse(key);
+        else if (FLAGS.includes(key)) details[key] = controls[key].value();
+        else if (["category", "bottler", "peat"].includes(key)) details[key] = controls[key].get() || null;
         else details[key] = controls[key].get();
       }
-      if (type !== "gin") delete details.botanicals;
+      for (const [key, types] of Object.entries(ONLY_FOR)) if (!types.includes(type)) delete details[key];
       out.details = details;
     } catch (error) {
       return { error: error.message };
@@ -336,6 +433,7 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
     identity,
     wineDetails,
     spiritDetails,
+    spiritNotes,
     shared,
     notes,
     bottles && h("section", { class: "card stack", "aria-labelledby": "f-bottles" }, h("h2", { class: "card-title", id: "f-bottles" }, t("cellar.form.bottles")), bottles.node),

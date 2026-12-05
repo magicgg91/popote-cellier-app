@@ -1032,6 +1032,20 @@ h3.guide__title { font-size: var(--text-item); }
 .cellar-row__end { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
 .cellar-count { font-weight: 600; font-size: var(--text-sm); white-space: nowrap; }
 .cellar-count--none { color: var(--color-text-2); font-weight: 500; }
+/* Niveau d'une bouteille entamée : petite bouteille remplie par quarts. */
+.level { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: var(--text-sm); color: var(--color-text); white-space: nowrap; }
+.level__bottle { position: relative; width: 14px; height: 26px; flex: none; border: 2px solid var(--color-accent-ink); border-radius: 4px 4px 5px 5px; overflow: hidden; }
+.level__fill { position: absolute; left: 0; right: 0; bottom: 0; background: var(--color-accent); opacity: 0.85; }
+.level-pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-1); }
+.level-pick button {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 64px; padding: 10px 0;
+  border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface);
+  font: inherit; font-weight: 600; color: var(--color-text); cursor: pointer;
+}
+.level-pick button[aria-checked="true"] { border: 2px solid var(--color-accent); background: var(--color-accent-soft); }
+.facts { display: flex; flex-wrap: wrap; gap: 6px; }
+.check { display: flex; align-items: center; gap: 12px; min-height: var(--tap-min); cursor: pointer; }
+.check input { width: 22px; height: 22px; flex: none; accent-color: var(--color-accent); }
 .cellar-hero { display: flex; gap: var(--space-2); align-items: center; }
 .cellar-hero__photo { width: 96px; height: 128px; flex: none; object-fit: cover; border-radius: var(--radius-md); background: var(--color-neutral-soft); }
 .cellar-hero__photo--empty, .cellar-photo--empty { display: grid; place-items: center; align-content: center; gap: 6px; color: var(--color-text-2); }

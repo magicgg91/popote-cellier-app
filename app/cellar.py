@@ -652,7 +652,7 @@ def place(conn: sqlite3.Connection, place_id: int, user_id: int) -> dict:
     """Un emplacement et ce qu'il contient : cases occupées d'une grille, bouteilles sans case."""
     row, access = _place_row(conn, place_id, user_id)
     bottles = conn.execute(
-        "SELECT b.id, b.item_id, b.slot_row, b.slot_col, b.status, b.volume_ml, i.type, i.name, i.vintage, i.producer, i.details"
+        "SELECT b.id, b.item_id, b.slot_row, b.slot_col, b.status, b.level, b.volume_ml, i.type, i.name, i.vintage, i.producer, i.details"
         " FROM cellar_bottles b JOIN cellar_items i ON i.id = b.item_id"
         " WHERE b.place_id = ? AND b.status IN ('cellar', 'opened') ORDER BY b.slot_row, b.slot_col, fold(i.name), b.id",
         (place_id,),
@@ -665,7 +665,7 @@ def place(conn: sqlite3.Connection, place_id: int, user_id: int) -> dict:
             continue
         details = json.loads(b["details"])
         shown.append({
-            **{k: b[k] for k in ("id", "item_id", "slot_row", "slot_col", "status", "volume_ml", "type", "name", "vintage", "producer")},
+            **{k: b[k] for k in ("id", "item_id", "slot_row", "slot_col", "status", "level", "volume_ml", "type", "name", "vintage", "producer")},
             "color": details.get("color"),
             "hidden": False,
         })

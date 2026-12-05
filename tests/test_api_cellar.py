@@ -58,6 +58,7 @@ def test_cellar_flow(logged_client):
     c.post(f"/api/cellar/bottles/{second}/open", params={"day": "2026-10-03"})
     level = c.put(f"/api/cellar/bottles/{second}/level", json={"level": 3}).json()
     assert next(b for b in level["bottles"] if b["id"] == second)["level"] == 3
+    assert next(b for b in c.get(f"/api/cellar/places/{place}").json()["bottles"] if b["id"] == second)["level"] == 3
     assert c.put(f"/api/cellar/bottles/{second}/level", json={"level": 7}).json()["detail"]["code"] == "level_invalid"
     assert c.put(f"/api/cellar/bottles/{first}/level", json={"level": 3}).status_code == 409
     c.post(f"/api/cellar/bottles/{second}/restore")

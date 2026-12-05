@@ -2,12 +2,12 @@
 // avis, dégustations), réglages de la personne.
 import {
   addCellarBottles, addCellarTasting, applyWine, createHousehold, deleteCellarBottle, deleteCellarItem, deleteCellarTasting, getCellar, getCellarItem,
-  getAiService, getCellarPlace, getCellarSettings, openCellarBottle, photoUrl, restoreCellarBottle, reviewCellarItem, saveCellarSettings, takeOutCellarBottle,
+  getAiService, getCellarPlace, getCellarSettings, openCellarBottle, photoUrl, restoreCellarBottle, reviewCellarItem, saveCellarSettings, setCellarBottleLevel, takeOutCellarBottle,
   saveAiService, updateCellarBottle, updateCellarTasting,
 } from "../api.js";
 import {
-  attempt, countText, itemDot, itemRow, itemTitle, number, originPill, parseNumber, placeText, slotText, sourceLine, typeText, volumeText,
-  windowBadge, windowYears,
+  attempt, categoryText, countText, itemDot, itemRow, itemTitle, levelGauge, levelText, number, originPill, parseNumber, placeText, slotText, sourceLine,
+  styleText, typeText, volumeText, windowBadge, windowYears,
 } from "../cellar-ui.js";
 import { segmentedChoice } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
@@ -19,6 +19,8 @@ const WINDOW_FILTERS = ["now", "ending", "early", "past"];
 const FLAVORS = ["sweetness", "acidity", "tannins", "alcohol", "body", "finish"];
 const fold = (text) => String(text ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 const dayText = (iso) => formatDay(iso, { day: "numeric", month: "short", year: "numeric" });
+const shortDay = (iso) => formatDay(iso, { day: "numeric", month: "short" });
+const FLAGS = ["non_chill_filtered", "natural_color", "limited_edition"];
 
 function head(title, back, kicker, ...actions) {
   return h(
@@ -94,6 +96,7 @@ export async function cellarView({ query, profile, toast, rerender }) {
     place: null,
     q: (query.get("q") ?? "").trim(),
     out: false,
+    opened: query.get("entamees") === "1",
   };
   const base = "#/cave";
   const results = h("div", { class: "stack stack--lg", "aria-live": "polite" });
@@ -106,6 +109,7 @@ export async function cellarView({ query, profile, toast, rerender }) {
     if (ignore !== "color" && state.color && item.color !== state.color) return false;
     if (ignore !== "window" && state.window && !windowOf(item, state.window)) return false;
     if (ignore !== "place" && state.place && !item.places.includes(state.place)) return false;
+    if (ignore !== "opened" && state.opened && !item.opened) return false;
     if (!state.q) return true;
     return fold(`${item.name} ${item.producer} ${item.region} ${item.appellation} ${item.vintage ?? ""} ${item.subtype}`).includes(fold(state.q));
   }
@@ -118,14 +122,16 @@ export async function cellarView({ query, profile, toast, rerender }) {
     const colors = data.colors.filter((color) => items.some((item) => item.color === color && matches(item, { ignore: "color" })));
     const windows = WINDOW_FILTERS.filter((filter) => items.some((item) => windowOf(item, filter) && matches(item, { ignore: "window" })));
     const outCount = items.filter((item) => item.count === 0).length;
+    const openedCount = items.filter((item) => matches(item, { ignore: "opened" })).reduce((sum, item) => sum + item.opened, 0);
     replaceChildren(
       filters,
       presentTypes.length > 1 &&
         h("div", { class: "filter-row", role: "group", "aria-label": t("cellar.filter.type") },
           chip(t("cellar.filter.all"), state.type === "all", () => change({ type: "all", color: null }), "type:all"),
           presentTypes.map((type) => chip(`${t(`cellar.type.${type}`)} · ${data.counts[type]}`, state.type === type, () => change({ type, color: type === "wine" ? state.color : null }), `type:${type}`))),
-      (windows.length > 0 || (colors.length > 1 && ["all", "wine"].includes(state.type)) || outCount > 0) &&
+      (windows.length > 0 || (colors.length > 1 && ["all", "wine"].includes(state.type)) || outCount > 0 || openedCount > 0 || state.opened) &&
         h("div", { class: "filter-row", role: "group", "aria-label": t("cellar.filter.more") },
+          (openedCount > 0 || state.opened) && chip(t("cellar.filter.opened", { n: openedCount }), state.opened, () => change({ opened: !state.opened }), "opened"),
           windows.map((filter) => chip(t(`cellar.filter.window.${filter}`), state.window === filter, () => change({ window: state.window === filter ? null : filter }), `window:${filter}`)),
           ["all", "wine"].includes(state.type) && colors.length > 1 &&
             colors.map((color) => chip([h("span", { class: `wine-dot wine-dot--${color}`, "aria-hidden": "true" }), t(`cellar.color.short.${color}`)], state.color === color, () => change({ color: state.color === color ? null : color }), `color:${color}`)),
@@ -337,7 +343,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
     return next;
   };
 
-  function outSheet(bottle) {
+  function outSheet(bottle, { finished = false } = {}) {
     let status = "drunk";
     let rating = null;
     const box2 = h("div", { class: "stack" });
@@ -353,10 +359,10 @@ export async function cellarItemView({ params, query, profile, toast }) {
       h("div", { class: "form-row" }, h("label", { class: "label", for: "out-guests" }, t("cellar.tasting.guests")), guests, h("p", { class: "muted small field-hint" }, t("cellar.tasting.guests.hint"))),
       h("div", { class: "form-row" }, h("label", { class: "label", for: "out-date" }, t("cellar.tasting.date")), date),
     );
-    const save = h("button", { type: "button", class: "btn btn--primary btn--block" }, t("cellar.out.confirm"));
+    const save = h("button", { type: "button", class: "btn btn--primary btn--block" }, t(finished ? "cellar.finished.confirm" : "cellar.out.confirm"));
     replaceChildren(
       box2,
-      segmentedChoice(t("cellar.out.status"), ["drunk", "gifted", "broken"].map((id2) => ({ id: id2, content: t(`cellar.status.${id2}`) })), status, (next) => {
+      !finished && segmentedChoice(t("cellar.out.status"), ["drunk", "gifted", "broken"].map((id2) => ({ id: id2, content: t(`cellar.status.${id2}`) })), status, (next) => {
         status = next;
         box2.querySelectorAll('[role="radio"]').forEach((button) => {
           const on = button.dataset.value === next;
@@ -368,14 +374,14 @@ export async function cellarItemView({ params, query, profile, toast }) {
       tasting,
       save,
     );
-    const dialog = sheet(t("cellar.out.title", { name: itemTitle(item) }), box2);
+    const dialog = sheet(t(finished ? "cellar.finished.title" : "cellar.out.title", { name: itemTitle(item) }), box2);
     save.addEventListener("click", async () => {
       save.disabled = true;
       const text = comment.value.trim();
       const people = guests.value.split(",").map((g) => g.trim()).filter(Boolean);
       const body = { status };
       if (status === "drunk" && (rating || text || people.length)) body.tasting = { rating, comment: text, guests: people, tasted_on: date.value || null };
-      const next = await act(() => takeOutCellarBottle(bottle.id, body, todayIso()), t(`cellar.out.done.${status}`));
+      const next = await act(() => takeOutCellarBottle(bottle.id, body, todayIso()), t(finished ? "cellar.finished.done" : `cellar.out.done.${status}`));
       save.disabled = false;
       if (next) dialog.close();
     });
@@ -413,29 +419,50 @@ export async function cellarItemView({ params, query, profile, toast }) {
     );
   }
 
+  // Niveau par quarts : un choix enregistré tout de suite.
+  function levelPicker(bottle) {
+    let current = bottle.level;
+    const buttons = [4, 3, 2, 1].map((level) =>
+      h("button", {
+        type: "button", role: "radio", "aria-checked": String(level === current), "data-level": String(level),
+        onClick: async () => {
+          if (level === current) return;
+          if (await act(() => setCellarBottleLevel(bottle.id, level, todayIso()), t("cellar.level.saved"))) {
+            current = level;
+            buttons.forEach((button) => button.setAttribute("aria-checked", String(Number(button.dataset.level) === current)));
+          }
+        },
+      }, levelGauge(level, { label: false }), h("span", {}, levelText(level))));
+    return h("div", { class: "stack stack--sm" },
+      h("p", { class: "label", id: "level-label" }, t("cellar.level.title")),
+      h("div", { class: "level-pick", role: "radiogroup", "aria-labelledby": "level-label" }, buttons));
+  }
+
   function bottleSheet(bottle) {
     const { where, extra } = bottleLine(bottle);
+    const opened = bottle.status === "opened";
     const dialog = sheet(
       where,
       extra && h("p", { class: "muted small" }, extra),
-      bottle.status === "opened" && h("p", { class: "notice", role: "status" }, t("cellar.bottle.opened.since", { date: dayText(bottle.opened_on) })),
+      opened && h("p", { class: "notice", role: "status" }, t("cellar.bottle.opened.since", { date: dayText(bottle.opened_on) })),
+      opened && levelPicker(bottle),
       h(
         "div",
         { class: "stack stack--sm" },
         h("button", { type: "button", class: "btn btn--primary btn--block", onClick: () => {
           dialog.close();
-          outSheet(bottle);
-        } }, t("cellar.out.action")),
+          outSheet(bottle, { finished: opened });
+        } }, t(opened ? "cellar.finished.action" : "cellar.out.action")),
         bottle.status === "cellar" && h("button", { type: "button", class: "btn btn--secondary btn--block", onClick: async () => {
           if (await act(() => openCellarBottle(bottle.id, todayIso()), t("cellar.opened.done"))) dialog.close();
         } }, t("cellar.open.action")),
-        bottle.status === "opened" && h("button", { type: "button", class: "btn btn--secondary btn--block", onClick: async () => {
-          if (await act(() => restoreCellarBottle(bottle.id, todayIso()), t("cellar.closed.done"))) dialog.close();
-        } }, t("cellar.open.undo")),
         h("button", { type: "button", class: "btn btn--secondary btn--block", onClick: () => {
           dialog.close();
           moveSheet(bottle);
         } }, t("cellar.move.action")),
+        opened && h("button", { type: "button", class: "btn btn--ghost btn--block", onClick: async () => {
+          if (await act(() => restoreCellarBottle(bottle.id, todayIso()), t("cellar.closed.done"))) dialog.close();
+        } }, t("cellar.open.undo")),
         h("button", { type: "button", class: "btn btn--ghost btn--danger-text btn--block", onClick: async () => {
           const ok = await confirmAction({ title: t("cellar.bottle.delete.title"), text: t("cellar.bottle.delete.text"), confirm: t("cellar.bottle.delete"), danger: true });
           if (ok && (await act(() => deleteCellarBottle(bottle.id, todayIso()), t("cellar.bottle.deleted")))) dialog.close();
@@ -504,13 +531,17 @@ export async function cellarItemView({ params, query, profile, toast }) {
       item.type === "wine" && row("color", t("cellar.field.color"), item.color && t(`cellar.color.short.${item.color}`)),
       item.type === "other_spirit" && row("subtype", t("cellar.field.subtype"), item.subtype),
       row("appellation", t("cellar.field.appellation"), d.appellation),
-      row("region", t("cellar.field.region"), item.region),
+      row("category", t(item.type === "gin" ? "cellar.field.style" : "cellar.field.category"), ["whisky", "rum"].includes(item.type) && d.category && categoryText(item)),
+      row("bottler", t("cellar.field.bottler"), d.bottler && t(`cellar.bottler.${d.bottler}`)),
+      row("region", t(item.type === "rum" ? "cellar.field.zone" : "cellar.field.region"), item.region),
       row("country", t("cellar.field.country"), item.country),
       row("vintage", t("cellar.field.vintage"), item.vintage),
       row("grapes", t("cellar.field.grapes"), list(d.grapes)),
       row("age", t("cellar.field.age"), d.age != null && t("cellar.age.value", { n: d.age })),
       row("cask", t("cellar.field.cask"), d.cask),
-      row("style", t("cellar.field.style"), d.style),
+      row("peat", t("cellar.field.peat"), d.peat && t(`cellar.peat.long.${d.peat}`)),
+      row("style", t("cellar.field.style"), d.style && styleText(d.style)),
+      row("sugar", t("cellar.field.sugar"), d.sugar != null && t("cellar.sugar.value", { n: number(d.sugar) })),
       row("botanicals", t("cellar.field.botanicals"), list(d.botanicals)),
       row("abv", t("cellar.field.abv"), item.abv != null && `${number(item.abv)} %`),
       row("drink_from", t("cellar.field.window"), windowYears(item)),
@@ -520,6 +551,19 @@ export async function cellarItemView({ params, query, profile, toast }) {
       row("pairings", t("cellar.field.pairings"), list(d.pairings)),
     ].filter(Boolean);
     return rows.length ? h("dl", { class: "card stack stack--sm detail-list" }, rows) : null;
+  }
+
+  function referenceNotes() {
+    const d = item.details;
+    const keys = ["nose", "palate", "finish"].filter((key) => d[key]);
+    if (!keys.length) return null;
+    return h(
+      "details",
+      { class: "card stack stack--sm" },
+      h("summary", { class: "card-title" }, t("cellar.notes.title")),
+      h("dl", { class: "stack stack--sm detail-list" }, keys.map((key) =>
+        h("div", { class: "detail-row" }, h("dt", { class: "muted small" }, t(`cellar.field.${key}`), " ", originPill(item.provenance[key])), h("dd", { class: "pre-line" }, d[key])))),
+    );
   }
 
   function texts() {
@@ -551,10 +595,12 @@ export async function cellarItemView({ params, query, profile, toast }) {
     const gone = item.bottles.filter((b) => !["cellar", "opened"].includes(b.status));
     const line = (bottle) => {
       const { where, extra } = bottleLine(bottle);
+      const opened = bottle.status === "opened";
       const content = [
         h("span", { class: "row__main row__main--col" },
           h("span", { class: "row__title" }, where),
-          h("span", { class: "muted small" }, [bottle.status === "opened" && t("cellar.bottle.opened"), extra].filter(Boolean).join(" · "))),
+          h("span", { class: "muted small" }, [opened && (bottle.opened_on ? t("cellar.opened.on", { date: shortDay(bottle.opened_on) }) : t("cellar.bottle.opened")), extra].filter(Boolean).join(" · "))),
+        opened && bottle.level && levelGauge(bottle.level),
       ];
       return canWrite
         ? h("button", { type: "button", class: "row row--link row--button", "aria-label": t("cellar.bottle.actions", { where }), onClick: () => bottleSheet(bottle) }, content, icon("more", "muted"))
@@ -644,8 +690,9 @@ export async function cellarItemView({ params, query, profile, toast }) {
         h(
           "div",
           { class: "stack stack--xs cellar-hero__text" },
-          h("p", { class: "muted small" }, [typeText(item), item.producer].filter(Boolean).join(" · ")),
-          h("p", { class: "strong" }, countText(item)),
+          h("p", { class: "muted small" }, (item.type === "wine" ? [typeText(item), item.producer] : [typeText(item), categoryText(item), item.country]).filter(Boolean).join(" · ")),
+          h("p", { class: "strong" }, [countText(item), item.opened > 0 && t(item.opened === 1 ? "cellar.opened.count.one" : "cellar.opened.count.other", { n: item.opened })].filter(Boolean).join(" · ")),
+          FLAGS.some((flag) => item.details[flag]) && h("div", { class: "facts" }, FLAGS.filter((flag) => item.details[flag]).map((flag) => h("span", { class: "chip" }, t(`cellar.flag.${flag}`)))),
           h("div", { class: "row-actions row-actions--wrap" }, windowBadge(item.window), windowYears(item) && h("span", { class: "muted small" }, windowYears(item))),
           item.rating != null && h("p", { class: "small" }, t("cellar.rating.household", { value: number(item.rating) })),
         ),
@@ -656,6 +703,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
         onApply: async (fields) => Boolean(await act(() => applyItem(fields), t("cellar.grapeminds.applied"))),
       }) }, icon("link"), t("cellar.grapeminds.button")),
       detailsList(),
+      referenceNotes(),
       texts(),
       bottlesSection(canWrite),
       reviewsSection(),
