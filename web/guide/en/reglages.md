@@ -43,6 +43,10 @@ See [Households](foyers.md).
 
 For the administrator only: the family's accounts, the **house model** (the server's vision model, which reads labels for everyone) and the export of the whole family's data. See [Family accounts](comptes.md).
 
+If the server is linked to an identity provider, the **Sign-in** section of the Settings tab keeps the **client secret** given by the provider: paste it, then “Save”. It is encrypted on the server and never shown again, only its last four characters. While it is missing, the “Sign in with …” button stays hidden.
+
+The server encrypts its secrets (sessions, provider secret, API keys, two-factor authentication) with an **encryption key** given by the `POPOTE_SECRET_KEY` variable. If the Settings tab says it is still in a file, copy the content of the `secret.key` file from the data folder into this variable (the `.env` file next to `compose.yaml`), then restart the container: the file is then deleted. Keep a copy of this key somewhere else: without it, everyone has to enter their API keys and set up two-factor authentication again.
+
 ## Help and About
 
 **Help** opens this guide. **About** gives the version running (a link to its code) and says whether an update is available: the check happens on its own, at most every six hours, and the button next to it runs it again straight away. To update, pull the new image and restart the container. The page also links to the project on GitHub, and gives the licence and the source of scanned product data (Open Food Facts).

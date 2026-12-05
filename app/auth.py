@@ -18,7 +18,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import accounts, twofactor, users
+from . import accounts, keys, twofactor, users
 from .accounts import AccountError
 from .config import Settings
 from .db import connect, get_db
@@ -27,23 +27,36 @@ log = logging.getLogger("popote.auth")
 PENDING_SECONDS = 5 * 60
 
 
-def build_oauth(settings: Settings) -> OAuth | None:
-    if not settings.oidc:
-        return None
-    oauth = OAuth()
-    oauth.register(
-        name="oidc",
-        server_metadata_url=f"{settings.oidc_issuer}/.well-known/openid-configuration",
-        client_id=settings.oidc_client_id,
-        client_secret=settings.oidc_client_secret(),
-        # PKCE S256 ; secret du client envoyé en HTTP Basic (client_secret_basic).
-        client_kwargs={
-            "scope": "openid profile",
-            "code_challenge_method": "S256",
-            "token_endpoint_auth_method": "client_secret_basic",
-        },
-    )
-    return oauth
+class OidcClient:
+    """Client OIDC construit à la demande, avec le secret rangé en base (reconstruit s'il change)."""
+
+    def __init__(self, settings: Settings):
+        self.settings = settings
+        self._secret = ""
+        self._oauth: OAuth | None = None
+
+    def get(self, conn, sealer) -> OAuth | None:
+        if not self.settings.oidc:
+            return None
+        secret = keys.oidc_secret(conn, sealer)
+        if not secret:
+            return None
+        if self._oauth is None or secret != self._secret:
+            oauth = OAuth()
+            oauth.register(
+                name="oidc",
+                server_metadata_url=f"{self.settings.oidc_issuer}/.well-known/openid-configuration",
+                client_id=self.settings.oidc_client_id,
+                client_secret=secret,
+                # PKCE S256 ; secret du client envoyé en HTTP Basic (client_secret_basic).
+                client_kwargs={
+                    "scope": "openid profile",
+                    "code_challenge_method": "S256",
+                    "token_endpoint_auth_method": "client_secret_basic",
+                },
+            )
+            self._oauth, self._secret = oauth, secret
+        return self._oauth
 
 
 def refuse(code: str, status: int = 400):
@@ -147,8 +160,12 @@ class NewPasswordIn(BaseModel):
     password: str = Field(max_length=500)
 
 
-def router(settings: Settings, oauth: OAuth | None) -> APIRouter:
+def router(settings: Settings) -> APIRouter:
     r = APIRouter()
+    client = OidcClient(settings)
+
+    def oidc(request: Request, conn) -> OAuth | None:
+        return client.get(conn, request.app.state.sealer)
 
     def limiter(request: Request):
         return request.app.state.limiter
@@ -160,7 +177,7 @@ def router(settings: Settings, oauth: OAuth | None) -> APIRouter:
         return {
             "setup": accounts.count(conn) == 0,
             "local_login": settings.local_login,
-            "oidc": {"name": settings.oidc_name} if settings.oidc else None,
+            "oidc": {"name": settings.oidc_name} if oidc(request, conn) else None,
             "dev": settings.dev,
             "step": step,
         }
@@ -235,13 +252,15 @@ def router(settings: Settings, oauth: OAuth | None) -> APIRouter:
         return RedirectResponse("/", status_code=303)
 
     @r.get("/auth/oidc")
-    async def oidc_start(request: Request):
+    async def oidc_start(request: Request, conn=Depends(get_db)):
+        oauth = oidc(request, conn)
         if oauth is None:
             raise HTTPException(status_code=404)
         return await oauth.oidc.authorize_redirect(request, f"{settings.public_url}/auth/callback")
 
     @r.get("/auth/callback")
-    async def oidc_callback(request: Request):
+    async def oidc_callback(request: Request, conn=Depends(get_db)):
+        oauth = oidc(request, conn)
         if oauth is None:
             raise HTTPException(status_code=404)
         back = lambda outcome: RedirectResponse(f"/#/connexion?oidc={outcome}", status_code=303)  # noqa: E731

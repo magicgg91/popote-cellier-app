@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import accounts, passwords, twofactor, users, vision
+from . import accounts, keys, passwords, twofactor, users, vision
 from .accounts import AccountError
 from .auth import current_user_id, refuse
 from .db import get_db
@@ -180,3 +180,32 @@ def check_house_model(request: Request, _: int = Depends(admin_id), conn=Depends
         refuse(error.code, error.status)
     return {**vision.house_status(conn, settings), "model_found": result["model_found"], "models": result["models"]}
 
+
+
+class OidcSecretIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    secret: str = Field(max_length=500)
+
+
+def secrets_status(request: Request, conn) -> dict:
+    """Ce que l'admin voit des secrets : où est la clé maîtresse, si le secret OIDC est enregistré (jamais sa valeur)."""
+    settings = request.app.state.settings
+    source = "env" if settings.secret_key else ("dev" if settings.dev and not settings.legacy_master_path.exists() else "file")
+    return {"master_key": source, "oidc": keys.oidc_status(conn, request.app.state.sealer, settings)}
+
+
+@router.get("/secrets")
+def get_secrets(request: Request, _: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
+    return secrets_status(request, conn)
+
+
+@router.put("/secrets/oidc")
+def put_oidc_secret(body: OidcSecretIn, request: Request, _: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
+    settings = request.app.state.settings
+    if not body.secret.strip() and settings.oidc and not settings.local_login:
+        refuse("oidc_secret_required", 409)  # sinon plus personne ne pourrait se connecter
+    try:
+        keys.set_oidc_secret(conn, request.app.state.sealer, body.secret)
+    except keys.KeysError as error:
+        refuse(error.code, error.status)
+    return secrets_status(request, conn)

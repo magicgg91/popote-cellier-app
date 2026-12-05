@@ -1,7 +1,7 @@
 """Chiffrement des secrets gardés en base (secret TOTP, jetons Listo, clés d'API)
 et empreintes (codes de secours, clés d'API).
 
-La clé maîtresse est générée au premier lancement dans DATA_DIR/secret.key ;
+La clé maîtresse vient de la variable POPOTE_SECRET_KEY (voir `Settings.master_key`) ;
 trois sous-clés en sont tirées. Une copie de la base seule ne livre donc ni
 les secrets ni de quoi deviner les codes de secours.
 """

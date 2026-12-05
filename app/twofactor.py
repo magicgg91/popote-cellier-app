@@ -39,7 +39,7 @@ def _secret(sealer: Sealer, row: sqlite3.Row) -> bytes | None:
     try:
         return sealer.open(row["totp_secret"], _context(row["id"]))
     except Exception:
-        # Clé secret.key perdue ou changée : le code est refusé ; un admin désactive la 2FA.
+        # Clé POPOTE_SECRET_KEY perdue ou changée : le code est refusé ; un admin désactive la 2FA.
         return None
 
 

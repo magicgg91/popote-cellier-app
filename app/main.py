@@ -14,7 +14,7 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import __version__, api, api_account, api_admin, api_cellar, api_export, api_home, api_households, api_import, api_listo, api_recipes, api_stock, auth, listo, photos, vision
+from . import __version__, api, api_account, api_admin, api_cellar, api_export, api_home, api_households, api_import, api_listo, api_recipes, api_stock, auth, keys, listo, photos, vision
 from .config import Settings
 from .db import connect, get_db, migrate
 from .limiter import Limiter
@@ -70,6 +70,28 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     if errors:
         # Message lisible dans le journal du conteneur, sans pile d'appels Python.
         raise SystemExit("Configuration invalide :\n" + "\n".join(f"- {error}" for error in errors))
+    sealer = Sealer(settings.master_key())
+    # Secrets en base, avant les middlewares qui en ont besoin (clé des sessions).
+    conn = connect(settings.db_path)
+    try:
+        migrate(conn)
+        adopted = keys.adopt_files(conn, settings, sealer)
+        session_secret = keys.session_key(conn, sealer)
+        oidc_ready = bool(keys.oidc_secret(conn, sealer))
+    finally:
+        conn.close()
+    if adopted:
+        log.info("Secrets repris en base, fichiers supprimés : %s", ", ".join(adopted))
+    if not settings.secret_key and not settings.dev:
+        log.warning(
+            "POPOTE_SECRET_KEY absente : la clé est encore lue dans DATA_DIR/secret.key. "
+            "Copiez son contenu dans POPOTE_SECRET_KEY ; le fichier sera alors supprimé."
+        )
+    if settings.oidc and not oidc_ready and not settings.local_login:
+        raise SystemExit(
+            "Configuration invalide :\n- Le secret du client OIDC n'est pas enregistré. Démarrez une fois avec "
+            "POPOTE_LOCAL_LOGIN=on et saisissez-le dans Administration › Réglages."
+        )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -111,7 +133,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="Popote & Cellier", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None)
     app.state.settings = settings
-    app.state.sealer = Sealer(settings.master_key())
+    app.state.sealer = sealer
     app.state.limiter = Limiter()
     app.state.build = web_version()
 
@@ -136,7 +158,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Ajouté après le contrôle d'origine, donc exécuté avant lui : la session est prête partout.
     app.add_middleware(
         SessionMiddleware,
-        secret_key=settings.session_secret(),
+        secret_key=session_secret,
         session_cookie="popote_session",
         max_age=settings.session_max_age,
         same_site="lax",
@@ -148,7 +170,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         conn.execute("SELECT 1")
         return {"status": "ok", "version": __version__}
 
-    app.include_router(auth.router(settings, auth.build_oauth(settings)))
+    app.include_router(auth.router(settings))
     app.include_router(api.router)
     app.include_router(api_account.router)
     app.include_router(api_admin.router)
