@@ -84,7 +84,8 @@ def collect_garbage(conn: sqlite3.Connection, data_dir: Path, now: datetime | No
             "SELECT id FROM photos p WHERE created_at < ?"
             " AND NOT EXISTS (SELECT 1 FROM recipes r WHERE r.photo_id = p.id)"
             " AND NOT EXISTS (SELECT 1 FROM recipe_steps s WHERE s.photo_id = p.id)"
-            " AND NOT EXISTS (SELECT 1 FROM stock_products sp WHERE sp.photo_id = p.id)",
+            " AND NOT EXISTS (SELECT 1 FROM stock_products sp WHERE sp.photo_id = p.id)"
+            " AND NOT EXISTS (SELECT 1 FROM cellar_items ci WHERE ci.photo_id = p.id)",
             (limit,),
         )
     ]

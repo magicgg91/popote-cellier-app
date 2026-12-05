@@ -5,7 +5,7 @@ import sqlite3
 import pytest
 from fastapi.testclient import TestClient
 
-from app import accounts, passwords, rescue, totp
+from app import accounts, passwords, rescue, totp, users
 from app.db import connect, list_migrations, migrate
 from app.limiter import Limiter
 from app.main import create_app
@@ -48,15 +48,16 @@ def test_admin_routes_refused_to_others(admin):
     assert response.status_code == 403 and response.json()["detail"]["code"] == "admin_only"
 
 
-def test_admin_grants_modules(admin):
+def test_admin_grants_modules(admin, monkeypatch):
+    monkeypatch.setitem(users.MODULES, "garden", False)
     created = admin.post("/api/admin/accounts", json={"username": "dominique"}).json()
     dominique, temporary = created["account"]["id"], created["temporary_password"]
     listed = next(a for a in admin.get("/api/admin/accounts").json()["accounts"] if a["id"] == dominique)
-    assert listed["modules"] == {"recipes": True, "stock": True}
+    assert listed["modules"] == {"recipes": True, "stock": True, "cellar": True}
     response = admin.put(f"/api/admin/accounts/{dominique}/modules/stock", json={"allowed": False})
     assert response.status_code == 200
-    assert next(a for a in response.json()["accounts"] if a["id"] == dominique)["modules"] == {"recipes": True, "stock": False}
-    assert admin.put(f"/api/admin/accounts/{dominique}/modules/cellar", json={"allowed": True}).json()["detail"]["code"] == "module_unavailable"
+    assert next(a for a in response.json()["accounts"] if a["id"] == dominique)["modules"] == {"recipes": True, "stock": False, "cellar": True}
+    assert admin.put(f"/api/admin/accounts/{dominique}/modules/garden", json={"allowed": True}).json()["detail"]["code"] == "module_unavailable"
     assert admin.put(f"/api/admin/accounts/{dominique}/modules/garage", json={"allowed": True}).status_code == 404
     assert admin.put("/api/admin/accounts/999/modules/stock", json={"allowed": True}).status_code == 404
     # Pour Dominique : le stock a disparu et ses routes sont refusées ; les recettes restent.
