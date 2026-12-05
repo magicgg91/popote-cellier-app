@@ -32,15 +32,17 @@ In the **Security** part of the page:
 - **Unlink** the identity provider: their next sign-in with it, with the same username, will link the account again.
 - **Disable the account**: the person is signed out and can no longer get in; their recipes and data remain. “Re-enable the account” gives them access again.
 
-## Label reading
+## House model
 
-Settings › My account › Connections, under “For the whole installation” (visible to the administrator only): the **Label reading** block chooses who reads label photos, to add a bottle to the cellar:
+Settings › **House model** (administrator only, with the Cellar module): a vision model served by [Ollama](https://ollama.com) on the family server, which every account can use to read labels. It needs no key and no subscription, and no photo leaves the server.
 
-- **Local model, then Claude**: the family server's model first; Claude only if it does not find the wine's name.
-- **Local model only**: no photo leaves the server.
-- **Claude only**: each photo is sent to Anthropic.
-- **Off**: barcode or manual entry only.
+- **Ollama address**: for example `http://ollama:11434` if Ollama runs in a neighbouring container.
+- **Model**: a vision model already downloaded in Ollama (`ollama pull qwen2.5vl`, for example).
 
-The **Local model (Ollama)** block says whether a model is set up: it is set in the server configuration (`POPOTE_OLLAMA_URL`, see `.env.example`). In the **Claude (Anthropic)** block, paste an Anthropic API key: it is encrypted on the server and never shown again. The monthly cap limits the number of Claude reads; beyond it, bottles are entered by hand until the next month. The person always checks the draft before saving.
+![Settings › House model](images/modele-maison.webp)
+
+“Test the connection” checks that Ollama answers and has that model. “Remove the house model” turns it off for everyone: only accounts that linked their own AI service can then read labels. If an address is already given by the server configuration (`POPOTE_OLLAMA_URL`), the page shows it; what you save here replaces it.
+
+Each person then chooses, in their own [Connections](reglages.md), who reads their labels: the house model, their own AI service, or one then the other.
 
 > There is always at least one active administrator who signs in with a password, for the day the identity provider is down.

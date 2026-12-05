@@ -2,7 +2,7 @@
    POPOTE & CELLIER — variables de thème et composants
    Inspiré du kit de design de Listo : mêmes tailles, espacements, rayons et
    zones tactiles ; la couleur d'accent choisie teinte tout le thème.
-   <html data-theme="light|dark|auto" data-accent="terracotta|olive|blue|plum|fir">
+   <html data-theme="light|dark|auto" data-accent="terracotta|olive|blue|plum|fir|graphite">
    Chaque couleur est écrite une fois : light-dark(clair, sombre).
    ========================================================================== */
 
@@ -82,7 +82,8 @@
 /* ---------- 3. Couleurs d'accent ----------
    L'accent teinte tout : fond, surfaces, textes, bordures. Les neutres de chaque
    accent reprennent la clarté de la palette terracotta, avec la teinte de l'accent
-   (OKLCH). Contraste vérifié dans les deux thèmes : texte 7:1, texte secondaire et
+   (OKLCH). Graphite est un accent sans teinte : gris très foncé en clair, gris clair
+   en sombre. Contraste vérifié dans les deux thèmes : texte 7:1, texte secondaire et
    encre d'accent 4.5:1, bordures des champs 3:1. */
 :root, [data-accent="terracotta"] {
   --color-bg: light-dark(#F7F3EE, #16110E);
@@ -154,12 +155,27 @@
   --color-on-accent: light-dark(#FFFFFF, #08170F);
   --color-glass: light-dark(rgba(255, 255, 255, 0.86), rgba(14, 32, 27, 0.86));
 }
+[data-accent="graphite"] {
+  --color-bg: light-dark(#F3F4F6, #121315);
+  --color-surface: light-dark(#FFFFFF, #1C1D20);
+  --color-text: light-dark(#1C1E22, #ECEDF0);
+  --color-text-2: light-dark(#5A5F67, #A8ACB3);
+  --color-border: light-dark(#DDE0E4, #303237);
+  --color-control: light-dark(#868B93, #6E737A);
+  --color-neutral-soft: light-dark(#E8EAED, #26282C);
+  --color-accent: light-dark(#3A3E45, #C8CCD2);
+  --color-accent-soft: light-dark(#E4E6EA, #2C2F34);
+  --color-accent-ink: light-dark(#2E3137, #DADDE2);
+  --color-on-accent: light-dark(#FFFFFF, #121315);
+  --color-glass: light-dark(rgba(255, 255, 255, 0.86), rgba(28, 29, 32, 0.86));
+}
 /* Pastilles du choix de couleur : leur propre teinte, quel que soit l'accent courant. */
 .swatch[data-value="terracotta"] { --swatch: light-dark(#B9512C, #E07A52); }
 .swatch[data-value="olive"] { --swatch: light-dark(#5E6B2E, #A3B567); }
 .swatch[data-value="blue"] { --swatch: light-dark(#2A66DE, #5B8DEF); }
 .swatch[data-value="plum"] { --swatch: light-dark(#7B3B6A, #C98AB8); }
 .swatch[data-value="fir"] { --swatch: light-dark(#2E6B5B, #6FB8A3); }
+.swatch[data-value="graphite"] { --swatch: light-dark(#3A3E45, #C8CCD2); }
 
 /* ---------- 4. Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
@@ -300,7 +316,9 @@ button { cursor: pointer; }
 }
 .segmented button[aria-checked="true"] { background: var(--color-surface); font-weight: 600; box-shadow: var(--shadow-1); }
 
-.swatches { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-0); }
+/* Six couleurs : deux rangées de trois sur téléphone (les noms ne se chevauchent pas), une seule plus large. */
+.swatches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-1) var(--space-0); }
+@media (min-width: 560px) { .swatches { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 .swatch-item { display: grid; justify-items: center; gap: var(--space-0); font-size: var(--text-sm); color: var(--color-text-2); text-align: center; }
 .swatch {
   width: var(--tap); height: var(--tap); border: 0; border-radius: var(--radius-pill);

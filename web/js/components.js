@@ -7,7 +7,7 @@ export const THEMES = [
   { id: "dark", icon: "moon" },
   { id: "auto", icon: "auto" },
 ];
-export const ACCENTS = ["terracotta", "olive", "blue", "plum", "fir"];
+export const ACCENTS = ["terracotta", "olive", "blue", "plum", "fir", "graphite"];
 export const MODULE_ICONS = { recipes: "book", stock: "basket", cellar: "wine" };
 
 // Groupe de boutons radio : un seul choix, flèches gauche et droite pour changer.

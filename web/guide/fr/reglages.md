@@ -10,12 +10,13 @@ La carte en haut des réglages ouvre **Mon compte**. Tout ce qui s'y trouve ne c
 
 - **Mot de passe** : le changer ferme vos sessions ouvertes sur les autres appareils. Si le serveur a un fournisseur d'identité, cette page dit aussi si votre compte y est relié : il s'y relie à votre première connexion avec lui, avec le même identifiant.
 - **Double authentification** (facultative) : le badge dit si elle est activée. En plus du mot de passe, un code à 6 chiffres donné par une application d'authentification (Aegis, 2FAS, Google Authenticator, Bitwarden…). Scannez le QR code, saisissez un code pour vérifier, puis gardez précieusement les **codes de secours** : ils ne s'affichent qu'une fois, et chacun remplace une fois le code du téléphone.
-- **Apparence** : le thème (clair, sombre, ou auto, qui suit le téléphone) et la couleur d'accent (terracotta, olive, bleu, prune ou sapin), qui teinte toute l'application.
+- **Apparence** : le thème (clair, sombre, ou auto, qui suit le téléphone) et la couleur d'accent (terracotta, olive, bleu, prune, sapin ou graphite), qui teinte toute l'application.
 - **Langue** : français ou anglais. « Automatique » suit la langue du navigateur. Ce guide suit le même choix.
 - **Connexions** : les services reliés à Popote, un bloc par service. Fermé, un bloc dit en une ligne où en est le service (connecté, clé enregistrée, requêtes restantes…) ; touchez-le pour l'ouvrir.
   - **Listo** : l'adresse de votre Listo et la connexion qui permet « Envoyer à Listo ». Voir [Envoyer à Listo](listo.md).
   - **GrapeMinds** (avec le module Cave) : votre clé d'API GrapeMinds, pour compléter les fiches de vin (voir [La cave](cave.md)). Collez la clé, puis « Enregistrer la clé » ; « Tester la connexion » vérifie que GrapeMinds l'accepte et met à jour le nombre de requêtes restantes ce mois-ci. La clé est chiffrée sur le serveur et n'est jamais réaffichée : seuls ses 4 derniers caractères le sont. Personne d'autre, pas même l'administrateur, ne peut la lire. « Remplacer la clé » et « Supprimer la clé » sont à côté.
-  - **Pour toute l'installation** (administrateur seulement) : la lecture des étiquettes, le modèle local (Ollama) et Claude (Anthropic). Voir [Les comptes de la famille](comptes.md).
+  - **Service d'IA** (avec le module Cave) : votre propre service, pour lire les étiquettes : OpenAI (ChatGPT), Anthropic (Claude), Mistral, Gemini, OpenRouter, ou une adresse compatible OpenAI (un Ollama sur votre ordinateur, LM Studio…). Choisissez le service, gardez le modèle proposé ou changez-le, collez votre clé d'API, puis « Enregistrer » ; « Tester la connexion » vérifie que le service répond et connaît le modèle. Un abonnement grand public (ChatGPT Plus, Claude Pro…) ne donne pas de clé : elle se crée dans la console développeur du fournisseur. Comme pour GrapeMinds, la clé est chiffrée et n'est jamais réaffichée, même à l'administrateur. Le plafond mensuel limite le nombre de lectures par votre service.
+  - **Lecture des étiquettes** (avec le module Cave) : qui lit vos photos d'étiquettes. **Modèle de la maison, puis le mien** : le modèle du serveur de la famille d'abord, votre service seulement s'il ne trouve pas le nom ; **Modèle de la maison seulement** : aucune photo ne quitte le serveur ; **Mon service seulement** : chaque photo part chez votre fournisseur ; **Désactivée** : code-barres ou saisie à la main. Le modèle de la maison est réglé par l'administrateur (voir [Les comptes de la famille](comptes.md)).
 
 ![Réglages › Connexions](images/connexions.webp)
 - **Mes données** : « Exporter mes données » télécharge un fichier ZIP : toutes les recettes et leurs photos, avec vos favoris, notes, commentaires et historique, vos foyers, le stock et la cave que vous voyez (sans votre clé GrapeMinds). Les données sont au format JSON, lisible par d'autres logiciels.
@@ -39,7 +40,7 @@ Voir [Les foyers](foyers.md).
 
 ## Administration
 
-Pour l'administrateur seulement : les comptes de la famille, la lecture des étiquettes et l'export des données de toute la famille. Voir [Les comptes de la famille](comptes.md).
+Pour l'administrateur seulement : **Administration** (les comptes de la famille et l'export des données de toute la famille) et **Modèle de la maison** (le modèle de vision du serveur, qui lit les étiquettes pour tous). Voir [Les comptes de la famille](comptes.md).
 
 ## Aide et À propos
 

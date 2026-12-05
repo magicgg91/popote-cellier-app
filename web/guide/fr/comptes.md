@@ -32,15 +32,17 @@ Dans la partie **Sécurité** de la fiche :
 - **Délier** le fournisseur d'identité : sa prochaine connexion avec lui, avec le même identifiant, reliera de nouveau le compte.
 - **Désactiver le compte** : la personne est déconnectée et ne peut plus entrer ; ses recettes et ses données restent. « Réactiver le compte » lui rend l'accès.
 
-## Lecture des étiquettes
+## Modèle de la maison
 
-Réglages › Mon compte › Connexions, sous « Pour toute l'installation » (visible de l'administrateur seulement) : le bloc **Lecture des étiquettes** choisit qui lit les photos d'étiquettes, pour ajouter une bouteille à la cave :
+Réglages › **Modèle de la maison** (administrateur seulement, avec le module Cave) : un modèle de vision servi par [Ollama](https://ollama.com) sur le serveur de la famille, que tous les comptes peuvent utiliser pour lire les étiquettes. Il ne demande ni clé ni abonnement, et aucune photo ne quitte le serveur.
 
-- **Modèle local, puis Claude** : le modèle du serveur de la famille d'abord ; Claude seulement s'il ne trouve pas le nom du vin.
-- **Modèle local seulement** : aucune photo ne quitte le serveur.
-- **Claude seulement** : chaque photo est envoyée à Anthropic.
-- **Désactivée** : ajout par code-barres ou à la main seulement.
+- **Adresse d'Ollama** : par exemple `http://ollama:11434` si Ollama tourne dans un conteneur voisin.
+- **Modèle** : un modèle de vision déjà téléchargé dans Ollama (`ollama pull qwen2.5vl`, par exemple).
 
-Le bloc **Modèle local (Ollama)** dit si un modèle est réglé : il se règle dans la configuration du serveur (`POPOTE_OLLAMA_URL`, voir `.env.example`). Dans le bloc **Claude (Anthropic)**, collez une clé d'API Anthropic : elle est chiffrée sur le serveur et n'est jamais réaffichée. Le plafond mensuel limite le nombre de lectures par Claude ; au-delà, l'ajout se fait à la main jusqu'au mois suivant. La personne relit toujours le brouillon avant d'enregistrer.
+![Réglages › Modèle de la maison](images/modele-maison.webp)
+
+« Tester la connexion » vérifie qu'Ollama répond et qu'il a bien ce modèle. « Retirer le modèle de la maison » le désactive pour tout le monde : seuls les comptes qui ont relié leur propre service d'IA peuvent alors lire les étiquettes. Si une adresse est déjà donnée par la configuration du serveur (`POPOTE_OLLAMA_URL`), la page la reprend ; ce qui est enregistré ici la remplace.
+
+Chaque personne choisit ensuite, dans ses propres [Connexions](reglages.md), qui lit ses étiquettes : le modèle de la maison, son propre service d'IA, ou l'un puis l'autre.
 
 > Il reste toujours au moins un administrateur actif qui se connecte par mot de passe, pour le jour où le fournisseur d'identité serait en panne.

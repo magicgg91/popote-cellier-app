@@ -40,8 +40,8 @@ Toute la configuration passe par des variables d'environnement, toutes visibles 
 | `POPOTE_LOCAL_LOGIN` | `off` : plus de connexion par mot de passe, fournisseur seulement | activée |
 | `POPOTE_UPDATE_CHECK` | `off` : plus de vérification des mises à jour (Réglages › À propos, API publique de GitHub, au plus toutes les 6 heures) | activée |
 | `POPOTE_LOG_LEVEL` | Niveau du journal : `debug`, `info`, `warning`, `error` | `info` |
-| `POPOTE_OLLAMA_URL` | Serveur Ollama pour lire les étiquettes de la cave avec un modèle de la maison, proposé à tous (ex. `http://ollama:11434`). Chacun peut aussi relier son propre service d'IA dans Réglages › Connexions | vide |
-| `POPOTE_OLLAMA_MODEL` | Modèle de vision d'Ollama | `qwen2.5vl` |
+| `POPOTE_OLLAMA_URL` | Facultatif : se règle plutôt dans l'interface (Réglages › Modèle de la maison, administrateur). Serveur Ollama du modèle de la maison, proposé à tous pour lire les étiquettes de la cave (ex. `http://ollama:11434`) ; ce qui est enregistré dans l'interface le remplace. Chacun peut aussi relier son propre service d'IA dans Réglages › Connexions | vide |
+| `POPOTE_OLLAMA_MODEL` | Modèle de vision d'Ollama, lui aussi réglable dans l'interface | `qwen2.5vl` |
 | `DATA_DIR` | Dossier des données | `/data` dans l'image |
 
 Le dossier des données contient la base SQLite, les photos et les clés générées au premier lancement (`session.key`, `secret.key`). Sauvegardez-le en entier.
