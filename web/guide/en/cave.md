@@ -25,7 +25,7 @@ The + button offers four ways:
 
 - **Photograph the label**: a vision model reads the label and fills in the entry (name, producer, vintage, appellation, colour…). Depending on your setting (cellar settings, below), the photo is read by the house model, on the family server, or sent to your own AI service; the screen says so before the photo.
 - **Scan the barcode**: mostly useful for spirits; name and brand come from Open Food Facts when it knows them. A bottle already in the cellar opens its entry directly, on “Add bottles”.
-- **La Maison du Whisky page**: for a spirit, paste the address of its page on whisky.fr; Popote reads the name, distillery, country, region, strength, age, category, bottler, peat and photo. The entry keeps a link to the page.
+- **La Maison du Whisky page**: for a spirit, paste the address of its page on whisky.fr; Popote reads the name, distillery, country, region, strength, age, category, bottler, peat and photo. On the entry, the source is not repeated on every field: a single link to the page, at the very bottom.
 - **Enter by hand**: the name is enough; the rest can wait.
 
 Nothing is saved before “Add to the cellar”: check the draft. Fields taken from a label or a database carry a badge (“Label”, “Open Food Facts”, “whisky.fr”, “GrapeMinds”, “To check”) that disappears as soon as you change the field. If the cellar already has an entry with the same name, Popote offers to add the bottles to it rather than create a second one.

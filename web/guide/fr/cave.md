@@ -25,7 +25,7 @@ Le bouton + propose quatre façons :
 
 - **Photographier l'étiquette** : un modèle de vision lit l'étiquette et préremplit la fiche (nom, domaine, millésime, appellation, couleur…). Selon votre réglage (réglages de la cave, plus bas), la photo est lue par le modèle de la maison, sur le serveur de la famille, ou envoyée à votre propre service d'IA ; l'écran le dit avant la photo.
 - **Scanner le code-barres** : surtout utile pour les spiritueux ; le nom et la marque viennent d'Open Food Facts quand il les connaît. Une bouteille déjà en cave ouvre directement sa fiche, sur « Ajouter des bouteilles ».
-- **Fiche de La Maison du Whisky** : pour un spiritueux, collez l'adresse de sa page sur whisky.fr ; Popote lit le nom, la distillerie, le pays, la région, le degré, l'âge, la catégorie, l'embouteilleur, la tourbe et la photo. La fiche garde un lien vers la page.
+- **Fiche de La Maison du Whisky** : pour un spiritueux, collez l'adresse de sa page sur whisky.fr ; Popote lit le nom, la distillerie, le pays, la région, le degré, l'âge, la catégorie, l'embouteilleur, la tourbe et la photo. Sur la fiche, la source n'est pas répétée à chaque champ : un seul lien vers la page, tout en bas.
 - **Saisir à la main** : le nom suffit ; le reste peut attendre.
 
 Rien n'est enregistré avant « Ajouter à la cave » : relisez le brouillon. Les champs repris d'une étiquette ou d'une base portent une pastille (« Étiquette », « Open Food Facts », « whisky.fr », « GrapeMinds », « À vérifier ») qui disparaît dès que vous changez le champ. Si la cave a déjà une fiche du même nom, Popote propose d'y ajouter les bouteilles plutôt que d'en créer une seconde.

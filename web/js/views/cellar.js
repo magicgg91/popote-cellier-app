@@ -520,11 +520,19 @@ export async function cellarItemView({ params, query, profile, toast }) {
     });
   }
 
+  // Spiritueux : la source est dite une fois, en pied de page ; seuls les avertissements
+  // (valeur déduite, lecture à vérifier) restent à côté du champ. Le vin garde ses pastilles.
+  function fieldPill(key) {
+    const entry = item.provenance[key];
+    if (!entry || item.type === "wine") return originPill(entry);
+    const warning = entry.method === "deduced" || (entry.source === "label" && entry.confidence === "low");
+    return warning ? originPill(entry) : null;
+  }
+
   function detailsList() {
     const d = item.details;
-    const p = item.provenance;
     const row = (key, label, value) =>
-      value != null && value !== "" && value !== false && h("div", { class: "detail-row" }, h("dt", { class: "muted small" }, label, " ", originPill(p[key])), h("dd", {}, String(value)));
+      value != null && value !== "" && value !== false && h("div", { class: "detail-row" }, h("dt", { class: "muted small" }, label, " ", fieldPill(key)), h("dd", {}, String(value)));
     const list = (value) => (value?.length ? value.join(", ") : "");
     const rows = [
       row("producer", t(item.type === "wine" ? "cellar.field.producer.wine" : "cellar.field.producer.spirit"), item.producer),
@@ -553,13 +561,14 @@ export async function cellarItemView({ params, query, profile, toast }) {
     return rows.length ? h("dl", { class: "card stack stack--sm detail-list" }, rows) : null;
   }
 
-  // Lien vers la fiche d'origine (les notes de dégustation et les avis restent sur le site).
-  function sourceLink() {
+  // Lien vers la fiche d'origine, en pied de page comme pour une recette
+  // (les notes de dégustation et les avis restent sur le site).
+  function sourceFooter() {
     const url = item.details.source_url;
     if (!url) return null;
     const lmdw = /^https:\/\/(www\.)?whisky\.fr\//.test(url);
-    return h("a", { class: "btn btn--ghost btn--block", href: url, target: "_blank", rel: "noopener noreferrer" },
-      t(lmdw ? "cellar.lmdw.open" : "cellar.source.open"), icon("ext-link", "icon--xs"));
+    return h("p", { class: "recipe-footer muted small" },
+      h("a", { class: "source-link", href: url, target: "_blank", rel: "noopener noreferrer" }, t(lmdw ? "cellar.lmdw.open" : "cellar.source.open"), icon("ext-link", "icon--xs")));
   }
 
   function referenceNotes() {
@@ -571,7 +580,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
       { class: "card stack stack--sm" },
       h("summary", { class: "card-title" }, t("cellar.notes.title")),
       h("dl", { class: "stack stack--sm detail-list" }, keys.map((key) =>
-        h("div", { class: "detail-row" }, h("dt", { class: "muted small" }, t(`cellar.field.${key}`), " ", originPill(item.provenance[key])), h("dd", { class: "pre-line" }, d[key])))),
+        h("div", { class: "detail-row" }, h("dt", { class: "muted small" }, t(`cellar.field.${key}`), " ", fieldPill(key)), h("dd", { class: "pre-line" }, d[key])))),
     );
   }
 
@@ -712,7 +721,6 @@ export async function cellarItemView({ params, query, profile, toast }) {
         onApply: async (fields) => Boolean(await act(() => applyItem(fields), t("cellar.grapeminds.applied"))),
       }) }, icon("link"), t("cellar.grapeminds.button")),
       detailsList(),
-      sourceLink(),
       referenceNotes(),
       texts(),
       bottlesSection(canWrite),
@@ -726,6 +734,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
           location.hash = back;
         }
       } }, t("cellar.delete")),
+      sourceFooter(),
     );
   }
 
