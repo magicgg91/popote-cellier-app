@@ -9,7 +9,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import cellar, grapeminds, importer, lmdw, openfoodfacts, photos, vision
+from . import cellar, grapeminds, importer, lmdw, openfoodfacts, pairing, photos, vision
 from .auth import current_user_id, module_user, refuse
 from .cellar import CellarError
 from .db import get_db
@@ -576,3 +576,49 @@ def ai_check(request: Request, user_id: int = Depends(current_user_id), conn=Dep
     result = _vision(lambda: vision.check(conn, state.sealer, user_id))
     return {**vision.status(conn, state.settings, state.sealer, user_id), "model_found": result["model_found"]}
 
+
+
+# --- Accords recette ↔ vin : il faut à la fois la cave et les recettes.
+
+pairing_router = APIRouter(prefix="/api", dependencies=[Depends(module_user("cellar")), Depends(module_user("recipes"))])
+
+
+def _pairing(action):
+    try:
+        return action()
+    except CellarError as error:
+        refuse(error.code, error.status)
+    except pairing.PairingError as error:
+        refuse(error.code, error.status)
+
+
+@pairing_router.get("/cellar/pairing/recipe/{recipe_id}")
+def wines_for_recipe(
+    recipe_id: int, limit: int = Query(default=3, ge=1, le=200), day: str | None = DAY,
+    user_id: int = Depends(current_user_id), conn=Depends(get_db),
+) -> dict:
+    return _pairing(lambda: pairing.wines_for_recipe(conn, user_id, recipe_id, _day(day), limit))
+
+
+@pairing_router.get("/cellar/items/{item_id}/recipes")
+def recipes_for_wine(
+    item_id: int, limit: int = Query(default=5, ge=1, le=50), day: str | None = DAY,
+    user_id: int = Depends(current_user_id), conn=Depends(get_db),
+) -> dict:
+    return _pairing(lambda: pairing.recipes_for_wine(conn, user_id, item_id, _day(day), limit))
+
+
+class FamiliesIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    # Absent ou nul : revenir aux familles déduites de la recette.
+    families: list[str] | None = Field(default=None, max_length=len(pairing.FAMILIES))
+
+
+@pairing_router.get("/recipes/{recipe_id}/families")
+def get_families(recipe_id: int, conn=Depends(get_db)) -> dict:
+    return _pairing(lambda: pairing.recipe_families(conn, recipe_id))
+
+
+@pairing_router.put("/recipes/{recipe_id}/families")
+def put_families(recipe_id: int, body: FamiliesIn, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    return _pairing(lambda: pairing.set_recipe_families(conn, user_id, recipe_id, body.families))
