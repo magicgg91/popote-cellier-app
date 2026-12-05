@@ -127,6 +127,62 @@ def test_take_out_with_tasting(conn, home):
     assert cellar.item(conn, item, p["Alix"], TODAY)["opened"] == 1
 
 
+def test_spirit_details(conn, home):
+    hid, p = home
+    details = {
+        "category": "single_malt", "bottler": "independent", "age": 12, "cask": "Xérès (finition)", "peat": "light",
+        "non_chill_filtered": True, "natural_color": True, "limited_edition": False,
+        "nose": "Fumée douce, pomme", "palate": "", "finish": "Longue",
+    }
+    whisky = cellar.create_item(conn, p["Alix"], hid, {"type": "whisky", "name": "Highland d'Essai", "abv": 46, "details": details}, [])
+    found = cellar.item(conn, whisky, p["Alix"], TODAY)
+    # Les cases non cochées et les textes vides ne sont pas gardés.
+    assert found["details"] == {k: v for k, v in details.items() if v not in ("", False)}
+    assert found["category"] == "single_malt"
+    rum = cellar.create_item(conn, p["Alix"], hid, {"type": "rum", "name": "Canne d'Essai", "region": "Martinique", "details": {"category": "agricole", "sugar": "0"}}, [])
+    assert cellar.item(conn, rum, p["Alix"], TODAY)["details"] == {"category": "agricole", "sugar": 0}
+    # Une catégorie d'un autre type, un embouteilleur ou une tourbe inconnus sont refusés.
+    spirit = lambda kind, d: cellar.create_item(conn, p["Alix"], hid, {"type": kind, "name": "X", "details": d}, [])
+    assert code(lambda: spirit("rum", {"category": "single_malt"})) == "category_invalid"
+    assert code(lambda: spirit("gin", {"category": "blend"})) == "category_invalid"
+    assert code(lambda: spirit("whisky", {"bottler": "maison"})) == "details_invalid"
+    assert code(lambda: spirit("whisky", {"peat": "very"})) == "details_invalid"
+    assert code(lambda: spirit("whisky", {"natural_color": "oui"})) == "details_invalid"
+    assert code(lambda: spirit("rum", {"sugar": 900})) == "sugar_invalid"
+    assert code(lambda: spirit("whisky", {"nose": "x" * 1001})) == "details_invalid"
+    # Le style d'un gin reste libre ; les botaniques sont une liste.
+    gin = spirit("gin", {"style": "london_dry", "botanicals": "Genièvre, algue, citron"})
+    assert cellar.item(conn, gin, p["Alix"], TODAY)["details"]["botanicals"] == ["Genièvre", "algue", "citron"]
+
+
+def test_opened_level(conn, home):
+    hid, p = home
+    item = cellar.create_item(conn, p["Alix"], hid, {"type": "whisky", "name": "Niveau d'Essai"}, [{}, {}])
+    first, second = [b["id"] for b in cellar.item(conn, item, p["Alix"], TODAY)["bottles"]]
+    # Le niveau ne se règle que sur une bouteille entamée.
+    assert code(lambda: cellar.set_level(conn, first, p["Alix"], 2)) == "status_invalid"
+    cellar.open_bottle(conn, first, p["Alix"], date(2026, 10, 3))
+    cellar.set_level(conn, first, p["Alix"], 2)
+    found = cellar.item(conn, item, p["Alix"], TODAY)
+    assert found["bottles"][0]["level"] == 2 and found["bottles"][0]["opened_on"] == "2026-10-03"
+    summary = cellar.overview(conn, p["Alix"], hid, TODAY)["items"][0]
+    assert summary["opened"] == 1 and summary["open_bottles"] == [{"opened_on": "2026-10-03", "level": 2}]
+    assert code(lambda: cellar.set_level(conn, first, p["Alix"], 5)) == "level_invalid"
+    assert code(lambda: cellar.set_level(conn, first, p["Alix"], True)) == "level_invalid"
+    assert code(lambda: cellar.set_level(conn, first, p["Basile"], 3)) == "read_only"
+    cellar.set_level(conn, first, p["Alix"], None)
+    assert cellar.item(conn, item, p["Alix"], TODAY)["bottles"][0]["level"] is None
+    # « Pas entamée finalement » efface aussi le niveau ; « Bouteille terminée » la sort comme bue.
+    cellar.set_level(conn, first, p["Alix"], 1)
+    cellar.restore(conn, first, p["Alix"])
+    assert cellar.item(conn, item, p["Alix"], TODAY)["bottles"][0]["level"] is None
+    cellar.open_bottle(conn, second, p["Alix"], TODAY)
+    cellar.take_out(conn, second, p["Alix"], "drunk", TODAY)
+    found = cellar.item(conn, item, p["Alix"], TODAY)
+    assert found["count"] == 1 and found["opened"] == 0 and found["tastings"] == []
+    assert cellar.export(conn, p["Alix"], False)[0]["items"][0]["bottles"][0]["level"] is None
+
+
 def test_tastings_are_personal(conn, home):
     hid, p = home
     item = wine(conn, hid, p["Alix"])

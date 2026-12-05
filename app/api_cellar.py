@@ -79,6 +79,10 @@ class OutIn(Strict):
     tasting: TastingIn | None = None
 
 
+class LevelIn(Strict):
+    level: int | None = None
+
+
 class SwapIn(Strict):
     other_id: int
 
@@ -229,6 +233,12 @@ def swap(bottle_id: int, body: SwapIn, user_id: int = Depends(current_user_id), 
 @router.post("/bottles/{bottle_id}/open")
 def open_bottle(bottle_id: int, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
     item_id = _run(lambda: cellar.open_bottle(conn, bottle_id, user_id, _day(day)))
+    return _item(conn, item_id, user_id, day)
+
+
+@router.put("/bottles/{bottle_id}/level")
+def set_level(bottle_id: int, body: LevelIn, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    item_id = _run(lambda: cellar.set_level(conn, bottle_id, user_id, body.level))
     return _item(conn, item_id, user_id, day)
 
 

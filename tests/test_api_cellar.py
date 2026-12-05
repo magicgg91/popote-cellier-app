@@ -54,6 +54,13 @@ def test_cellar_flow(logged_client):
     assert reviewed["my_rating"] == 4
     restored = c.post(f"/api/cellar/bottles/{first}/restore").json()
     assert restored["count"] == 2
+    # Bouteille entamée : niveau par quarts.
+    c.post(f"/api/cellar/bottles/{second}/open", params={"day": "2026-10-03"})
+    level = c.put(f"/api/cellar/bottles/{second}/level", json={"level": 3}).json()
+    assert next(b for b in level["bottles"] if b["id"] == second)["level"] == 3
+    assert c.put(f"/api/cellar/bottles/{second}/level", json={"level": 7}).json()["detail"]["code"] == "level_invalid"
+    assert c.put(f"/api/cellar/bottles/{first}/level", json={"level": 3}).status_code == 409
+    c.post(f"/api/cellar/bottles/{second}/restore")
     edited = c.put(f"/api/cellar/items/{item['id']}", json={"name": "Clos des Essais", "producer": "Domaine Inventé", "vintage": 2020, "details": {"color": "red"}}).json()
     assert edited["vintage"] == 2020 and "name" in edited["provenance"]
     assert c.get("/api/cellar/search", params={"q": "essais"}).json()["items"][0]["where"] == ["Cave › Casier A"]
