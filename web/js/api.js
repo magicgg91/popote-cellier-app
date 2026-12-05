@@ -158,6 +158,8 @@ export const deleteCellarPlace = (id) => api(`/api/cellar/places/${id}`, { metho
 export const getCellarSettings = () => api("/api/cellar/settings");
 export const saveCellarSettings = (body) => api("/api/cellar/settings", { method: "PUT", body });
 export const readLmdw = (household, url) => api("/api/cellar/lmdw", { method: "POST", body: { household_id: household, url } });
+export const checkLmdwUpdate = (id) => api(`/api/cellar/items/${id}/lmdw/check`, { method: "POST" });
+export const applyLmdwUpdate = (id, fields, photoId, day) => api(withQuery(`/api/cellar/items/${id}/lmdw/apply`, { day }), { method: "POST", body: { fields, photo_id: photoId } });
 export const readCellarLabel = (household, photoId) => api("/api/cellar/label", { method: "POST", body: { household_id: household, photo_id: photoId } });
 export const lookupCellarBarcode = (code, household) => api(withQuery(`/api/cellar/barcode/${encodeURIComponent(code)}`, { household }));
 

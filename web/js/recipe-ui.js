@@ -86,7 +86,24 @@ export function starRating(value, onChange, { label = t("rating.mine") } = {}) {
   });
   input.addEventListener("change", () => onChange(Number(input.value) || null));
   draw(value ?? 0);
-  return h("span", { class: "stars" }, stars, input);
+  // Au doigt ou à la souris, la note vient de l'étoile touchée (moitié gauche : demi-étoile) ;
+  // toucher la note actuelle l'efface. Le curseur reste pour le clavier et les lecteurs d'écran.
+  const box = h("span", { class: "stars" }, stars, input);
+  box.addEventListener("click", (event) => {
+    const star = [...stars.children].find((node) => {
+      const rect = node.getBoundingClientRect();
+      return event.clientX <= rect.right;
+    }) || stars.lastElementChild;
+    const index = [...stars.children].indexOf(star);
+    const rect = star.getBoundingClientRect();
+    let next = index + (event.clientX < rect.left + rect.width / 2 ? 0.5 : 1);
+    if (next === Number(input.value)) next = 0;
+    input.value = String(next);
+    input.dispatchEvent(new Event("input"));
+    input.dispatchEvent(new Event("change"));
+    input.focus({ preventScroll: true });
+  });
+  return box;
 }
 
 // Feuille modale (dialog natif) : renvoie l'élément ; `close()` la ferme.

@@ -229,3 +229,48 @@ def test_lmdw_photo_kept(logged_client, monkeypatch):
     monkeypatch.setattr(importer, "fetch", lambda *args, **kwargs: (args[0], "image/jpeg", jpeg()))
     draft = c.post("/api/cellar/lmdw", json={"household_id": hid, "url": URL}).json()
     assert draft["fields"]["photo_id"] and draft["origin"]["photo"]["source"] == "lmdw"
+
+
+def test_lmdw_update(logged_client, monkeypatch):
+    """Mise à jour d'une fiche depuis le site : champs qui diffèrent, état de chacun, application choisie."""
+    from app import lmdw
+
+    from tests.test_lmdw import PORT_CHARLOTTE, URL
+
+    c = logged_client
+    hid = household(c)
+    found = lmdw.from_html(PORT_CHARLOTTE, URL)
+    monkeypatch.setattr(lmdw, "read", lambda url: found)
+    monkeypatch.setattr(importer, "fetch", lambda *args, **kwargs: (args[0], "image/jpeg", jpeg()))
+    fields = found["fields"]
+    # Fiche enregistrée avant la reprise des notes : degré lu sur le site (depuis changé), fût saisi à la main.
+    details = {k: v for k, v in fields["details"].items() if k not in ("description", "nose", "palate", "finish")}
+    item = c.post("/api/cellar/items", json={
+        "household_id": hid, "type": "whisky", "name": fields["name"], "producer": fields["producer"], "country": fields["country"],
+        "region": "Islay (Écosse)", "abv": 46, "details": {**details, "cask": "Bourbon"},
+        "origin": {k: v for k, v in found["origin"].items() if k not in ("description", "nose", "palate", "finish", "region")},
+    }).json()
+    # Une fiche sans adresse du site ne peut pas être relue.
+    other = c.post("/api/cellar/items", json={"household_id": hid, "type": "whisky", "name": "Malt d'Essai"}).json()
+    assert c.post(f"/api/cellar/items/{other['id']}/lmdw/check").json()["detail"]["code"] == "lmdw_url_invalid"
+
+    check = c.post(f"/api/cellar/items/{item['id']}/lmdw/check").json()
+    states = {change["field"]: change["status"] for change in check["changes"]}
+    assert states == {"abv": "changed", "region": "edited", "description": "new", "nose": "new", "palate": "new", "finish": "new", "photo": "new"}
+    abv = next(change for change in check["changes"] if change["field"] == "abv")
+    assert abv["value"] == 50.0 and abv["current"] == 46.0
+    assert "name" in check["same"] and "cask" not in check["same"]
+    photo_id = next(change["value"] for change in check["changes"] if change["field"] == "photo")
+    # Rien n'a changé tant que la personne n'a pas choisi.
+    assert c.get(f"/api/cellar/items/{item['id']}").json()["abv"] == 46
+
+    bad = c.post(f"/api/cellar/items/{item['id']}/lmdw/apply", json={"fields": ["name"]})
+    assert bad.status_code == 422 and bad.json()["detail"]["code"] == "lmdw_fields_invalid"
+    assert c.post(f"/api/cellar/items/{item['id']}/lmdw/apply", json={"fields": ["photo"]}).status_code == 422
+    updated = c.post(f"/api/cellar/items/{item['id']}/lmdw/apply", json={"fields": ["abv", "nose", "description", "photo"], "photo_id": photo_id}).json()
+    assert updated["abv"] == 50 and updated["details"]["nose"] == fields["details"]["nose"] and updated["photo_id"] == photo_id
+    assert updated["region"] == "Islay (Écosse)" and updated["details"]["cask"] == "Bourbon"
+    assert {updated["provenance"][k]["source"] for k in ("abv", "nose", "description", "photo")} == {"lmdw"}
+    assert "region" not in updated["provenance"]
+    again = c.post(f"/api/cellar/items/{item['id']}/lmdw/check").json()
+    assert {change["field"] for change in again["changes"]} == {"region", "palate", "finish"}

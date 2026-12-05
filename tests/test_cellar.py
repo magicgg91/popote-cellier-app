@@ -132,7 +132,7 @@ def test_spirit_details(conn, home):
     details = {
         "category": "single_malt", "bottler": "independent", "age": 12, "cask": "Xérès (finition)", "peat": "light",
         "non_chill_filtered": True, "natural_color": True, "limited_edition": False,
-        "nose": "Fumée douce, pomme", "palate": "", "finish": "Longue",
+        "nose": "Fumée douce, pomme", "palate": "", "finish": "Longue", "description": "Un malt inventé.\n\nProfil : doux.",
     }
     whisky = cellar.create_item(conn, p["Alix"], hid, {"type": "whisky", "name": "Highland d'Essai", "abv": 46, "details": details}, [])
     found = cellar.item(conn, whisky, p["Alix"], TODAY)

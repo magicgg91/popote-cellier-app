@@ -44,7 +44,7 @@ WINE_DETAILS = (
 )
 SPIRIT_DETAILS = (
     "category", "age", "cask", "style", "botanicals", "pairings", "bottler", "peat",
-    "non_chill_filtered", "natural_color", "limited_edition", "sugar", "nose", "palate", "finish", "source_url",
+    "non_chill_filtered", "natural_color", "limited_edition", "sugar", "nose", "palate", "finish", "description", "source_url",
 )
 # Catégories proposées par type (codes traduits dans l'interface) ; le style d'un gin reste libre
 # (codes proposés dans l'interface, texte accepté).
@@ -908,6 +908,27 @@ def update_item(conn: sqlite3.Connection, item_id: int, user_id: int, data: dict
             ),
         )
         conn.executemany("DELETE FROM cellar_provenance WHERE item_id = ? AND field = ?", [(item_id, f) for f in changed])
+    return item_id
+
+
+def apply_import(conn: sqlite3.Connection, item_id: int, user_id: int, data: dict, origin: dict[str, dict]) -> int:
+    """Reprend dans une fiche des champs choisis par la personne depuis une source (mise à jour
+    depuis La Maison du Whisky) : données complètes revalidées, provenance des champs repris."""
+    row, _ = _item_access(conn, item_id, user_id, write=True)
+    values = clean_item({**data, "type": row["type"]})
+    if values["photo_id"] != row["photo_id"] and (values["photo_id"] is None or not photos.exists(conn, values["photo_id"])):
+        raise CellarError("photo_invalid")
+    origin = clean_origin(origin)
+    with transaction(conn):
+        conn.execute(
+            "UPDATE cellar_items SET subtype = ?, name = ?, producer = ?, country = ?, region = ?, vintage = ?, abv = ?,"
+            " details = ?, photo_id = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ?",
+            (
+                values["subtype"], values["name"], values["producer"], values["country"], values["region"], values["vintage"],
+                values["abv"], json.dumps(values["details"], ensure_ascii=False), values["photo_id"], item_id,
+            ),
+        )
+        _store_origin(conn, item_id, origin)
     return item_id
 
 

@@ -1,12 +1,12 @@
 """Lecture d'une fiche de La Maison du Whisky : pages d'exemple réduites au strict nécessaire
-(faits publics d'une fiche produit : ni description, ni notes de dégustation, ni prix, ni avis),
-sans appel réseau."""
+(faits publics d'une fiche produit ; description et notes de dégustation inventées ; ni prix,
+ni avis), sans appel réseau."""
 
 import json
 
 import pytest
 
-from app import importer, lmdw
+from app import cellar, importer, lmdw
 
 
 def page(product: dict | None = None, ld: dict | None = None) -> str:
@@ -32,6 +32,10 @@ PORT_CHARLOTTE = page(
         "tourbe": select("Très tourbé"), "vintage": None, "age": select("10 ans"),
         "m3_category": select("whisky"), "m3_family": select("single malt whisky"),
         "lmdw_complex_brand": {"name": "PORT CHARLOTTE"},
+        # Textes inventés pour l'essai (la mise en forme imite celle du site).
+        "short_description": {"html": "<strong>WHISKY D'ESSAI</strong> : Un texte inventé.<br><br>\n<strong>PROFIL</strong> : Fumé, <a href=\"https://www.whisky.fr/verre.html\">verre</a> &amp; iode.<br>"},
+        "descriptionHTML": {"html": ""},
+        "nose": "fumée de feu de camp,   puis du citron", "palate": "<p>sel et poivre</p>", "overall": "longue et sèche",
     },
     {"name": "PORT CHARLOTTE 10 ans", "brand": {"@type": "Brand", "name": "PORT CHARLOTTE"}, "gtin13": "5055807409940",
      "image": {"@type": "ImageObject", "contentUrl": "https://cdn.example.invalid/55141.webp"}},
@@ -53,14 +57,27 @@ def test_whisky_page():
     found = lmdw.from_html(PORT_CHARLOTTE, URL)
     assert found["fields"] == {
         "type": "whisky", "name": "Port Charlotte 10 ans", "producer": "Bruichladdich", "country": "Écosse", "region": "Islay", "abv": 50.0,
-        "details": {"age": 10, "category": "single_malt", "bottler": "official", "peat": "peated", "source_url": URL},
+        "details": {
+            "age": 10, "category": "single_malt", "bottler": "official", "peat": "peated", "source_url": URL,
+            "description": "Whisky d'essai : Un texte inventé.\n\nProfil : Fumé, verre & iode.",
+            "nose": "Fumée de feu de camp, puis du citron", "palate": "Sel et poivre", "finish": "Longue et sèche",
+        },
     }
     assert found["bottle"] == {"volume_ml": 700}
     assert found["barcode"] == "5055807409940"
     assert found["photo_url"] == "https://cdn.example.invalid/55141.webp"
     # Chaque champ repris porte sa provenance ; l'adresse de la fiche n'est pas un champ lu.
-    assert set(found["origin"]) == {"name", "producer", "country", "region", "abv", "age", "category", "bottler", "peat"}
+    assert set(found["origin"]) == {"name", "producer", "country", "region", "abv", "age", "category", "bottler", "peat",
+                                    "description", "nose", "palate", "finish"}
     assert found["origin"]["name"] == {"source": "lmdw", "method": "read", "confidence": "high", "reader": ""}
+
+
+def test_long_texts_are_cut():
+    found = lmdw.from_html(page({"name": "ESSAI", "nose": "mot " * 400, "short_description": {"html": "phrase " * 600}}), URL)
+    details = found["fields"]["details"]
+    assert len(details["nose"]) <= lmdw.NOTE_MAX and details["nose"].endswith("…")
+    assert len(details["description"]) <= lmdw.DESCRIPTION_MAX and details["description"].startswith("Phrase")
+    cellar.clean_details("whisky", details)
 
 
 def test_rum_gin_and_other_pages():

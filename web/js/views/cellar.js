@@ -14,6 +14,7 @@ import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
 import { confirmAction, formatDay, sheet, starRating, todayIso } from "../recipe-ui.js";
 import { grapeMindsSheet } from "./cellar-grapeminds.js";
+import { lmdwUpdateSheet } from "./cellar-lmdw.js";
 
 const WINDOW_FILTERS = ["now", "ending", "early", "past"];
 const FLAVORS = ["sweetness", "acidity", "tannins", "alcohol", "body", "finish"];
@@ -520,11 +521,19 @@ export async function cellarItemView({ params, query, profile, toast }) {
     });
   }
 
+  // Spiritueux : la source est dite une fois, en pied de page ; seuls les avertissements
+  // (valeur déduite, lecture à vérifier) restent à côté du champ. Le vin garde ses pastilles.
+  function fieldPill(key) {
+    const entry = item.provenance[key];
+    if (!entry || item.type === "wine") return originPill(entry);
+    const warning = entry.method === "deduced" || (entry.source === "label" && entry.confidence === "low");
+    return warning ? originPill(entry) : null;
+  }
+
   function detailsList() {
     const d = item.details;
-    const p = item.provenance;
     const row = (key, label, value) =>
-      value != null && value !== "" && value !== false && h("div", { class: "detail-row" }, h("dt", { class: "muted small" }, label, " ", originPill(p[key])), h("dd", {}, String(value)));
+      value != null && value !== "" && value !== false && h("div", { class: "detail-row" }, h("dt", { class: "muted small" }, label, " ", fieldPill(key)), h("dd", {}, String(value)));
     const list = (value) => (value?.length ? value.join(", ") : "");
     const rows = [
       row("producer", t(item.type === "wine" ? "cellar.field.producer.wine" : "cellar.field.producer.spirit"), item.producer),
@@ -553,25 +562,32 @@ export async function cellarItemView({ params, query, profile, toast }) {
     return rows.length ? h("dl", { class: "card stack stack--sm detail-list" }, rows) : null;
   }
 
-  // Lien vers la fiche d'origine (les notes de dégustation et les avis restent sur le site).
-  function sourceLink() {
+  // Lien vers la fiche d'origine, en pied de page comme pour une recette.
+  function sourceFooter() {
     const url = item.details.source_url;
     if (!url) return null;
     const lmdw = /^https:\/\/(www\.)?whisky\.fr\//.test(url);
-    return h("a", { class: "btn btn--ghost btn--block", href: url, target: "_blank", rel: "noopener noreferrer" },
-      t(lmdw ? "cellar.lmdw.open" : "cellar.source.open"), icon("ext-link", "icon--xs"));
+    // Une fiche lue sur whisky.fr peut être relue pour reprendre ce qui a changé ou manque.
+    const update = lmdw && item.household.access === "write" && h("button", {
+      type: "button", class: "link-button",
+      onClick: () => lmdwUpdateSheet({ item, onApplied: (action) => act(action, t("cellar.lmdw.update.done")) }),
+    }, icon("refresh", "icon--xs"), t("cellar.lmdw.update"));
+    return h("p", { class: "recipe-footer muted small" },
+      h("a", { class: "source-link", href: url, target: "_blank", rel: "noopener noreferrer" }, t(lmdw ? "cellar.lmdw.open" : "cellar.source.open"), icon("ext-link", "icon--xs")),
+      update);
   }
 
   function referenceNotes() {
     const d = item.details;
     const keys = ["nose", "palate", "finish"].filter((key) => d[key]);
     if (!keys.length) return null;
+    // Ouvertes d'office (on peut les replier) ; textes longs : l'étiquette au-dessus du texte.
     return h(
       "details",
-      { class: "card stack stack--sm" },
+      { class: "card stack stack--sm", open: true },
       h("summary", { class: "card-title" }, t("cellar.notes.title")),
-      h("dl", { class: "stack stack--sm detail-list" }, keys.map((key) =>
-        h("div", { class: "detail-row" }, h("dt", { class: "muted small" }, t(`cellar.field.${key}`), " ", originPill(item.provenance[key])), h("dd", { class: "pre-line" }, d[key])))),
+      h("div", { class: "stack" }, keys.map((key) =>
+        h("div", { class: "stack stack--xs" }, h("p", { class: "muted small" }, t(`cellar.field.${key}`), " ", fieldPill(key)), h("p", { class: "pre-line" }, d[key])))),
     );
   }
 
@@ -585,7 +601,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
       { class: "stack stack--sm", "aria-labelledby": "item-texts" },
       h("h2", { class: "section-title", id: "item-texts" }, t("cellar.texts")),
       sections.map((key) =>
-        h("div", { class: "card stack stack--xs" }, h("h3", { class: "card-title" }, t(`cellar.field.${key}`)), h("p", { class: "pre-line" }, d[key]), sourceLine(item.provenance[key]))),
+        h("div", { class: "card stack stack--xs" }, h("h3", { class: "card-title" }, t(`cellar.field.${key}`)), h("p", { class: "pre-line" }, d[key]), item.type === "wine" && sourceLine(item.provenance[key]))),
       flavor && h(
         "div",
         { class: "card stack stack--sm" },
@@ -682,7 +698,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
           ? h("button", { type: "button", class: "row row--link row--button", "aria-label": t("cellar.tasting.edit.label", { date: dayText(tasting.tasted_on) }), onClick: () => tastingSheet(tasting) }, content, icon("pencil", "muted"))
           : h("div", { class: "row" }, content);
       })),
-      h("button", { type: "button", class: "btn btn--soft btn--block", onClick: () => tastingSheet() }, icon("plus"), t("cellar.tasting.add")),
+      h("button", { type: "button", class: "btn btn--soft btn--compact btn--block", onClick: () => tastingSheet() }, icon("plus"), t("cellar.tasting.add")),
     );
   }
 
@@ -712,20 +728,20 @@ export async function cellarItemView({ params, query, profile, toast }) {
         onApply: async (fields) => Boolean(await act(() => applyItem(fields), t("cellar.grapeminds.applied"))),
       }) }, icon("link"), t("cellar.grapeminds.button")),
       detailsList(),
-      sourceLink(),
-      referenceNotes(),
       texts(),
+      referenceNotes(),
       bottlesSection(canWrite),
       reviewsSection(),
       tastingsSection(),
-      canWrite && h("button", { type: "button", class: "btn btn--ghost btn--danger-text btn--block", onClick: async () => {
+      // Bas de fiche resserré : supprimer, puis la ligne du lien vers la source.
+      h("div", { class: "item-end" }, canWrite && h("button", { type: "button", class: "btn btn--ghost btn--compact btn--danger-text", onClick: async () => {
         const ok = await confirmAction({ title: t("cellar.delete.title", { name: itemTitle(item) }), text: t("cellar.delete.text"), confirm: t("cellar.delete"), danger: true });
         if (!ok) return;
         if (await attempt(() => deleteCellarItem(item.id).then(() => true), toast)) {
           toast(t("cellar.deleted"));
           location.hash = back;
         }
-      } }, t("cellar.delete")),
+      } }, t("cellar.delete")), sourceFooter()),
     );
   }
 
