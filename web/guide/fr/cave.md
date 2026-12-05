@@ -36,7 +36,7 @@ En bas du brouillon, choisissez le nombre de bouteilles, leur emplacement, leur 
 
 ![La fiche d'un vin](images/cave-fiche.webp)
 
-En haut, la photo, le nom et le **nombre de bouteilles** en cave. Dessous, des blocs repliables : **L'essentiel** est ouvert d'office (pour un vin, le domaine, le millésime et les cépages ; pour un spiritueux, le pays, le millésime ou l'âge, le degré et la tourbe) ; les autres sont repliés et montrent sur leur ligne un résumé de leur contenu : où sont les bouteilles, autres détails, notes, description, à cuisiner avec, mon avis, dégustations. Touchez une ligne pour l'ouvrir ou la refermer ; ce que vous ouvrez le reste tant que vous êtes sur la fiche. Chaque champ importé garde sa source. Le crayon en haut modifie la fiche.
+En haut, la photo, le nom et le **nombre de bouteilles** en cave. Dessous, des blocs repliables : **Détails** est ouvert d'office, avec tous les champs de la fiche ; replié, sa ligne rappelle l'essentiel (pour un vin, le domaine, le millésime et les cépages ; pour un spiritueux, le pays, le millésime ou l'âge, le degré et la tourbe). Les autres blocs sont repliés et montrent sur leur ligne un résumé de leur contenu : où sont les bouteilles, notes, description, à cuisiner avec, mon avis, dégustations. Touchez une ligne pour l'ouvrir ou la refermer ; ce que vous ouvrez le reste tant que vous êtes sur la fiche. Chaque champ importé garde sa source. Le crayon en haut modifie la fiche.
 
 ### Changer la quantité d'un geste
 

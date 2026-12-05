@@ -378,8 +378,8 @@ export async function cellarItemView({ params, query, profile, toast }) {
       },
     }))).catch(() => {});
   }
-  // Blocs ouverts pendant la visite (pas retenus d'une fiche à l'autre) : « L'essentiel » d'office.
-  const openBlocks = new Set(["essentials"]);
+  // Blocs ouverts pendant la visite (pas retenus d'une fiche à l'autre) : « Détails » d'office.
+  const openBlocks = new Set(["details"]);
 
   const refresh = (next) => {
     item = next;
@@ -627,14 +627,17 @@ export async function cellarItemView({ params, query, profile, toast }) {
     return rows;
   }
 
-  function detailsList(essentials) {
-    const rows = detailRows().filter((row) => ESSENTIALS.includes(row.dataset.key) === essentials);
+  function detailsList() {
+    const rows = detailRows();
     return rows.length ? h("dl", { class: "stack stack--sm detail-list" }, rows) : null;
   }
 
-  // Résumé d'un bloc replié : ses premières valeurs.
-  const detailsState = (essentials) =>
-    detailRows().filter((row) => ESSENTIALS.includes(row.dataset.key) === essentials).slice(0, 3).map((row) => row.querySelector("dd").textContent).join(" · ");
+  // Résumé du bloc « Détails » replié : les informations principales, sinon les premières.
+  function detailsState() {
+    const rows = detailRows();
+    const main = rows.filter((row) => ESSENTIALS.includes(row.dataset.key));
+    return (main.length ? main : rows.slice(0, 3)).map((row) => row.querySelector("dd").textContent).join(" · ");
+  }
 
   // Lien vers la fiche d'origine, en pied de page comme pour une recette.
   function sourceFooter() {
@@ -940,16 +943,15 @@ export async function cellarItemView({ params, query, profile, toast }) {
         ),
       ), quantityBar(canWrite)),
       h("div", { class: "group item-blocks" },
-        block("essentials", "info", t("cellar.fold.essentials"), detailsState(true), detailsList(true)),
-        block("bottles", "bottle", t("cellar.fold.bottles"), bottlesState(), bottlesSection(canWrite)),
-        block("details", "sliders", t("cellar.fold.details"), detailsState(false), (detailsList(false) || (item.type === "wine" && canWrite)) && [
+        block("details", "info", t("cellar.fold.details"), detailsState(), (detailsList() || (item.type === "wine" && canWrite)) && [
           item.type === "wine" && canWrite && h("button", { type: "button", class: "btn btn--secondary btn--block", onClick: () => grapeMindsSheet({
             household: item.household.id, name: item.name, producer: item.producer, vintage: item.vintage, profile, toast,
             current: item,
             onApply: async (fields) => Boolean(await act(() => applyItem(fields), t("cellar.grapeminds.applied"))),
           }) }, icon("link"), t("cellar.grapeminds.button")),
-          detailsList(false),
+          detailsList(),
         ]),
+        block("bottles", "bottle", t("cellar.fold.bottles"), bottlesState(), bottlesSection(canWrite)),
         block("notes", "book", t("cellar.notes.title"), ["nose", "palate", "finish"].filter((key) => item.details[key]).map((key) => t(`cellar.field.${key}`)).join(", "), referenceNotes()),
         block("texts", "book", t("cellar.texts"), textsState(), texts()),
         cookTotal > 0 && block("cook", "meal", t("pairing.cook"), tn("cellar.fold.cook", cookTotal, { n: cookTotal }), cookBox),
