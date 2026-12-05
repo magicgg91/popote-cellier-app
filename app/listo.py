@@ -38,6 +38,8 @@ SCOPES = "lists:read lists:write"
 PROTOCOL = "2025-11-25"
 CLIENT_NAME = "Popote & Cellier"
 REQUEST_LIFETIME = timedelta(minutes=10)
+# Un code d'autorisation de Listo ne vaut que 60 secondes : une réponse gardée ne sert pas plus longtemps.
+ANSWER_LIFETIME = timedelta(seconds=60)
 # Jeton d'accès renouvelé s'il expire dans moins d'une minute.
 REFRESH_MARGIN = timedelta(seconds=60)
 # Listo coupe une connexion sans appel à /mcp pendant 30 jours : un ping par jour la garde.
@@ -185,9 +187,14 @@ def _row(conn: sqlite3.Connection, user_id: int) -> sqlite3.Row | None:
 def state(conn: sqlite3.Connection, user_id: int) -> dict:
     """Ce que l'interface peut savoir : adresse et état, jamais un jeton."""
     row = _row(conn, user_id)
+    # Une connexion lancée et pas encore terminée : l'écran attend le retour de Listo.
+    pending = conn.execute("SELECT 1 FROM listo_requests WHERE user_id = ? AND expires_at > ?", (user_id, _iso(now()))).fetchone() is not None
     if row is None:
-        return {"url": "", "status": "none", "connected_at": None}
-    return {"url": row["base_url"], "status": row["status"], "connected_at": row["connected_at"] if row["status"] == "connected" else None}
+        return {"url": "", "status": "none", "connected_at": None, "pending": pending}
+    return {
+        "url": row["base_url"], "status": row["status"], "connected_at": row["connected_at"] if row["status"] == "connected" else None,
+        "pending": pending,
+    }
 
 
 def set_url(conn: sqlite3.Connection, sealer: Sealer, user_id: int, value: str) -> dict:
@@ -300,17 +307,55 @@ def finish(conn: sqlite3.Connection, sealer: Sealer, session_user: int | None, s
     """Retour de Listo sur /listo/retour. Renvoie un code de résultat pour l'écran des réglages.
 
     La demande doit être connue, non expirée, et lancée par le même compte dans la même
-    session : sinon quelqu'un pourrait relier son Popote aux listes d'un autre.
+    session : sinon quelqu'un pourrait relier son Popote aux listes d'un autre. Une réponse
+    qui arrive sans cette session (fenêtre à part de l'application installée sur un iPhone)
+    est gardée, et la connexion se termine dans Popote par resume() : « elsewhere ».
     """
     state_value = query.get("state") or ""
     request = conn.execute("SELECT * FROM listo_requests WHERE state_hash = ?", (_hash(state_value),)).fetchone() if state_value else None
     if request is None:
         return "expired"
-    conn.execute("DELETE FROM listo_requests WHERE state_hash = ?", (request["state_hash"],))
     if _moment(request["expires_at"]) < now():
+        conn.execute("DELETE FROM listo_requests WHERE state_hash = ?", (request["state_hash"],))
         return "expired"
-    if session_user != request["user_id"] or not session_state or not hmac.compare_digest(session_state, state_value):
-        return "session"
+    same = session_user == request["user_id"] and bool(session_state) and hmac.compare_digest(session_state, state_value)
+    if not same:
+        # Session d'un autre compte, ou deuxième réponse pour la même demande : refus.
+        if (session_user is not None and session_user != request["user_id"]) or request["answer"]:
+            conn.execute("DELETE FROM listo_requests WHERE state_hash = ?", (request["state_hash"],))
+            return "session" if not request["answer"] else "expired"
+        answer = {key: query[key] for key in ("code", "iss", "error") if isinstance(query.get(key), str)}
+        conn.execute(
+            "UPDATE listo_requests SET answer = ?, answered_at = ? WHERE state_hash = ?",
+            (sealer.seal(json.dumps(answer).encode(), f"listo-answer:{request['user_id']}"), _iso(now()), request["state_hash"]),
+        )
+        return "elsewhere"
+    conn.execute("DELETE FROM listo_requests WHERE state_hash = ?", (request["state_hash"],))
+    return _complete(conn, sealer, request, query)
+
+
+def resume(conn: sqlite3.Connection, sealer: Sealer, user_id: int, session_state: str | None) -> str:
+    """Termine, dans la session qui l'a lancée, une connexion dont Listo a répondu ailleurs.
+
+    « waiting » tant que Listo n'a pas répondu ; « none » s'il n'y a rien à terminer ici.
+    """
+    request = conn.execute("SELECT * FROM listo_requests WHERE state_hash = ?", (_hash(session_state),)).fetchone() if session_state else None
+    if request is None or request["user_id"] != user_id:
+        return "none"
+    if _moment(request["expires_at"]) < now():
+        conn.execute("DELETE FROM listo_requests WHERE state_hash = ?", (request["state_hash"],))
+        return "expired"
+    if not request["answer"]:
+        return "waiting"
+    conn.execute("DELETE FROM listo_requests WHERE state_hash = ?", (request["state_hash"],))
+    if _moment(request["answered_at"]) + ANSWER_LIFETIME < now():
+        return "expired"
+    query = json.loads(sealer.open(request["answer"], f"listo-answer:{user_id}"))
+    return _complete(conn, sealer, request, query)
+
+
+def _complete(conn: sqlite3.Connection, sealer: Sealer, request: sqlite3.Row, query: dict) -> str:
+    """Échange le code de Listo contre les jetons de la connexion."""
     if query.get("iss") != request["issuer"]:
         return "failed"
     if query.get("error"):

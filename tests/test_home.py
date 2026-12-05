@@ -212,7 +212,7 @@ def test_old_sizes_converted(tmp_path):
     conn.executemany("INSERT INTO user_tiles (user_id, position, tile, size) VALUES (?, ?, ?, ?)", [(uid, n, t, s) for n, (t, s) in enumerate(old)])
     conn.execute("INSERT INTO user_home (user_id) VALUES (?)", (uid,))
     conn.execute("INSERT INTO user_tiles (user_id, position, tile, size) VALUES (?, 9, 'stock_soon', 'large')", (uid,))
-    assert migrate(conn) == [15]
+    assert migrate(conn)[0] == 15
     rows = [tuple(r) for r in conn.execute("SELECT tile, width, content FROM user_tiles WHERE user_id = ? ORDER BY position", (uid,))]
     assert rows == [
         ("search", "half", ""), ("recipe_of_day", "full", "compact"), ("favorites", "full", "6"),

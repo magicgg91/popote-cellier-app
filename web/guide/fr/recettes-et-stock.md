@@ -25,7 +25,7 @@ Popote rapproche chaque ingrédient d'un produit par son nom (« farine » trouv
 
 ![Le retrait après la cuisson](images/retrait.webp)
 
-- Une case par produit et la quantité à retirer, modifiable. Une ligne dont la quantité n'est pas connue reste décochée : indiquez-la pour la retirer.
+- Une case par produit et la quantité à retirer, modifiable. Quand la recette et le stock ne comptent pas dans la même unité (« 1 tasse » de farine pour un stock en grammes), la ligne rappelle ce que dit la recette et demande la quantité dans l'unité du stock. Un ingrédient sans quantité (le sel) reste décoché : cochez-le et indiquez la quantité pour le retirer.
 - Ce qui se passera : « il en restera 1 », le lot à prendre d'abord quand il y en a plusieurs, ou « tout le stock ».
 - Décochez ce que vous n'avez pas pris dans le stock.
 

@@ -192,12 +192,13 @@ export async function recipeDeductView({ params, query, toast }) {
   if (data.household.access !== "write") return [head(back, data.recipe.title, t("stock.deduct.title")), h("p", { class: "notice" }, t("stock.error.read_only"))];
 
   // Ce qui peut être retiré : un produit avec du stock. Quantité proposée : le besoin,
-  // au plus le stock ; sans besoin connu (pas de quantité, unités différentes), décoché.
+  // au plus le stock. Unités qui ne se convertissent pas (« 1 tasse » pour un stock en
+  // grammes) : cochée, à compléter, avec ce que dit la recette. Sans quantité (sel) : décochée.
   const rows = data.items
     .filter((item) => item.product && item.product.stock > 0)
     .map((item) => ({
       item,
-      checked: item.needed != null,
+      checked: item.needed != null || item.quantity != null,
       quantity: item.needed != null ? Math.min(item.needed, item.product.stock) : null,
     }));
   const skipped = data.items.filter((item) => item.status !== "untracked" && !(item.product && item.product.stock > 0)).map((item) => item.name);
@@ -213,7 +214,13 @@ export async function recipeDeductView({ params, query, toast }) {
   function hintFor(row) {
     const { product } = row.item;
     if (!row.checked) return t("stock.deduct.unchecked");
-    if (row.quantity == null) return t("stock.deduct.quantity_needed");
+    if (row.quantity == null) {
+      if (row.item.quantity == null || row.item.needed != null) return t("stock.deduct.quantity_needed");
+      const amount = recipeAmount(row.item.quantity, row.item.unit);
+      return product.unit
+        ? t("stock.deduct.other_unit", { amount, unit: unitText(product.unit, 2) })
+        : t("stock.deduct.other_unit.count", { amount });
+    }
     if (row.quantity >= product.stock - 1e-9) return t("stock.deduct.all", { quantity: quantityText(product.stock, product.unit) });
     const first = product.lots[0];
     const firstDate = first?.use_by ?? first?.best_before;

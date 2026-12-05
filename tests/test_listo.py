@@ -18,6 +18,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import httpx
 import pytest
+from fastapi.testclient import TestClient
 
 from app import listo
 from app.db import connect, migrate
@@ -252,7 +253,7 @@ def test_listo_address():
 
 
 def test_discovery_checks_the_documents(conn, sealer, fake, alix, monkeypatch):
-    assert listo.set_url(conn, sealer, alix, BASE) == {"url": BASE, "status": "none", "connected_at": None}
+    assert listo.set_url(conn, sealer, alix, BASE) == {"url": BASE, "status": "none", "connected_at": None, "pending": False}
     fake.mcp_enabled = False
     with pytest.raises(ListoError) as error:
         listo.set_url(conn, sealer, alix, "https://autre.test")
@@ -298,11 +299,13 @@ def test_return_is_checked(conn, sealer, fake, alix):
     bob = add_user(conn, "bob", "Bob")
     listo.set_url(conn, sealer, alix, BASE)
     start = lambda: listo.start(conn, sealer, alix, "https://popote.test/listo/retour")  # noqa: E731
-    # Autre compte, ou session sans le state : refus (personne ne relie son Popote aux listes d'un autre).
+    # Session d'un autre compte : refus (personne ne relie son Popote aux listes d'un autre).
     url, state = start()
     assert listo.finish(conn, sealer, bob, state, fake.authorize(url)) == "session"
+    assert conn.execute("SELECT count(*) FROM listo_requests").fetchone()[0] == 0
+    # Sans la session qui l'a lancée : réponse gardée, la connexion se termine dans Popote.
     url, state = start()
-    assert listo.finish(conn, sealer, alix, None, fake.authorize(url)) == "session"
+    assert listo.finish(conn, sealer, alix, None, fake.authorize(url)) == "elsewhere"
     # Demande inconnue, déjà utilisée ou expirée.
     url, state = start()
     answer = fake.authorize(url)
@@ -317,6 +320,47 @@ def test_return_is_checked(conn, sealer, fake, alix):
     assert listo.finish(conn, sealer, alix, state, fake.authorize(url) | {"iss": "https://autre.test"}) == "failed"
     url, state = start()
     assert listo.finish(conn, sealer, alix, state, fake.authorize(url, approve=False)) == "denied"
+
+
+def test_answer_elsewhere_is_finished_in_the_app(conn, sealer, fake, alix):
+    """Application installée sur iPhone : Listo répond dans une fenêtre à part, sans la session."""
+    bob = add_user(conn, "bob", "Bob")
+    listo.set_url(conn, sealer, alix, BASE)
+    url, state = listo.start(conn, sealer, alix, "https://popote.test/listo/retour")
+    assert listo.state(conn, alix)["pending"] is True
+    assert listo.resume(conn, sealer, alix, state) == "waiting"
+    answer = fake.authorize(url)
+    assert listo.finish(conn, sealer, None, None, answer) == "elsewhere"
+    # Gardée chiffrée ; seule la session qui a lancé la demande la reprend.
+    row = dict(conn.execute("SELECT * FROM listo_requests").fetchone())
+    assert answer["code"] not in json.dumps(row)
+    assert listo.resume(conn, sealer, bob, state) == "none"
+    assert listo.resume(conn, sealer, alix, "autre-state") == "none"
+    assert listo.resume(conn, sealer, alix, None) == "none"
+    assert listo.resume(conn, sealer, alix, state) == "connected"
+    assert listo.state(conn, alix) | {"connected_at": None} == {"url": BASE, "status": "connected", "connected_at": None, "pending": False}
+    assert listo.resume(conn, sealer, alix, state) == "none"
+
+
+def test_answer_elsewhere_is_used_once_and_quickly(conn, sealer, fake, alix, monkeypatch):
+    listo.set_url(conn, sealer, alix, BASE)
+    # Deuxième réponse pour la même demande : tout est refusé.
+    url, state = listo.start(conn, sealer, alix, "https://popote.test/listo/retour")
+    answer = fake.authorize(url)
+    assert listo.finish(conn, sealer, None, None, answer) == "elsewhere"
+    assert listo.finish(conn, sealer, None, None, answer) == "expired"
+    assert listo.resume(conn, sealer, alix, state) == "none"
+    # Le code de Listo ne vaut qu'une minute : une réponse plus ancienne n'est pas échangée.
+    url, state = listo.start(conn, sealer, alix, "https://popote.test/listo/retour")
+    assert listo.finish(conn, sealer, None, None, fake.authorize(url)) == "elsewhere"
+    move_clock(monkeypatch, listo.ANSWER_LIFETIME + timedelta(seconds=5))
+    assert listo.resume(conn, sealer, alix, state) == "expired"
+    assert listo.state(conn, alix)["status"] == "none"
+    # Refus dans Listo, reçu ailleurs : rendu tel quel.
+    move_clock(monkeypatch, timedelta(0))
+    url, state = listo.start(conn, sealer, alix, "https://popote.test/listo/retour")
+    assert listo.finish(conn, sealer, None, None, fake.authorize(url, approve=False)) == "elsewhere"
+    assert listo.resume(conn, sealer, alix, state) == "denied"
 
 
 def test_read_only_connection_is_given_back(conn, sealer, fake, alix):
@@ -339,7 +383,7 @@ def test_disconnect_and_change_address(conn, sealer, fake, alix):
     connected(conn, sealer, fake, alix)
     fake.revoked = False
     listo.set_url(conn, sealer, alix, "")
-    assert fake.revoked and listo.state(conn, alix) == {"url": "", "status": "none", "connected_at": None}
+    assert fake.revoked and listo.state(conn, alix) == {"url": "", "status": "none", "connected_at": None, "pending": False}
 
 
 # --- Listes et envoi
@@ -554,7 +598,7 @@ def test_keep_alive(conn, sealer, fake, alix, monkeypatch):
 
 def test_api_flow(logged_client, fake, caplog):
     caplog.set_level(logging.DEBUG)
-    assert logged_client.get("/api/listo").json() == {"url": "", "status": "none", "connected_at": None}
+    assert logged_client.get("/api/listo").json() == {"url": "", "status": "none", "connected_at": None, "pending": False}
     bad = logged_client.put("/api/listo/url", json={"url": "http://listo.test"})
     assert bad.status_code == 422 and bad.json()["detail"]["code"] == "address_invalid"
     assert logged_client.put("/api/listo/url", json={"url": BASE}).json()["url"] == BASE
@@ -582,11 +626,19 @@ def test_api_flow(logged_client, fake, caplog):
 
 
 def test_return_without_session(client, fake, logged_client):
+    """Fenêtre à part sans la session : page « revenez dans Popote », puis Popote termine."""
     logged_client.put("/api/listo/url", json={"url": BASE})
     answer = fake.authorize(logged_client.post("/api/listo/connect").json()["authorize_url"])
-    logged_client.cookies.clear()
-    back = logged_client.get("/listo/retour", params=answer, follow_redirects=False)
-    assert back.headers["location"] == "/#/reglages/listo?retour=session"
+    assert logged_client.get("/api/listo").json()["pending"] is True
+    assert logged_client.post("/api/listo/resume").json() == {"result": "waiting"}
+    # Autre fenêtre, sans les cookies de Popote.
+    elsewhere = TestClient(logged_client.app, base_url="http://testserver")
+    back = elsewhere.get("/listo/retour", params=answer, follow_redirects=False)
+    assert back.headers["location"] == "/#/listo-fin"
+    assert elsewhere.post("/api/listo/resume").status_code == 401
+    assert logged_client.post("/api/listo/resume").json() == {"result": "connected"}
+    assert logged_client.get("/api/listo").json()["status"] == "connected"
+    assert logged_client.post("/api/listo/resume").json() == {"result": "none"}
 
 
 def test_return_address_is_hidden_from_the_access_log():

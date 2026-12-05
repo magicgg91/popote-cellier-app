@@ -25,7 +25,7 @@ At the end of cooking mode (or at the bottom of “What am I missing?”), “Re
 
 ![Removing after cooking](images/retrait.webp)
 
-- A tick box for each product and the quantity to remove, which you can change. A line whose quantity isn't known stays unticked: enter it to remove it.
+- A tick box for each product and the quantity to remove, which you can change. When the recipe and the stock don't count in the same unit (“1 cup” of flour for a stock in grams), the line recalls what the recipe says and asks for the quantity in the stock's unit. An ingredient without a quantity (salt) stays unticked: tick it and enter the quantity to remove it.
 - What will happen: “1 will be left”, the batch to use first when there are several, or “all the stock”.
 - Untick what you didn't take from the stock.
 
