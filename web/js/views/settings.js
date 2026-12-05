@@ -105,7 +105,7 @@ export async function myAccountView({ profile, changeSettings, signOut }) {
         h(
           "div",
           { class: "group" },
-          linkRow("#/reglages/compte/mot-de-passe", "lock", t("security.password"), t(account.password ? "security.password.hint" : "security.password.hint.oidc", { name: account.oidc?.name ?? "" })),
+          linkRow("#/reglages/compte/mot-de-passe", "lock", t("security.password"), !account.password && t("security.password.hint.oidc", { name: account.oidc?.name ?? "" })),
           linkRow(
             "#/reglages/compte/double-authentification",
             "shield",
@@ -143,7 +143,6 @@ export async function myAccountView({ profile, changeSettings, signOut }) {
             (language) => changeSettings({ language }),
           ),
         ),
-        h("p", { class: "muted small section-help" }, t("settings.language.help")),
       ),
       section("me-connections", t("connections.title"), h("div", { class: "group" }, linkRow("#/reglages/connexions", "link", t("connections.title"), profile.modules.some((module) => module.id === "cellar" && module.allowed) ? t("connections.hint") : listoHint))),
       section(
@@ -171,7 +170,6 @@ export function appearanceView({ profile, changeSettings }) {
         "ap-accent",
         t("settings.accent"),
         h("div", { class: "card" }, accentPicker(settings.accent, (accent) => changeSettings({ accent }))),
-        h("p", { class: "muted small section-help" }, t("settings.accent.help")),
       ),
     ),
   ];
@@ -185,7 +183,6 @@ export function modulesView({ profile, changeModule }) {
     h(
       "div",
       { class: "stack stack--lg" },
-      h("p", { class: "muted" }, t("settings.modules.intro")),
       h(
         "div",
         { class: "group" },

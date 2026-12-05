@@ -116,15 +116,13 @@ export async function listoPanel({ query, state, toast, rerender }) {
   const connectButton = (label) => h("button", { type: "button", class: "btn btn--primary btn--block btn--lg", onClick: connect }, icon("link"), t(label));
   const howTo = h("div", { class: "card stack stack--sm" },
     h("p", {}, t("listo.connect.before")),
-    h("ol", { class: "listo-steps" }, ["1", "2", "3"].map((n) => h("li", {}, t(`listo.connect.step${n}`)))),
-    h("p", { class: "muted small" }, t("listo.connect.device")));
+    h("ol", { class: "listo-steps" }, ["1", "2", "3"].map((n) => h("li", {}, t(`listo.connect.step${n}`)))));
 
   let connection = null;
   if (data.url && data.status === "connected") {
     connection = h("div", { class: "stack stack--sm" },
       h("p", { class: "notice notice--success", role: "status" }, icon("check"),
         h("span", {}, t("listo.connected", { date: formatDay(data.connected_at.slice(0, 10), { day: "numeric", month: "long", year: "numeric" }) }))),
-      h("p", { class: "muted small" }, t("listo.connected.hint")),
       h("div", {}, h("button", { type: "button", class: "btn btn--ghost btn--danger-text btn--fit", onClick: disconnect }, t("listo.disconnect"))));
   } else if (data.url) {
     connection = h("div", { class: "stack stack--sm" },
@@ -139,7 +137,6 @@ export async function listoPanel({ query, state, toast, rerender }) {
   replaceChildren(body,
     returned && h("p", { class: `notice ${returned === "connected" ? "notice--success" : "notice--warn"}`, role: "status" },
       t(`listo.return.${returned}`)),
-    h("p", { class: "small" }, t("listo.intro")),
     h("div", { class: "stack stack--sm" }, url.node, urlProblem, h("div", {}, save)),
     connection,
     h("p", { class: "muted small" }, h("a", { href: "#/aide/listo" }, t("listo.help"))));

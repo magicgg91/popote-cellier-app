@@ -246,7 +246,6 @@ export function grapeMindsSheet({ household, name, producer, vintage, current, o
       fields.length ? [h("p", {}, t("cellar.grapeminds.choose")), list] : h("p", { class: "muted" }, t("cellar.grapeminds.nothing")),
       periodBlock(reference, key, generating),
       fields.length > 0 && apply,
-      h("p", { class: "muted small" }, t("cellar.grapeminds.source")),
     );
     draw();
   }

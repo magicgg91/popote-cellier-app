@@ -385,7 +385,6 @@ export async function cellarItemView({ params, query, profile, toast }) {
     const choices = item.places_list;
     const dialog = sheet(
       t("cellar.move.title"),
-      h("p", { class: "muted small" }, t("cellar.move.hint")),
       h(
         "div",
         { class: "group" },

@@ -51,12 +51,12 @@ function setupView(signedIn) {
     await setupAdmin({ username: username.input.value.trim(), name: name.input.value.trim(), password });
     await signedIn();
   });
-  return page(t("auth.setup.title"), t("auth.setup.intro"), form, h("p", { class: "muted small" }, t("auth.setup.note")));
+  return page(t("auth.setup.title"), t("auth.setup.intro"), form);
 }
 
 function codeView(signedIn, rerender) {
   const status = statusBox();
-  const code = field("login-code", t("auth.code"), { inputmode: "text", autocomplete: "one-time-code", autocapitalize: "none", spellcheck: "false", required: true, maxlength: "20" }, t("auth.code.hint"));
+  const code = field("login-code", t("auth.code"), { inputmode: "text", autocomplete: "one-time-code", autocapitalize: "none", spellcheck: "false", required: true, maxlength: "20" });
   const button = h("button", { type: "submit", class: "btn btn--primary btn--block btn--lg" }, t("auth.code.submit"));
   const form = h("form", { class: "card stack", novalidate: true }, status, code.node, button);
   submitter(form, status, button, async () => {

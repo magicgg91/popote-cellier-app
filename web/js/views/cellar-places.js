@@ -50,8 +50,8 @@ function placeSheet({ household, place = null, rooms, toast, onSaved }) {
     "form",
     { class: "stack", novalidate: true },
     status,
-    h("div", { class: "form-row" }, h("label", { class: "label", for: "pl-room" }, t("cellar.place.room")), room, h("datalist", { id: "pl-rooms" }, rooms.map((r) => h("option", { value: r }))), h("p", { class: "muted small field-hint" }, t("cellar.place.room.hint"))),
-    h("div", { class: "form-row" }, h("label", { class: "label", for: "pl-name" }, t("cellar.place.name")), name, h("p", { class: "muted small field-hint" }, t("cellar.place.name.hint"))),
+    h("div", { class: "form-row" }, h("label", { class: "label", for: "pl-room" }, t("cellar.place.room")), room, h("datalist", { id: "pl-rooms" }, rooms.map((r) => h("option", { value: r })))),
+    h("div", { class: "form-row" }, h("label", { class: "label", for: "pl-name" }, t("cellar.place.name")), name),
     h("div", { class: "form-row" }, h("p", { class: "label" }, t("cellar.place.kind")), kinds),
     size,
     save,
@@ -102,7 +102,6 @@ export async function cellarPlacesView({ query, toast }) {
     const groups = rooms().map((room) => ({ room, places: data.places.filter((p) => p.room === room) }));
     replaceChildren(
       box,
-      h("p", { class: "muted" }, t("cellar.places.intro")),
       !data.manage && h("p", { class: "notice", role: "status" }, t(data.access === "write" ? "cellar.places.limited" : "cellar.places.read_only")),
       groups.length === 0 && h("div", { class: "card empty" }, icon("layers", "icon--lg"), h("p", {}, t("cellar.places.empty"))),
       groups.map((group) =>

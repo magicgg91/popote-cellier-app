@@ -174,6 +174,6 @@ async function openSendSheet(items, toast) {
 
   drawRows();
   replaceChildren(body,
-    h("p", { class: "muted small" }, t(several ? "listo.send.help" : "listo.send.help.one", { list: data.lists[0].name })),
+    !several && h("p", { class: "muted small" }, t("listo.send.help.one", { list: data.lists[0].name })),
     all, list, problem, send);
 }

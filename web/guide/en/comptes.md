@@ -45,4 +45,8 @@ Settings › Administration, **Settings** tab, **House model** section (with the
 
 Each person then chooses, in their own [cellar](cave.md) settings, who reads their labels: the house model, their own AI service, or one then the other.
 
+## Exporting the family's data
+
+In the **Settings** tab, “Export the family's data” downloads a ZIP file: all the recipes and their photos, with each account's favourites, notes and settings, as JSON. For a full backup of the server, also back up its data folder.
+
 > There is always at least one active administrator who signs in with a password, for the day the identity provider is down.

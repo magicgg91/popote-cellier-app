@@ -45,4 +45,8 @@ Réglages › Administration, onglet **Réglages**, section **Modèle de la mais
 
 Chaque personne choisit ensuite, dans ses propres réglages de la [cave](cave.md), qui lit ses étiquettes : le modèle de la maison, son propre service d'IA, ou l'un puis l'autre.
 
+## Exporter les données de la famille
+
+Dans l'onglet **Réglages**, « Exporter les données de la famille » télécharge un fichier ZIP : toutes les recettes et leurs photos, avec les favoris, notes et réglages de chaque compte, en JSON. Pour une sauvegarde complète du serveur, sauvegardez aussi son dossier des données.
+
 > Il reste toujours au moins un administrateur actif qui se connecte par mot de passe, pour le jour où le fournisseur d'identité serait en panne.
