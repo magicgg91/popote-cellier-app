@@ -354,8 +354,6 @@
   "recipe.cooked.last": "last on {date}",
   "recipe.cooked.mark": "I cooked this recipe",
   "recipe.cooked.noted": "Noted: cooked today.",
-  "recipe.history": "History",
-  "recipe.history.remove": "Remove {date}",
   "recipe.servings.short": "Serves {n}",
   "recipe.servings.count": "Serves {n}",
   "recipe.servings.less": "One person fewer",

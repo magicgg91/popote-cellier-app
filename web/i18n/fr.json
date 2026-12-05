@@ -354,8 +354,6 @@
   "recipe.cooked.last": "dernière le {date}",
   "recipe.cooked.mark": "J'ai cuisiné cette recette",
   "recipe.cooked.noted": "C'est noté : cuisinée aujourd'hui.",
-  "recipe.history": "Historique",
-  "recipe.history.remove": "Retirer le {date}",
   "recipe.servings.short": "{n} pers.",
   "recipe.servings.count": "{n} pers.",
   "recipe.servings.less": "Une personne de moins",
