@@ -5,7 +5,7 @@ Recipes are shared by the whole family. Favourites, ratings, comments and histor
 ## Finding a recipe
 
 - **Search**: the title, an ingredient or a tag. Search is also on the home page and in the Search tab; with the Stock module, these two also show matching products from the stock, before the recipes.
-- **Quick filters**: all recipes, or just your favourites; a category (starters, mains, desserts…).
+- **Quick filters**: all recipes, or just your favourites; a category (starters, mains, desserts…). With the Stock module, "With my stock" shows what you can cook with the household's stock: see [Recipes and stock](recettes-et-stock.md).
 - **Sort and filter**: by title, by date added or by your rating; by tag.
 
 ## A recipe page
@@ -22,6 +22,18 @@ Recipes are shared by the whole family. Favourites, ratings, comments and histor
   - **My comment**: a tip, an oven setting; only you can see it. The pencil adds or edits it.
   - **I cooked this recipe**: counts one more time, with today's date. A mistaken tap can be fixed with “Undo”, right after.
   - **At the very bottom**: who added the recipe and when, and, if it comes from a website, the **See the original recipe** link.
+
+## Drink with
+
+With the Cellar module, the page suggests, below the steps, up to three bottles from your cellar that go with the dish.
+
+![The wines suggested for a recipe](images/accords.webp)
+
+- **For**: the dish families (red meat, fish, cheese, savoury tart…), deduced from the title, the category and the ingredients.
+- **The bottles**: those whose pairings (read from GrapeMinds or entered on the entry) mention these families come first; otherwise the wine's colour is the guide. Those to drink soon are flagged. The tags say why each bottle is suggested.
+- **See the n bottles**: every bottle that fits.
+
+The pencil opens **Dish families**: tap a family to add or remove it, then "Save". The choice applies to the whole family. Going back to exactly the suggested families ("Deduced") lets them follow the recipe when it changes.
 
 ## Adding a recipe
 

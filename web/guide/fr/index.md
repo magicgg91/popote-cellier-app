@@ -11,7 +11,7 @@ Ce guide suit la version installée de l'application et se lit aussi sans résea
 
 ## Recettes
 
-- [Les recettes](recettes.md) : chercher, ajuster le nombre de personnes, noter, ajouter, modifier, créer une variante.
+- [Les recettes](recettes.md) : chercher, ajuster le nombre de personnes, noter, les vins qui vont avec, ajouter, modifier, créer une variante.
 - [Importer une recette](importer.md) : depuis un lien ou un texte copié.
 - [Le mode cuisine](mode-cuisine.md) : les étapes une à une, les minuteurs, l'écran qui reste allumé.
 
@@ -19,7 +19,7 @@ Ce guide suit la version installée de l'application et se lit aussi sans résea
 
 - [Les foyers](foyers.md) : le foyer qui possède le stock, les personnes qui y entrent et leurs accès.
 - [Le stock](stock.md) : produits, lots et dates, alertes, scan du code-barres, saisie rapide.
-- [Recettes et stock](recettes-et-stock.md) : ce qui manque pour une recette, et le retrait des ingrédients après la cuisson.
+- [Recettes et stock](recettes-et-stock.md) : les recettes faisables avec le stock, ce qui manque pour une recette, et le retrait des ingrédients après la cuisson.
 - [Envoyer à Listo](listo.md) : relier votre Listo et y envoyer les produits à racheter, chacun dans sa liste.
 
 ## Cave

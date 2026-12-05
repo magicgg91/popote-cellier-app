@@ -5,7 +5,7 @@ Les recettes sont communes à toute la famille. Les favoris, les notes, les comm
 ## Trouver une recette
 
 - **Chercher** : le titre, un ingrédient ou une étiquette. La recherche est aussi sur l'accueil et dans l'onglet Chercher ; avec le module Stock, ces deux-là montrent aussi les produits du stock qui correspondent, avant les recettes.
-- **Filtres rapides** : toutes les recettes, ou seulement vos favorites ; une catégorie (entrées, plats, desserts…).
+- **Filtres rapides** : toutes les recettes, ou seulement vos favorites ; une catégorie (entrées, plats, desserts…). Avec le module Stock, « Avec mon stock » montre ce que vous pouvez cuisiner avec le stock du foyer : voir [Recettes et stock](recettes-et-stock.md).
 - **Trier et filtrer** : par titre, par date d'ajout ou par votre note ; par étiquette.
 
 ## La fiche d'une recette
@@ -22,6 +22,18 @@ Les recettes sont communes à toute la famille. Les favoris, les notes, les comm
   - **Mon commentaire** : une astuce, un réglage du four ; vous seul le voyez. Le crayon l'ajoute ou le modifie.
   - **J'ai cuisiné cette recette** : compte une fois de plus, à la date du jour. Un clic par erreur se corrige avec « Annuler », juste après.
   - **Tout en bas** : qui a ajouté la recette et quand, et, si elle vient d'un site, le lien **Voir la recette d'origine**.
+
+## À boire avec
+
+Avec le module Cave, la fiche propose, sous les étapes, jusqu'à trois bouteilles de votre cave qui vont avec le plat.
+
+![Les vins proposés pour une recette](images/accords.webp)
+
+- **Pour** : les familles du plat (viande rouge, poisson, fromage, tarte salée…), déduites du titre, de la catégorie et des ingrédients.
+- **Les bouteilles** : celles dont les accords (lus sur GrapeMinds ou saisis sur la fiche) citent ces familles passent d'abord ; sinon, la couleur du vin sert de repère. Celles à boire bientôt sont signalées. Les pastilles disent pourquoi chaque bouteille est proposée.
+- **Voir les n bouteilles** : toutes les bouteilles qui conviennent.
+
+Le crayon ouvre **Familles de plat** : touchez une famille pour l'ajouter ou la retirer, puis « Enregistrer ». Le choix vaut pour toute la famille. Revenir exactement aux familles proposées (« Déduit ») les laisse suivre la recette quand elle change.
 
 ## Ajouter une recette
 

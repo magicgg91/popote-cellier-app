@@ -2,6 +2,18 @@
 
 With the Recipes and Stock modules both on, a recipe knows what you already have, and the stock keeps up with what you cook.
 
+## With my stock
+
+In the recipe list, the "With my stock" filter compares every recipe with the household's stock.
+
+![The recipes you can make with the stock](images/avec-mon-stock.webp)
+
+- **Use soon**: products that expire in the next few days. Recipes that use them come first, with the "Uses" tag.
+- **Everything's there**: the recipes you can make right away.
+- **1 or 2 ingredients missing**: with what's missing. "Send the missing items" (or "Copy" without Listo) opens the list of these ingredients; untick what you don't want, then send or copy.
+
+Salt, pepper, oil and water count as always there, unless the recipe gives an amount in grams or centilitres. The "With my stock" tile on the home page shows the first of these recipes; add it in Settings › Home if your home page is already customised.
+
 ## What am I missing?
 
 On a recipe page, choose the number of people, then “What's missing”. The “What am I missing?” screen opens.
