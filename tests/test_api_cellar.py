@@ -1,0 +1,154 @@
+"""API de la cave : routes, lecture d'étiquette, code-barres, réglages de lecture (admin),
+tuiles, export. Données inventées ; modèles et Open Food Facts simulés."""
+
+import io
+import json
+import zipfile
+
+import httpx
+
+from PIL import Image
+
+from app import openfoodfacts, vision
+
+KEY = "sk-ant-essai-0000000000009876"
+
+
+def household(client, name="Chez nous"):
+    return client.post("/api/households", json={"name": name}).json()["id"]
+
+
+def jpeg() -> bytes:
+    out = io.BytesIO()
+    Image.new("RGB", (40, 60), (120, 30, 50)).save(out, "JPEG")
+    return out.getvalue()
+
+
+def test_cellar_flow(logged_client):
+    c = logged_client
+    hid = household(c)
+    assert c.get("/api/cellar").json()["household"]["id"] == hid
+    places = c.post("/api/cellar/places", json={"household_id": hid, "room": "Cave", "name": "Casier A", "kind": "grid", "rows": 3, "cols": 4}).json()
+    place = places["id"]
+    assert places["manage"] is True and places["places"][0]["bottles"] == 0
+    item = c.post("/api/cellar/items", json={
+        "household_id": hid, "type": "wine", "name": "Clos des Essais", "producer": "Domaine Inventé", "vintage": 2019,
+        "details": {"color": "red", "drink_from": 2024, "drink_until": 2032},
+        "bottles": [{"place_id": place, "slot_row": 1, "slot_col": 1, "price": 15}, {"place_id": place, "slot_row": 1, "slot_col": 2}],
+        "origin": {"name": {"source": "label", "method": "read", "confidence": "high", "reader": "ollama"}},
+    }, params={"day": "2026-12-05"})
+    assert item.status_code == 201
+    item = item.json()
+    assert item["count"] == 2 and item["window"] == "ready" and item["provenance"]["name"]["reader"] == "ollama"
+    # Case déjà prise : refus expliqué.
+    taken = c.post(f"/api/cellar/items/{item['id']}/bottles", json={"bottles": [{"place_id": place, "slot_row": 1, "slot_col": 1}]})
+    assert taken.status_code == 409 and taken.json()["detail"]["code"] == "slot_taken"
+    first, second = (b["id"] for b in item["bottles"])
+    assert c.post(f"/api/cellar/bottles/{first}/swap", json={"other_id": second}).status_code == 204
+    cells = {(b["slot_row"], b["slot_col"]): b["id"] for b in c.get(f"/api/cellar/places/{place}").json()["bottles"]}
+    assert cells == {(1, 1): second, (1, 2): first}
+    out = c.post(f"/api/cellar/bottles/{first}/out", json={"status": "drunk", "tasting": {"rating": 4.5, "comment": "Superbe", "guests": ["Élise"]}}).json()
+    assert out["count"] == 1 and out["tastings"][0]["rating"] == 4.5
+    reviewed = c.put(f"/api/cellar/items/{item['id']}/review", json={"rating": 4, "comment": "Bon"}).json()
+    assert reviewed["my_rating"] == 4
+    restored = c.post(f"/api/cellar/bottles/{first}/restore").json()
+    assert restored["count"] == 2
+    edited = c.put(f"/api/cellar/items/{item['id']}", json={"name": "Clos des Essais", "producer": "Domaine Inventé", "vintage": 2020, "details": {"color": "red"}}).json()
+    assert edited["vintage"] == 2020 and "name" in edited["provenance"]
+    assert c.get("/api/cellar/search", params={"q": "essais"}).json()["items"][0]["where"] == ["Cave › Casier A"]
+    assert c.put("/api/cellar/items/999", json={"name": "X"}).status_code == 404
+    assert c.post("/api/cellar/items", json={"household_id": hid, "type": "beer", "name": "X"}).status_code == 422
+    assert c.delete(f"/api/cellar/places/{place}").json()["places"] == []
+    assert c.delete(f"/api/cellar/items/{item['id']}").status_code == 204
+
+
+def test_settings_and_tiles(logged_client):
+    c = logged_client
+    hid = household(c)
+    c.post("/api/cellar/items", json={"household_id": hid, "type": "wine", "name": "À Boire", "details": {"drink_until": 2025}, "bottles": [{}]})
+    assert c.get("/api/cellar/settings").json() == {"hidden_types": [], "alert_months": 12, "vision": {"available": False, "remote": False}}
+    tiles = [{"id": "cellar_now", "width": "full", "content": "3"}, {"id": "cellar_tastings", "width": "half", "content": "3"}]
+    c.put("/api/me/tiles", json={"tiles": tiles})
+    data = c.get("/api/home").json()["data"]
+    assert data["cellar_now"]["items"][0]["window"] == "past"
+    assert data["cellar_tastings"]["items"] == []
+    assert c.put("/api/cellar/settings", json={"hidden_types": ["wine"], "alert_months": 6}).json()["hidden_types"] == ["wine"]
+    assert c.get("/api/home").json()["data"]["cellar_now"]["items"] == []
+    assert c.put("/api/cellar/settings", json={"alert_months": 99}).status_code == 422
+
+
+def test_module_disabled(logged_client):
+    logged_client.put("/api/me/modules/cellar", json={"enabled": False})
+    # Désactivé par la personne : les routes restent permises (l'admin seul retire un module).
+    assert logged_client.get("/api/cellar").status_code == 200
+
+
+def test_label_reading(logged_client, monkeypatch):
+    c = logged_client
+    hid = household(c)
+    photo = c.post("/api/photos", content=jpeg(), headers={"content-type": "image/jpeg"}).json()["id"]
+    # Rien de configuré : lecture indisponible.
+    assert c.post("/api/cellar/label", json={"household_id": hid, "photo_id": photo}).json()["detail"]["code"] == "vision_unavailable"
+    status = c.put("/api/admin/vision", json={"mode": "claude", "api_key": KEY, "limit": 5}).json()
+    assert status["claude"]["key_set"] and KEY not in json.dumps(status)
+    answer = {name: {"value": "", "printed": False, "sure": False} for name in vision.FIELDS}
+    answer.update(type="wine", name={"value": "Clos des Essais", "printed": True, "sure": True}, vintage={"value": "2021", "printed": True, "sure": True})
+    monkeypatch.setattr(vision, "ask_claude", lambda key, model, image: answer)
+    c.post("/api/cellar/items", json={"household_id": hid, "type": "wine", "name": "Clos des Essais", "vintage": 2019, "bottles": [{}]})
+    result = c.post("/api/cellar/label", json={"household_id": hid, "photo_id": photo}).json()
+    assert result["fields"]["name"] == "Clos des Essais" and result["fields"]["photo_id"] == photo
+    assert result["reader"] == "claude" and result["origin"]["photo"]["source"] == "label"
+    # Déjà en cave : la fiche de 2019 est proposée.
+    assert result["matches"][0]["vintage"] == 2019
+    assert c.get("/api/cellar/settings").json()["vision"] == {"available": True, "remote": True}
+    assert c.get("/api/admin/vision").json()["claude"]["used"] == 1
+    assert c.post("/api/cellar/label", json={"household_id": hid, "photo_id": "0" * 32}).json()["detail"]["code"] == "photo_invalid"
+    assert c.put("/api/admin/vision", json={"mode": "cloud"}).status_code == 422
+
+
+def test_barcode(logged_client, monkeypatch):
+    c = logged_client
+    hid = household(c)
+    monkeypatch.setattr(openfoodfacts, "lookup", lambda code: {
+        "fields": {"name": "Rhum d'Essai", "brand": "Distillerie Fictive", "photo_url": None},
+        "provenance": {"name": "high", "brand": "medium"},
+    })
+    found = c.get("/api/cellar/barcode/3012345678902", params={"household": hid}).json()
+    assert found["fields"]["producer"] == "Distillerie Fictive"
+    assert found["origin"]["producer"] == {"source": "openfoodfacts", "method": "read", "confidence": "medium", "reader": ""}
+    item = c.post("/api/cellar/items", json={"household_id": hid, "type": "rum", "name": "Rhum d'Essai", "bottles": [{"barcode": "3012345678902"}]}).json()
+    assert c.get("/api/cellar/barcode/3012345678902", params={"household": hid}).json() == {"barcode": "3012345678902", "item_id": item["id"]}
+    assert c.get("/api/cellar/barcode/123", params={"household": hid}).status_code == 422
+
+
+def test_export_has_the_cellar(logged_client):
+    c = logged_client
+    hid = household(c)
+    c.post("/api/cellar/items", json={"household_id": hid, "type": "gin", "name": "Gin d'Essai", "bottles": [{"price": 30}]})
+    archive = zipfile.ZipFile(io.BytesIO(c.get("/api/export").content))
+    data = json.loads(archive.read("export.json"))
+    assert data["cellar"][0]["items"][0]["name"] == "Gin d'Essai"
+    assert data["cellar"][0]["items"][0]["bottles"][0]["price"] == 30
+
+
+def test_grapeminds_key_routes(logged_client, monkeypatch):
+    from app import grapeminds
+
+    c = logged_client
+    secret = "gm-essai-0000000000001111"
+    saved = c.put("/api/me/grapeminds", json={"api_key": secret})
+    assert saved.status_code == 200 and saved.json()["hint"] == "1111"
+    assert secret not in saved.text and secret not in c.get("/api/me/grapeminds").text
+    assert c.put("/api/me/grapeminds", json={"api_key": "a b"}).json()["detail"]["code"] == "grapeminds_key_invalid"
+
+    def unauthorized(url, params=None, headers=None, timeout=None):
+        return httpx.Response(401, json={"message": "Invalid API key"}, request=httpx.Request("GET", url))
+
+    monkeypatch.setattr(grapeminds.httpx, "get", unauthorized)
+    assert c.post("/api/me/grapeminds/test").json()["detail"]["code"] == "grapeminds_key_rejected"
+    hid = household(c)
+    reference = c.get("/api/cellar/grapeminds/reference", params={"household": hid, "name": "Inconnu"}).json()
+    assert reference["reference"] is None and reference["key"]["set"] is True
+    assert c.delete("/api/me/grapeminds").json() == {"set": False}
+    refused = c.post("/api/cellar/grapeminds/search", json={"household_id": hid, "producer": "Domaine", "name": "Vin d'Essai"})
+    assert refused.status_code == 409 and refused.json()["detail"]["code"] == "grapeminds_no_key"

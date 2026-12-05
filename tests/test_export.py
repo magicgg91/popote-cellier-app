@@ -155,7 +155,7 @@ def test_households_in_export(logged_client, settings):
     conn.close()
 
     mine, _ = archive(logged_client.get("/api/export"))
-    full = {"stock": "write", "cellar": "write", "cellar_types": None}
+    full = {"stock": "write", "cellar": "write", "cellar_types": None, "cellar_places": None}
     assert mine["households"] == [{"id": home["id"], "name": "Chez nous", "role": "owner", "access": full}]
     logged_client.post("/api/stock/products", json={"household_id": home["id"], "name": "Riz", "unit": "kg", "lots": [{"quantity": 2}]})
     mine, _ = archive(logged_client.get("/api/export"))

@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import accounts, passwords, twofactor, users
+from . import accounts, passwords, twofactor, users, vision
 from .accounts import AccountError
 from .auth import current_user_id, refuse
 from .db import get_db
@@ -145,3 +145,30 @@ def accept_request(request_id: int, body: RequestAccept, request: Request, _: in
 def refuse_request(request_id: int, request: Request, _: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
     _run(lambda: accounts.refuse_request(conn, request_id))
     return overview(request, conn)
+
+
+# --- Lecture des étiquettes de la cave : mode, plafond mensuel de Claude, clé d'API (jamais renvoyée).
+
+
+class VisionIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    mode: str | None = Field(default=None, max_length=20)
+    limit: int | None = None
+    # "" retire la clé ; absente, la clé ne change pas.
+    api_key: str | None = Field(default=None, max_length=300)
+
+
+@router.get("/vision")
+def get_vision(request: Request, _: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
+    state = request.app.state
+    return vision.status(conn, state.settings, state.sealer)
+
+
+@router.put("/vision")
+def put_vision(body: VisionIn, request: Request, _: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
+    state = request.app.state
+    try:
+        vision.update(conn, state.sealer, body.model_dump(exclude_none=True))
+    except vision.VisionError as error:
+        refuse(error.code, error.status)
+    return vision.status(conn, state.settings, state.sealer)

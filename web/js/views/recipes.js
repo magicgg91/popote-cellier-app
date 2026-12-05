@@ -1,5 +1,5 @@
 // Liste des recettes : recherche, filtres rapides, tri.
-import { listRecipes, searchStock } from "../api.js";
+import { listRecipes, searchCellar, searchStock } from "../api.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t, tn } from "../i18n.js";
 import { formatMinutes } from "../quantities.js";
@@ -49,10 +49,25 @@ async function stockResults(q) {
   );
 }
 
+// Avec le module Cave : les bouteilles du foyer affiché (code chargé seulement si le module est actif).
+async function cellarResults(q) {
+  const [data, { itemRow }] = await Promise.all([searchCellar(q, todayIso()), import("../cellar-ui.js")]);
+  if (!data.total) return null;
+  const more = data.total > data.items.length;
+  return h(
+    "section",
+    { class: "stack stack--sm" },
+    h("h2", { class: "group-name" }, t("search.cellar", { name: data.household.name })),
+    h("div", { class: "group" }, data.items.map((item) => itemRow(item, { where: item.where }))),
+    more && h("a", { class: "small tile__more", href: `#/cave?foyer=${data.household.id}&q=${encodeURIComponent(q)}` }, t("home.more", { n: data.total })),
+  );
+}
+
 // pane : liste affichée à côté d'une fiche (ordinateur) ; le bouton d'ajout passe dans l'en-tête.
 // search : onglet Chercher, qui cherche aussi dans le stock quand le module est actif.
 export async function recipesView({ search = false, query, pane = false, profile }) {
   const withStock = search && profile.modules.some((module) => module.id === "stock" && module.enabled);
+  const withCellar = search && profile.modules.some((module) => module.id === "cellar" && module.enabled);
   // Arrivée depuis l'accueil : recherche ou filtre passés dans l'adresse.
   if (query.has("q")) filters.q = query.get("q");
   if (query.get("filtre") === "favorites") filters.quick = "favorites";
@@ -100,9 +115,14 @@ export async function recipesView({ search = false, query, pane = false, profile
     const asked = ++latest;
     let data;
     let products = null;
+    let bottles = null;
     try {
-      // La recherche dans le stock n'empêche pas d'afficher les recettes si elle échoue.
-      [data, products] = await Promise.all([listRecipes(params), withStock && filters.q ? stockResults(filters.q).catch(() => null) : null]);
+      // La recherche dans le stock ou la cave n'empêche pas d'afficher les recettes si elle échoue.
+      [data, products, bottles] = await Promise.all([
+        listRecipes(params),
+        withStock && filters.q ? stockResults(filters.q).catch(() => null) : null,
+        withCellar && filters.q ? cellarResults(filters.q).catch(() => null) : null,
+      ]);
     } catch {
       if (asked === latest) replaceChildren(results, h("p", { class: "card empty", role: "alert" }, t("error.server")));
       return;
@@ -118,6 +138,7 @@ export async function recipesView({ search = false, query, pane = false, profile
       replaceChildren(
         results,
         products,
+        bottles,
         h(
           "div",
           { class: "card empty" },
@@ -132,7 +153,8 @@ export async function recipesView({ search = false, query, pane = false, profile
     replaceChildren(
       results,
       products,
-      products && h("h2", { class: "group-name" }, t("search.recipes")),
+      bottles,
+      (products || bottles) && h("h2", { class: "group-name" }, t("search.recipes")),
       summary,
       data.items.length ? data.items.map(card) : h("p", { class: "card empty" }, t(filtered ? "recipes.nomatch" : "recipes.empty")),
     );

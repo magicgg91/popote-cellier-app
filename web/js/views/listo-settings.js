@@ -135,7 +135,7 @@ export async function listoSettingsView({ query, state, toast, rerender }) {
   if (data.pending && data.status !== "connected" && !returned) watchReturn();
   return [
     h("header", { class: "page-head" },
-      h("a", { class: "icon-btn icon-btn--flat", href: "#/reglages/compte", "aria-label": t("common.back") }, icon("chev-l")),
+      h("a", { class: "icon-btn icon-btn--flat", href: "#/reglages/connexions", "aria-label": t("common.back") }, icon("chev-l")),
       h("h1", { class: "title page-head__text" }, t("listo.title"))),
     replaceChildren(body,
       returned && h("p", { class: `notice ${returned === "connected" ? "notice--success" : "notice--warn"}`, role: "status" },

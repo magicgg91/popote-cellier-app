@@ -1,0 +1,137 @@
+// Éléments communs aux écrans de la cave : textes d'une fiche, pastilles, erreurs.
+import { ApiError } from "./api.js";
+import { h } from "./dom.js";
+import { getLocale, t } from "./i18n.js";
+
+// Refus du serveur → texte « cellar.error.<code> » (GrapeMinds et lecture d'étiquette compris).
+export function cellarErrorText(error) {
+  const detail = error instanceof ApiError ? error.detail : null;
+  const code = detail && typeof detail === "object" ? detail.code : null;
+  if (code && t(`cellar.error.${code}`) !== `cellar.error.${code}`) {
+    return t(`cellar.error.${code}`, { seconds: detail.retry_after ?? 30 });
+  }
+  return t("error.server");
+}
+
+export async function attempt(action, toast) {
+  try {
+    return await action();
+  } catch (error) {
+    toast(cellarErrorText(error));
+    return null;
+  }
+}
+
+const numberFormats = new Map();
+export function number(value, digits = 1) {
+  const key = `${getLocale()}|${digits}`;
+  if (!numberFormats.has(key)) numberFormats.set(key, new Intl.NumberFormat(getLocale(), { maximumFractionDigits: digits }));
+  return numberFormats.get(key).format(value);
+}
+
+export function parseNumber(text) {
+  const raw = String(text ?? "").trim().replace(",", ".");
+  if (!raw) return null;
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : NaN;
+}
+
+// « Clos des Essais 2019 »
+export const itemTitle = (item) => (item.vintage ? `${item.name} ${item.vintage}` : item.name);
+
+// « Vin rouge », « Whisky », « Cognac » (autre spiritueux nommé).
+export function typeText(item) {
+  if (item.type === "wine") return item.color ? t(`cellar.color.${item.color}`) : t("cellar.type.wine");
+  if (item.type === "other_spirit" && item.subtype) return item.subtype;
+  return t(`cellar.type.${item.type}`);
+}
+
+// Pastille de couleur (vin) ou de famille (spiritueux), décorative.
+export function itemDot(item) {
+  const kind = item.type === "wine" ? item.color || "unknown" : "spirit";
+  return h("span", { class: `wine-dot wine-dot--${kind}`, "aria-hidden": "true" });
+}
+
+const WINDOW_TONES = { early: "badge", ready: "badge badge--success", ending: "badge badge--warn", past: "badge badge--danger" };
+export function windowBadge(window) {
+  if (!window) return null;
+  return h("span", { class: WINDOW_TONES[window] }, t(`cellar.window.${window}`));
+}
+
+// « 2024 – 2032 », « dès 2024 », « jusqu'en 2032 ».
+export function windowYears(item) {
+  const from = item.drink_from ?? item.details?.drink_from;
+  const until = item.drink_until ?? item.details?.drink_until;
+  if (from && until) return t("cellar.window.range", { from, until });
+  if (from) return t("cellar.window.from", { from });
+  if (until) return t("cellar.window.until", { until });
+  return "";
+}
+
+export function itemHint(item) {
+  const parts = [typeText(item), item.producer, item.region].filter(Boolean);
+  return parts.join(" · ");
+}
+
+export function countText(item) {
+  if (!item.count) return t("cellar.count.none");
+  return t(item.count === 1 ? "cellar.count.one" : "cellar.count.other", { n: item.count });
+}
+
+// Une ligne de fiche : liste de la cave, recherche globale, accueil.
+export function itemRow(item, { where = null } = {}) {
+  return h(
+    "a",
+    { class: "row row--link cellar-row", href: `#/cave/${item.id}` },
+    itemDot(item),
+    h(
+      "span",
+      { class: "row__main row__main--col" },
+      h("span", { class: "row__title" }, itemTitle(item)),
+      h("span", { class: "muted small" }, [itemHint(item), where?.length ? where.join(", ") : null].filter(Boolean).join(" · ")),
+    ),
+    h("span", { class: "cellar-row__end" }, h("span", { class: item.count ? "cellar-count" : "cellar-count cellar-count--none" }, countText(item)), windowBadge(item.window)),
+  );
+}
+
+// Provenance d'un champ : étiquette, base (Open Food Facts, GrapeMinds), ou déduit.
+export function originPill(entry) {
+  if (!entry) return null;
+  let tone = "label";
+  let text = t("cellar.origin.label");
+  if (entry.source === "grapeminds") {
+    tone = "base";
+    text = t("cellar.origin.grapeminds");
+  } else if (entry.source === "openfoodfacts") {
+    tone = "base";
+    text = t("cellar.origin.openfoodfacts");
+  }
+  if (entry.method === "deduced") {
+    tone = "deduced";
+    text = entry.source === "label" ? t("cellar.origin.deduced") : `${text} · ${t("cellar.origin.estimated")}`;
+  } else if (entry.source === "label" && entry.confidence === "low") {
+    tone = "deduced";
+    text = t("cellar.origin.check");
+  }
+  const source = t(`cellar.origin.source.${entry.source}`);
+  return h("span", { class: `pill pill--${tone}`, title: source }, h("span", { class: "visually-hidden" }, `${source} : `), text);
+}
+
+// « Source : GrapeMinds » sous un texte long importé.
+export function sourceLine(entry) {
+  if (!entry) return null;
+  return h("p", { class: "muted small" }, t(`cellar.origin.source.${entry.source}`));
+}
+
+export const placeText = (place) => (place ? `${place.room} › ${place.name}` : t("cellar.place.none"));
+
+// Case d'une grille : « B3 » (ligne en lettre, colonne en chiffre).
+export function slotText(row, col) {
+  if (row == null) return "";
+  return `${String.fromCharCode(64 + row)}${col}`;
+}
+
+export function volumeText(ml) {
+  if (!ml) return "";
+  return ml >= 1000 ? `${number(ml / 1000, 2)} L` : `${number(ml / 10, 1)} cl`;
+}

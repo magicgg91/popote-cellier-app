@@ -17,8 +17,20 @@ def test_default_profile(conn):
     assert profile["settings"] == {"theme": "auto", "accent": "terracotta", "language": "auto", "onboarded": False}
     modules = {m["id"]: m for m in profile["modules"]}
     assert modules["recipes"] == {"id": "recipes", "available": True, "allowed": True, "enabled": True}
-    assert modules["cellar"] == {"id": "cellar", "available": False, "allowed": False, "enabled": False}
+    assert modules["cellar"] == {"id": "cellar", "available": True, "allowed": True, "enabled": True}
     assert list(modules) == ["recipes", "stock", "cellar"]
+
+
+def test_unavailable_module(conn, monkeypatch):
+    # Un module pas encore livré : ni autorisé ni activable.
+    monkeypatch.setitem(users.MODULES, "garden", False)
+    alice = add_user(conn, "alice", "Alice")
+    bob = add_user(conn, "bob", "Bob", admin=False)
+    assert next(m for m in users.modules(conn, alice) if m["id"] == "garden") == {"id": "garden", "available": False, "allowed": False, "enabled": False}
+    with pytest.raises(ValueError):
+        users.set_module(conn, alice, "garden", True)
+    with pytest.raises(ValueError):
+        users.set_allowed(conn, bob, "garden", True)
 
 
 def test_update_settings(conn):
@@ -39,8 +51,6 @@ def test_modules_are_per_user(conn):
     users.set_module(conn, alice, "recipes", False)
     assert users.modules(conn, alice)[0]["enabled"] is False
     assert users.modules(conn, bob)[0]["enabled"] is True
-    with pytest.raises(ValueError):
-        users.set_module(conn, alice, "cellar", True)
     with pytest.raises(KeyError):
         users.set_module(conn, alice, "garage", True)
 
@@ -61,8 +71,6 @@ def test_module_grants(conn):
     # Un admin a toujours tous les modules.
     users.set_allowed(conn, admin, "stock", False)
     assert users.module_allowed(conn, admin, "stock")
-    with pytest.raises(ValueError):
-        users.set_allowed(conn, bob, "cellar", True)
     with pytest.raises(KeyError):
         users.set_allowed(conn, bob, "garage", True)
 

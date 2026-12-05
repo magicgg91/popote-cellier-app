@@ -9,6 +9,8 @@ authlib==1.9.11
 # Chiffrement du secret de double authentification (déjà requis par authlib).
 cryptography==51.0.0
 httpx==0.29.0
+# SDK officiel de Claude : lecture des étiquettes de la cave en secours, si l'admin donne une clé.
+anthropic==2.17.0
 itsdangerous==2.2.0
 pillow==13.0.0
 # QR code de la double authentification (pur Python, sans dépendance).

@@ -1,0 +1,281 @@
+"""Cave : accès par type et par emplacement, fiches, bouteilles, cases, avis, dégustations,
+fenêtres de dégustation, recherche, export. Données inventées."""
+
+from datetime import date
+
+import pytest
+
+from app import cellar, households
+from app.cellar import CellarError
+from app.db import connect, migrate
+from tests.conftest import add_user
+
+TODAY = date(2026, 12, 5)
+
+
+@pytest.fixture
+def conn(tmp_path):
+    conn = connect(tmp_path / "t.sqlite3")
+    migrate(conn)
+    return conn
+
+
+@pytest.fixture
+def home(conn):
+    """Un foyer : Alix propriétaire, Basile en lecture, Capucine sans accès à la cave, Dorian dehors."""
+    people = {name: add_user(conn, name.lower(), name) for name in ("Alix", "Basile", "Capucine", "Dorian")}
+    hid = households.create(conn, people["Alix"], "Chez nous")
+    for name, level in (("Basile", "read"), ("Capucine", "none")):
+        households.request_join(conn, hid, people[name])
+        households.accept(conn, hid, people["Alix"], people[name], {"stock": "read", "cellar": level})
+    return hid, people
+
+
+def code(action):
+    with pytest.raises(CellarError) as error:
+        action()
+    return error.value.code
+
+
+def grid(conn, hid, uid, name="Casier A", rows=4, cols=6, room="Cave"):
+    return cellar.add_place(conn, hid, uid, {"room": room, "name": name, "kind": "grid", "rows": rows, "cols": cols})
+
+
+def wine(conn, hid, uid, name="Clos des Essais", bottles=(), **fields):
+    data = {"type": "wine", "name": name, **fields}
+    return cellar.create_item(conn, uid, hid, data, list(bottles))
+
+
+def test_access_by_level(conn, home):
+    hid, p = home
+    item = wine(conn, hid, p["Alix"])
+    assert cellar.item(conn, item, p["Basile"], TODAY)["household"]["access"] == "read"
+    assert code(lambda: wine(conn, hid, p["Basile"])) == "read_only"
+    assert code(lambda: cellar.item(conn, item, p["Capucine"], TODAY)) == "not_found"
+    assert code(lambda: cellar.item(conn, item, p["Dorian"], TODAY)) == "not_found"
+    assert cellar.overview(conn, p["Capucine"], None, TODAY)["household"] is None
+    # Un avis est personnel : la lecture suffit.
+    cellar.set_review(conn, item, p["Basile"], 4.5, "Très bon")
+    assert cellar.item(conn, item, p["Alix"], TODAY)["reviews"][0]["rating"] == 4.5
+
+
+def test_item_details_by_type(conn, home):
+    hid, p = home
+    item = wine(conn, hid, p["Alix"], vintage=2019, producer="Domaine Inventé", details={
+        "appellation": "Côtes Imaginaires", "color": "red", "grapes": "Syrah, Grenache, syrah",
+        "drink_from": 2024, "drink_until": 2030,
+    })
+    found = cellar.item(conn, item, p["Alix"], TODAY)
+    assert found["details"]["grapes"] == ["Syrah", "Grenache"]
+    assert found["vintage"] == 2019 and found["color"] == "red"
+    # Les détails d'un autre type sont refusés, comme une fenêtre à l'envers.
+    assert code(lambda: wine(conn, hid, p["Alix"], details={"cask": "Sherry"})) == "details_invalid"
+    assert code(lambda: wine(conn, hid, p["Alix"], details={"drink_from": 2030, "drink_until": 2025})) == "window_invalid"
+    assert code(lambda: wine(conn, hid, p["Alix"], details={"color": "blue"})) == "color_invalid"
+    assert code(lambda: wine(conn, hid, p["Alix"], vintage=1700)) == "vintage_invalid"
+    assert code(lambda: wine(conn, hid, p["Alix"], name="  ")) == "name_invalid"
+    whisky = cellar.create_item(conn, p["Alix"], hid, {"type": "whisky", "name": "Tourbe Fictive", "abv": 46, "details": {"age": 12, "cask": "Bourbon"}}, [])
+    assert cellar.item(conn, whisky, p["Alix"], TODAY)["age"] == 12
+    # Le sous-type ne sert qu'aux autres spiritueux.
+    other = cellar.create_item(conn, p["Alix"], hid, {"type": "other_spirit", "subtype": "Calvados", "name": "Pomme d'Essai"}, [])
+    assert cellar.item(conn, other, p["Alix"], TODAY)["subtype"] == "Calvados"
+
+
+def test_bottles_and_slots(conn, home):
+    hid, p = home
+    place = grid(conn, hid, p["Alix"], rows=2, cols=3)
+    item = wine(conn, hid, p["Alix"], bottles=[
+        {"place_id": place, "slot_row": 1, "slot_col": 1, "volume_ml": 750, "price": 18.5},
+        {"place_id": place, "slot_row": 1, "slot_col": 2},
+    ])
+    assert cellar.item(conn, item, p["Alix"], TODAY)["count"] == 2
+    # Case prise, hors de la grille, ou en double dans le même envoi.
+    assert code(lambda: cellar.add_bottles(conn, item, p["Alix"], [{"place_id": place, "slot_row": 1, "slot_col": 1}])) == "slot_taken"
+    assert code(lambda: cellar.add_bottles(conn, item, p["Alix"], [{"place_id": place, "slot_row": 3, "slot_col": 1}])) == "slot_invalid"
+    two = [{"place_id": place, "slot_row": 2, "slot_col": 1}] * 2
+    assert code(lambda: cellar.add_bottles(conn, item, p["Alix"], two)) == "slot_taken"
+    shelf = cellar.add_place(conn, hid, p["Alix"], {"room": "Cuisine", "name": "Étagère", "kind": "shelf"})
+    assert code(lambda: cellar.add_bottles(conn, item, p["Alix"], [{"place_id": shelf, "slot_row": 1, "slot_col": 1}])) == "slot_invalid"
+    # Déplacer : choisir une autre case ; échanger deux bouteilles.
+    first, second = [b["id"] for b in cellar.item(conn, item, p["Alix"], TODAY)["bottles"]]
+    cellar.update_bottle(conn, first, p["Alix"], {"place_id": place, "slot_row": 2, "slot_col": 3})
+    assert code(lambda: cellar.update_bottle(conn, first, p["Alix"], {"place_id": place, "slot_row": 1, "slot_col": 2})) == "slot_taken"
+    cellar.swap_bottles(conn, first, second, p["Alix"])
+    cells = {(b["slot_row"], b["slot_col"]): b["id"] for b in cellar.place(conn, place, p["Alix"])["bottles"]}
+    assert cells == {(1, 2): first, (2, 3): second}
+
+
+def test_take_out_with_tasting(conn, home):
+    hid, p = home
+    place = grid(conn, hid, p["Alix"])
+    item = wine(conn, hid, p["Alix"], bottles=[{"place_id": place, "slot_row": 1, "slot_col": 1}, {"place_id": place}])
+    bottle = cellar.item(conn, item, p["Alix"], TODAY)["bottles"][0]["id"]
+    cellar.take_out(conn, bottle, p["Alix"], "drunk", TODAY, {"rating": 4, "comment": "Avec le rôti", "guests": ["Élise", "Fanny"]})
+    found = cellar.item(conn, item, p["Alix"], TODAY)
+    assert found["count"] == 1 and found["out"] == 1
+    assert found["tastings"][0]["guests"] == ["Élise", "Fanny"] and found["tastings"][0]["bottle_id"] == bottle
+    # La case est libérée.
+    cellar.add_bottles(conn, item, p["Alix"], [{"place_id": place, "slot_row": 1, "slot_col": 1}])
+    assert code(lambda: cellar.take_out(conn, bottle, p["Alix"], "drunk", TODAY)) == "status_invalid"
+    assert code(lambda: cellar.take_out(conn, found["bottles"][1]["id"], p["Alix"], "lost", TODAY)) == "status_invalid"
+    assert code(lambda: cellar.take_out(conn, found["bottles"][1]["id"], p["Basile"], "drunk", TODAY)) == "read_only"
+    # Annuler la sortie : la bouteille revient, sans case.
+    cellar.restore(conn, bottle, p["Alix"])
+    assert next(b for b in cellar.item(conn, item, p["Alix"], TODAY)["bottles"] if b["id"] == bottle)["slot_row"] is None
+    # Une bouteille entamée reste en cave.
+    cellar.open_bottle(conn, bottle, p["Alix"], TODAY)
+    assert cellar.item(conn, item, p["Alix"], TODAY)["opened"] == 1
+
+
+def test_tastings_are_personal(conn, home):
+    hid, p = home
+    item = wine(conn, hid, p["Alix"])
+    tasting = cellar.add_tasting(conn, item, p["Basile"], {"tasted_on": "2026-11-20", "rating": 3.5}, TODAY)
+    assert code(lambda: cellar.update_tasting(conn, tasting, p["Alix"], {"rating": 1}, TODAY)) == "read_only"
+    cellar.update_tasting(conn, tasting, p["Basile"], {"tasted_on": "2026-11-21", "rating": 4, "comment": "Mieux"}, TODAY)
+    assert cellar.item(conn, item, p["Alix"], TODAY)["tastings"][0]["comment"] == "Mieux"
+    assert code(lambda: cellar.add_tasting(conn, item, p["Basile"], {"tasted_on": "2027-01-01"}, TODAY)) == "date_invalid"
+    assert code(lambda: cellar.add_tasting(conn, item, p["Basile"], {"rating": 4.2}, TODAY)) == "rating_invalid"
+    assert cellar.recent_tastings(conn, p["Alix"], 5)["items"][0]["item_name"] == "Clos des Essais"
+    cellar.delete_tasting(conn, tasting, p["Basile"])
+    assert cellar.item(conn, item, p["Alix"], TODAY)["tastings"] == []
+
+
+def test_review_cleared(conn, home):
+    hid, p = home
+    item = wine(conn, hid, p["Alix"])
+    cellar.set_review(conn, item, p["Alix"], 4, "")
+    cellar.set_review(conn, item, p["Basile"], 3, "")
+    assert cellar.item(conn, item, p["Alix"], TODAY)["rating"] == 3.5
+    cellar.set_review(conn, item, p["Alix"], 0, "")
+    assert [r["name"] for r in cellar.item(conn, item, p["Alix"], TODAY)["reviews"]] == ["Basile"]
+
+
+def test_window(conn, home):
+    hid, p = home
+    place = grid(conn, hid, p["Alix"])
+    bottle = [{"place_id": place}]
+    past = wine(conn, hid, p["Alix"], "Trop Tard", bottle, details={"drink_from": 2015, "drink_until": 2024})
+    ending = wine(conn, hid, p["Alix"], "Fin Proche", bottle, details={"drink_until": 2027})
+    ready = wine(conn, hid, p["Alix"], "À Point", bottle, details={"drink_from": 2025, "drink_until": 2032})
+    early = wine(conn, hid, p["Alix"], "Patience", bottle, details={"drink_from": 2029})
+    wine(conn, hid, p["Alix"], "Sans Fenêtre", bottle)
+    windows = {i["name"]: i["window"] for i in cellar.overview(conn, p["Alix"], None, TODAY)["items"]}
+    assert windows == {"Trop Tard": "past", "Fin Proche": "ending", "À Point": "ready", "Patience": "early", "Sans Fenêtre": None}
+    assert [i["id"] for i in cellar.now(conn, p["Alix"], TODAY, 10)["items"]] == [past, ending, ready]
+    # Alerte réglée à 0 mois : la fin proche redevient « à point » ; un type masqué disparaît de la tuile.
+    cellar.update_settings(conn, p["Alix"], alert_months=0, hidden_types=["wine"])
+    assert cellar.now(conn, p["Alix"], TODAY, 10)["items"] == []
+    cellar.update_settings(conn, p["Alix"], hidden_types=[])
+    assert {i["id"]: i["window"] for i in cellar.now(conn, p["Alix"], TODAY, 10)["items"]}[ending] == "ready"
+    assert early not in [i["id"] for i in cellar.now(conn, p["Alix"], TODAY, 10)["items"]]
+    # Plus aucune bouteille en cave : la fiche quitte la tuile.
+    gone = cellar.item(conn, past, p["Alix"], TODAY)["bottles"][0]["id"]
+    cellar.take_out(conn, gone, p["Alix"], "drunk", TODAY)
+    assert past not in [i["id"] for i in cellar.now(conn, p["Alix"], TODAY, 10)["items"]]
+
+
+def test_limited_access_by_type_and_place(conn, home):
+    hid, p = home
+    salon = grid(conn, hid, p["Alix"], "Bar", 2, 2, room="Salon")
+    cave = grid(conn, hid, p["Alix"], "Casier A")
+    whisky_salon = cellar.create_item(conn, p["Alix"], hid, {"type": "whisky", "name": "Malt d'Essai"}, [{"place_id": salon, "slot_row": 1, "slot_col": 1}])
+    whisky_cave = cellar.create_item(conn, p["Alix"], hid, {"type": "whisky", "name": "Malt Caché"}, [{"place_id": cave}])
+    wine_salon = wine(conn, hid, p["Alix"], bottles=[{"place_id": salon, "slot_row": 1, "slot_col": 2}])
+    # Capucine : les whiskys du bar du salon, en écriture.
+    households.update_member(conn, hid, p["Alix"], p["Capucine"], {"stock": "read", "cellar": "write", "cellar_types": ["whisky"], "cellar_places": [salon]})
+    view = cellar.overview(conn, p["Capucine"], None, TODAY)
+    assert [i["id"] for i in view["items"]] == [whisky_salon]
+    assert [pl["id"] for pl in view["places"]] == [salon]
+    assert code(lambda: cellar.item(conn, whisky_cave, p["Capucine"], TODAY)) == "not_found"
+    assert code(lambda: cellar.item(conn, wine_salon, p["Capucine"], TODAY)) == "not_found"
+    # La grille du salon montre la case du vin comme prise, sans rien en dire.
+    cells = cellar.place(conn, salon, p["Capucine"])["bottles"]
+    assert {(c["slot_row"], c["slot_col"]): c["hidden"] for c in cells} == {(1, 1): False, (1, 2): True}
+    # Elle range dans le salon seulement, et ne gère pas les emplacements.
+    assert code(lambda: cellar.add_bottles(conn, whisky_salon, p["Capucine"], [{"place_id": cave}])) == "place_invalid"
+    cellar.add_bottles(conn, whisky_salon, p["Capucine"], [{"place_id": salon, "slot_row": 2, "slot_col": 2}])
+    assert code(lambda: cellar.create_item(conn, p["Capucine"], hid, {"type": "whisky", "name": "Sans place"}, [])) == "place_required"
+    assert code(lambda: cellar.create_item(conn, p["Capucine"], hid, {"type": "rum", "name": "Rhum"}, [{"place_id": salon}])) == "type_invalid"
+    assert code(lambda: cellar.add_place(conn, hid, p["Capucine"], {"room": "Salon", "name": "Bis", "kind": "box"})) == "read_only"
+    assert code(lambda: cellar.place(conn, cave, p["Capucine"])) == "not_found"
+    assert cellar.places(conn, hid, p["Capucine"])["manage"] is False
+
+
+def test_places(conn, home):
+    hid, p = home
+    place = grid(conn, hid, p["Alix"], rows=3, cols=3)
+    assert code(lambda: grid(conn, hid, p["Alix"])) == "name_taken"
+    assert code(lambda: cellar.add_place(conn, hid, p["Alix"], {"room": "Cave", "name": "B", "kind": "grid", "rows": 0, "cols": 3})) == "grid_invalid"
+    assert code(lambda: cellar.add_place(conn, hid, p["Basile"], {"room": "Cave", "name": "B", "kind": "box"})) == "read_only"
+    item = wine(conn, hid, p["Alix"], bottles=[{"place_id": place, "slot_row": 3, "slot_col": 3}])
+    # Rétrécir la grille sous une bouteille est refusé ; l'agrandir, non.
+    assert code(lambda: cellar.update_place(conn, place, p["Alix"], {"room": "Cave", "name": "Casier A", "kind": "grid", "rows": 2, "cols": 3})) == "slots_used"
+    cellar.update_place(conn, place, p["Alix"], {"room": "Cave", "name": "Casier A", "kind": "grid", "rows": 5, "cols": 5})
+    # Supprimer l'emplacement : la bouteille reste, sans emplacement.
+    cellar.delete_place(conn, place, p["Alix"])
+    bottle = cellar.item(conn, item, p["Alix"], TODAY)["bottles"][0]
+    assert bottle["place_id"] is None and bottle["slot_row"] is None
+    assert cellar.places(conn, hid, p["Alix"])["places"] == []
+
+
+def test_provenance_dropped_on_edit(conn, home):
+    hid, p = home
+    origin = {
+        "name": {"source": "label", "method": "read", "confidence": "high", "reader": "ollama"},
+        "drink_until": {"source": "label", "method": "deduced", "confidence": "low", "reader": "ollama"},
+    }
+    item = cellar.create_item(conn, p["Alix"], hid, {"type": "wine", "name": "Lu Sur l'Étiquette", "details": {"drink_until": 2030}}, [], origin)
+    assert set(cellar.provenance(conn, item)) == {"name", "drink_until"}
+    cellar.update_item(conn, item, p["Alix"], {"name": "Lu Sur l'Étiquette", "details": {"drink_until": 2031}})
+    assert set(cellar.provenance(conn, item)) == {"name"}
+    assert code(lambda: cellar.create_item(conn, p["Alix"], hid, {"type": "wine", "name": "X"}, [], {"name": {"source": "web", "confidence": "high"}})) == "origin_invalid"
+
+
+def test_search_and_barcode(conn, home):
+    hid, p = home
+    place = grid(conn, hid, p["Alix"])
+    item = wine(conn, hid, p["Alix"], "Château Imaginaire", [{"place_id": place, "barcode": "3012345678901"}], vintage=2018, details={"appellation": "Pessac Fictif"})
+    assert cellar.search(conn, p["Alix"], "imaginaire", TODAY, 5)["items"][0]["where"] == ["Cave › Casier A"]
+    assert cellar.search(conn, p["Alix"], "pessac 2018", TODAY, 5)["total"] == 1
+    assert cellar.search(conn, p["Alix"], "pessac 2019", TODAY, 5)["total"] == 0
+    assert cellar.find_by_barcode(conn, hid, p["Alix"], "3012345678901") == item
+    assert cellar.find_by_barcode(conn, hid, p["Alix"], "3012345678902") is None
+    assert cellar.matches(conn, hid, p["Alix"], "wine", "Chateau Imaginaire", "", 2018)[0]["id"] == item
+    cellar.update_settings(conn, p["Alix"], hidden_types=["wine"])
+    assert cellar.search(conn, p["Alix"], "imaginaire", TODAY, 5)["total"] == 0
+
+
+def test_delete_item_and_export(conn, home):
+    hid, p = home
+    item = wine(conn, hid, p["Alix"], bottles=[{"price": 12}])
+    cellar.set_review(conn, item, p["Basile"], 5, "Superbe")
+    exported = cellar.export(conn, p["Basile"], family=False)
+    assert exported[0]["items"][0]["reviews"][0]["rating"] == 5
+    assert cellar.export(conn, p["Capucine"], family=False) == []
+    assert code(lambda: cellar.delete_item(conn, item, p["Basile"])) == "read_only"
+    cellar.delete_item(conn, item, p["Alix"])
+    assert cellar.export(conn, p["Alix"], family=True) == []
+
+
+def test_settings(conn, home):
+    _, p = home
+    assert cellar.settings(conn, p["Alix"]) == {"hidden_types": [], "alert_months": 12}
+    assert code(lambda: cellar.update_settings(conn, p["Alix"], hidden_types=["beer"])) == "type_invalid"
+    assert code(lambda: cellar.update_settings(conn, p["Alix"], alert_months=99)) == "alert_months_invalid"
+    assert cellar.update_settings(conn, p["Alix"], ["gin", "rum"], 6) == {"hidden_types": ["rum", "gin"], "alert_months": 6}
+
+
+def test_place_limit_must_be_in_the_household(conn, home):
+    hid, p = home
+    other = households.create(conn, p["Dorian"], "Ailleurs")
+    elsewhere = grid(conn, other, p["Dorian"])
+    mine = grid(conn, hid, p["Alix"])
+    with pytest.raises(households.HouseholdError):
+        households.update_member(conn, hid, p["Alix"], p["Basile"], {"stock": "read", "cellar": "read", "cellar_places": [elsewhere]})
+    households.update_member(conn, hid, p["Alix"], p["Basile"], {"stock": "read", "cellar": "read", "cellar_places": [mine]})
+    assert households.access(conn, hid, p["Basile"])["cellar_places"] == [mine]
+    assert households.detail(conn, hid, p["Alix"])["cellar_places"] == [{"id": mine, "room": "Cave", "name": "Casier A"}]
+    # L'emplacement supprimé disparaît de la limite, qui reste une limite (rien n'est visible).
+    cellar.delete_place(conn, mine, p["Alix"])
+    assert households.access(conn, hid, p["Basile"])["cellar_places"] == []

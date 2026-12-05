@@ -8,7 +8,7 @@ import sqlite3
 MODULES: dict[str, bool] = {
     "recipes": True,
     "stock": True,
-    "cellar": False,
+    "cellar": True,
 }
 THEMES = ("light", "dark", "auto")
 ACCENTS = ("terracotta", "olive", "blue", "plum", "fir")

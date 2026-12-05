@@ -3,7 +3,7 @@
 Le propriétaire (un seul par foyer) et les copropriétaires règlent les personnes
 et leurs accès ; ils ont eux-mêmes tous les accès. Les autres personnes ont, pour
 le stock et pour la cave séparément, « none », « read » ou « write » ; l'accès à
-la cave peut se limiter à certains types de bouteilles.
+la cave peut se limiter à certains types de bouteilles et à certains emplacements.
 
 Ce module ne suppose aucun module fonctionnel actif : le stock et la cave
 s'appuient sur `access()` pour savoir ce qu'une personne peut voir ou changer.
@@ -18,7 +18,8 @@ LEVELS = ("none", "read", "write")
 CELLAR_TYPES = ("wine", "whisky", "rum", "gin", "other_spirit")
 MANAGERS = ("owner", "coowner")
 NAME_MAX = 60
-FULL_ACCESS = {"stock": "write", "cellar": "write", "cellar_types": None}
+FULL_ACCESS = {"stock": "write", "cellar": "write", "cellar_types": None, "cellar_places": None}
+NO_ACCESS = {"stock": "none", "cellar": "none", "cellar_types": None, "cellar_places": None}
 
 
 class HouseholdError(Exception):
@@ -49,18 +50,27 @@ def clean_name(name: str) -> str:
 
 
 def clean_access(access: dict) -> dict:
-    """Accès complet et valide : {"stock", "cellar", "cellar_types": None ou liste}."""
+    """Accès complet et valide : {"stock", "cellar", "cellar_types" et "cellar_places" : None ou liste}.
+
+    None : sans limite. Une liste ne peut pas être vide ; les deux limites s'ajoutent
+    (par exemple les whiskys du bar du salon)."""
     stock, cellar = access.get("stock", "none"), access.get("cellar", "none")
     if stock not in LEVELS or cellar not in LEVELS:
         raise HouseholdError("access_invalid", 422)
-    types = access.get("cellar_types")
+    types, places = access.get("cellar_types"), access.get("cellar_places")
     if cellar == "none" or types is None:
         types = None
     else:
         if not types or any(t not in CELLAR_TYPES for t in types):
             raise HouseholdError("access_invalid", 422)
         types = [t for t in CELLAR_TYPES if t in types]
-    return {"stock": stock, "cellar": cellar, "cellar_types": types}
+    if cellar == "none" or places is None:
+        places = None
+    else:
+        if not places or any(not isinstance(p, int) or isinstance(p, bool) for p in places):
+            raise HouseholdError("access_invalid", 422)
+        places = sorted(set(places))
+    return {"stock": stock, "cellar": cellar, "cellar_types": types, "cellar_places": places}
 
 
 def _member(conn: sqlite3.Connection, household_id: int, user_id: int):
@@ -82,22 +92,44 @@ def _row_access(conn: sqlite3.Connection, row) -> dict:
             )
         }
         types = [t for t in CELLAR_TYPES if t in found]
-    return {"stock": row["stock_access"], "cellar": row["cellar_access"], "cellar_types": types}
+    places = None
+    if not row["cellar_all_places"]:
+        places = [
+            r["place_id"]
+            for r in conn.execute(
+                "SELECT place_id FROM household_cellar_places WHERE household_id = ? AND user_id = ? ORDER BY place_id",
+                (row["household_id"], row["user_id"]),
+            )
+        ]
+    return {"stock": row["stock_access"], "cellar": row["cellar_access"], "cellar_types": types, "cellar_places": places}
 
 
 def access(conn: sqlite3.Connection, household_id: int, user_id: int) -> dict:
     """Ce que la personne peut faire dans le foyer ; « none » partout si elle n'en est pas."""
     row = _member(conn, household_id, user_id)
     if row is None:
-        return {"stock": "none", "cellar": "none", "cellar_types": None}
+        return dict(NO_ACCESS)
     return _row_access(conn, row)
 
 
 def _write_access(conn: sqlite3.Connection, household_id: int, user_id: int, value: dict) -> None:
+    places = value.get("cellar_places")
+    if places is not None:
+        marks = ",".join("?" * len(places))
+        known = conn.execute(
+            f"SELECT COUNT(*) FROM cellar_places WHERE household_id = ? AND id IN ({marks})", (household_id, *places)
+        ).fetchone()[0]
+        if known != len(places):
+            raise HouseholdError("access_invalid", 422)
     conn.execute(
-        "UPDATE household_members SET stock_access = ?, cellar_access = ?, cellar_all_types = ?"
+        "UPDATE household_members SET stock_access = ?, cellar_access = ?, cellar_all_types = ?, cellar_all_places = ?"
         " WHERE household_id = ? AND user_id = ?",
-        (value["stock"], value["cellar"], int(value["cellar_types"] is None), household_id, user_id),
+        (value["stock"], value["cellar"], int(value["cellar_types"] is None), int(places is None), household_id, user_id),
+    )
+    conn.execute("DELETE FROM household_cellar_places WHERE household_id = ? AND user_id = ?", (household_id, user_id))
+    conn.executemany(
+        "INSERT INTO household_cellar_places (household_id, user_id, place_id) VALUES (?, ?, ?)",
+        [(household_id, user_id, p) for p in places or []],
     )
     conn.execute("DELETE FROM household_cellar_types WHERE household_id = ? AND user_id = ?", (household_id, user_id))
     conn.executemany(
@@ -206,6 +238,12 @@ def detail(conn: sqlite3.Connection, household_id: int, user_id: int) -> dict:
         "members": members,
         "requests": requests,
         "cellar_types": list(CELLAR_TYPES),
+        "cellar_places": [
+            dict(r)
+            for r in conn.execute(
+                "SELECT id, room, name FROM cellar_places WHERE household_id = ? ORDER BY position, id", (household_id,)
+            )
+        ],
     }
 
 

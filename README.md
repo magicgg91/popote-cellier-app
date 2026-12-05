@@ -40,9 +40,14 @@ Toute la configuration passe par des variables d'environnement, toutes visibles 
 | `POPOTE_LOCAL_LOGIN` | `off` : plus de connexion par mot de passe, fournisseur seulement | activée |
 | `POPOTE_UPDATE_CHECK` | `off` : plus de vérification des mises à jour (Réglages › À propos, API publique de GitHub, au plus toutes les 6 heures) | activée |
 | `POPOTE_LOG_LEVEL` | Niveau du journal : `debug`, `info`, `warning`, `error` | `info` |
+| `POPOTE_OLLAMA_URL` | Serveur Ollama pour lire les étiquettes de la cave avec un modèle local (ex. `http://ollama:11434`) | vide |
+| `POPOTE_OLLAMA_MODEL` | Modèle de vision d'Ollama | `qwen2.5vl` |
+| `POPOTE_CLAUDE_MODEL` | Modèle de Claude, en secours, si l'administrateur a donné une clé d'API | `claude-opus-5-5` |
 | `DATA_DIR` | Dossier des données | `/data` dans l'image |
 
 Le dossier des données contient la base SQLite, les photos et les clés générées au premier lancement (`session.key`, `secret.key`). Sauvegardez-le en entier.
+
+**Clés d'API dans les sauvegardes.** La base garde, chiffrées par `secret.key`, la clé GrapeMinds de chaque personne (Réglages › Connexions) et la clé de Claude de l'administrateur (lecture des étiquettes). Une sauvegarde de la base seule ne permet pas de les lire ; une sauvegarde complète du dossier des données, qui contient aussi `secret.key`, le permet. Pour séparer les deux, rangez `secret.key` ailleurs que les sauvegardes de la base. Si `secret.key` est perdue ou remplacée, chacun saisit de nouveau sa clé.
 
 ## Comptes et connexion
 

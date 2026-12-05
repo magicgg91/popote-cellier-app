@@ -1,13 +1,13 @@
 # User guide
 
-Popote & Cellier brings together the family's recipes and the household stock. Everyone has their own account, chooses the modules they use and sets up the app the way they like.
+Popote & Cellier brings together the family's recipes, the household stock and the cellar. Everyone has their own account, chooses the modules they use and sets up the app the way they like.
 
 This guide matches the installed version of the app and can also be read offline.
 
 ## Getting started
 
 - [First steps](premiers-pas.md): signing in, finding your way around, installing the app on your phone, using it offline.
-- [Settings](reglages.md): my account (security, appearance, language, exporting my data), home, modules, about.
+- [Settings](reglages.md): my account (security, appearance, language, connections, exporting my data), home, modules, about.
 
 ## Recipes
 
@@ -22,6 +22,10 @@ This guide matches the installed version of the app and can also be read offline
 - [Recipes and stock](recettes-et-stock.md): what's missing for a recipe, and removing the ingredients after cooking.
 - [Send to Listo](listo.md): linking your Listo and sending the products to buy again, each to its own list.
 
+## Cellar
+
+- [The cellar](cave.md): wines and spirits, adding by label photo or barcode, bottles and racks, tastings, GrapeMinds.
+
 ## For the administrator
 
-- [Family accounts](comptes.md): creating accounts, answering requests, allowed features, helping someone out.
+- [Family accounts](comptes.md): creating accounts, answering requests, allowed features, helping someone out, label reading.

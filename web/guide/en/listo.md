@@ -4,7 +4,7 @@ Popote sends the products to buy again to your Listo shopping lists: each produc
 
 ## Linking your Listo
 
-In Settings › My account › Listo:
+In Settings › My account › Connections › Listo:
 
 1. **Your Listo address**: for example `https://listo.example.com`, then “Save”. Each Popote account chooses its own Listo.
 2. **Connect Listo**: Listo opens on the “Authorize an AI assistant” screen. That's normal: it's what Listo calls every app that connects to it. Choose “Read and write”, then “Some lists” and tick your shopping lists. Confirm who you are in Listo (with your password, or with your identity provider if your Listo account signs in that way), then “Authorize”.
@@ -40,7 +40,7 @@ Nothing is sent before “Send”. Afterwards, each product shows what happened:
 
 ## Ending the connection
 
-- In Popote: Settings › My account › Listo › “Disconnect Listo”.
+- In Popote: Settings › My account › Connections › Listo › “Disconnect Listo”.
 - In Listo: My account › AI assistants › “Disconnect”.
 
 If Listo ends the connection (password changed, connection removed), Popote shows “The connection to Listo was cut”: reconnect Listo in the settings. Popote keeps the connection alive by itself, even if you don't send anything for weeks.

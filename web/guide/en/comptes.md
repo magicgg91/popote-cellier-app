@@ -18,7 +18,7 @@ Tap an account in the list:
 
 - **Display name**: can be corrected at any time; the username, however, doesn't change.
 - **Role**: User or Administrator.
-- **Allowed features**: the modules (Recipes, Stock) the person can use. A removed feature disappears from their navigation and settings, without deleting anything; given back, it returns as it was. An administrator always has all features.
+- **Allowed features**: the modules (Recipes, Stock, Cellar) the person can use. A removed feature disappears from their navigation and settings, without deleting anything; given back, it returns as it was. An administrator always has all features.
 - **Sign-in** (if the server has an identity provider): “Password or” the provider, or the provider “only”.
 
 ![An account page](images/compte.webp)
@@ -31,5 +31,16 @@ In the **Security** part of the page:
 - **Turn off two-factor authentication**: for someone who has lost their phone and their recovery codes. They can turn it back on.
 - **Unlink** the identity provider: their next sign-in with it, with the same username, will link the account again.
 - **Disable the account**: the person is signed out and can no longer get in; their recipes and data remain. “Re-enable the account” gives them access again.
+
+## Label reading
+
+Settings › Label reading, visible to the administrator only, chooses who reads label photos, to add a bottle to the cellar:
+
+- **Local model, then Claude**: the family server's model first; Claude only if it does not find the wine's name.
+- **Local model only**: no photo leaves the server.
+- **Claude only**: each photo is sent to Anthropic.
+- **Off**: barcode or manual entry only.
+
+The local model (Ollama) is set in the server configuration (`POPOTE_OLLAMA_URL`, see `.env.example`). For Claude, paste an Anthropic API key: it is encrypted on the server and never shown again. The monthly cap limits the number of Claude reads; beyond it, bottles are entered by hand until the next month. The person always checks the draft before saving.
 
 > There is always at least one active administrator who signs in with a password, for the day the identity provider is down.

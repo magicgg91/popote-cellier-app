@@ -8,7 +8,8 @@ exporte, ou de toute la famille pour un export d'administrateur.
 
 Chaque module fonctionnel ajoute sa section ; un module sans données n'en a pas.
 Les foyers (`households`) : ceux de la personne avec ses accès, ou tous pour la famille ;
-le stock (`stock`) : celui des foyers que la personne voit, ou de tous pour la famille.
+le stock (`stock`) : celui des foyers que la personne voit, ou de tous pour la famille ;
+la cave (`cellar`) : de même, dans la limite des types et emplacements permis.
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import BinaryIO
 
-from . import __version__, households, photos, provenance, stock
+from . import __version__, cellar, households, photos, provenance, stock
 
 FORMAT = "popote-cellier-export"
 # 2 : les tuiles de l'accueil ont une largeur (half, full) et un contenu au lieu d'une taille.
@@ -115,14 +116,17 @@ def _recipes(conn: sqlite3.Connection) -> list[dict]:
     return result
 
 
-def _photos(conn: sqlite3.Connection, data_dir: Path, pantry: list[dict]) -> list[dict]:
-    """Photos utilisées par une recette, une étape ou un produit exporté (les orphelines sont laissées)."""
+def _photos(conn: sqlite3.Connection, data_dir: Path, pantry: list[dict], cave: list[dict] = ()) -> list[dict]:
+    """Photos utilisées par une recette, une étape, un produit ou une fiche de cave exportés (les orphelines sont laissées)."""
     rows = conn.execute(
         "SELECT id, width, height, created_at FROM photos WHERE id IN"
         " (SELECT photo_id FROM recipes UNION SELECT photo_id FROM recipe_steps) ORDER BY id"
     ).fetchall()
     known = {row["id"] for row in rows}
-    stock_ids = sorted({p["photo_id"] for home in pantry for p in home["products"] if p["photo_id"]} - known)
+    stock_ids = sorted(
+        ({p["photo_id"] for home in pantry for p in home["products"] if p["photo_id"]}
+         | {i["photo_id"] for home in cave for i in home["items"] if i["photo_id"]}) - known
+    )
     if stock_ids:
         marks = ",".join("?" * len(stock_ids))
         rows += conn.execute(f"SELECT id, width, height, created_at FROM photos WHERE id IN ({marks}) ORDER BY id", stock_ids).fetchall()
@@ -156,9 +160,12 @@ def snapshot(conn: sqlite3.Connection, data_dir: Path, user_id: int, family: boo
         if homes:
             data["households"] = homes
         pantry = stock.export(conn, user_id, family)
-        data["photos"] = _photos(conn, data_dir, pantry)
+        cave = cellar.export(conn, user_id, family)
+        data["photos"] = _photos(conn, data_dir, pantry, cave)
         if pantry:
             data["stock"] = pantry
+        if cave:
+            data["cellar"] = cave
         return data
     finally:
         conn.execute("COMMIT")

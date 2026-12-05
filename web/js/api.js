@@ -130,3 +130,46 @@ export const disconnectListo = () => api("/api/listo/disconnect", { method: "POS
 export const resumeListo = () => api("/api/listo/resume", { method: "POST" });
 export const listoLists = (names) => api("/api/listo/lists", { method: "POST", body: { names } });
 export const listoSend = (items) => api("/api/listo/send", { method: "POST", body: { items } });
+
+// --- Cave : le jour de l'appareil sert aux fenêtres de dégustation et aux dates de sortie.
+export const getCellar = (params = {}) => api(withQuery("/api/cellar", params));
+export const searchCellar = (q, day, limit = 5) => api(withQuery("/api/cellar/search", { q, day, limit }));
+export const getCellarItem = (id, day) => api(withQuery(`/api/cellar/items/${id}`, { day }));
+export const createCellarItem = (body, day) => api(withQuery("/api/cellar/items", { day }), { method: "POST", body });
+export const updateCellarItem = (id, body, day) => api(withQuery(`/api/cellar/items/${id}`, { day }), { method: "PUT", body });
+export const deleteCellarItem = (id) => api(`/api/cellar/items/${id}`, { method: "DELETE" });
+export const reviewCellarItem = (id, body, day) => api(withQuery(`/api/cellar/items/${id}/review`, { day }), { method: "PUT", body });
+export const addCellarTasting = (id, body, day) => api(withQuery(`/api/cellar/items/${id}/tastings`, { day }), { method: "POST", body });
+export const updateCellarTasting = (id, body, day) => api(withQuery(`/api/cellar/tastings/${id}`, { day }), { method: "PUT", body });
+export const deleteCellarTasting = (id, day) => api(withQuery(`/api/cellar/tastings/${id}`, { day }), { method: "DELETE" });
+export const addCellarBottles = (id, bottles, day) => api(withQuery(`/api/cellar/items/${id}/bottles`, { day }), { method: "POST", body: { bottles } });
+export const updateCellarBottle = (id, body, day) => api(withQuery(`/api/cellar/bottles/${id}`, { day }), { method: "PUT", body });
+export const swapCellarBottles = (id, otherId) => api(`/api/cellar/bottles/${id}/swap`, { method: "POST", body: { other_id: otherId } });
+export const openCellarBottle = (id, day) => api(withQuery(`/api/cellar/bottles/${id}/open`, { day }), { method: "POST" });
+export const takeOutCellarBottle = (id, body, day) => api(withQuery(`/api/cellar/bottles/${id}/out`, { day }), { method: "POST", body });
+export const restoreCellarBottle = (id, day) => api(withQuery(`/api/cellar/bottles/${id}/restore`, { day }), { method: "POST" });
+export const deleteCellarBottle = (id, day) => api(withQuery(`/api/cellar/bottles/${id}`, { day }), { method: "DELETE" });
+export const getCellarPlaces = (household) => api(`/api/cellar/places?household=${household}`);
+export const getCellarPlace = (id) => api(`/api/cellar/places/${id}`);
+export const addCellarPlace = (body) => api("/api/cellar/places", { method: "POST", body });
+export const updateCellarPlace = (id, body) => api(`/api/cellar/places/${id}`, { method: "PUT", body });
+export const deleteCellarPlace = (id) => api(`/api/cellar/places/${id}`, { method: "DELETE" });
+export const getCellarSettings = () => api("/api/cellar/settings");
+export const saveCellarSettings = (body) => api("/api/cellar/settings", { method: "PUT", body });
+export const readCellarLabel = (household, photoId) => api("/api/cellar/label", { method: "POST", body: { household_id: household, photo_id: photoId } });
+export const lookupCellarBarcode = (code, household) => api(withQuery(`/api/cellar/barcode/${encodeURIComponent(code)}`, { household }));
+
+// --- GrapeMinds : la clé reste sur le serveur ; l'interface n'en voit que les 4 derniers caractères.
+export const getGrapeMindsKey = () => api("/api/me/grapeminds");
+export const saveGrapeMindsKey = (key) => api("/api/me/grapeminds", { method: "PUT", body: { api_key: key } });
+export const deleteGrapeMindsKey = () => api("/api/me/grapeminds", { method: "DELETE" });
+export const testGrapeMindsKey = () => api("/api/me/grapeminds/test", { method: "POST" });
+export const wineReference = (household, name, producer, vintage) => api(withQuery("/api/cellar/grapeminds/reference", { household, name, producer, vintage }));
+export const searchWine = (household, producer, name) => api("/api/cellar/grapeminds/search", { method: "POST", body: { household_id: household, producer, name } });
+export const fetchWine = (household, producer, name, wineId, vintage) => api(withQuery("/api/cellar/grapeminds/fetch", { vintage }), { method: "POST", body: { household_id: household, producer, name, wine_id: wineId } });
+export const fetchWinePeriod = (household, producer, name, vintage) => api(withQuery("/api/cellar/grapeminds/period", { vintage }), { method: "POST", body: { household_id: household, producer, name } });
+export const applyWine = (id, fields, day) => api(withQuery(`/api/cellar/items/${id}/grapeminds`, { day }), { method: "POST", body: { fields } });
+
+// --- Lecture des étiquettes (administration)
+export const getVisionSettings = () => api("/api/admin/vision");
+export const saveVisionSettings = (body) => api("/api/admin/vision", { method: "PUT", body });

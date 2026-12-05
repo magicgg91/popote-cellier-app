@@ -27,6 +27,8 @@ class AccessIn(BaseModel):
     cellar: Level
     # None : toute la cave ; sinon les types visibles.
     cellar_types: list[str] | None = Field(default=None, max_length=10)
+    # None : tous les emplacements ; sinon les emplacements de la cave visibles.
+    cellar_places: list[int] | None = Field(default=None, max_length=200)
 
 
 class AcceptIn(BaseModel):

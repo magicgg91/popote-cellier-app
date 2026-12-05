@@ -1,0 +1,88 @@
+# The cellar
+
+The cellar keeps track of the bottles in the house: wines, whiskies, rums, gins and other spirits. Like the stock, it belongs to a [household](foyers.md).
+
+An **entry** describes a wine of a given vintage, or a spirit (name, estate or brand, region, grapes, drinking window…). It has one or more **bottles**, each with its place, size, price and purchase date. Another vintage of the same wine is another entry.
+
+## The list
+
+![The cellar list](images/cave.webp)
+
+Entries are grouped by type (wines, whiskies, rums…). For each one: the number of bottles in the cellar and, for a wine, where it stands in its drinking window:
+
+- **Too early**: before the “Drink from” year;
+- **Ready**: within its drinking window;
+- **Drink soon**: the end of the window is near (6 months before, by default);
+- **Past**: the window is over.
+
+Filters combine type, drinking window, colour and place; “None left” shows the entries whose bottles have all been taken out. “Search” finds a wine by name, producer, region or appellation. The Search tab and the home search also find bottles.
+
+On the home screen, the “Drink now” tile shows the bottles to open first (past, then drink soon, then ready), and “Latest tastings” what the household has logged. Add them in Settings › Home, along with the “Add a bottle” shortcut.
+
+## Adding a bottle
+
+The + button offers three ways:
+
+- **Photograph the label**: a vision model reads the label and fills in the entry (name, producer, vintage, appellation, colour…). Depending on the administrator's setting, the photo is read on the family server, or sent to Claude (Anthropic); the screen says so before the photo.
+- **Scan the barcode**: mostly useful for spirits; name and brand come from Open Food Facts when it knows them. A bottle already in the cellar opens its entry directly, on “Add bottles”.
+- **Enter by hand**: the name is enough; the rest can wait.
+
+Nothing is saved before “Add to the cellar”: check the draft. Fields taken from a label or a database carry a badge (“Label”, “Open Food Facts”, “GrapeMinds”, “To check”) that disappears as soon as you change the field. If the cellar already has an entry with the same name, Popote offers to add the bottles to it rather than create a second one.
+
+At the bottom of the draft, choose the number of bottles, their place, size and price. In a rack, they take the first free slots; move them afterwards if needed.
+
+## The entry
+
+![A wine entry](images/cave-fiche.webp)
+
+The entry gathers the wine's details (each imported field keeps its source), its description and taste profile, then its bottles. The pencil at the top edits the entry.
+
+Tap ⋮ next to a bottle:
+
+- **Take out**: drunk, given away or broken. For a bottle drunk, you can log the tasting right away (rating, comment, with whom, date).
+- **Open**: for a bottle opened but not finished (a whisky, a sweet wine); it stays in the cellar, marked “Opened”.
+- **Move**: to another place; for a rack, you then choose the slot.
+- **Remove**: only for a mistake. A bottle drunk or given away is better taken out, to keep its history.
+
+“Taken out” keeps the bottles that left, with their date; “Put back” undoes a mistaken take-out.
+
+**My review** is your rating and comment on this wine; the household rating is the average of the reviews. **Tastings** record each bottle opened: the date, the rating, with whom. Everyone edits or deletes their own.
+
+## Completing a wine with GrapeMinds
+
+GrapeMinds is a wine database. “Complete with GrapeMinds”, on a wine entry or in the draft, offers what is missing: region, country, grapes, description, tasting notes, food pairing, taste profile and estimated drinking window.
+
+1. If the household already knows this wine (same producer, same name, whatever the vintage), its information shows straight away, with no request.
+2. Otherwise, “Search” queries GrapeMinds with your key (1 request), then you pick the right wine among the results, “This one” (2 requests). The wine is then kept for the whole household.
+3. Tick what you want to use. Fields already filled in are not ticked: your entry is only replaced if you tick it.
+
+![The fields offered by GrapeMinds](images/grapeminds.webp)
+
+Fields used are marked “Source: GrapeMinds” and stay editable. The suggested drinking window is an estimate. If GrapeMinds is still preparing it, the window offers to try again a little later.
+
+Searching a new wine needs your own GrapeMinds key (the free plan gives 250 requests a month): see [Settings](reglages.md), Connections. Without a key, wines the household already found stay visible.
+
+## Places
+
+The places icon, at the top of the list, opens the rooms (Cellar, Living room, Garage…) and their places:
+
+- **Rack with slots**: rows (A, B, C…) and columns (1, 2, 3…). Each slot shows the wine's colour and the last two digits of the vintage.
+- **Shelf** and **Box**: no slots.
+
+![A rack](images/casier.webp)
+
+In a rack, tap a bottle, then the slot to put it in. Tap an occupied slot: the two bottles swap. “Open entry” opens the entry of the chosen bottle.
+
+Adding, renaming or deleting a place needs “Edit” access to the cellar. A rack cannot shrink while bottles sit in the slots to remove. Bottles from a deleted place stay in the cellar, with no place.
+
+## Cellar settings
+
+The settings icon, at the top of the list:
+
+- **Types shown**: hide the types you don't care about (rums, for example). They disappear from your menus, home and search; nothing is deleted, and others in the household still see them.
+- **“Drink soon” alert**: 3, 6, 12 or 24 months before the end of the drinking window.
+- **Label reading**: says whether photos are read on the family server or by Claude.
+
+## Access
+
+The household owner sets each person's access to the cellar (None, View, Edit), the bottle types they see and, if needed, the visible places: see [Households](foyers.md). With read-only access, one can still rate a wine and add tastings.

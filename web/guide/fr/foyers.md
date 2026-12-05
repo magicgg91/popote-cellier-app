@@ -1,6 +1,6 @@
 # Les foyers
 
-Le stock (et bientôt la cave) appartient à un **foyer** : la maison, l'appartement, la maison de vacances… Une personne peut faire partie de plusieurs foyers, avec des accès différents dans chacun.
+Le stock et la cave appartiennent à un **foyer** : la maison, l'appartement, la maison de vacances… Une personne peut faire partie de plusieurs foyers, avec des accès différents dans chacun.
 
 Les foyers se gèrent dans **Réglages › Foyers**.
 
@@ -28,7 +28,7 @@ Chaque module se règle séparément, pour chaque personne :
 - **Lire** : elle voit le stock sans pouvoir le modifier.
 - **Modifier** : elle ajoute, change et retire des produits, et règle les emplacements du stock.
 
-Pour la cave, l'accès peut se limiter à certains types de bouteilles (vins, whiskys, rhums…).
+Pour la cave, l'accès peut se limiter à certains types de bouteilles (vins, whiskys, rhums…) et à certains **emplacements** : « Certains », puis cochez les emplacements visibles. La personne ne voit alors que les bouteilles rangées là, et ne peut pas changer les emplacements. Voir [La cave](cave.md).
 
 ## Les rôles
 

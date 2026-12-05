@@ -22,7 +22,7 @@ export async function homeEditView({ toast }) {
   const WIDTHS = ["half", "full"];
   // « 3 recettes », « 6 produits », ou le nom du contenu (Photo en grand, Compacte).
   const contentText = (id, content) =>
-    /^\d+$/.test(content) ? t(id.startsWith("stock_") ? "home.content.products" : "home.content.recipes", { n: Number(content) }) : t(`home.content.${content}`);
+    /^\d+$/.test(content) ? t(id.startsWith("stock_") ? "home.content.products" : id.startsWith("cellar_") ? "home.content.entries" : "home.content.recipes", { n: Number(content) }) : t(`home.content.${content}`);
 
   function persist() {
     const snapshot = tiles.map((tile) => ({ ...tile }));
@@ -237,7 +237,6 @@ export async function homeEditView({ toast }) {
     h("section", { class: "stack stack--sm" }, h("h2", { class: "section-title" }, t("home.edit.preview")), h("div", { class: "card" }, preview)),
     h("section", { class: "stack stack--sm" }, h("h2", { class: "section-title" }, t("home.edit.shown")), list),
     others,
-    h("section", {}, h("h2", { class: "section-title" }, t("home.edit.later.title")), h("p", { class: "muted small" }, t("home.edit.later"))),
     h("button", { type: "button", class: "btn btn--ghost align-center", onClick: reset }, icon("reset", "icon--sm"), t("home.edit.reset")),
   );
   draw();

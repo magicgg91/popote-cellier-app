@@ -10,9 +10,9 @@ from app.main import create_app
 from tests.conftest import add_user
 from tests.test_auth import PASSWORD, db, login, prod_settings, setup_admin
 
-FULL = {"stock": "write", "cellar": "write", "cellar_types": None}
-NONE = {"stock": "none", "cellar": "none", "cellar_types": None}
-WHISKY_ONLY = {"stock": "none", "cellar": "read", "cellar_types": ["whisky"]}
+FULL = {"stock": "write", "cellar": "write", "cellar_types": None, "cellar_places": None}
+NONE = {"stock": "none", "cellar": "none", "cellar_types": None, "cellar_places": None}
+WHISKY_ONLY = {"stock": "none", "cellar": "read", "cellar_types": ["whisky"], "cellar_places": None}
 
 
 @pytest.fixture
@@ -109,7 +109,7 @@ def test_access_is_checked(conn, people):
         assert code(lambda: households.accept(conn, hid, people["Alix"], people["Basile"], bad)) == "access_invalid"
     # Sans accès à la cave, la liste des types ne compte pas.
     households.accept(conn, hid, people["Alix"], people["Basile"], {"stock": "read", "cellar": "none", "cellar_types": ["gin"]})
-    assert households.access(conn, hid, people["Basile"]) == {"stock": "read", "cellar": "none", "cellar_types": None}
+    assert households.access(conn, hid, people["Basile"]) == {"stock": "read", "cellar": "none", "cellar_types": None, "cellar_places": None}
 
 
 # --- Personnes, copropriétaires
@@ -119,8 +119,8 @@ def test_owner_changes_access_and_members_see_little(conn, people):
     hid = households.create(conn, people["Alix"], "Chez nous")
     join(conn, hid, people["Alix"], people["Basile"], FULL)
     join(conn, hid, people["Alix"], people["Capucine"], WHISKY_ONLY)
-    households.update_member(conn, hid, people["Alix"], people["Capucine"], {"stock": "read", "cellar": "write", "cellar_types": ["wine", "gin"]})
-    assert households.access(conn, hid, people["Capucine"]) == {"stock": "read", "cellar": "write", "cellar_types": ["wine", "gin"]}
+    households.update_member(conn, hid, people["Alix"], people["Capucine"], {"stock": "read", "cellar": "write", "cellar_types": ["wine", "gin"], "cellar_places": None})
+    assert households.access(conn, hid, people["Capucine"]) == {"stock": "read", "cellar": "write", "cellar_types": ["wine", "gin"], "cellar_places": None}
     # Une personne sans gestion voit qui est là, mais pas les accès des autres ni les demandes.
     view = households.detail(conn, hid, people["Basile"])
     assert not view["can_manage"] and view["requests"] == []

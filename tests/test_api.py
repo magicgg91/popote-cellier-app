@@ -11,11 +11,14 @@ def test_invalid_settings(logged_client):
     assert logged_client.patch("/api/me/settings", json={"language": "de"}).status_code == 422
 
 
-def test_modules(logged_client):
+def test_modules(logged_client, monkeypatch):
+    from app import users
+
+    monkeypatch.setitem(users.MODULES, "garden", False)
     response = logged_client.put("/api/me/modules/recipes", json={"enabled": False})
     assert response.status_code == 200
     assert response.json()["modules"][0] == {"id": "recipes", "available": True, "allowed": True, "enabled": False}
-    assert logged_client.put("/api/me/modules/cellar", json={"enabled": True}).status_code == 409
+    assert logged_client.put("/api/me/modules/garden", json={"enabled": True}).status_code == 409
     assert logged_client.put("/api/me/modules/garage", json={"enabled": True}).status_code == 404
 
 

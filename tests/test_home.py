@@ -33,7 +33,7 @@ def test_home_without_recipes(logged_client):
     empty_stock = {"household": None, "several": False, "items": [], "total": 0}
     assert data["data"] == {
         "recipe_of_day": None, "favorites": {"items": [], "total": 0}, "recent": [],
-        "stock_soon": empty_stock, "stock_below": empty_stock,
+        "stock_soon": empty_stock, "stock_below": empty_stock, "cellar_now": empty_stock,
     }
 
 
@@ -67,6 +67,7 @@ def test_tiles_of_disabled_module_are_hidden_but_kept(logged_client):
     logged_client.put("/api/me/tiles", json={"tiles": [{"id": "favorites", "width": "half", "content": "6"}]})
     logged_client.put("/api/me/modules/recipes", json={"enabled": False})
     logged_client.put("/api/me/modules/stock", json={"enabled": False})
+    logged_client.put("/api/me/modules/cellar", json={"enabled": False})
     assert logged_client.get("/api/me/tiles").json() == {"tiles": [], "catalog": [], "default": home.DEFAULT_LAYOUT}
     logged_client.put("/api/me/tiles", json={"tiles": []})
     logged_client.put("/api/me/modules/recipes", json={"enabled": True})
