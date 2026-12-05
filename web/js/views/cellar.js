@@ -484,17 +484,22 @@ export async function cellarItemView({ params, query, profile, toast }) {
     );
   }
 
-  // Niveau par quarts : un choix enregistré tout de suite.
-  function levelPicker(bottle) {
+  // Niveau par quarts : un choix enregistré tout de suite ; onPicked (fermer la feuille)
+  // suit un choix enregistré, ou le niveau actuel touché de nouveau.
+  function levelPicker(bottle, { onPicked = null } = {}) {
     let current = bottle.level;
     const buttons = [4, 3, 2, 1].map((level) =>
       h("button", {
         type: "button", role: "radio", "aria-checked": String(level === current), "data-level": String(level),
         onClick: async () => {
-          if (level === current) return;
+          if (level === current) {
+            onPicked?.();
+            return;
+          }
           if (await act(() => setCellarBottleLevel(bottle.id, level, todayIso()), t("cellar.level.saved"))) {
             current = level;
             buttons.forEach((button) => button.setAttribute("aria-checked", String(Number(button.dataset.level) === current)));
+            onPicked?.();
           }
         },
       }, levelGauge(level, { label: false }), h("span", {}, levelText(level))));
@@ -683,10 +688,14 @@ export async function cellarItemView({ params, query, profile, toast }) {
     );
   }
 
-  function texts() {
+  // Textes de la fiche, chacun sous son titre ; le profil de goût seulement si demandé.
+  const DESCRIPTION_KEYS = ["description", "pairing_note", "window_note"];
+  const hasFlavor = () => Boolean(item.details.flavor && Object.keys(item.details.flavor).length > 0);
+
+  function texts(keys, { withFlavor = false } = {}) {
     const d = item.details;
-    const sections = ["description", "tasting_note", "pairing_note", "window_note"].filter((key) => d[key]);
-    const flavor = d.flavor && Object.keys(d.flavor).length > 0;
+    const sections = keys.filter((key) => d[key]);
+    const flavor = withFlavor && hasFlavor();
     if (!sections.length && !flavor) return null;
     return h(
       "div",
@@ -862,7 +871,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
     const dialog = sheet(
       t("cellar.level.sheet", { name: itemTitle(item) }),
       bottle.opened_on && h("p", { class: "notice", role: "status" }, t("cellar.bottle.opened.since", { date: dayText(bottle.opened_on) })),
-      levelPicker(bottle),
+      levelPicker(bottle, { onPicked: () => dialog.close() }),
       h("button", { type: "button", class: "btn btn--primary btn--block", onClick: () => {
         dialog.close();
         outSheet(bottle, { finished: true });
@@ -908,17 +917,20 @@ export async function cellarItemView({ params, query, profile, toast }) {
     );
   }
 
-  // Onglets sous les détails ; l'onglet courant est gardé pendant la visite de la fiche.
-  let currentTab = "bottles";
+  // Onglets sous les détails : le premier qui existe s'ouvre d'office, puis l'onglet
+  // choisi est gardé pendant la visite de la fiche.
+  let currentTab = null;
   const tabsBox = h("div", { class: "stack stack--sm" });
 
   function tabList(canWrite) {
     const d = item.details;
-    const hasNotes = ["nose", "palate", "finish", "description", "tasting_note", "pairing_note", "window_note"].some((key) => d[key]) || (d.flavor && Object.keys(d.flavor).length > 0);
+    const hasDescription = DESCRIPTION_KEYS.some((key) => d[key]);
+    const hasNotes = ["nose", "palate", "finish", "tasting_note"].some((key) => d[key]) || hasFlavor();
     const section = (id, title, content) => content && h("section", { class: "stack stack--sm", "aria-labelledby": id }, h("h3", { class: "card-title", id }, title), content);
     return [
+      hasDescription && { id: "description", label: t("cellar.tab.description"), content: () => texts(DESCRIPTION_KEYS) },
+      hasNotes && { id: "notes", label: t("cellar.tab.notes"), content: () => [section("item-ref-notes", t("cellar.notes.title"), referenceNotes()), texts(["tasting_note"], { withFlavor: true })] },
       { id: "bottles", label: t("cellar.tab.bottles"), content: () => bottlesSection(canWrite) },
-      hasNotes && { id: "notes", label: t("cellar.tab.notes"), content: () => [section("item-ref-notes", t("cellar.notes.title"), referenceNotes()), texts()] },
       { id: "review", label: t("cellar.tab.review"), content: () => [section("item-review", t("cellar.review.title"), reviewsSection()), section("item-tastings", t("cellar.tastings"), tastingsSection())] },
       cookTotal > 0 && { id: "cook", label: t("cellar.tab.cook"), content: () => cookBox },
     ].filter(Boolean);
@@ -949,7 +961,16 @@ export async function cellarItemView({ params, query, profile, toast }) {
       h("div", { class: "item-tabs" }, h("div", { class: "tabs", role: "tablist", "aria-label": t("cellar.tabs.label") }, buttons)),
       h("div", { class: "card stack item-panel", role: "tabpanel", id: "item-panel", "aria-labelledby": `item-tab-${current.id}` }, current.content()),
     );
-    if (focus) buttons[tabs.indexOf(current)].focus();
+    const active = buttons[tabs.indexOf(current)];
+    if (focus) active.focus();
+    // Barre qui défile de côté : l'onglet courant reste visible.
+    requestAnimationFrame(() => {
+      const list = active.parentElement;
+      const box = list.getBoundingClientRect();
+      const tab = active.getBoundingClientRect();
+      if (tab.left < box.left) list.scrollLeft -= box.left - tab.left;
+      else if (tab.right > box.right) list.scrollLeft += tab.right - box.right;
+    });
   }
 
   function rateNow() {

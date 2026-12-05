@@ -40,12 +40,13 @@ At the top, the photo, the name, the **household rating** in stars (with no rati
 
 Below, the **Details** card shows all the fields of the entry, in boxes on two columns; each imported field keeps its source. Then tabs:
 
+- **Description**: the description, the pairings and the drinking window, when the entry has some;
+- **Notes**: the tasting notes (nose, palate, finish), the producer's tasting note and the taste profile, when the entry has some;
 - **Storage**: the bottles in the cellar and where they are, “Add bottles” and the bottles taken out;
-- **Notes**: the reference notes, the description and tasting notes, when the entry has some;
 - **Review**: your review and the tastings;
 - **Recipes**: with the Recipes module, the recipes that go with this wine.
 
-The tab you pick stays selected while you are on the entry.
+The first tab opens by default; the one you pick stays selected while you are on the entry.
 
 ### Change the quantity in one tap
 
@@ -95,7 +96,7 @@ The description and reference notes (nose, palate, finish) are the producer's or
 
 ![The level of an opened bottle](images/spiritueux-niveau.webp)
 
-Tap the gauge next to the number of bottles, at the top of the entry, or the bottle in “Storage”: the sheet shows when it was opened and its **level**, in quarters (full, ¾, ½, ¼). The gauge also shows in the list and in the racks.
+Tap the gauge next to the number of bottles, at the top of the entry, or the bottle in “Storage”: the sheet shows when it was opened and its **level**, in quarters (full, ¾, ½, ¼). Tap a level: it is saved and the sheet closes. The gauge also shows in the list and in the racks.
 
 - **Bottle finished**: it leaves the cellar, as drunk; logging the tasting is optional.
 - **Not opened after all** (from the bottle in “Storage”): it becomes a closed bottle again.
