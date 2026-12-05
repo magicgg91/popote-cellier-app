@@ -101,7 +101,7 @@ export async function recipeView({ params, profile, toast, pane = false }) {
   ].filter(Boolean);
   const times = ["prep", "cook", "rest"]
     .filter((k) => recipe[`${k}_minutes`])
-    .map((k) => h("div", { class: "fact" }, h("p", { class: "muted small" }, t(`recipe.time.${k}`)), h("p", { class: "fact__value" }, formatMinutes(recipe[`${k}_minutes`]))));
+    .map((k) => h("span", { class: "recipe-meta__item" }, h("span", { class: "muted" }, t(`recipe.time.${k}`)), " ", h("strong", {}, formatMinutes(recipe[`${k}_minutes`]))));
 
   // --- Note et historique.
   const cookedSummary = h("div", { class: "cooked-summary" });
@@ -161,10 +161,10 @@ export async function recipeView({ params, profile, toast, pane = false }) {
   const ingredientsBox = h("div");
   const scaledNote = h("p", { class: "muted small" });
   const variantLink = h("a", { class: "btn btn--ghost btn--block" });
-  const cookLink = h("a", { class: "btn btn--primary btn--block btn--lg", href: `#/recettes/${id}/cuisine` }, icon("meal"), t("recipe.cook"));
+  const cookLink = h("a", { class: "btn btn--primary btn--block", href: `#/recettes/${id}/cuisine` }, icon("meal"), t("recipe.cook.short"));
   // Le stock n'est proposé que si la personne a ce module.
   const stockEnabled = profile.modules.some((module) => module.id === "stock" && module.enabled);
-  const missingLink = stockEnabled && recipe.ingredients.length > 0 && h("a", { class: "btn btn--secondary btn--block", href: `#/recettes/${id}/stock` }, icon("basket"), t("stock.recipe.title"));
+  const missingLink = stockEnabled && recipe.ingredients.length > 0 && h("a", { class: "btn btn--secondary btn--block", href: `#/recettes/${id}/stock` }, icon("basket"), t("stock.recipe.short"));
   // Sans le module Stock : la liste de courses de tous les ingrédients, sans comparaison.
   const shoppingButton = !stockEnabled && recipe.ingredients.length > 0 && h("button", { type: "button", class: "btn btn--secondary btn--block", onClick: () => openShopping() }, icon("basket"), t("shopping.title"));
   function openShopping() {
@@ -329,22 +329,14 @@ export async function recipeView({ params, profile, toast, pane = false }) {
         h("p", { class: "muted small" }, subtitle.join(" · ")),
         isUrl(recipe.source) && h("a", { class: "small source-link", href: recipe.source, target: "_blank", rel: "noopener noreferrer" }, t("recipe.source.open"), icon("ext-link", "icon--xs")),
       ),
-      times.length > 0 && h("div", { class: "facts" }, times),
-      ratingCard,
-      history,
-      h(
-        "div",
-        { class: "card servings" },
-        h("div", { class: "servings__text" }, h("p", { class: "strong" }, t("recipe.servings.question")), h("p", { class: "muted small" }, t("recipe.servings.base", { n: recipe.servings }))),
-        h("div", { class: "stepper" }, minus, servingsText, plus),
-      ),
-      (recipe.steps.length > 0 || recipe.ingredients.length > 0) && cookLink,
-      missingLink,
-      shoppingButton,
+      times.length > 0 && h("p", { class: "recipe-meta" }, times),
+      h("div", { class: "recipe-actions" }, (recipe.steps.length > 0 || recipe.ingredients.length > 0) && cookLink, missingLink, shoppingButton),
       h(
         "div",
         { class: "recipe-columns" },
-        h("section", { class: "card", "aria-labelledby": "r-ingredients" }, h("h2", { class: "card-title", id: "r-ingredients" }, t("recipe.ingredients")), ingredientsBox, scaledNote, variantLink),
+        h("section", { class: "card", "aria-labelledby": "r-ingredients" },
+          h("div", { class: "card-head" }, h("h2", { class: "card-title", id: "r-ingredients" }, t("recipe.ingredients")), h("div", { class: "stepper stepper--sm" }, minus, servingsText, plus)),
+          ingredientsBox, scaledNote, variantLink),
         h(
           "section",
           { class: "card", "aria-labelledby": "r-steps" },
@@ -370,6 +362,8 @@ export async function recipeView({ params, profile, toast, pane = false }) {
           ),
         ),
       ),
+      ratingCard,
+      history,
       commentBox,
       versions.length > 0 && h("div", { class: "card stack stack--sm" }, versions),
       h("button", { type: "button", class: "btn btn--secondary btn--block btn--lg", onClick: markCooked }, icon("check"), t("recipe.cooked.mark")),
