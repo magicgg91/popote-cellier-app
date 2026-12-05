@@ -879,8 +879,8 @@ export async function cellarItemView({ params, query, profile, toast }) {
     );
   }
 
-  // Haut de la fiche, à côté de la photo : la note (ligne 1), « 2 bt » et un petit
-  // « − | + » (ligne 2), et à droite, sur les deux lignes, la jauge de l'entamée.
+  // Haut de la fiche, à côté de la photo : la note (ligne 1), puis « 2 bt », un petit
+  // « − | + » et la jauge de l'entamée (ligne 2).
   function itemMeta(canWrite) {
     const n = presentBottles().length;
     const opened = openedBottle();
@@ -901,8 +901,8 @@ export async function cellarItemView({ params, query, profile, toast }) {
         canWrite && h("span", { class: "qty-step qty-step--small" },
           h("button", { type: "button", "aria-label": t("cellar.qty.out"), disabled: n === 0, onClick: quickOut }, icon("minus")),
           h("button", { type: "button", "aria-label": t("cellar.qty.add"), onClick: quickAdd }, icon("plus"))),
+        gauge,
       ),
-      gauge,
     );
   }
 
@@ -920,7 +920,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
         return h("span", { class: "star", style: `--fill: ${fill * 100}%` }, icon("star", "star__empty"), h("span", { class: "star__full" }, icon("star")));
       })),
       h("span", { class: "small strong", "aria-hidden": "true" }, t("cellar.rating.short", { value })),
-      h("span", { class: "muted small", "aria-hidden": "true" }, t("cellar.rating.household.short")),
+      item.rating_count > 1 && h("span", { class: "muted small", "aria-hidden": "true" }, tn("cellar.rating.count", item.rating_count, { count: item.rating_count })),
     ));
   }
 
@@ -1016,7 +1016,8 @@ export async function cellarItemView({ params, query, profile, toast }) {
           h(
             "div",
             { class: "stack stack--xs cellar-hero__text" },
-            h("p", { class: "muted small" }, (item.type === "wine" ? [typeText(item), item.producer] : [typeText(item), categoryText(item), item.country]).filter(Boolean).join(" · ")),
+            // Le type seul : le domaine, la catégorie et le pays sont dans les détails.
+            h("p", { class: "muted small" }, typeText(item)),
             FLAGS.some((flag) => item.details[flag]) && h("div", { class: "facts" }, FLAGS.filter((flag) => item.details[flag]).map((flag) => h("span", { class: "chip" }, t(`cellar.flag.${flag}`)))),
             h("div", { class: "row-actions row-actions--wrap" }, windowBadge(item.window), windowYears(item) && h("span", { class: "muted small" }, windowYears(item))),
             itemMeta(canWrite),
