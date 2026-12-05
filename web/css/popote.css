@@ -1115,3 +1115,7 @@ details > summary { cursor: pointer; min-height: var(--tap-min); display: flex; 
 
 /* Aperçu « Ranger les préparations » : le nom d'avant, barré. */
 .prep-before { text-decoration: line-through; color: var(--color-text-2); }
+
+/* Accueil : bandeau « n envois à Listo en attente », lien vers Réglages › Connexions. */
+.home-banner { align-items: center; margin-bottom: var(--space-3); color: inherit; text-decoration: none; min-height: 44px; }
+.home-banner .icon:last-child { color: var(--color-text-2); }

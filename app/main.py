@@ -28,6 +28,9 @@ log = logging.getLogger("popote")
 # Ping des connexions à Listo : une première fois peu après le démarrage, puis toutes les heures.
 KEEP_ALIVE_FIRST = 60
 KEEP_ALIVE_EVERY = 3600
+# Envois à Listo en attente : un nouvel essai toutes les 5 minutes.
+OUTBOX_FIRST = 30
+OUTBOX_EVERY = 300
 
 
 class HideListoReturn(logging.Filter):
@@ -125,11 +128,28 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 finally:
                     conn.close()
 
-        worker = threading.Thread(target=keep_listo_alive, name="listo-keep-alive", daemon=True)
-        worker.start()
+        def flush_listo_outbox() -> None:
+            delay = OUTBOX_FIRST
+            while not stop.wait(delay):
+                delay = OUTBOX_EVERY
+                conn = connect(settings.db_path)
+                try:
+                    listo.flush(conn, app.state.sealer)
+                except Exception:  # noqa: BLE001 — la tâche ne doit jamais s'arrêter
+                    log.warning("Envois à Listo en attente : nouvel essai impossible pour l'instant.")
+                finally:
+                    conn.close()
+
+        workers = [
+            threading.Thread(target=keep_listo_alive, name="listo-keep-alive", daemon=True),
+            threading.Thread(target=flush_listo_outbox, name="listo-outbox", daemon=True),
+        ]
+        for worker in workers:
+            worker.start()
         yield
         stop.set()
-        worker.join(timeout=5)
+        for worker in workers:
+            worker.join(timeout=5)
 
     app = FastAPI(title="Popote & Cellier", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None)
     app.state.settings = settings

@@ -10,7 +10,7 @@ import {
 } from "../api.js";
 import { cellarErrorText, number } from "../cellar-ui.js";
 import { h, icon, replaceChildren } from "../dom.js";
-import { t } from "../i18n.js";
+import { t, tn } from "../i18n.js";
 import { confirmAction, formatDay } from "../recipe-ui.js";
 import { listoPanel } from "./listo-settings.js";
 import { section, settingsHead } from "./settings.js";
@@ -39,8 +39,14 @@ export async function connectionsView({ profile, toast, query, state, rerender }
   let key = cellarOn ? await getGrapeMindsKey() : null;
   const reading = cellarOn ? await aiFold(toast) : null;
   const listo = fold("c-listo", "send", t("listo.title"));
-  const listoContent = await listoPanel({ query, state, toast, rerender });
-  listo.state.textContent = t(state.profile.listo?.status === "connected" ? "connections.listo.on" : "connections.listo.off");
+  const listoState = (queue) => {
+    const waiting = queue?.waiting.length ?? 0;
+    listo.state.textContent = waiting
+      ? tn("listo.wait.state", waiting, { n: waiting })
+      : t(state.profile.listo?.status === "connected" ? "connections.listo.on" : "connections.listo.off");
+  };
+  listoState(null);
+  const listoContent = await listoPanel({ query, state, toast, rerender, onQueue: listoState });
   replaceChildren(listo.body, listoContent.body);
   if (query?.has("listo") || listoContent.returned) listo.element.open = true;
   const gm = fold("c-gm", "wine", t("connections.grapeminds"));

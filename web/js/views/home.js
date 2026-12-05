@@ -1,7 +1,8 @@
 // Accueil : tuiles choisies par chaque personne.
-import { getHome } from "../api.js";
+import { getHome, listoQueue } from "../api.js";
 import { h, icon } from "../dom.js";
-import { getLocale, t } from "../i18n.js";
+import { getLocale, t, tn } from "../i18n.js";
+import { listoAvailable } from "../listo.js";
 import { formatMinutes } from "../quantities.js";
 import { formatDay, loadMeta, recipePhoto, todayIso } from "../recipe-ui.js";
 import { dayText, quantityText } from "./stock.js";
@@ -218,8 +219,19 @@ function eventText(recipe) {
   return t(`home.recent.${recipe.event}.${when}`, { date: formatDay(recipe.date, { day: "numeric", month: "long" }) });
 }
 
+// Envois à Listo gardés (Listo ne répondait pas) : seulement pour la personne qui les a faits.
+function listoBanner(queue) {
+  const waiting = queue?.waiting.length ?? 0;
+  const abandoned = queue?.abandoned.length ?? 0;
+  if (!waiting && !abandoned) return null;
+  const text = waiting ? tn("listo.wait.banner", waiting, { n: waiting }) : tn("listo.wait.banner.abandoned", abandoned, { n: abandoned });
+  return h("a", { class: "notice notice--warn home-banner", href: "#/reglages/connexions?listo" }, icon("clock"), h("span", { class: "spacer" }, text), icon("chev-r"));
+}
+
 export async function homeView({ profile }) {
-  const [data] = await Promise.all([getHome(todayIso()), loadMeta()]);
+  const [data, , queue] = await Promise.all([
+    getHome(todayIso()), loadMeta(), listoAvailable(profile) ? listoQueue().catch(() => null) : null,
+  ]);
   const today = new Intl.DateTimeFormat(getLocale(), { weekday: "long", day: "numeric", month: "long" }).format(new Date());
   const tiles = data.tiles.map((tile) => {
     switch (tile.id) {
@@ -266,6 +278,7 @@ export async function homeView({ profile }) {
       profile.modules.some((module) => module.id === "recipes" && module.enabled) &&
         h("a", { class: "icon-btn icon-btn--soft home-search", href: "#/chercher", "aria-label": t("nav.search") }, icon("search")),
     ),
+    listoBanner(queue),
     data.tiles.length
       ? h("div", { class: "tiles" }, tiles)
       : h("div", { class: "card empty" }, icon("home", "icon--lg"), h("p", {}, t("home.empty")), h("a", { class: "btn btn--secondary", href: "#/reglages/accueil" }, t("home.edit"))),
