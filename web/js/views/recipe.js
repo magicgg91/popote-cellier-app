@@ -103,9 +103,8 @@ export async function recipeView({ params, profile, toast, pane = false }) {
     .filter((k) => recipe[`${k}_minutes`])
     .map((k) => h("span", { class: "recipe-meta__item" }, h("span", { class: "muted" }, t(`recipe.time.${k}`)), " ", h("strong", {}, formatMinutes(recipe[`${k}_minutes`]))));
 
-  // --- Note et historique.
+  // --- Note et nombre de fois cuisinée (les dates restent enregistrées, sans liste).
   const cookedSummary = h("div", { class: "cooked-summary" });
-  const history = h("div");
   function drawCooked() {
     const n = me.cooked.length;
     replaceChildren(
@@ -113,51 +112,8 @@ export async function recipeView({ params, profile, toast, pane = false }) {
       h("p", { class: "muted small" }, n ? tn("recipe.cooked", n, { n }) : t("recipe.cooked.never")),
       n > 0 && h("p", { class: "small strong" }, t("recipe.cooked.last", { date: formatDay(me.cooked[0].date) })),
     );
-    replaceChildren(
-      history,
-      n > 0 &&
-        h(
-          "details",
-          { class: "history" },
-          h("summary", {}, icon("history", "icon--sm"), t("recipe.history")),
-          h(
-            "ul",
-            {},
-            me.cooked.map((entry) =>
-              h(
-                "li",
-                { class: "history__item" },
-                h("span", {}, formatDay(entry.date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })),
-                h("button", {
-                  type: "button",
-                  class: "icon-btn icon-btn--flat",
-                  "aria-label": t("recipe.history.remove", { date: formatDay(entry.date, { day: "numeric", month: "long", year: "numeric" }) }),
-                  onClick: async () => {
-                    try {
-                      me = await deleteCooked(id, entry.id);
-                      drawCooked();
-                    } catch {
-                      toast(t("error.save"));
-                    }
-                  },
-                }, icon("trash", "icon--sm")),
-              ),
-            ),
-          ),
-        ),
-    );
   }
   drawCooked();
-
-  const ratingCard = h(
-    "div",
-    { class: "card stack stack--sm" },
-    h("div", { class: "rating-card" },
-      h("div", { class: "rating-card__main" }, h("p", { class: "muted small" }, t("rating.mine")), starRating(me.rating, (rating) => savePersonal({ rating }))),
-      cookedSummary),
-    h("button", { type: "button", class: "btn btn--secondary btn--block", onClick: () => markCooked() }, icon("check"), t("recipe.cooked.mark")),
-    history,
-  );
 
   // --- Nombre de personnes et ingrédients.
   const servingsText = h("span", { class: "stepper__value", "aria-live": "polite" });
@@ -251,7 +207,7 @@ export async function recipeView({ params, profile, toast, pane = false }) {
   drawIngredients();
 
   // --- Commentaire personnel.
-  const commentBox = h("section", { class: "card stack stack--sm", "aria-labelledby": "r-comment" });
+  const commentBox = h("section", { class: "stack stack--sm personal-comment", "aria-labelledby": "r-comment" });
   function drawComment(editing = false) {
     const heading = h("h2", { class: "card-label", id: "r-comment" }, t("recipe.comment"));
     if (!editing) {
@@ -366,8 +322,13 @@ export async function recipeView({ params, profile, toast, pane = false }) {
           ),
         ),
       ),
-      ratingCard,
-      commentBox,
+      // Une seule carte pour ce qui est à moi : note, commentaire, « J'ai cuisiné ».
+      h("div", { class: "card stack stack--sm" },
+        h("div", { class: "rating-card" },
+          h("div", { class: "rating-card__main" }, h("p", { class: "muted small" }, t("rating.mine")), starRating(me.rating, (rating) => savePersonal({ rating }))),
+          cookedSummary),
+        commentBox,
+        h("button", { type: "button", class: "btn btn--secondary btn--block", onClick: () => markCooked() }, icon("check"), t("recipe.cooked.mark"))),
       versions.length > 0 && h("div", { class: "card stack stack--sm" }, versions),
       h("p", { class: "recipe-footer muted small" },
         recipe.author && h("span", {}, t("recipe.added.by", { name: recipe.author, date: formatDay(recipe.created_at.slice(0, 10), { day: "numeric", month: "long", year: "numeric" }) })),

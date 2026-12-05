@@ -17,10 +17,10 @@ Recipes are shared by the whole family. Favourites, ratings, comments and histor
   - **What's missing**: with the Stock module, see [Recipes and stock](recettes-et-stock.md). Without it, **Shopping list**: all the ingredients for the chosen number of people. Untick what you already have; “Copy the shopping list” copies them with their quantities, ready to paste into your shopping list; with Listo linked, “Send to Listo” sends them (see [Send to Listo](listo.md)).
 - **Number of people**: the − and + buttons at the top of the ingredients recalculate all the quantities. The original recipe doesn't change.
 - **Favourite**: the heart adds it to your favourites and to the home page tile.
-- **At the bottom, under the steps**:
+- **At the bottom, under the steps**, a card just for you:
   - **My rating**: from half a star to five stars. It's used by the “My highest rated” sort. Next to it, how many times you've cooked it, and when you last did.
-  - **I cooked this recipe**, in the same card: records today's date in the history. A date can be removed from **History**.
   - **My comment**: a tip, an oven setting; only you can see it. The pencil adds or edits it.
+  - **I cooked this recipe**: counts one more time, with today's date. A mistaken tap can be fixed with “Undo”, right after.
   - **At the very bottom**: who added the recipe and when, and, if it comes from a website, the **See the original recipe** link.
 
 ## Adding a recipe

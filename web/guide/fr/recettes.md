@@ -17,10 +17,10 @@ Les recettes sont communes à toute la famille. Les favoris, les notes, les comm
   - **Ce qui manque** : avec le module Stock, voir [Recettes et stock](recettes-et-stock.md). Sans lui, **Liste de courses** : tous les ingrédients pour le nombre de personnes choisi. Décochez ce que vous avez déjà ; « Copier la liste de courses » les copie avec leurs quantités, prêts à coller dans votre liste de courses ; avec Listo relié, « Envoyer à Listo » les envoie (voir [Envoyer à Listo](listo.md)).
 - **Nombre de personnes** : les boutons − et + en tête des ingrédients recalculent toutes les quantités. La recette d'origine ne change pas.
 - **Favorite** : le cœur la range dans vos favorites et sur la tuile de l'accueil.
-- **En bas, sous les étapes** :
+- **En bas, sous les étapes**, une carte rien qu'à vous :
   - **Ma note** : de une demi-étoile à cinq étoiles. Elle sert au tri « Mieux notées par moi ». À côté, combien de fois vous l'avez cuisinée, et quand pour la dernière fois.
-  - **J'ai cuisiné cette recette**, dans la même carte : note la date du jour dans l'historique. Une date se retire depuis **Historique**.
   - **Mon commentaire** : une astuce, un réglage du four ; vous seul le voyez. Le crayon l'ajoute ou le modifie.
+  - **J'ai cuisiné cette recette** : compte une fois de plus, à la date du jour. Un clic par erreur se corrige avec « Annuler », juste après.
   - **Tout en bas** : qui a ajouté la recette et quand, et, si elle vient d'un site, le lien **Voir la recette d'origine**.
 
 ## Ajouter une recette
