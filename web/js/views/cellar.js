@@ -484,17 +484,22 @@ export async function cellarItemView({ params, query, profile, toast }) {
     );
   }
 
-  // Niveau par quarts : un choix enregistré tout de suite.
-  function levelPicker(bottle) {
+  // Niveau par quarts : un choix enregistré tout de suite ; onPicked (fermer la feuille)
+  // suit un choix enregistré, ou le niveau actuel touché de nouveau.
+  function levelPicker(bottle, { onPicked = null } = {}) {
     let current = bottle.level;
     const buttons = [4, 3, 2, 1].map((level) =>
       h("button", {
         type: "button", role: "radio", "aria-checked": String(level === current), "data-level": String(level),
         onClick: async () => {
-          if (level === current) return;
+          if (level === current) {
+            onPicked?.();
+            return;
+          }
           if (await act(() => setCellarBottleLevel(bottle.id, level, todayIso()), t("cellar.level.saved"))) {
             current = level;
             buttons.forEach((button) => button.setAttribute("aria-checked", String(Number(button.dataset.level) === current)));
+            onPicked?.();
           }
         },
       }, levelGauge(level, { label: false }), h("span", {}, levelText(level))));
@@ -862,7 +867,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
     const dialog = sheet(
       t("cellar.level.sheet", { name: itemTitle(item) }),
       bottle.opened_on && h("p", { class: "notice", role: "status" }, t("cellar.bottle.opened.since", { date: dayText(bottle.opened_on) })),
-      levelPicker(bottle),
+      levelPicker(bottle, { onPicked: () => dialog.close() }),
       h("button", { type: "button", class: "btn btn--primary btn--block", onClick: () => {
         dialog.close();
         outSheet(bottle, { finished: true });

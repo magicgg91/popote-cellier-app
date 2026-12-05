@@ -95,7 +95,7 @@ The description and reference notes (nose, palate, finish) are the producer's or
 
 ![The level of an opened bottle](images/spiritueux-niveau.webp)
 
-Tap the gauge next to the number of bottles, at the top of the entry, or the bottle in “Storage”: the sheet shows when it was opened and its **level**, in quarters (full, ¾, ½, ¼). The gauge also shows in the list and in the racks.
+Tap the gauge next to the number of bottles, at the top of the entry, or the bottle in “Storage”: the sheet shows when it was opened and its **level**, in quarters (full, ¾, ½, ¼). Tap a level: it is saved and the sheet closes. The gauge also shows in the list and in the racks.
 
 - **Bottle finished**: it leaves the cellar, as drunk; logging the tasting is optional.
 - **Not opened after all** (from the bottle in “Storage”): it becomes a closed bottle again.

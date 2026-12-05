@@ -95,7 +95,7 @@ La description et les notes de référence (nez, bouche, finale) sont celles du 
 
 ![Le niveau d'une bouteille entamée](images/spiritueux-niveau.webp)
 
-Touchez la jauge à côté du nombre de bouteilles, en haut de la fiche, ou la bouteille dans « Rangement » : la feuille donne sa date d'ouverture et son **niveau**, par quarts (pleine, ¾, ½, ¼). La jauge se retrouve dans la liste et dans les casiers.
+Touchez la jauge à côté du nombre de bouteilles, en haut de la fiche, ou la bouteille dans « Rangement » : la feuille donne sa date d'ouverture et son **niveau**, par quarts (pleine, ¾, ½, ¼). Touchez un niveau : il est enregistré et la feuille se ferme. La jauge se retrouve dans la liste et dans les casiers.
 
 - **Bouteille terminée** : elle sort de la cave, comme bue ; noter la dégustation est facultatif.
 - **Pas entamée finalement** (depuis la bouteille dans « Rangement ») : elle redevient une bouteille fermée.
