@@ -36,7 +36,7 @@ At the bottom of the draft, choose the number of bottles, their place, size and 
 
 ![A wine entry](images/cave-fiche.webp)
 
-At the top, the photo, the name and the **number of bottles** in the cellar. Below, foldable blocks: **Essentials** is open by default (for a wine, the producer, the vintage and the grapes; for a spirit, the country, the vintage or age, the strength and the peat); the others are folded and show a summary of their content on their line: where the bottles are, other details, notes, description, cook with, my review, tastings. Tap a line to open or close it; what you open stays open while you are on the entry. Each imported field keeps its source. The pencil at the top edits the entry.
+At the top, the photo, the name and the **number of bottles** in the cellar. Below, foldable blocks: **Details** is open by default, with all the fields of the entry; folded, its line recalls the essentials (for a wine, the producer, the vintage and the grapes; for a spirit, the country, the vintage or age, the strength and the peat). The other blocks are folded and show a summary of their content on their line: where the bottles are, notes, description, cook with, my review, tastings. Tap a line to open or close it; what you open stays open while you are on the entry. Each imported field keeps its source. The pencil at the top edits the entry.
 
 ### Change the quantity in one tap
 
