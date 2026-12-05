@@ -123,6 +123,12 @@ export async function recipeView({ params, profile, toast, pane = false }) {
   const cookLink = h("a", { class: "btn btn--primary btn--block", href: `#/recettes/${id}/cuisine` }, icon("meal"), t("recipe.cook.short"));
   // Le stock n'est proposé que si la personne a ce module.
   const stockEnabled = profile.modules.some((module) => module.id === "stock" && module.enabled);
+  // « À boire avec » : il faut aussi la cave ; son code n'est chargé que dans ce cas.
+  const cellarEnabled = profile.modules.some((module) => module.id === "cellar" && module.enabled);
+  const winesBox = h("div", { class: "pairing-box" });
+  if (cellarEnabled) {
+    import("./pairing.js").then(({ recipeWinesCard }) => replaceChildren(winesBox, recipeWinesCard(id, { toast }))).catch(() => {});
+  }
   const missingLink = stockEnabled && recipe.ingredients.length > 0 && h("a", { class: "btn btn--secondary btn--block", href: `#/recettes/${id}/stock` }, icon("basket"), t("stock.recipe.short"));
   // Sans le module Stock : la liste de courses de tous les ingrédients, sans comparaison.
   const shoppingButton = !stockEnabled && recipe.ingredients.length > 0 && h("button", { type: "button", class: "btn btn--secondary btn--block", onClick: () => openShopping() }, icon("basket"), t("shopping.title"));
@@ -322,6 +328,7 @@ export async function recipeView({ params, profile, toast, pane = false }) {
           ),
         ),
       ),
+      winesBox,
       // Une seule carte pour ce qui est à moi : note, commentaire, « J'ai cuisiné ».
       h("div", { class: "card stack stack--sm" },
         h("div", { class: "rating-card" },

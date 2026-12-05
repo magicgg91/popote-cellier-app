@@ -229,4 +229,11 @@ def test_stock_recipes_tile_needs_recipes_and_stock(logged_client, settings):
     users.set_module(conn, uid, "recipes", False)
     assert "stock_recipes" not in [t["id"] for t in home.catalog(conn, uid)]
     assert "stock_recipes" not in [t["id"] for t in home.layout(conn, uid)]
+    # Placée à la main, elle garde sa place pendant que les recettes sont coupées.
+    users.set_module(conn, uid, "recipes", True)
+    home.save_layout(conn, uid, [home.default_tile("stock_soon"), home.default_tile("stock_recipes")])
+    users.set_module(conn, uid, "recipes", False)
+    home.save_layout(conn, uid, [home.default_tile("stock_soon")])
+    users.set_module(conn, uid, "recipes", True)
+    assert [t["id"] for t in home.layout(conn, uid)] == ["stock_soon", "stock_recipes"]
     conn.close()

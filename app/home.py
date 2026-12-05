@@ -76,7 +76,7 @@ def save_layout(conn: sqlite3.Connection, user_id: int, tiles: list[dict]) -> No
         seen.add(tile["id"])
     # Les tuiles d'un module désactivé restent enregistrées à leur place.
     enabled = _enabled_modules(conn, user_id)
-    hidden = [t for t in _stored(conn, user_id) if TILES.get(t["id"], {}).get("module") not in enabled and t["id"] not in seen]
+    hidden = [t for t in _stored(conn, user_id) if t["id"] in TILES and not _available(t["id"], enabled) and t["id"] not in seen]
     conn.execute("BEGIN IMMEDIATE")
     try:
         conn.execute("DELETE FROM user_tiles WHERE user_id = ?", (user_id,))

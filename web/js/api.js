@@ -117,6 +117,7 @@ export const lookupBarcode = (code, household) => api(withQuery(`/api/stock/barc
 export const previewQuickStock = (household, text) => api("/api/stock/quick/preview", { method: "POST", body: { household_id: household, text } });
 export const addQuickStock = (household, items, day) => api(withQuery("/api/stock/quick", { day }), { method: "POST", body: { household_id: household, items } });
 export const getRecipeStock = (id, params = {}) => api(withQuery(`/api/stock/recipe/${id}`, params));
+export const getStockSuggestions = (household, day) => api(withQuery("/api/stock/suggestions", { household, day }));
 export const rememberIngredient = (household, ingredient, productId) => api("/api/stock/links", { method: "PUT", body: { household_id: household, ingredient, product_id: productId } });
 export const forgetIngredient = (household, ingredient) => api(withQuery("/api/stock/links", { household, ingredient }), { method: "DELETE" });
 export const deductStock = (household, items) => api("/api/stock/deduct", { method: "POST", body: { household_id: household, items } });
@@ -138,6 +139,11 @@ export const getCellarItem = (id, day) => api(withQuery(`/api/cellar/items/${id}
 export const createCellarItem = (body, day) => api(withQuery("/api/cellar/items", { day }), { method: "POST", body });
 export const updateCellarItem = (id, body, day) => api(withQuery(`/api/cellar/items/${id}`, { day }), { method: "PUT", body });
 export const deleteCellarItem = (id) => api(`/api/cellar/items/${id}`, { method: "DELETE" });
+// Accords recette ↔ vin (modules Cave et Recettes).
+export const getRecipeWines = (id, day, limit = 3) => api(withQuery(`/api/cellar/pairing/recipe/${id}`, { day, limit }));
+export const getWineRecipes = (id, day, limit = 5) => api(withQuery(`/api/cellar/items/${id}/recipes`, { day, limit }));
+export const getRecipeFamilies = (id) => api(`/api/recipes/${id}/families`);
+export const saveRecipeFamilies = (id, families) => api(`/api/recipes/${id}/families`, { method: "PUT", body: { families } });
 export const reviewCellarItem = (id, body, day) => api(withQuery(`/api/cellar/items/${id}/review`, { day }), { method: "PUT", body });
 export const addCellarTasting = (id, body, day) => api(withQuery(`/api/cellar/items/${id}/tastings`, { day }), { method: "POST", body });
 export const updateCellarTasting = (id, body, day) => api(withQuery(`/api/cellar/tastings/${id}`, { day }), { method: "PUT", body });
