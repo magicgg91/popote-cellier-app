@@ -409,7 +409,7 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
     try {
       const photo = await uploadPhoto(file);
       const result = await readCellarLabel(household.id, photo.id);
-      const reader = t(`cellar.label.reader.${result.reader}`);
+      const reader = result.reader === "house" ? t("cellar.label.reader.house") : result.service;
       const note = h("p", { class: "notice notice--success", role: "status" }, icon("check"),
         h("span", {}, t(result.fallback ? "cellar.label.read.fallback" : "cellar.label.read", { reader, seconds: Math.round(result.seconds) }), " ", t("cellar.label.check")));
       showDraft({ fields: result.fields, origin: result.origin, bottle: result.bottle, matches: result.matches, note });
@@ -484,7 +484,7 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
       box,
       problem && h("p", { class: "notice notice--warn", role: "alert" }, problem),
       h("div", { class: "stack stack--sm" },
-        way("camera", t("cellar.add.label"), vision.available ? t(vision.remote ? "cellar.add.label.remote" : "cellar.add.label.local") : t("cellar.add.label.off"), () => photoInput.click(), !vision.available),
+        way("camera", t("cellar.add.label"), vision.available ? t(vision.remote ? "cellar.add.label.remote" : "cellar.add.label.local", { service: vision.service }) : t("cellar.add.label.off"), () => photoInput.click(), !vision.available),
         way("barcode", t("cellar.add.barcode"), t("cellar.add.barcode.hint"), barcodePanel),
         way("pencil", t("cellar.add.manual"), t("cellar.add.manual.hint"), () => showDraft({}))),
       photoInput,

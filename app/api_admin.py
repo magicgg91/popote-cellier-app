@@ -147,28 +147,36 @@ def refuse_request(request_id: int, request: Request, _: int = Depends(admin_id)
     return overview(request, conn)
 
 
-# --- Lecture des étiquettes de la cave : mode, plafond mensuel de Claude, clé d'API (jamais renvoyée).
+# --- Modèle de la maison pour lire les étiquettes (serveur Ollama), proposé à tous.
 
 
-class VisionIn(BaseModel):
+class HouseModelIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    mode: str | None = Field(default=None, max_length=20)
-    limit: int | None = None
-    # "" retire la clé ; absente, la clé ne change pas.
-    api_key: str | None = Field(default=None, max_length=300)
+    # "" : plus de modèle de la maison.
+    url: str | None = Field(default=None, max_length=300)
+    model: str | None = Field(default=None, max_length=120)
 
 
-@router.get("/vision")
-def get_vision(request: Request, _: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
-    state = request.app.state
-    return vision.status(conn, state.settings, state.sealer)
+@router.get("/house-model")
+def get_house_model(request: Request, _: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
+    return vision.house_status(conn, request.app.state.settings)
 
 
-@router.put("/vision")
-def put_vision(body: VisionIn, request: Request, _: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
-    state = request.app.state
+@router.put("/house-model")
+def put_house_model(body: HouseModelIn, request: Request, _: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
     try:
-        vision.update(conn, state.sealer, body.model_dump(exclude_none=True))
+        vision.update_house(conn, body.model_dump(exclude_none=True))
     except vision.VisionError as error:
         refuse(error.code, error.status)
-    return vision.status(conn, state.settings, state.sealer)
+    return vision.house_status(conn, request.app.state.settings)
+
+
+@router.post("/house-model/test")
+def check_house_model(request: Request, _: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
+    settings = request.app.state.settings
+    try:
+        result = vision.check_house(conn, settings)
+    except vision.VisionError as error:
+        refuse(error.code, error.status)
+    return {**vision.house_status(conn, settings), "model_found": result["model_found"], "models": result["models"]}
+

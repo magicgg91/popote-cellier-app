@@ -14,7 +14,7 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import __version__, api, api_account, api_admin, api_cellar, api_export, api_home, api_households, api_import, api_listo, api_recipes, api_stock, auth, listo, photos
+from . import __version__, api, api_account, api_admin, api_cellar, api_export, api_home, api_households, api_import, api_listo, api_recipes, api_stock, auth, listo, photos, vision
 from .config import Settings
 from .db import connect, get_db, migrate
 from .limiter import Limiter
@@ -76,6 +76,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         conn = connect(settings.db_path)
         try:
             applied = migrate(conn)
+            if vision.adopt_legacy(conn, app.state.sealer):
+                log.info("Lecture des étiquettes : anciens réglages de l'administrateur repris sur son compte.")
             photos.collect_garbage(conn, settings.data_dir)
         finally:
             conn.close()
@@ -159,6 +161,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(api_stock.router)
     app.include_router(api_cellar.router)
     app.include_router(api_cellar.keys_router)
+    app.include_router(api_cellar.ai_router)
     app.include_router(api_listo.router)
 
     # Service worker : ses caches portent l'empreinte des pages, donc une nouvelle

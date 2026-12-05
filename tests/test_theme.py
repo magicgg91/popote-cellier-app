@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 
 CSS = (Path(__file__).parent.parent / "web" / "css" / "popote.css").read_text(encoding="utf-8")
-ACCENTS = ["terracotta", "olive", "blue", "plum", "fir"]
+ACCENTS = ["terracotta", "olive", "blue", "plum", "fir", "graphite"]
 NEUTRALS = {"bg", "surface", "text", "text-2", "border", "control", "neutral-soft", "glass"}
 ACCENT_VARS = {"accent", "accent-soft", "accent-ink", "on-accent"}
 PAIR = re.compile(r"--color-([\w-]+): light-dark\((#[0-9A-F]{6}|rgba\([^)]*\)), (#[0-9A-F]{6}|rgba\([^)]*\))\);")

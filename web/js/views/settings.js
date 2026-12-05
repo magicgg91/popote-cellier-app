@@ -3,7 +3,7 @@
 import { checkUpdate, getAbout, getAccount, getUpdate } from "../api.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { getLocale, t } from "../i18n.js";
-import { accentPicker, moduleSwitch, MODULE_ICONS, segmentedChoice, themePicker } from "../components.js";
+import { accentPicker, moduleSwitch, MODULE_ICONS, segmentedChoice, THEMES, themePicker } from "../components.js";
 
 export function linkRow(href, iconName, title, hint, extra = null) {
   return h(
@@ -71,7 +71,7 @@ export function settingsView({ profile }) {
           linkRow("#/reglages/accueil", "home", t("settings.home"), t("home.edit.hint")),
           linkRow("#/reglages/modules", "layers", t("settings.modules"), used.join(", ")),
           linkRow("#/reglages/foyers", "users", t("households.title"), t("households.hint")),
-          user.is_admin && linkRow("#/reglages/comptes", "shield", t("admin.title"), t("admin.hint")),
+          user.is_admin && linkRow("#/reglages/comptes", "shield", t("admin.title"), t(modules.some((module) => module.id === "cellar" && module.available) ? "admin.hint.house" : "admin.hint")),
         ),
       ),
       section(
@@ -120,13 +120,13 @@ export async function myAccountView({ profile, changeSettings, signOut }) {
         t("settings.appearance"),
         h(
           "div",
-          { class: "card stack" },
-          themePicker(settings.theme, (theme) => changeSettings({ theme })),
-          h(
-            "div",
-            { class: "stack" },
-            h("p", { class: "row__title" }, t("settings.accent"), " ", h("span", { class: "muted small" }, t("settings.accent.personal"))),
-            accentPicker(settings.accent, (accent) => changeSettings({ accent })),
+          { class: "group" },
+          linkRow(
+            "#/reglages/compte/apparence",
+            THEMES.find((theme) => theme.id === settings.theme)?.icon ?? "auto",
+            t("settings.appearance"),
+            `${t(`theme.${settings.theme}`)} · ${t(`accent.${settings.accent}`)}`,
+            h("span", { class: "swatch swatch--dot", "data-value": settings.accent, "aria-hidden": "true" }),
           ),
         ),
       ),
@@ -145,7 +145,7 @@ export async function myAccountView({ profile, changeSettings, signOut }) {
         ),
         h("p", { class: "muted small section-help" }, t("settings.language.help")),
       ),
-      section("me-connections", t("connections.title"), h("div", { class: "group" }, linkRow("#/reglages/connexions", "link", t("connections.title"), profile.modules.some((module) => module.id === "cellar" && module.allowed) ? t(user.is_admin ? "connections.hint.admin" : "connections.hint") : listoHint))),
+      section("me-connections", t("connections.title"), h("div", { class: "group" }, linkRow("#/reglages/connexions", "link", t("connections.title"), profile.modules.some((module) => module.id === "cellar" && module.allowed) ? t("connections.hint") : listoHint))),
       section(
         "me-data",
         t("settings.data"),
@@ -153,6 +153,26 @@ export async function myAccountView({ profile, changeSettings, signOut }) {
         h("p", { class: "muted small section-help" }, t("settings.export.help")),
       ),
       h("button", { type: "button", class: "btn btn--secondary btn--block btn--lg", onClick: signOut }, icon("logout"), t("settings.logout")),
+    ),
+  ];
+}
+
+// Mon compte › Apparence : thème et couleur d'accent, sur leur propre page pour ne pas
+// allonger Mon compte. Le choix s'applique tout de suite.
+export function appearanceView({ profile, changeSettings }) {
+  const { settings } = profile;
+  return [
+    settingsHead(t("settings.appearance"), "#/reglages/compte"),
+    h(
+      "div",
+      { class: "stack stack--lg" },
+      section("ap-theme", t("settings.theme"), h("div", { class: "card" }, themePicker(settings.theme, (theme) => changeSettings({ theme })))),
+      section(
+        "ap-accent",
+        t("settings.accent"),
+        h("div", { class: "card" }, accentPicker(settings.accent, (accent) => changeSettings({ accent }))),
+        h("p", { class: "muted small section-help" }, t("settings.accent.help")),
+      ),
     ),
   ];
 }

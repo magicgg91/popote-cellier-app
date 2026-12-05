@@ -4,6 +4,12 @@ def test_change_settings(logged_client):
     assert response.json()["settings"] == {"theme": "dark", "accent": "plum", "language": "en", "onboarded": True}
 
 
+def test_graphite_accent(logged_client):
+    response = logged_client.patch("/api/me/settings", json={"accent": "graphite"})
+    assert response.status_code == 200
+    assert response.json()["settings"]["accent"] == "graphite"
+
+
 def test_invalid_settings(logged_client):
     assert logged_client.patch("/api/me/settings", json={"accent": "fluo"}).status_code == 422
     assert logged_client.patch("/api/me/settings", json={"theme": "rose"}).status_code == 422

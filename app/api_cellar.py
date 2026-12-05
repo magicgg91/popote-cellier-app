@@ -18,6 +18,7 @@ from .vision import VisionError
 router = APIRouter(prefix="/api/cellar", dependencies=[Depends(module_user("cellar"))])
 # Clé GrapeMinds de la personne (Réglages › Connexions) : toujours gérable, même sans la cave.
 keys_router = APIRouter(prefix="/api/me/grapeminds")
+ai_router = APIRouter(prefix="/api/me/ai")
 
 
 class Strict(BaseModel):
@@ -288,7 +289,7 @@ def delete_place(place_id: int, user_id: int = Depends(current_user_id), conn=De
 @router.get("/settings")
 def get_settings(request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
     state = request.app.state
-    return {**cellar.settings(conn, user_id), "vision": vision.available(conn, state.settings, state.sealer)}
+    return {**cellar.settings(conn, user_id), "vision": vision.available(conn, state.settings, state.sealer, user_id)}
 
 
 @router.put("/settings")
@@ -310,7 +311,7 @@ def read_label(body: LabelIn, request: Request, user_id: int = Depends(current_u
     if not photos.exists(conn, body.photo_id) or not path.exists():
         refuse("photo_invalid", 422)
     try:
-        result = vision.read(conn, state.settings, state.sealer, path.read_bytes())
+        result = vision.read(conn, state.settings, state.sealer, user_id, path.read_bytes())
     except VisionError as error:
         refuse(error.code, error.status)
     fields = result["fields"]
@@ -440,3 +441,46 @@ def wine_period(body: WineRefIn, request: Request, vintage: int | None = None, u
 def apply_grapeminds(item_id: int, body: ApplyIn, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
     _gm(lambda: grapeminds.apply(conn, item_id, user_id, list(body.fields)))
     return _item(conn, item_id, user_id, day)
+
+
+# --- Service d'IA de la personne, pour lire les étiquettes : la clé n'est jamais renvoyée.
+
+
+class AiIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    # "" retire le service ; absent, il ne change pas.
+    provider: str | None = Field(default=None, max_length=20)
+    base_url: str | None = Field(default=None, max_length=300)
+    model: str | None = Field(default=None, max_length=120)
+    # "" retire la clé ; absente, la clé ne change pas.
+    api_key: str | None = Field(default=None, max_length=300)
+    mode: str | None = Field(default=None, max_length=20)
+    limit: int | None = None
+
+
+def _vision(action):
+    try:
+        return action()
+    except VisionError as error:
+        refuse(error.code, error.status)
+
+
+@ai_router.get("")
+def ai_status(request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    state = request.app.state
+    return vision.status(conn, state.settings, state.sealer, user_id)
+
+
+@ai_router.put("")
+def ai_update(body: AiIn, request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    state = request.app.state
+    _vision(lambda: vision.update(conn, state.sealer, user_id, body.model_dump(exclude_none=True)))
+    return vision.status(conn, state.settings, state.sealer, user_id)
+
+
+@ai_router.post("/test")
+def ai_check(request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    state = request.app.state
+    result = _vision(lambda: vision.check(conn, state.sealer, user_id))
+    return {**vision.status(conn, state.settings, state.sealer, user_id), "model_found": result["model_found"]}
+

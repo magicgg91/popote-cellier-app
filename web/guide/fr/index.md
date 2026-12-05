@@ -28,4 +28,4 @@ Ce guide suit la version installée de l'application et se lit aussi sans résea
 
 ## Pour l'administrateur
 
-- [Les comptes de la famille](comptes.md) : créer les comptes, répondre aux demandes, fonctions autorisées, dépanner une personne, lecture des étiquettes.
+- [Les comptes de la famille](comptes.md) : créer les comptes, répondre aux demandes, fonctions autorisées, dépanner une personne, modèle de la maison.

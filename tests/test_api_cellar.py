@@ -10,6 +10,7 @@ import httpx
 from PIL import Image
 
 from app import openfoodfacts, vision
+from app.db import connect
 
 KEY = "sk-ant-essai-0000000000009876"
 
@@ -66,7 +67,7 @@ def test_settings_and_tiles(logged_client):
     c = logged_client
     hid = household(c)
     c.post("/api/cellar/items", json={"household_id": hid, "type": "wine", "name": "À Boire", "details": {"drink_until": 2025}, "bottles": [{}]})
-    assert c.get("/api/cellar/settings").json() == {"hidden_types": [], "alert_months": 12, "vision": {"available": False, "remote": False}}
+    assert c.get("/api/cellar/settings").json() == {"hidden_types": [], "alert_months": 12, "vision": {"available": False, "remote": False, "service": ""}}
     tiles = [{"id": "cellar_now", "width": "full", "content": "3"}, {"id": "cellar_tastings", "width": "half", "content": "3"}]
     c.put("/api/me/tiles", json={"tiles": tiles})
     data = c.get("/api/home").json()["data"]
@@ -89,21 +90,47 @@ def test_label_reading(logged_client, monkeypatch):
     photo = c.post("/api/photos", content=jpeg(), headers={"content-type": "image/jpeg"}).json()["id"]
     # Rien de configuré : lecture indisponible.
     assert c.post("/api/cellar/label", json={"household_id": hid, "photo_id": photo}).json()["detail"]["code"] == "vision_unavailable"
-    status = c.put("/api/admin/vision", json={"mode": "claude", "api_key": KEY, "limit": 5}).json()
-    assert status["claude"]["key_set"] and KEY not in json.dumps(status)
+    status = c.put("/api/me/ai", json={"provider": "anthropic", "mode": "mine", "api_key": KEY, "limit": 5}).json()
+    assert status["key_set"] and status["ready"] and KEY not in json.dumps(status)
     answer = {name: {"value": "", "printed": False, "sure": False} for name in vision.FIELDS}
     answer.update(type="wine", name={"value": "Clos des Essais", "printed": True, "sure": True}, vintage={"value": "2021", "printed": True, "sure": True})
     monkeypatch.setattr(vision, "ask_claude", lambda key, model, image: answer)
     c.post("/api/cellar/items", json={"household_id": hid, "type": "wine", "name": "Clos des Essais", "vintage": 2019, "bottles": [{}]})
     result = c.post("/api/cellar/label", json={"household_id": hid, "photo_id": photo}).json()
     assert result["fields"]["name"] == "Clos des Essais" and result["fields"]["photo_id"] == photo
-    assert result["reader"] == "claude" and result["origin"]["photo"]["source"] == "label"
+    assert result["reader"] == "mine" and result["service"] == "Anthropic (Claude)" and result["origin"]["photo"]["source"] == "label"
     # Déjà en cave : la fiche de 2019 est proposée.
     assert result["matches"][0]["vintage"] == 2019
-    assert c.get("/api/cellar/settings").json()["vision"] == {"available": True, "remote": True}
-    assert c.get("/api/admin/vision").json()["claude"]["used"] == 1
+    assert c.get("/api/cellar/settings").json()["vision"] == {"available": True, "remote": True, "service": "Anthropic (Claude)"}
+    assert c.get("/api/me/ai").json()["used"] == 1
     assert c.post("/api/cellar/label", json={"household_id": hid, "photo_id": "0" * 32}).json()["detail"]["code"] == "photo_invalid"
-    assert c.put("/api/admin/vision", json={"mode": "cloud"}).status_code == 422
+    assert c.put("/api/me/ai", json={"mode": "cloud"}).json()["detail"]["code"] == "vision_mode_invalid"
+    assert c.put("/api/me/ai", json={"unknown": 1}).status_code == 422
+
+
+def test_ai_service_and_house_model(logged_client, settings, monkeypatch):
+    c = logged_client
+    status = c.get("/api/me/ai").json()
+    assert status["provider"] is None and status["mode"] == "house_first" and not status["house"]["configured"]
+    assert [p["id"] for p in status["providers"]] == list(vision.PROVIDERS)
+    assert c.post("/api/me/ai/test").json()["detail"]["code"] == "vision_no_service"
+    c.put("/api/me/ai", json={"provider": "custom", "base_url": "http://pc-essai:1234/v1", "model": "modele-essai"})
+    monkeypatch.setattr(vision, "list_models", lambda provider, url, key: ["modele-essai"])
+    checked = c.post("/api/me/ai/test").json()
+    assert checked["model_found"] is True and checked["checked_at"] and checked["service"] == "pc-essai"
+    # Modèle de la maison : réglé par l'administrateur dans l'interface, proposé à tous.
+    house = c.put("/api/admin/house-model", json={"url": "http://nas-essai:11434", "model": "llava"}).json()
+    assert house["configured"] and house["model"] == "llava" and not house["from_env"]
+    assert c.get("/api/me/ai").json()["house"] == {"configured": True, "model": "llava"}
+    assert c.put("/api/admin/house-model", json={"url": "nas"}).json()["detail"]["code"] == "vision_url_invalid"
+    monkeypatch.setattr(vision.httpx, "get", lambda url, timeout: httpx.Response(200, json={"models": [{"name": "llava:latest"}]}, request=httpx.Request("GET", url)))
+    assert c.post("/api/admin/house-model/test").json()["model_found"] is True
+    # Réservé à l'administrateur.
+    conn = connect(settings.db_path)
+    conn.execute("UPDATE users SET is_admin = 0")
+    conn.close()
+    assert c.get("/api/admin/house-model").status_code == 403
+    assert c.get("/api/me/ai").status_code == 200
 
 
 def test_barcode(logged_client, monkeypatch):

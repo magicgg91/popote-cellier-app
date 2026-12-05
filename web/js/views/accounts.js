@@ -8,6 +8,7 @@ import { MODULE_ICONS, segmentedChoice } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
 import { confirmAction } from "../recipe-ui.js";
+import { houseModelPanel } from "./connections.js";
 import { exportRow, section, settingsHead as head } from "./settings.js";
 
 function statusBox() {
@@ -64,8 +65,33 @@ function requestCard(request, refresh, toast) {
   return form;
 }
 
-export async function accountsView({ toast }) {
+// Administration, en deux onglets comme dans Listo : les comptes de la famille, et les réglages
+// qui valent pour toute l'installation (modèle de la maison, export de la famille). L'onglet est
+// dans l'adresse (?onglet=reglages) : retour et liens y ramènent.
+export const ADMIN_SETTINGS = "#/reglages/comptes?onglet=reglages";
+
+function adminTabs(current) {
+  const tab = (id, href) =>
+    h("a", { class: "tabs__tab", href, "aria-current": current === id ? "page" : null, "data-focus-key": `tab:${id}` }, t(`admin.tab.${id}`));
+  return h("nav", { class: "tabs", "aria-label": t("admin.title") }, tab("accounts", "#/reglages/comptes"), tab("settings", ADMIN_SETTINGS));
+}
+
+export async function accountsView({ profile, query, toast }) {
+  const current = query?.get("onglet") === "reglages" ? "settings" : "accounts";
   const box = h("div", { class: "stack stack--lg" });
+  if (current === "settings") {
+    const cellar = profile.modules.some((module) => module.id === "cellar" && module.available);
+    replaceChildren(
+      box,
+      cellar && section("acc-house", t("house.title"), await houseModelPanel({ toast }), h("p", { class: "muted small section-help" }, t("house.privacy"))),
+      section(
+        "acc-data",
+        t("admin.data"),
+        h("div", { class: "group" }, exportRow("/api/export?scope=family", t("settings.export.family"), t("settings.export.family.hint"))),
+      ),
+    );
+    return [head(t("admin.title")), adminTabs(current), box];
+  }
   const render = (data) => {
     replaceChildren(
       box,
@@ -80,7 +106,8 @@ export async function accountsView({ toast }) {
       h(
         "section",
         { class: "stack stack--sm", "aria-labelledby": "acc-list" },
-        h("h2", { class: "section-title", id: "acc-list" }, t("accounts.list")),
+        // L'onglet « Comptes » dit déjà ce qu'est la liste : le titre reste pour les lecteurs d'écran.
+        h("h2", { class: data.requests.length > 0 ? "section-title" : "visually-hidden", id: "acc-list" }, t("accounts.list")),
         h(
           "div",
           { class: "group" },
@@ -101,15 +128,10 @@ export async function accountsView({ toast }) {
         ),
       ),
       h("a", { class: "btn btn--primary btn--block", href: "#/reglages/comptes/nouveau" }, icon("plus"), t("accounts.add")),
-      section(
-        "acc-data",
-        t("admin.data"),
-        h("div", { class: "group" }, exportRow("/api/export?scope=family", t("settings.export.family"), t("settings.export.family.hint"))),
-      ),
     );
   };
   render(await adminAccounts());
-  return [head(t("admin.title")), box];
+  return [head(t("admin.title")), adminTabs(current), box];
 }
 
 export async function accountNewView({ toast }) {

@@ -23,7 +23,7 @@ Sur l'accueil, la tuile « À boire » montre les bouteilles à ouvrir en priori
 
 Le bouton + propose trois façons :
 
-- **Photographier l'étiquette** : un modèle de vision lit l'étiquette et préremplit la fiche (nom, domaine, millésime, appellation, couleur…). Selon le réglage de l'administrateur, la photo est lue sur le serveur de la famille, ou envoyée à Claude (Anthropic) ; l'écran le dit avant la photo.
+- **Photographier l'étiquette** : un modèle de vision lit l'étiquette et préremplit la fiche (nom, domaine, millésime, appellation, couleur…). Selon votre réglage (réglages de la cave, plus bas), la photo est lue par le modèle de la maison, sur le serveur de la famille, ou envoyée à votre propre service d'IA ; l'écran le dit avant la photo.
 - **Scanner le code-barres** : surtout utile pour les spiritueux ; le nom et la marque viennent d'Open Food Facts quand il les connaît. Une bouteille déjà en cave ouvre directement sa fiche, sur « Ajouter des bouteilles ».
 - **Saisir à la main** : le nom suffit ; le reste peut attendre.
 
@@ -81,7 +81,11 @@ L'icône des réglages, en haut de la liste :
 
 - **Types affichés** : masquez les types qui ne vous intéressent pas (par exemple les rhums). Ils disparaissent de vos menus, de l'accueil et de la recherche ; rien n'est effacé, et les autres personnes du foyer les voient toujours.
 - **Alerte « Bientôt passé »** : 3, 6, 12 ou 24 mois avant la fin de la période de garde.
-- **Lecture des étiquettes** : dit si les photos sont lues sur le serveur de la famille ou par Claude.
+- **Lecture des étiquettes** : qui lit vos photos d'étiquettes, un choix de chacun. Le service d'IA lui-même (fournisseur, clé, plafond) se relie dans [Réglages](reglages.md), Connexions ; le modèle de la maison est réglé par l'administrateur (voir [Les comptes de la famille](comptes.md)).
+  - **Modèle de la maison, puis le mien** : le modèle du serveur de la famille d'abord ; votre service d'IA seulement s'il ne trouve pas le nom.
+  - **Modèle de la maison seulement** : aucune photo ne quitte le serveur.
+  - **Mon service seulement** : chaque photo part chez votre fournisseur.
+  - **Désactivée** : code-barres ou saisie à la main.
 
 ## Les accès
 
