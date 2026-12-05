@@ -1,4 +1,5 @@
-"""Lecture des étiquettes : modes, secours par Claude, plafond mensuel, clé chiffrée,
+"""Lecture des étiquettes : service d'IA de chacun (générique), modes, secours, plafond
+mensuel par personne, clé chiffrée et jamais montrée, reprise des anciens réglages,
 brouillon de fiche et provenance. Les modèles sont simulés ; données inventées."""
 
 import json
@@ -13,7 +14,7 @@ from app.vision import VisionError
 from tests.conftest import make_settings
 
 SEALER = Sealer(b"k" * 32)
-KEY = "sk-ant-essai-0000000000001234"
+KEY = "sk-essai-0000000000001234"
 
 
 def field(value, printed=True, sure=True):
@@ -38,16 +39,21 @@ LABEL = answer(
 def conn(tmp_path):
     conn = connect(tmp_path / "t.sqlite3")
     migrate(conn)
+    for name, admin in (("camille", 1), ("dominique", 0)):
+        conn.execute("INSERT INTO users (username, display_name, is_admin) VALUES (?, ?, ?)", (name, name.title(), admin))
     return conn
+
+
+ME, OTHER = 1, 2
 
 
 @pytest.fixture
 def calls(monkeypatch):
     """Simule les deux lecteurs ; chaque test règle ce qu'ils répondent."""
-    seen = {"ollama": [], "claude": [], "local": LABEL, "remote": LABEL}
+    seen = {"ollama": [], "claude": [], "openai": [], "local": LABEL, "remote": LABEL}
 
-    def ollama(settings, image_b64):
-        seen["ollama"].append(image_b64)
+    def ollama(url, model, image_b64):
+        seen["ollama"].append((url, model))
         if isinstance(seen["local"], Exception):
             raise seen["local"]
         return seen["local"]
@@ -58,8 +64,15 @@ def calls(monkeypatch):
             raise seen["remote"]
         return seen["remote"]
 
+    def openai(url, key, model, image_b64):
+        seen["openai"].append((url, key, model))
+        if isinstance(seen["remote"], Exception):
+            raise seen["remote"]
+        return seen["remote"]
+
     monkeypatch.setattr(vision, "ask_ollama", ollama)
     monkeypatch.setattr(vision, "ask_claude", claude)
+    monkeypatch.setattr(vision, "ask_openai", openai)
     return seen
 
 
@@ -93,66 +106,199 @@ def test_draft_and_provenance():
     assert vision.draft({"type": "beer"}, "claude")["fields"] == {"type": "wine", "details": {}}
 
 
-def test_local_first_falls_back_to_claude(conn, tmp_path, calls):
+def test_house_first_falls_back_to_my_service(conn, tmp_path, calls):
     s = settings(tmp_path)
-    assert vision.mode(conn) == "local_first"
-    assert vision.available(conn, s, SEALER) == {"available": True, "remote": False}
-    result = vision.read(conn, s, SEALER, b"jpeg")
-    assert result["reader"] == "ollama" and result["fallback"] is False and calls["claude"] == []
-    vision.update(conn, SEALER, {"api_key": KEY})
-    assert vision.available(conn, s, SEALER) == {"available": True, "remote": True}
-    # Le modèle local échoue, ou ne trouve pas de nom : Claude prend la suite, et compte.
+    assert vision.status(conn, s, SEALER, ME)["mode"] == "house_first"
+    assert vision.available(conn, s, SEALER, ME) == {"available": True, "remote": False, "service": ""}
+    result = vision.read(conn, s, SEALER, ME, b"jpeg")
+    assert result["reader"] == "house" and not result["fallback"] and calls["openai"] == []
+    vision.update(conn, SEALER, ME, {"provider": "openai", "api_key": KEY})
+    assert vision.available(conn, s, SEALER, ME) == {"available": True, "remote": True, "service": "OpenAI (ChatGPT)"}
+    # Le modèle de la maison échoue : le service de la personne prend le relais.
     calls["local"] = VisionError("vision_local_failed")
-    result = vision.read(conn, s, SEALER, b"jpeg")
-    assert result["reader"] == "claude" and result["fallback"] is True
-    assert calls["claude"] == [(KEY, "claude-opus-5-5")]
-    calls["local"] = answer(name=field(""))
-    assert vision.read(conn, s, SEALER, b"jpeg")["reader"] == "claude"
-    assert vision.used(conn) == 2
+    result = vision.read(conn, s, SEALER, ME, b"jpeg")
+    assert result["reader"] == "mine" and result["service"] == "OpenAI (ChatGPT)" and result["fallback"]
+    assert calls["openai"][-1] == ("https://api.openai.com/v1", KEY, "gpt-5-mini")
+    # Il répond sans nom : même chose.
+    calls["local"] = answer(type="wine")
+    assert vision.read(conn, s, SEALER, ME, b"jpeg")["reader"] == "mine"
+    assert vision.used(conn, ME) == 2
+    # Chacun a ses réglages : l'autre compte n'a pas de service et ne compte rien.
+    assert vision.available(conn, s, SEALER, OTHER)["remote"] is False and vision.used(conn, OTHER) == 0
 
 
 def test_modes(conn, tmp_path, calls):
     s = settings(tmp_path)
-    vision.update(conn, SEALER, {"api_key": KEY, "mode": "local"})
+    vision.update(conn, SEALER, ME, {"provider": "anthropic", "api_key": KEY, "mode": "house"})
     calls["local"] = VisionError("vision_local_failed")
-    # En local seulement, rien ne part chez Anthropic, même en cas d'échec.
-    assert code(lambda: vision.read(conn, s, SEALER, b"jpeg")) == "vision_local_failed"
-    assert calls["claude"] == []
-    vision.update(conn, SEALER, {"mode": "claude"})
-    assert vision.read(conn, s, SEALER, b"jpeg")["reader"] == "claude"
-    vision.update(conn, SEALER, {"mode": "off"})
-    assert code(lambda: vision.read(conn, s, SEALER, b"jpeg")) == "vision_off"
-    assert vision.available(conn, s, SEALER)["available"] is False
-    # Sans Ollama ni clé : indisponible.
-    vision.update(conn, SEALER, {"mode": "local_first", "api_key": ""})
-    assert code(lambda: vision.read(conn, settings(tmp_path, ollama=False), SEALER, b"jpeg")) == "vision_unavailable"
-    assert code(lambda: vision.update(conn, SEALER, {"mode": "cloud"})) == "vision_mode_invalid"
+    # Maison seulement : pas de secours.
+    assert code(lambda: vision.read(conn, s, SEALER, ME, b"jpeg")) == "vision_local_failed"
+    vision.update(conn, SEALER, ME, {"mode": "mine"})
+    assert vision.read(conn, s, SEALER, ME, b"jpeg")["reader"] == "mine"
+    assert calls["claude"][-1] == (KEY, "claude-opus-5-5")
+    vision.update(conn, SEALER, ME, {"mode": "off"})
+    assert code(lambda: vision.read(conn, s, SEALER, ME, b"jpeg")) == "vision_off"
+    assert vision.available(conn, s, SEALER, ME)["available"] is False
+    vision.update(conn, SEALER, ME, {"mode": "house_first", "provider": ""})
+    assert code(lambda: vision.read(conn, settings(tmp_path, ollama=False), SEALER, ME, b"jpeg")) == "vision_unavailable"
+    assert code(lambda: vision.update(conn, SEALER, ME, {"mode": "cloud"})) == "vision_mode_invalid"
 
 
 def test_monthly_limit(conn, tmp_path, calls):
     s = settings(tmp_path, ollama=False)
-    vision.update(conn, SEALER, {"api_key": KEY, "limit": 1})
-    vision.read(conn, s, SEALER, b"jpeg")
-    assert code(lambda: vision.read(conn, s, SEALER, b"jpeg")) == "vision_limit_reached"
-    assert len(calls["claude"]) == 1
-    # Plafond à 0 : Claude n'est plus proposé.
-    vision.update(conn, SEALER, {"limit": 0})
-    assert vision.available(conn, s, SEALER)["available"] is False
-    assert code(lambda: vision.update(conn, SEALER, {"limit": -1})) == "vision_limit_invalid"
+    vision.update(conn, SEALER, ME, {"provider": "mistral", "api_key": KEY, "limit": 1})
+    vision.read(conn, s, SEALER, ME, b"jpeg")
+    assert code(lambda: vision.read(conn, s, SEALER, ME, b"jpeg")) == "vision_limit_reached"
+    assert len(calls["openai"]) == 1
+    vision.update(conn, SEALER, ME, {"limit": 0})
+    assert vision.available(conn, s, SEALER, ME)["available"] is False
+    assert code(lambda: vision.update(conn, SEALER, ME, {"limit": -1})) == "vision_limit_invalid"
 
 
-def test_key_is_sealed_and_never_shown(conn, tmp_path):
-    vision.update(conn, SEALER, {"api_key": KEY})
-    stored = conn.execute("SELECT value FROM app_settings WHERE key = 'vision_claude_key'").fetchone()["value"]
+def test_key_is_sealed_never_shown_and_never_follows_another_address(conn, tmp_path):
+    s = settings(tmp_path)
+    vision.update(conn, SEALER, ME, {"provider": "openai", "api_key": KEY})
+    stored = conn.execute("SELECT sealed FROM user_ai WHERE user_id = ?", (ME,)).fetchone()["sealed"]
     assert KEY not in stored
-    status = vision.status(conn, settings(tmp_path), SEALER)
-    assert status["claude"]["key_set"] is True and status["claude"]["key_hint"] == "1234"
-    assert KEY not in json.dumps(status)
-    # Une autre clé maîtresse ne l'ouvre pas : comme sans clé.
-    assert vision.claude_key(conn, Sealer(b"z" * 32)) == ""
-    assert code(lambda: vision.update(conn, SEALER, {"api_key": "avec espace"})) == "vision_key_invalid"
-    vision.update(conn, SEALER, {"api_key": ""})
-    assert vision.status(conn, settings(tmp_path), SEALER)["claude"]["key_set"] is False
+    status = vision.status(conn, s, SEALER, ME)
+    assert KEY not in json.dumps(status) and status["key_hint"] == "1234" and status["ready"]
+    # Scellée pour ce compte : illisible sous le contexte d'un autre, ou avec une autre clé maîtresse.
+    with pytest.raises(Exception):
+        SEALER.open(stored, f"ai-key:{OTHER}")
+    assert vision._key(conn, Sealer(b"z" * 32), ME) == ""
+    # Changer le modèle garde la clé ; changer de service ou d'adresse l'efface.
+    vision.update(conn, SEALER, ME, {"model": "gpt-essai"})
+    assert vision.status(conn, s, SEALER, ME)["key_set"]
+    vision.update(conn, SEALER, ME, {"provider": "custom", "base_url": "http://pc-de-camille:11434/v1/", "model": "qwen2.5vl"})
+    status = vision.status(conn, s, SEALER, ME)
+    assert not status["key_set"] and status["base_url"] == "http://pc-de-camille:11434/v1" and status["service"] == "pc-de-camille"
+    # Adresse libre : la clé est facultative.
+    assert status["ready"]
+    vision.update(conn, SEALER, ME, {"api_key": KEY})
+    vision.update(conn, SEALER, ME, {"base_url": "https://ailleurs.example/v1"})
+    assert not vision.status(conn, s, SEALER, ME)["key_set"]
+    for bad in ("ftp://x", "https://moi:secret@x.example", "pas une adresse", "https://x.example/?k=1"):
+        assert code(lambda: vision.update(conn, SEALER, ME, {"base_url": bad})) == "vision_url_invalid"
+    assert code(lambda: vision.update(conn, SEALER, ME, {"api_key": "avec espace"})) == "vision_key_invalid"
+    assert code(lambda: vision.update(conn, SEALER, ME, {"model": "deux mots"})) == "vision_model_invalid"
+    assert code(lambda: vision.update(conn, SEALER, ME, {"provider": "inconnu"})) == "vision_provider_invalid"
+    assert code(lambda: vision.update(conn, SEALER, OTHER, {"provider": "custom"})) == "vision_url_invalid"
+    # Retirer le service efface tout, sauf le mode et le plafond.
+    vision.update(conn, SEALER, ME, {"mode": "mine", "limit": 7})
+    vision.update(conn, SEALER, ME, {"provider": ""})
+    status = vision.status(conn, s, SEALER, ME)
+    assert status["provider"] is None and status["model"] == "" and not status["key_set"]
+    assert status["mode"] == "mine" and status["limit"] == 7
+
+
+def test_check(conn, monkeypatch):
+    seen = []
+
+    def models(provider, url, key):
+        seen.append((provider, url, key))
+        return ["gpt-5-mini", "gpt-autre"]
+
+    monkeypatch.setattr(vision, "list_models", models)
+    assert code(lambda: vision.check(conn, SEALER, ME)) == "vision_no_service"
+    vision.update(conn, SEALER, ME, {"provider": "openai"})
+    assert code(lambda: vision.check(conn, SEALER, ME)) == "vision_key_missing"
+    vision.update(conn, SEALER, ME, {"api_key": KEY})
+    assert vision.check(conn, SEALER, ME) == {"ok": True, "model_found": True}
+    assert seen[-1] == ("openai", "https://api.openai.com/v1", KEY)
+    assert vision.status(conn, settings_path(), SEALER, ME)["checked_at"]
+    vision.update(conn, SEALER, ME, {"model": "gpt-introuvable"})
+    assert vision.check(conn, SEALER, ME)["model_found"] is False
+
+
+def settings_path():
+    from pathlib import Path
+    import tempfile
+
+    return make_settings(Path(tempfile.mkdtemp()))
+
+
+def test_adopt_legacy_admin_key(conn):
+    legacy = SEALER.seal(KEY.encode(), vision.LEGACY_KEY_CONTEXT)
+    for key, value in (("vision_claude_key", legacy), ("vision_mode", "claude"), ("vision_claude_limit", "20")):
+        conn.execute("INSERT INTO app_settings (key, value) VALUES (?, ?)", (key, value))
+    assert vision.adopt_legacy(conn, SEALER) is True
+    status = vision.status(conn, settings_path(), SEALER, ME)
+    assert status["provider"] == "anthropic" and status["key_hint"] == "1234" and status["mode"] == "mine" and status["limit"] == 20
+    assert vision._key(conn, SEALER, ME) == KEY
+    assert conn.execute("SELECT COUNT(*) FROM app_settings WHERE key LIKE 'vision_%'").fetchone()[0] == 0
+    # Une seule fois ; rien pour l'autre compte.
+    assert vision.adopt_legacy(conn, SEALER) is False
+    assert vision.status(conn, settings_path(), SEALER, OTHER)["provider"] is None
+
+
+def test_house_model_set_in_the_interface(conn, tmp_path, calls, monkeypatch):
+    # Sans variable : pas de modèle de la maison, jusqu'à ce que l'administrateur le règle.
+    s = settings(tmp_path, ollama=False)
+    assert vision.house_status(conn, s)["configured"] is False
+    assert code(lambda: vision.read(conn, s, SEALER, ME, b"jpeg")) == "vision_unavailable"
+    vision.update_house(conn, {"url": "http://nas-maison:11434/", "model": "llava"})
+    assert vision.house(conn, s) == {"url": "http://nas-maison:11434", "model": "llava"}
+    assert vision.read(conn, s, SEALER, ME, b"jpeg")["reader"] == "house"
+    assert calls["ollama"][-1] == ("http://nas-maison:11434", "llava")
+    assert vision.status(conn, s, SEALER, OTHER)["house"] == {"configured": True, "model": "llava"}
+    # La variable n'est qu'une valeur de départ : le réglage de l'interface l'emporte, même vide.
+    with_env = settings(tmp_path)
+    assert vision.house_status(conn, with_env)["url"] == "http://nas-maison:11434"
+    vision.update_house(conn, {"url": ""})
+    assert vision.house_status(conn, with_env)["configured"] is False
+    assert code(lambda: vision.update_house(conn, {"url": "nas:11434"})) == "vision_url_invalid"
+    assert code(lambda: vision.check_house(conn, with_env)) == "vision_house_missing"
+    vision.update_house(conn, {"url": "http://nas-maison:11434", "model": "qwen2.5vl"})
+
+    def tags(url, timeout):
+        assert url == "http://nas-maison:11434/api/tags"
+        return httpx.Response(200, json={"models": [{"name": "qwen2.5vl:latest"}, {"name": "llava:7b"}]}, request=httpx.Request("GET", url))
+
+    monkeypatch.setattr(vision.httpx, "get", tags)
+    assert vision.check_house(conn, s)["model_found"] is True
+    assert vision.house_status(conn, s)["checked_at"]
+    vision.update_house(conn, {"model": "mistral"})
+    assert vision.check_house(conn, s)["model_found"] is False
+
+
+def test_ask_openai_request(monkeypatch):
+    sent = []
+
+    def post(url, json, headers, timeout):
+        sent.append({"url": url, "body": json, "headers": headers})
+        if json["response_format"]["type"] == "json_schema" and len(sent) == 1 and refuse_schema["on"]:
+            return httpx.Response(400, json={"error": "response_format"}, request=httpx.Request("POST", url))
+        content = '```json\n{"type": "whisky"}\n```'
+        return httpx.Response(200, json={"choices": [{"message": {"content": content}}]}, request=httpx.Request("POST", url))
+
+    refuse_schema = {"on": False}
+    monkeypatch.setattr(vision.httpx, "post", post)
+    assert vision.ask_openai("https://api.essai.example/v1", KEY, "modele-essai", "aW1hZ2U=") == {"type": "whisky"}
+    body = sent[0]["body"]
+    assert sent[0]["url"] == "https://api.essai.example/v1/chat/completions" and sent[0]["headers"] == {"Authorization": f"Bearer {KEY}"}
+    assert body["model"] == "modele-essai" and body["response_format"]["json_schema"]["schema"] == vision.SCHEMA
+    assert body["messages"][0]["content"][1]["image_url"]["url"] == "data:image/jpeg;base64,aW1hZ2U="
+    # Un service qui ne connaît pas le schéma : seconde demande en JSON simple ; sans clé, pas d'en-tête.
+    sent.clear()
+    refuse_schema["on"] = True
+    assert vision.ask_openai("http://pc:11434/v1", "", "m", "aW1hZ2U=") == {"type": "whisky"}
+    assert [s["body"]["response_format"]["type"] for s in sent] == ["json_schema", "json_object"] and sent[0]["headers"] == {}
+
+    for status, expected in ((401, "vision_key_rejected"), (429, "vision_busy"), (404, "vision_model_unknown"), (500, "vision_remote_failed")):
+        monkeypatch.setattr(vision.httpx, "post", lambda url, json, headers, timeout, status=status: httpx.Response(status, request=httpx.Request("POST", url)))
+        assert code(lambda: vision.ask_openai("https://x.example/v1", KEY, "m", "aW1hZ2U=")) == expected
+
+
+def test_list_models(monkeypatch):
+    def get(url, headers, timeout):
+        assert url == "https://x.example/v1/models"
+        if headers.get("Authorization") != f"Bearer {KEY}":
+            return httpx.Response(401, request=httpx.Request("GET", url))
+        return httpx.Response(200, json={"data": [{"id": "models/gemini-essai"}, {"id": "autre"}]}, request=httpx.Request("GET", url))
+
+    monkeypatch.setattr(vision.httpx, "get", get)
+    assert vision.list_models("gemini", "https://x.example/v1", KEY) == ["gemini-essai", "autre"]
+    assert code(lambda: vision.list_models("openai", "https://x.example/v1", "mauvaise-cle")) == "vision_key_rejected"
 
 
 def test_ask_ollama_request(monkeypatch, tmp_path):
@@ -163,7 +309,7 @@ def test_ask_ollama_request(monkeypatch, tmp_path):
         return httpx.Response(200, json={"message": {"content": '{"type": "gin"}'}}, request=httpx.Request("POST", url))
 
     monkeypatch.setattr(vision.httpx, "post", post)
-    assert vision.ask_ollama(settings(tmp_path), "aW1hZ2U=") == {"type": "gin"}
+    assert vision.ask_ollama("http://ollama:11434", "qwen2.5vl", "aW1hZ2U=") == {"type": "gin"}
     assert sent["url"] == "http://ollama:11434/api/chat"
     assert sent["body"]["model"] == "qwen2.5vl" and sent["body"]["format"] == vision.SCHEMA
     assert sent["body"]["messages"][0]["images"] == ["aW1hZ2U="]
@@ -172,7 +318,7 @@ def test_ask_ollama_request(monkeypatch, tmp_path):
         raise httpx.ConnectError("refusé")
 
     monkeypatch.setattr(vision.httpx, "post", broken)
-    assert code(lambda: vision.ask_ollama(settings(tmp_path), "aW1hZ2U=")) == "vision_local_failed"
+    assert code(lambda: vision.ask_ollama("http://ollama:11434", "qwen2.5vl", "aW1hZ2U=")) == "vision_local_failed"
 
 
 def test_ask_claude_request(monkeypatch):

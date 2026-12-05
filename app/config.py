@@ -49,10 +49,10 @@ class Settings:
     local_login: bool = True
     dev_user: str = ""
     update_check: bool = True
-    # Lecture des étiquettes : modèle de vision local (Ollama), et modèle de Claude en secours.
+    # Lecture des étiquettes : modèle de vision de la maison (Ollama), commun à tous. Chacun peut
+    # aussi relier son propre service d'IA dans Réglages › Connexions (rien ici).
     ollama_url: str = ""
     ollama_model: str = "qwen2.5vl"
-    claude_model: str = "claude-opus-5-5"
     renamed: tuple[str, ...] = ()
     invalid: tuple[str, ...] = ()
 
@@ -98,7 +98,6 @@ class Settings:
             update_check=_on(env.get("POPOTE_UPDATE_CHECK"), True),
             ollama_url=env.get("POPOTE_OLLAMA_URL", "").strip().rstrip("/"),
             ollama_model=env.get("POPOTE_OLLAMA_MODEL", "").strip() or "qwen2.5vl",
-            claude_model=env.get("POPOTE_CLAUDE_MODEL", "").strip() or "claude-opus-5-5",
             renamed=tuple(name for name in RENAMED if env.get(name)),
             invalid=tuple(invalid),
         )
