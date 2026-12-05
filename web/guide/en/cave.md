@@ -36,7 +36,16 @@ At the bottom of the draft, choose the number of bottles, their place, size and 
 
 ![A wine entry](images/cave-fiche.webp)
 
-The entry gathers the wine's details (each imported field keeps its source), its description and taste profile, then its bottles. The pencil at the top edits the entry.
+At the top, the photo, the name and the **number of bottles** in the cellar. Below, foldable blocks: **Essentials** is open by default (for a wine, the producer, the vintage and the grapes; for a spirit, the country, the vintage or age, the strength and the peat); the others are folded and show a summary of their content on their line: where the bottles are, other details, notes, description, cook with, my review, tastings. Tap a line to open or close it; what you open stays open while you are on the entry. Each imported field keeps its source. The pencil at the top edits the entry.
+
+### Change the quantity in one tap
+
+![The quantity at the top of the entry](images/cave-quantite.webp)
+
+- **−** takes out a bottle right away, marked as drunk (the opened bottle first, if there is one).
+- **+** adds a bottle right away like the last one: same place, size, price and purchase; in a rack, the first free slot.
+
+The message that appears offers **Undo** for a few seconds: the bottle taken out gets its slot back (if still free) and its level, the bottle added disappears. To add several bottles or store them elsewhere, open **Where they are** then “Add bottles”; for a bottle given away or broken, or to log the tasting, use ⋮ next to the bottle.
 
 With the Recipes module, **Cook with** suggests the family's recipes that go with this wine, based on its pairings or, failing that, its colour (see [Recipes](recettes.md)).
 
@@ -77,10 +86,10 @@ The description and reference notes (nose, palate, finish) are the producer's or
 
 ![The level of an opened bottle](images/spiritueux-niveau.webp)
 
-Tap an opened bottle: the sheet shows when it was opened and its **level**, in quarters (full, ¾, ½, ¼). The gauge also shows in the list and in the racks.
+Tap “Opened” at the top of the entry, or the bottle in “Where they are”: the sheet shows when it was opened and its **level**, in quarters (full, ¾, ½, ¼). The gauge also shows in the list and in the racks.
 
 - **Bottle finished**: it leaves the cellar, as drunk; logging the tasting is optional.
-- **Not opened after all**: it becomes a closed bottle again.
+- **Not opened after all** (from the bottle in “Where they are”): it becomes a closed bottle again.
 
 ## Completing a wine with GrapeMinds
 

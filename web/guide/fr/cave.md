@@ -36,7 +36,16 @@ En bas du brouillon, choisissez le nombre de bouteilles, leur emplacement, leur 
 
 ![La fiche d'un vin](images/cave-fiche.webp)
 
-La fiche réunit les détails du vin (chaque champ importé garde sa source), sa description et son profil de goût, puis ses bouteilles. Le crayon en haut modifie la fiche.
+En haut, la photo, le nom et le **nombre de bouteilles** en cave. Dessous, des blocs repliables : **L'essentiel** est ouvert d'office (pour un vin, le domaine, le millésime et les cépages ; pour un spiritueux, le pays, le millésime ou l'âge, le degré et la tourbe) ; les autres sont repliés et montrent sur leur ligne un résumé de leur contenu : où sont les bouteilles, autres détails, notes, description, à cuisiner avec, mon avis, dégustations. Touchez une ligne pour l'ouvrir ou la refermer ; ce que vous ouvrez le reste tant que vous êtes sur la fiche. Chaque champ importé garde sa source. Le crayon en haut modifie la fiche.
+
+### Changer la quantité d'un geste
+
+![La quantité en haut de la fiche](images/cave-quantite.webp)
+
+- **−** sort une bouteille tout de suite, notée comme bue (la bouteille entamée d'abord, s'il y en a une).
+- **+** ajoute tout de suite une bouteille comme la dernière : même emplacement, contenance, prix et achat ; dans un casier, la première case libre.
+
+Le message qui s'affiche propose **Annuler** quelques secondes : la bouteille sortie reprend sa case (si elle est encore libre) et son niveau, la bouteille ajoutée disparaît. Pour ajouter plusieurs bouteilles ou les ranger ailleurs, ouvrez **Où sont-elles** puis « Ajouter des bouteilles » ; pour une sortie offerte ou cassée, ou noter la dégustation, passez par ⋮ à côté de la bouteille.
 
 Avec le module Recettes, **À cuisiner avec** propose les recettes de la famille qui vont avec ce vin, d'après ses accords ou, à défaut, sa couleur (voir [Les recettes](recettes.md)).
 
@@ -77,10 +86,10 @@ La description et les notes de référence (nez, bouche, finale) sont celles du 
 
 ![Le niveau d'une bouteille entamée](images/spiritueux-niveau.webp)
 
-Touchez une bouteille entamée : la feuille donne sa date d'ouverture et son **niveau**, par quarts (pleine, ¾, ½, ¼). La jauge se retrouve dans la liste et dans les casiers.
+Touchez « Entamée » en haut de la fiche, ou la bouteille dans « Où sont-elles » : la feuille donne sa date d'ouverture et son **niveau**, par quarts (pleine, ¾, ½, ¼). La jauge se retrouve dans la liste et dans les casiers.
 
 - **Bouteille terminée** : elle sort de la cave, comme bue ; noter la dégustation est facultatif.
-- **Pas entamée finalement** : elle redevient une bouteille fermée.
+- **Pas entamée finalement** (depuis la bouteille dans « Où sont-elles ») : elle redevient une bouteille fermée.
 
 ## Compléter un vin avec GrapeMinds
 
