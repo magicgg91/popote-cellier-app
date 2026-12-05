@@ -38,10 +38,17 @@ SOURCES = ("label", "openfoodfacts", "grapeminds")
 METHODS = ("read", "deduced")
 # Champs d'une fiche (colonnes) et détails propres à chaque type (JSON).
 ITEM_FIELDS = ("subtype", "name", "producer", "country", "region", "vintage", "abv")
-WINE_DETAILS = ("appellation", "color", "grapes", "drink_from", "drink_until", "peak", "serving_temp", "decanting", "pairings")
+WINE_DETAILS = (
+    "appellation", "color", "grapes", "drink_from", "drink_until", "peak", "serving_temp", "decanting", "pairings",
+    "description", "tasting_note", "pairing_note", "window_note", "flavor",
+)
 SPIRIT_DETAILS = ("age", "cask", "style", "botanicals", "pairings")
 LIST_DETAILS = ("grapes", "botanicals", "pairings")
 YEAR_DETAILS = ("drink_from", "drink_until", "peak")
+# Textes longs (souvent venus de GrapeMinds) et profil de goût (chaque trait de 0 à 5).
+LONG_DETAILS = ("description", "tasting_note", "pairing_note", "window_note")
+LONG_MAX = 3000
+FLAVORS = ("sweetness", "acidity", "tannins", "alcohol", "body", "finish")
 # Champs dont la provenance est gardée (importés d'une étiquette ou d'une base).
 PROVENANCE_FIELDS = ITEM_FIELDS + tuple(dict.fromkeys(WINE_DETAILS + SPIRIT_DETAILS)) + ("photo",)
 
@@ -311,9 +318,18 @@ def clean_details(item_type: str, details: dict | None) -> dict:
         elif key == "decanting":
             # Minutes en carafe.
             value = _int(value, 0, 1440, "details_invalid")
+        elif key in LONG_DETAILS:
+            value = str(value or "").strip()
+            if len(value) > LONG_MAX:
+                raise CellarError("details_invalid")
+        elif key == "flavor":
+            value = value or {}
+            if not isinstance(value, dict) or set(value) - set(FLAVORS):
+                raise CellarError("details_invalid")
+            value = {k: _int(value[k], 0, 5, "details_invalid") for k in FLAVORS if value.get(k) is not None}
         else:
             value = _text(value, 120, "details_invalid")
-        if value not in (None, "", []):
+        if value not in (None, "", [], {}):
             result[key] = value
     if result.get("drink_from") and result.get("drink_until") and result["drink_from"] > result["drink_until"]:
         raise CellarError("window_invalid")
@@ -1163,11 +1179,17 @@ def export(conn: sqlite3.Connection, user_id: int, family: bool) -> list[dict]:
                     for t in conn.execute("SELECT * FROM cellar_tastings WHERE item_id = ? ORDER BY tasted_on, id", (row["id"],))
                 ],
             })
-        if not items and not place_list:
+        # Références de vin du foyer (infos principales lues sur GrapeMinds).
+        wines = [
+            {"producer_key": w["producer_key"], "name_key": w["name_key"], "grapeminds_id": w["grapeminds_id"], "data": json.loads(w["data"]), "enriched_at": w["enriched_at"]}
+            for w in conn.execute("SELECT * FROM cellar_wines WHERE household_id = ? ORDER BY id", (household_id,))
+        ]
+        if not items and not place_list and not wines:
             continue
         result.append({
             "household_id": household_id,
             "places": [{k: p[k] for k in ("id", "room", "name", "kind", "rows", "cols", "position")} for p in place_list],
             "items": items,
+            "wines": wines,
         })
     return result

@@ -5,6 +5,8 @@ import io
 import json
 import zipfile
 
+import httpx
+
 from PIL import Image
 
 from app import openfoodfacts, vision
@@ -127,3 +129,26 @@ def test_export_has_the_cellar(logged_client):
     data = json.loads(archive.read("export.json"))
     assert data["cellar"][0]["items"][0]["name"] == "Gin d'Essai"
     assert data["cellar"][0]["items"][0]["bottles"][0]["price"] == 30
+
+
+def test_grapeminds_key_routes(logged_client, monkeypatch):
+    from app import grapeminds
+
+    c = logged_client
+    secret = "gm-essai-0000000000001111"
+    saved = c.put("/api/me/grapeminds", json={"api_key": secret})
+    assert saved.status_code == 200 and saved.json()["hint"] == "1111"
+    assert secret not in saved.text and secret not in c.get("/api/me/grapeminds").text
+    assert c.put("/api/me/grapeminds", json={"api_key": "a b"}).json()["detail"]["code"] == "grapeminds_key_invalid"
+
+    def unauthorized(url, params=None, headers=None, timeout=None):
+        return httpx.Response(401, json={"message": "Invalid API key"}, request=httpx.Request("GET", url))
+
+    monkeypatch.setattr(grapeminds.httpx, "get", unauthorized)
+    assert c.post("/api/me/grapeminds/test").json()["detail"]["code"] == "grapeminds_key_rejected"
+    hid = household(c)
+    reference = c.get("/api/cellar/grapeminds/reference", params={"household": hid, "name": "Inconnu"}).json()
+    assert reference["reference"] is None and reference["key"]["set"] is True
+    assert c.delete("/api/me/grapeminds").json() == {"set": False}
+    refused = c.post("/api/cellar/grapeminds/search", json={"household_id": hid, "producer": "Domaine", "name": "Vin d'Essai"})
+    assert refused.status_code == 409 and refused.json()["detail"]["code"] == "grapeminds_no_key"

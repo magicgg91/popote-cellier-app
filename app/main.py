@@ -158,6 +158,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(api_households.router)
     app.include_router(api_stock.router)
     app.include_router(api_cellar.router)
+    app.include_router(api_cellar.keys_router)
     app.include_router(api_listo.router)
 
     # Service worker : ses caches portent l'empreinte des pages, donc une nouvelle

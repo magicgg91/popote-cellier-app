@@ -6,16 +6,18 @@ from __future__ import annotations
 from datetime import date, datetime, timezone
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import cellar, importer, openfoodfacts, photos, vision
+from . import cellar, grapeminds, importer, openfoodfacts, photos, vision
 from .auth import current_user_id, module_user, refuse
 from .cellar import CellarError
 from .db import get_db
 from .vision import VisionError
 
 router = APIRouter(prefix="/api/cellar", dependencies=[Depends(module_user("cellar"))])
+# Clé GrapeMinds de la personne (Réglages › Connexions) : toujours gérable, même sans la cave.
+keys_router = APIRouter(prefix="/api/me/grapeminds")
 
 
 class Strict(BaseModel):
@@ -351,3 +353,90 @@ def barcode(code: str, household: int, request: Request, user_id: int = Depends(
         except (importer.ImportFailed, photos.InvalidImage):
             pass
     return {"barcode": code, "item_id": None, "found": True, "fields": fields, "origin": origin}
+
+
+# --- GrapeMinds : clé personnelle, recherche d'un vin, choix du candidat, application à une fiche.
+
+
+class KeyIn(Strict):
+    api_key: str = Field(max_length=300)
+
+
+class WineRefIn(Strict):
+    household_id: int
+    producer: str = Field(default="", max_length=500)
+    name: str = Field(max_length=500)
+
+
+class WineFetchIn(WineRefIn):
+    wine_id: int
+    period: bool = True
+
+
+class ApplyIn(Strict):
+    fields: list[Literal[grapeminds.APPLICABLE]] = Field(min_length=1, max_length=20)  # type: ignore[valid-type]
+
+
+def _gm(action):
+    try:
+        return action()
+    except grapeminds.GrapeMindsError as error:
+        detail = {"code": error.code}
+        if error.retry_after:
+            detail["retry_after"] = error.retry_after
+        raise HTTPException(status_code=error.status, detail=detail) from error
+
+
+@keys_router.get("")
+def key_status(user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    return grapeminds.key_status(conn, user_id)
+
+
+@keys_router.put("")
+def save_key(body: KeyIn, request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    return _gm(lambda: grapeminds.save_key(conn, request.app.state.sealer, user_id, body.api_key))
+
+
+@keys_router.delete("")
+def delete_key(user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    return grapeminds.delete_key(conn, user_id)
+
+
+@keys_router.post("/test")
+def check_key(request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    return _gm(lambda: grapeminds.check_key(conn, request.app.state.sealer, user_id))
+
+
+@router.get("/grapeminds/reference")
+def wine_reference(
+    household: int, name: str = Query(max_length=500), producer: str = Query(default="", max_length=500),
+    vintage: int | None = None, user_id: int = Depends(current_user_id), conn=Depends(get_db),
+) -> dict:
+    """Référence déjà connue du foyer pour ce vin (sans requête), ce qu'elle propose, et la clé de la personne."""
+    _run(lambda: cellar.require(conn, household, user_id))
+    ref = grapeminds.reference(conn, household, producer, name)
+    return {"reference": ref, "proposal": grapeminds.proposal(ref, vintage), "key": grapeminds.key_status(conn, user_id)}
+
+
+@router.post("/grapeminds/search")
+def wine_search(body: WineRefIn, request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    result = _gm(lambda: grapeminds.search(conn, request.app.state.sealer, user_id, body.household_id, body.producer, body.name))
+    return {**result, "key": grapeminds.key_status(conn, user_id)}
+
+
+@router.post("/grapeminds/fetch")
+def wine_fetch(body: WineFetchIn, request: Request, vintage: int | None = None, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    result = _gm(lambda: grapeminds.fetch(conn, request.app.state.sealer, user_id, body.household_id, body.producer, body.name, body.wine_id, body.period))
+    return {**result, "proposal": grapeminds.proposal(result["reference"], vintage), "key": grapeminds.key_status(conn, user_id)}
+
+
+@router.post("/grapeminds/period")
+def wine_period(body: WineRefIn, request: Request, vintage: int | None = None, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    result = _gm(lambda: grapeminds.fetch_period(conn, request.app.state.sealer, user_id, body.household_id, body.producer, body.name))
+    return {**result, "proposal": grapeminds.proposal(result["reference"], vintage), "key": grapeminds.key_status(conn, user_id)}
+
+
+@router.post("/items/{item_id}/grapeminds")
+def apply_grapeminds(item_id: int, body: ApplyIn, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    _gm(lambda: grapeminds.apply(conn, item_id, user_id, list(body.fields)))
+    return _item(conn, item_id, user_id, day)

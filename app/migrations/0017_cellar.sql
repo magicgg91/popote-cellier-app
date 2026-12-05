@@ -138,3 +138,43 @@ CREATE TABLE vision_usage (
     count  INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (month, reader)
 );
+
+-- Références de vin du foyer (producteur + nom, sans millésime : GrapeMinds n'en a pas).
+-- Les infos principales lues sur GrapeMinds y sont gardées une fois pour toutes : un nouveau
+-- millésime les reprend sans nouvelle requête.
+CREATE TABLE cellar_wines (
+    id            INTEGER PRIMARY KEY,
+    household_id  INTEGER NOT NULL REFERENCES households (id) ON DELETE CASCADE,
+    producer_key  TEXT NOT NULL,
+    name_key      TEXT NOT NULL,
+    grapeminds_id INTEGER NOT NULL,
+    data          TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(data)),
+    enriched_by   INTEGER REFERENCES users (id) ON DELETE SET NULL,
+    enriched_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+    UNIQUE (household_id, producer_key, name_key)
+);
+
+-- Clés d'API personnelles pour un service tiers, chiffrées (AES-GCM, liées au compte).
+-- Seule la personne les enregistre ou les retire ; elles ne sortent jamais vers le navigateur.
+CREATE TABLE user_api_keys (
+    user_id     INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    service     TEXT NOT NULL CHECK (service IN ('grapeminds')),
+    sealed      TEXT NOT NULL,
+    -- Quatre derniers caractères, pour reconnaître la clé.
+    hint        TEXT NOT NULL,
+    -- Empreinte (HMAC) de la clé : le compteur du mois la suit, sans la clé.
+    fingerprint TEXT NOT NULL,
+    created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+    checked_at  TEXT,
+    PRIMARY KEY (user_id, service)
+);
+
+-- Requêtes du mois par clé, recalées sur le compteur que renvoie le service.
+CREATE TABLE api_usage (
+    service     TEXT NOT NULL,
+    fingerprint TEXT NOT NULL,
+    month       TEXT NOT NULL CHECK (month GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]'),
+    used        INTEGER NOT NULL DEFAULT 0,
+    quota       INTEGER,
+    PRIMARY KEY (service, fingerprint, month)
+);
