@@ -40,12 +40,13 @@ En haut, la photo, le nom, la **note du foyer** en étoiles (sans note, « Noter
 
 Dessous, la carte **Détails** montre tous les champs de la fiche, en cases sur deux colonnes ; chaque champ importé garde sa source. Puis des onglets :
 
+- **Description** : la description, les accords et la période de garde, quand la fiche en a ;
+- **Notes** : les notes de goût (nez, bouche, finale), la note de dégustation et le profil de goût, quand la fiche en a ;
 - **Rangement** : les bouteilles en cave et leur emplacement, « Ajouter des bouteilles » et les sorties ;
-- **Notes** : les notes de référence, la description et la dégustation, quand la fiche en a ;
 - **Avis** : votre avis et les dégustations ;
 - **Recettes** : avec le module Recettes, les recettes qui vont avec ce vin.
 
-L'onglet choisi le reste tant que vous êtes sur la fiche.
+Le premier onglet s'ouvre d'office ; celui que vous choisissez le reste tant que vous êtes sur la fiche.
 
 ### Changer la quantité d'un geste
 

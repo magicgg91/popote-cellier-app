@@ -1082,8 +1082,10 @@ button.qty-gauge { cursor: pointer; }
 .detail-cell dd { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
 /* Onglets de la fiche (des boutons, pas des liens) : barre collante en haut de l'écran. */
 .item-tabs { position: sticky; top: 0; z-index: 5; margin: 0 calc(-1 * var(--space-2)); padding: 0 var(--space-2); background: var(--color-bg); }
-.item-tabs .tabs { margin-bottom: 0; }
-.item-tabs .tabs__tab { white-space: nowrap; padding: 0 6px; border-top: 0; border-left: 0; border-right: 0; background: none; font: inherit; font-weight: 600; cursor: pointer; }
+/* Trop d'onglets pour la largeur (petit écran, anglais) : la barre défile de côté. */
+.item-tabs .tabs { margin-bottom: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.item-tabs .tabs::-webkit-scrollbar { display: none; }
+.item-tabs .tabs__tab { flex: 1 0 auto; margin-bottom: 0; white-space: nowrap; padding: 0 5px; border-top: 0; border-left: 0; border-right: 0; background: none; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
 .item-tabs .tabs__tab[aria-selected="true"] { color: var(--color-text); border-bottom-color: var(--color-accent); }
 .item-panel .card, .item-panel .group { box-shadow: none; }
 .item-panel .card { padding-left: 0; padding-right: 0; }

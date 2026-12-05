@@ -40,12 +40,13 @@ At the top, the photo, the name, the **household rating** in stars (with no rati
 
 Below, the **Details** card shows all the fields of the entry, in boxes on two columns; each imported field keeps its source. Then tabs:
 
+- **Description**: the description, the pairings and the drinking window, when the entry has some;
+- **Notes**: the tasting notes (nose, palate, finish), the producer's tasting note and the taste profile, when the entry has some;
 - **Storage**: the bottles in the cellar and where they are, “Add bottles” and the bottles taken out;
-- **Notes**: the reference notes, the description and tasting notes, when the entry has some;
 - **Review**: your review and the tastings;
 - **Recipes**: with the Recipes module, the recipes that go with this wine.
 
-The tab you pick stays selected while you are on the entry.
+The first tab opens by default; the one you pick stays selected while you are on the entry.
 
 ### Change the quantity in one tap
 
