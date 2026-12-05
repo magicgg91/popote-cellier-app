@@ -202,7 +202,8 @@ button { cursor: pointer; }
   padding: var(--view-top) var(--space-2) calc(var(--nav-h) + var(--nav-gap) + var(--space-3));
 }
 .view--bare { padding-bottom: var(--space-4); }
-.page-head { display: flex; align-items: center; gap: var(--space-1); margin-bottom: var(--space-2); }
+/* En-tête de page : même hauteur partout, qu'il ait des boutons ou non. */
+.page-head { display: flex; align-items: center; gap: var(--space-1); min-height: var(--tap); margin-bottom: var(--space-2); }
 .page-head__text { flex: 1; min-width: 0; }
 .display { font-size: var(--text-display); font-weight: 700; line-height: 1.15; }
 .title { font-size: var(--text-title); font-weight: 700; line-height: var(--lh-tight); }

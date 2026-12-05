@@ -57,7 +57,7 @@ export function settingsView({ profile }) {
   const { user, modules } = profile;
   const used = modules.filter((module) => module.allowed).map((module) => t(`module.${module.id}`));
   return [
-    h("header", { class: "page-head" }, h("h1", { class: "display page-head__text" }, t("settings.title"))),
+    h("header", { class: "page-head" }, h("h1", { class: "title page-head__text" }, t("settings.title"))),
     h(
       "div",
       { class: "stack stack--lg" },

@@ -187,8 +187,8 @@ export async function cellarView({ query, profile, toast, rerender }) {
   return [
     head(
       t("cellar.title"), null, null,
-      h("a", { class: "icon-btn icon-btn--flat", href: `#/cave/emplacements?foyer=${household.id}`, "aria-label": t("cellar.places.title") }, icon("layers")),
-      h("a", { class: "icon-btn icon-btn--flat", href: `#/cave/reglages?foyer=${household.id}`, "aria-label": t("cellar.settings.title") }, icon("sliders")),
+      h("a", { class: "icon-btn", href: `#/cave/emplacements?foyer=${household.id}`, "aria-label": t("cellar.places.title") }, icon("layers")),
+      h("a", { class: "icon-btn", href: `#/cave/reglages?foyer=${household.id}`, "aria-label": t("cellar.settings.title") }, icon("sliders")),
     ),
     h(
       "div",
