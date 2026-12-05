@@ -324,3 +324,66 @@ def read(url: str) -> dict:
     while len(_cache) > CACHE_SIZE:
         _cache.popitem(last=False)
     return json.loads(json.dumps(result))
+
+
+# --- Mise à jour d'une fiche déjà enregistrée : la fiche du site est relue, chaque champ comparé,
+# et la personne choisit ce qu'elle reprend.
+
+COLUMNS = ("name", "subtype", "producer", "country", "region", "vintage", "abv")
+
+
+def _empty(value) -> bool:
+    return value is None or value == "" or value == []
+
+
+def _candidates(item: dict, found: dict) -> dict:
+    """Valeurs du site comparables à la fiche : {champ: (valeur du site, valeur actuelle)}."""
+    fields = found["fields"]
+    same_type = fields.get("type") == item["type"]
+    result = {}
+    for key in COLUMNS:
+        if key in fields and (same_type or key != "subtype"):
+            result[key] = (fields[key], item.get(key))
+    for key, value in (fields.get("details") or {}).items():
+        # Une catégorie ou un style n'a de sens que pour le même type de spiritueux.
+        if key == "source_url" or (not same_type and key in ("category", "style")):
+            continue
+        result[key] = (value, item["details"].get(key))
+    return result
+
+
+def changes(item: dict, found: dict) -> dict:
+    """Champs qui diffèrent, chacun avec son état : « new » (champ vide), « changed » (valeur lue
+    sur le site et laissée telle quelle : le site a changé), « edited » (saisie de la personne
+    ou d'une autre source, à ne pas remplacer d'office) ; et la liste des champs identiques."""
+    result, same = [], []
+    for key, (value, current) in _candidates(item, found).items():
+        if value == current:
+            same.append(key)
+            continue
+        if _empty(current):
+            status = "new"
+        elif (item["provenance"].get(key) or {}).get("source") == SOURCE:
+            status = "changed"
+        else:
+            status = "edited"
+        result.append({"field": key, "value": value, "current": None if _empty(current) else current, "status": status})
+    return {"changes": result, "same": same}
+
+
+def updated_values(item: dict, found: dict, fields: list[str]) -> tuple[dict, dict]:
+    """Données complètes de la fiche avec les champs choisis repris du site, et leur provenance.
+    Un champ qui n'est pas (ou plus) proposé est refusé."""
+    candidates = _candidates(item, found)
+    proposed = {c["field"] for c in changes(item, found)["changes"]}
+    if any(f not in proposed for f in fields):
+        raise LmdwError("lmdw_fields_invalid", 422)
+    data = {key: item.get(key) for key in COLUMNS}
+    data.update(type=item["type"], details=dict(item["details"]), photo_id=item.get("photo_id"))
+    entry = {"source": SOURCE, "method": "read", "confidence": "high", "reader": ""}
+    for key in fields:
+        if key in COLUMNS:
+            data[key] = candidates[key][0]
+        else:
+            data["details"][key] = candidates[key][0]
+    return data, {key: dict(entry) for key in fields}

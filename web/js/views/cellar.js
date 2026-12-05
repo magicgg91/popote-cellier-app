@@ -14,6 +14,7 @@ import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
 import { confirmAction, formatDay, sheet, starRating, todayIso } from "../recipe-ui.js";
 import { grapeMindsSheet } from "./cellar-grapeminds.js";
+import { lmdwUpdateSheet } from "./cellar-lmdw.js";
 
 const WINDOW_FILTERS = ["now", "ending", "early", "past"];
 const FLAVORS = ["sweetness", "acidity", "tannins", "alcohol", "body", "finish"];
@@ -566,8 +567,14 @@ export async function cellarItemView({ params, query, profile, toast }) {
     const url = item.details.source_url;
     if (!url) return null;
     const lmdw = /^https:\/\/(www\.)?whisky\.fr\//.test(url);
+    // Une fiche lue sur whisky.fr peut être relue pour reprendre ce qui a changé ou manque.
+    const update = lmdw && item.household.access === "write" && h("button", {
+      type: "button", class: "link-button",
+      onClick: () => lmdwUpdateSheet({ item, onApplied: (action) => act(action, t("cellar.lmdw.update.done")) }),
+    }, icon("refresh", "icon--xs"), t("cellar.lmdw.update"));
     return h("p", { class: "recipe-footer muted small" },
-      h("a", { class: "source-link", href: url, target: "_blank", rel: "noopener noreferrer" }, t(lmdw ? "cellar.lmdw.open" : "cellar.source.open"), icon("ext-link", "icon--xs")));
+      h("a", { class: "source-link", href: url, target: "_blank", rel: "noopener noreferrer" }, t(lmdw ? "cellar.lmdw.open" : "cellar.source.open"), icon("ext-link", "icon--xs")),
+      update);
   }
 
   function referenceNotes() {

@@ -398,6 +398,56 @@ def read_lmdw(body: LmdwIn, request: Request, user_id: int = Depends(current_use
     return {"barcode": code, "item_id": None, "fields": fields, "origin": origin, "bottle": found["bottle"], "url": found["url"], "matches": matches}
 
 
+class LmdwApplyIn(Strict):
+    fields: list[str] = Field(min_length=1, max_length=40)
+    photo_id: str | None = Field(default=None, max_length=64)
+
+
+def _lmdw_source(conn, item_id: int, user_id: int, day: str | None) -> tuple[dict, dict]:
+    """Fiche (accès en écriture) et fiche du site relue (cache d'un jour)."""
+    _run(lambda: cellar._item_access(conn, item_id, user_id, write=True))
+    item = _item(conn, item_id, user_id, day)
+    try:
+        found = lmdw.read(lmdw.check_url(item["details"].get("source_url") or ""))
+    except lmdw.LmdwError as error:
+        refuse(error.code, error.status)
+    return item, found
+
+
+@router.post("/items/{item_id}/lmdw/check")
+def check_lmdw(item_id: int, request: Request, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    """Relit la fiche du site d'où vient la bouteille et propose les champs qui diffèrent ;
+    rien n'est modifié. Une photo n'est proposée que si la fiche n'en a pas."""
+    item, found = _lmdw_source(conn, item_id, user_id, day)
+    result = lmdw.changes(item, found)
+    if not item["photo_id"] and found["photo_url"]:
+        try:
+            _, _, content = importer.fetch(found["photo_url"], photos.MAX_BYTES, accept="image/avif,image/webp,image/*;q=0.8", user_agent=lmdw.USER_AGENT)
+            photo_id = photos.store(conn, request.app.state.settings.data_dir, content, user_id)["id"]
+            result["changes"].append({"field": "photo", "value": photo_id, "current": None, "status": "new"})
+        except (importer.ImportFailed, photos.InvalidImage):
+            pass
+    return result
+
+
+@router.post("/items/{item_id}/lmdw/apply")
+def apply_lmdw(item_id: int, body: LmdwApplyIn, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    """Reprend les champs cochés par la personne, avec la provenance « La Maison du Whisky »."""
+    item, found = _lmdw_source(conn, item_id, user_id, day)
+    fields = [f for f in body.fields if f != "photo"]
+    try:
+        data, origin = lmdw.updated_values(item, found, fields)
+    except lmdw.LmdwError as error:
+        refuse(error.code, error.status)
+    if "photo" in body.fields:
+        if item["photo_id"] or not body.photo_id:
+            refuse("lmdw_fields_invalid", 422)
+        data["photo_id"] = body.photo_id
+        origin["photo"] = {"source": lmdw.SOURCE, "method": "read", "confidence": "high", "reader": ""}
+    _run(lambda: cellar.apply_import(conn, item_id, user_id, data, origin))
+    return _item(conn, item_id, user_id, day)
+
+
 # --- GrapeMinds : clé personnelle, recherche d'un vin, choix du candidat, application à une fiche.
 
 
