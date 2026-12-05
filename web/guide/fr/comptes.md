@@ -43,6 +43,6 @@ Réglages › **Modèle de la maison** (administrateur seulement, avec le module
 
 « Tester la connexion » vérifie qu'Ollama répond et qu'il a bien ce modèle. « Retirer le modèle de la maison » le désactive pour tout le monde : seuls les comptes qui ont relié leur propre service d'IA peuvent alors lire les étiquettes. Si une adresse est déjà donnée par la configuration du serveur (`POPOTE_OLLAMA_URL`), la page la reprend ; ce qui est enregistré ici la remplace.
 
-Chaque personne choisit ensuite, dans ses propres [Connexions](reglages.md), qui lit ses étiquettes : le modèle de la maison, son propre service d'IA, ou l'un puis l'autre.
+Chaque personne choisit ensuite, dans ses propres réglages de la [cave](cave.md), qui lit ses étiquettes : le modèle de la maison, son propre service d'IA, ou l'un puis l'autre.
 
 > Il reste toujours au moins un administrateur actif qui se connecte par mot de passe, pour le jour où le fournisseur d'identité serait en panne.

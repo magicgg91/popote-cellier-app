@@ -20,7 +20,7 @@ import { recipeDeductView, recipeMissingView } from "./views/recipe-stock.js";
 import { recipeView } from "./views/recipe.js";
 import { recipesView } from "./views/recipes.js";
 import { passwordView, totpView } from "./views/security.js";
-import { aboutView, modulesView, myAccountView, settingsView } from "./views/settings.js";
+import { aboutView, appearanceView, modulesView, myAccountView, settingsView } from "./views/settings.js";
 import { signedOutView } from "./views/signed-out.js";
 import { listoElsewhereView, listoSettingsView } from "./views/listo-settings.js";
 import { stockProductView, stockQuickView, stockScanView, stockView } from "./views/stock.js";
@@ -61,13 +61,14 @@ const ROUTES = [
   { path: /^reglages\/accueil$/, view: homeEditView, nav: "settings", title: "home.edit" },
   { path: /^reglages\/securite$/, redirect: "#/reglages/compte" },
   { path: /^reglages\/compte$/, view: myAccountView, nav: "settings", title: "settings.account" },
+  { path: /^reglages\/compte\/apparence$/, view: appearanceView, nav: "settings", title: "settings.appearance" },
   { path: /^reglages\/compte\/mot-de-passe$/, view: passwordView, nav: "settings", title: "security.password" },
   { path: /^reglages\/compte\/double-authentification$/, view: totpView, nav: "settings", title: "security.totp" },
   { path: /^reglages\/modules$/, view: modulesView, nav: "settings", title: "settings.modules" },
   { path: /^reglages\/apropos$/, view: aboutView, nav: "settings", title: "about.title" },
   { path: /^reglages\/connexions$/, view: connectionsView, nav: "settings", title: "connections.title" },
   { path: /^reglages\/listo$/, view: listoSettingsView, nav: "settings", title: "listo.title" },
-  { path: /^reglages\/lecture-etiquettes$/, redirect: "#/reglages/connexions?etiquettes" },
+  { path: /^reglages\/lecture-etiquettes$/, redirect: "#/cave/reglages" },
   { path: /^reglages\/foyers$/, view: householdsView, nav: "settings", title: "households.title" },
   { path: /^reglages\/foyers\/(\d+)$/, view: householdView, nav: "settings", title: "households.title" },
   { path: /^reglages\/foyers\/(\d+)\/personnes\/(\d+)$/, view: memberAccessView, nav: "settings", title: "households.title" },

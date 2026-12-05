@@ -2,8 +2,8 @@
 // avis, dégustations), réglages de la personne.
 import {
   addCellarBottles, addCellarTasting, applyWine, createHousehold, deleteCellarBottle, deleteCellarItem, deleteCellarTasting, getCellar, getCellarItem,
-  getCellarPlace, getCellarSettings, openCellarBottle, photoUrl, restoreCellarBottle, reviewCellarItem, saveCellarSettings, takeOutCellarBottle,
-  updateCellarBottle, updateCellarTasting,
+  getAiService, getCellarPlace, getCellarSettings, openCellarBottle, photoUrl, restoreCellarBottle, reviewCellarItem, saveCellarSettings, takeOutCellarBottle,
+  saveAiService, updateCellarBottle, updateCellarTasting,
 } from "../api.js";
 import {
   attempt, countText, itemDot, itemRow, itemTitle, number, originPill, parseNumber, placeText, slotText, sourceLine, typeText, volumeText,
@@ -704,8 +704,12 @@ export function bottleBody(bottle) {
 
 // --- Réglages de la cave (personnels)
 
-export async function cellarSettingsView({ query, toast }) {
-  let settings = await getCellarSettings();
+// Qui lit les étiquettes : un réglage de chacun, à côté des autres réglages personnels de la
+// cave. Le service d'IA lui-même (fournisseur, clé, plafond) reste dans Réglages › Connexions.
+const READING_MODES = ["house_first", "house", "mine", "off"];
+
+export async function cellarSettingsView({ profile, query, toast }) {
+  let [settings, ai] = await Promise.all([getCellarSettings(), getAiService()]);
   const back = `#/cave${query.get("foyer") ? `?foyer=${query.get("foyer")}` : ""}`;
   const box = h("div", { class: "stack stack--lg" });
   const TYPES = ["wine", "whisky", "rum", "gin", "other_spirit"];
@@ -714,6 +718,44 @@ export async function cellarSettingsView({ query, toast }) {
     const next = await attempt(() => saveCellarSettings(changes), toast);
     if (next) settings = next;
     draw();
+  }
+
+  async function saveMode(mode) {
+    const next = await attempt(() => saveAiService({ mode }), toast);
+    if (next) {
+      ai = next;
+      toast(t("common.saved"));
+    }
+    draw();
+  }
+
+  function readingSection() {
+    const blocked = { house_first: !ai.house.configured && !ai.ready, house: !ai.house.configured, mine: !ai.ready, off: false };
+    const service = ai.service || t("ai.your_service");
+    return h(
+      "section",
+      { class: "stack stack--sm", "aria-labelledby": "cs-label" },
+      h("h2", { class: "section-title", id: "cs-label" }, t("cellar.settings.reading")),
+      h("p", { class: ai.mode === "off" ? "notice" : ai.available ? "notice notice--success" : "notice notice--warn", role: "status" },
+        t(ai.mode === "off" ? "vision.mode.off" : ai.available ? "vision.available" : "vision.unavailable")),
+      h("div", { class: "stack stack--xs", role: "radiogroup", "aria-label": t("vision.mode") }, READING_MODES.map((value) =>
+        h("label", { class: "option option--tall" },
+          h("input", { type: "radio", name: "v-mode", value, checked: ai.mode === value, "data-focus-key": `mode:${value}`, onChange: () => saveMode(value) }),
+          h("span", { class: "row__main row__main--col" },
+            h("span", { class: "row__title" }, t(`vision.mode.${value}`)),
+            h("span", { class: "muted small" }, t(`vision.mode.${value}.hint`, { service })),
+            blocked[value] && h("span", { class: "muted small" }, t(value === "mine" ? "vision.mode.needs_service" : "vision.mode.needs_house")))))),
+      h("p", { class: "muted small section-help" },
+        ai.house.configured ? t("vision.house.on", { model: ai.house.model }) : t("vision.house.off"),
+        profile.user.is_admin && " ",
+        profile.user.is_admin && h("a", { href: "#/reglages/modele-maison" }, t("vision.house.admin"))),
+      h("div", { class: "group" },
+        h("a", { class: "row row--link", href: "#/reglages/connexions?ia" },
+          h("span", { class: "module-icon module-icon--on" }, icon("ext-link")),
+          h("span", { class: "row__main" }, h("span", { class: "row__title" }, t("ai.title")),
+            h("span", { class: "muted small" }, ai.provider ? `${ai.service} · ${t("ai.state.used", { used: ai.used, limit: ai.limit })}` : t("ai.state.none"))),
+          icon("chev-r", "muted"))),
+    );
   }
 
   function draw() {
@@ -743,12 +785,7 @@ export async function cellarSettingsView({ query, toast }) {
         h("div", { class: "card" }, segmentedChoice(t("cellar.settings.alert"), [3, 6, 12, 24].map((n) => ({ id: String(n), content: t("cellar.settings.months", { n }) })), String(settings.alert_months), (value) => save({ alert_months: Number(value) }))),
         h("p", { class: "muted small section-help" }, t("cellar.settings.alert.help")),
       ),
-      h(
-        "section",
-        { class: "stack stack--sm", "aria-labelledby": "cs-label" },
-        h("h2", { class: "section-title", id: "cs-label" }, t("cellar.settings.reading")),
-        h("p", { class: "card small" }, t(settings.vision.available ? (settings.vision.remote ? "cellar.settings.reading.remote" : "cellar.settings.reading.local") : "cellar.settings.reading.off", { service: settings.vision.service })),
-      ),
+      readingSection(),
       h(
         "div",
         { class: "group" },

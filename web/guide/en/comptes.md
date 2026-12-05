@@ -43,6 +43,6 @@ Settings › **House model** (administrator only, with the Cellar module): a vis
 
 “Test the connection” checks that Ollama answers and has that model. “Remove the house model” turns it off for everyone: only accounts that linked their own AI service can then read labels. If an address is already given by the server configuration (`POPOTE_OLLAMA_URL`), the page shows it; what you save here replaces it.
 
-Each person then chooses, in their own [Connections](reglages.md), who reads their labels: the house model, their own AI service, or one then the other.
+Each person then chooses, in their own [cellar](cave.md) settings, who reads their labels: the house model, their own AI service, or one then the other.
 
 > There is always at least one active administrator who signs in with a password, for the day the identity provider is down.

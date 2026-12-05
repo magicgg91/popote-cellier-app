@@ -1,5 +1,4 @@
-// Réglages › Connexions : les services reliés au compte (Listo, GrapeMinds, service d'IA et
-// lecture des étiquettes). Le modèle de la maison (serveur Ollama), commun à tous, se règle
+// Réglages › Connexions : les services reliés au compte (Listo, GrapeMinds, service d'IA). Le modèle de la maison (serveur Ollama), commun à tous, se règle
 // dans l'administration : Réglages › Modèle de la maison.
 // Chaque service est un bloc repliable : fermé, il tient sur une ligne qui dit son état.
 // La clé GrapeMinds appartient à la personne : le serveur la garde chiffrée et n'en renvoie
@@ -36,7 +35,7 @@ function fold(id, iconName, title) {
 export async function connectionsView({ profile, toast, query }) {
   const cellarOn = profile.modules.some((module) => module.id === "cellar" && module.allowed);
   let key = cellarOn ? await getGrapeMindsKey() : null;
-  const reading = cellarOn ? await readingFolds(toast, profile.user.is_admin) : null;
+  const reading = cellarOn ? await aiFold(toast) : null;
   const listoState = t(profile.listo?.status === "connected" ? "connections.listo.on" : "connections.listo.off");
   const gm = fold("c-gm", "wine", t("connections.grapeminds"));
   const problem = h("div", { class: "form-errors", role: "alert", tabindex: "-1" });
@@ -114,7 +113,7 @@ export async function connectionsView({ profile, toast, query }) {
   if (key) drawKey();
   // Arrivée par un lien vers un service précis (#/reglages/connexions?grapeminds) : son bloc s'ouvre.
   if (query?.has("grapeminds") && key) gm.element.open = true;
-  if (query?.has("etiquettes") && reading) reading.open();
+  if (query?.has("ia") && reading) reading.open();
 
   return [
     settingsHead(t("connections.title"), "#/reglages/compte"),
@@ -129,15 +128,12 @@ export async function connectionsView({ profile, toast, query }) {
   ];
 }
 
-// --- Lecture des étiquettes : le service d'IA de la personne et son mode de lecture. Le modèle
-// de la maison n'est que rappelé ici : l'administrateur le règle dans sa propre page.
+// --- Service d'IA de la personne : fournisseur, modèle, clé, plafond. Qui lit les étiquettes
+// (modèle de la maison, ce service, l'un puis l'autre) se choisit dans les réglages de la cave.
 
-const MODES = ["house_first", "house", "mine", "off"];
-
-async function readingFolds(toast, isAdmin) {
+async function aiFold(toast) {
   let data = await getAiService();
   const ai = fold("c-ai", "ext-link", t("ai.title"));
-  const mode = fold("c-vision", "camera", t("vision.title"));
   const problem = h("div", { class: "form-errors", role: "alert", tabindex: "-1" });
 
   // Une seule zone d'erreur, placée dans le bloc où l'on vient d'agir.
@@ -203,7 +199,7 @@ async function readingFolds(toast, isAdmin) {
       if (key.value.trim()) body.api_key = key.value;
       key.value = "";
       const result = await run(ai.body, () => saveAiService(body), t(chosen ? "ai.saved" : "ai.removed"));
-      if (result) { data = result; drawAi(); drawMode(); }
+      if (result) { data = result; drawAi(); }
     });
     const limit = h("input", { class: "field field--small", id: "ai-limit", inputmode: "numeric", maxlength: "5", value: String(data.limit) });
     const limitForm = h("form", { class: "row row--bare", novalidate: true },
@@ -212,7 +208,7 @@ async function readingFolds(toast, isAdmin) {
     limitForm.addEventListener("submit", async (event) => {
       event.preventDefault();
       const result = await run(ai.body, () => saveAiService({ limit: Number(limit.value) }), t("common.saved"));
-      if (result) { data = result; drawAi(); drawMode(); }
+      if (result) { data = result; drawAi(); }
     });
 
     replaceChildren(
@@ -233,45 +229,20 @@ async function readingFolds(toast, isAdmin) {
           const ok = await confirmAction({ title: t("ai.remove.title"), text: t("ai.remove.text"), confirm: t("ai.remove"), danger: true });
           if (!ok) return;
           const result = await run(ai.body, () => saveAiService({ provider: "" }), t("ai.removed"));
-          if (result) { data = result; drawAi(); drawMode(); }
+          if (result) { data = result; drawAi(); }
         } }, t("ai.remove"))),
       limitForm,
       h("p", { class: "muted small" }, t("ai.used", { used: data.used, limit: data.limit })),
       h("p", { class: "muted small" }, t("ai.subscription")),
+      h("p", { class: "muted small" }, t("ai.reading"), " ", h("a", { href: "#/cave/reglages" }, t("ai.reading.link"))),
       h("p", { class: "muted small" }, t("ai.privacy")),
     );
   }
 
-  function drawMode() {
-    const focused = document.activeElement?.dataset?.focusKey;
-    mode.state.textContent = data.mode !== "off" && !data.available ? t("vision.state.unavailable") : t(`vision.mode.${data.mode}`);
-    const blocked = { house_first: !data.house.configured && !data.ready, house: !data.house.configured, mine: !data.ready, off: false };
-    replaceChildren(
-      mode.body,
-      h("p", { class: "small" }, t("vision.intro")),
-      h("p", { class: data.available ? "notice notice--success" : "notice notice--warn", role: "status" },
-        data.available ? t("vision.available") : t("vision.unavailable")),
-      h("p", { class: "muted small" }, data.house.configured ? t("vision.house.on", { model: data.house.model }) : t("vision.house.off"),
-        isAdmin && " ", isAdmin && h("a", { href: "#/reglages/modele-maison" }, t("vision.house.admin"))),
-      h("div", { class: "stack stack--xs", role: "radiogroup", "aria-label": t("vision.mode") }, MODES.map((value) =>
-        h("label", { class: "option option--tall" },
-          h("input", { type: "radio", name: "v-mode", value, checked: data.mode === value, "data-focus-key": `mode:${value}`, onChange: async () => {
-            const result = await run(mode.body, () => saveAiService({ mode: value }), t("common.saved"));
-            if (result) { data = result; drawAi(); drawMode(); }
-          } }),
-          h("span", { class: "row__main row__main--col" },
-            h("span", { class: "row__title" }, t(`vision.mode.${value}`)),
-            h("span", { class: "muted small" }, t(`vision.mode.${value}.hint`, { service: data.service || t("ai.your_service") })),
-            blocked[value] && data.mode !== value && h("span", { class: "muted small" }, t(value === "mine" ? "vision.mode.needs_service" : "vision.mode.needs_house")))))),
-    );
-    if (focused) mode.body.querySelector(`[data-focus-key="${CSS.escape(focused)}"]`)?.focus();
-  }
-
   drawAi();
-  drawMode();
   return {
-    mine: [ai.element, mode.element],
-    open: () => { mode.element.open = true; },
+    mine: [ai.element],
+    open: () => { ai.element.open = true; },
   };
 }
 

@@ -327,6 +327,8 @@ button { cursor: pointer; }
 .swatch[aria-checked="true"] { box-shadow: 0 0 0 3px var(--color-surface), 0 0 0 5px var(--swatch); }
 .swatch:not([aria-checked="true"]) .icon { visibility: hidden; }
 .swatch-item:has([aria-checked="true"]) { color: var(--color-text); font-weight: 600; }
+/* Pastille de la couleur en cours, au bout de la ligne « Apparence » de Mon compte. */
+.swatch--dot { width: 20px; height: 20px; flex: none; }
 
 /* ---------- 9. Navigation du bas (verre) ---------- */
 .nav {
