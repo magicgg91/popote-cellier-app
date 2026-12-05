@@ -38,6 +38,18 @@ class ItemIn(BaseModel):
 class SendIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     items: list[ItemIn] = Field(max_length=listo.MAX_ITEMS)
+    # Listo ne répond pas : garder l'envoi, qui repartira tout seul.
+    queue: bool = False
+
+
+class QueuedItemIn(ItemIn):
+    # Vide : la liste habituelle du produit, choisie au nouvel essai.
+    list_id: str = Field(default="", max_length=100)
+
+
+class QueueIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    items: list[QueuedItemIn] = Field(max_length=listo.MAX_ITEMS)
 
 
 def _run(action):
@@ -85,7 +97,48 @@ def get_lists(body: NamesIn, request: Request, user_id: int = Depends(current_us
 
 @router.post("/api/listo/send")
 def send(body: SendIn, request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
-    return _run(lambda: listo.send(conn, request.app.state.sealer, user_id, [item.model_dump() for item in body.items]))
+    def action() -> dict:
+        items = listo.clean_items([item.model_dump() for item in body.items])
+        try:
+            result = listo.send(conn, request.app.state.sealer, user_id, items)
+        except ListoError as error:
+            if body.queue and error.code in listo.OUTBOX_ERRORS:
+                return {"results": [], "queued": listo.enqueue(conn, user_id, items)}
+            raise
+        waiting = [item for item, r in zip(items, result["results"]) if r["status"] == "error" and r.get("code") in listo.OUTBOX_ERRORS]
+        if body.queue and waiting:
+            result["queued"] = listo.enqueue(conn, user_id, waiting)
+        return result
+
+    return _run(action)
+
+
+@router.get("/api/listo/queue")
+def get_queue(user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    return listo.outbox(conn, user_id)
+
+
+@router.post("/api/listo/queue")
+def add_to_queue(body: QueueIn, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    """Listo ne répondait pas à l'ouverture de la fenêtre d'envoi : l'envoi est gardé tel quel."""
+    def action() -> dict:
+        if listo.state(conn, user_id)["status"] != "connected":
+            raise ListoError("not_connected", 409)
+        return listo.enqueue(conn, user_id, [item.model_dump() for item in body.items])
+
+    return _run(action)
+
+
+@router.post("/api/listo/queue/retry")
+def retry_queue(request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    return listo.retry(conn, request.app.state.sealer, user_id)
+
+
+@router.delete("/api/listo/queue/{outbox_id}")
+def cancel_queued(outbox_id: int, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    if not listo.cancel(conn, user_id, outbox_id):
+        refuse("not_found", 404)
+    return listo.outbox(conn, user_id)
 
 
 @router.get(RETURN_PATH, include_in_schema=False)

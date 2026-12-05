@@ -13,7 +13,10 @@ import re
 from . import __version__, importer
 
 API = "https://world.openfoodfacts.org/api/v2/product/{code}.json"
-FIELDS = "product_name_fr,product_name,generic_name_fr,brands,quantity,product_quantity,product_quantity_unit,image_front_url"
+FIELDS = "brands,quantity,product_quantity,product_quantity_unit,image_front_url"
+# Langues de l'interface : le nom est pris dans celle de la personne, sinon le nom
+# principal du produit, sinon le français.
+LANGUAGES = ("fr", "en")
 # Open Food Facts demande que chaque application se nomme.
 USER_AGENT = f"PopoteCellier/{__version__} (+https://github.com/magicgg91/popote-cellier-app)"
 SOURCE = "openfoodfacts"
@@ -49,11 +52,19 @@ def package(product: dict) -> tuple[float, str] | None:
     return (amount, unit) if amount > 0 and unit in ("g", "ml") else None
 
 
-def lookup(code: str) -> dict | None:
-    """Brouillon de fiche, ou None si le produit n'est pas dans la base."""
+def _name_keys(language: str) -> list[str]:
+    """Champs du nom, dans l'ordre de préférence pour cette langue."""
+    language = language if language in LANGUAGES else "fr"
+    keys = [f"product_name_{language}", "product_name", "product_name_fr", f"generic_name_{language}", "generic_name", "generic_name_fr"]
+    return list(dict.fromkeys(keys))
+
+
+def lookup(code: str, language: str = "fr") -> dict | None:
+    """Brouillon de fiche, ou None si le produit n'est pas dans la base.
+    language : langue de la personne, pour le nom du produit."""
     try:
         _, _, content = importer.fetch(
-            API.format(code=code) + "?fields=" + FIELDS, MAX_BYTES, accept="application/json", user_agent=USER_AGENT,
+            API.format(code=code) + "?fields=" + ",".join([*_name_keys(language), FIELDS]), MAX_BYTES, accept="application/json", user_agent=USER_AGENT,
         )
     except importer.ImportFailed as error:
         # La v2 répond 404 quand le code est inconnu.
@@ -67,14 +78,14 @@ def lookup(code: str) -> dict | None:
     product = data.get("product") if isinstance(data, dict) and data.get("status") == 1 else None
     if not isinstance(product, dict):
         return None
-    return draft(product)
+    return draft(product, language)
 
 
-def draft(product: dict) -> dict:
+def draft(product: dict, language: str = "fr") -> dict:
     """Champs utiles et leur provenance ; un champ absent reste vide."""
     fields: dict = {}
     provenance: dict = {}
-    name = next((str(product.get(k) or "").strip() for k in ("product_name_fr", "product_name", "generic_name_fr") if str(product.get(k) or "").strip()), "")
+    name = next((str(product.get(k) or "").strip() for k in _name_keys(language) if str(product.get(k) or "").strip()), "")
     if name:
         fields["name"] = " ".join(name.split())[:120]
         provenance["name"] = "high"

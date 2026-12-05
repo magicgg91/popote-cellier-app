@@ -38,6 +38,16 @@ Nothing is sent before “Send”. Afterwards, each product shows what happened:
 
 “Copy” is still available alongside, to paste the list somewhere else.
 
+## When Listo isn't answering
+
+If Listo doesn't answer when you send, the sending isn't lost: it is kept and goes by itself as soon as Listo answers, without asking you again. Popote tries again every 5 minutes, for 7 days at most. “Cancel the sending” removes it as long as it hasn't gone.
+
+![Sending kept while Listo isn't answering](images/listo-attente.webp)
+
+If Listo doesn't answer as soon as the window opens, your lists can't be shown: tick the products, then “Hold”. Each product will go to its usual list, or else to the last list used.
+
+While a sending is waiting, the home page says so (to you only). Settings › My account › Connections › Listo shows the sendings on hold: “Cancel”, or “Try again now”. A sending that could not go within 7 days is given up and shown in the same place until you hide it. Disconnecting Listo cancels the sendings on hold.
+
 ## Ending the connection
 
 - In Popote: Settings › My account › Connections › Listo › “Disconnect Listo”.

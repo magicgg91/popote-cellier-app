@@ -2,7 +2,7 @@
 // export de la famille.
 import {
   adminAccept, adminAccounts, adminChange, adminCreate, adminDisableTotp, adminGrantModule, adminRefuse, adminResetPassword, adminUnlinkOidc,
-  ApiError, getSecrets, saveOidcSecret,
+  ApiError, getPreparations, getSecrets, saveOidcSecret,
 } from "../api.js";
 import { authError, field, submitter } from "../auth-ui.js";
 import { MODULE_ICONS, segmentedChoice } from "../components.js";
@@ -10,6 +10,7 @@ import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
 import { confirmAction } from "../recipe-ui.js";
 import { fold, houseModelFold } from "./connections.js";
+import { preparationsRow } from "./preparations.js";
 import { exportRow, section, settingsHead as head } from "./settings.js";
 
 function statusBox() {
@@ -141,7 +142,7 @@ export async function accountsView({ profile, query, toast }) {
     const cellar = profile.modules.some((module) => module.id === "cellar" && module.available);
     const house = cellar ? await houseModelFold({ toast }) : null;
     if (house && query.has("modele")) house.open = true;
-    const secrets = await getSecrets();
+    const [secrets, preparations] = await Promise.all([getSecrets(), getPreparations().catch(() => ({ count: 0 }))]);
     replaceChildren(
       box,
       secrets.master_key === "file" &&
@@ -151,7 +152,7 @@ export async function accountsView({ profile, query, toast }) {
       section(
         "acc-data",
         t("admin.data"),
-        h("div", { class: "group" }, exportRow("/api/export?scope=family", t("settings.export.family"), t("settings.export.family.hint"))),
+        h("div", { class: "group" }, preparationsRow(preparations.count), exportRow("/api/export?scope=family", t("settings.export.family"), t("settings.export.family.hint"))),
       ),
     );
     return [head(t("admin.title")), adminTabs(current), box];

@@ -61,6 +61,9 @@ TOOL_ERRORS = (
     ("Les listes sont désactivées", "lists_disabled"),
     ("Les listes ne sont pas ouvertes", "lists_not_allowed"),
 )
+# Listo ne répond pas : l'envoi peut être gardé et repartir tout seul, 7 jours au plus.
+OUTBOX_ERRORS = {"unreachable", "busy"}
+OUTBOX_LIFETIME = timedelta(days=7)
 # Erreurs qui touchent toute la connexion : inutile d'essayer les autres listes.
 CONNECTION_ERRORS = {
     "not_connected", "lost", "unreachable", "busy", "mcp_disabled", "reconnect", "client_error",
@@ -427,6 +430,8 @@ def disconnect(conn: sqlite3.Connection, sealer: Sealer, user_id: int) -> dict:
             refresh = None
         if refresh:
             _revoke(row["revocation_endpoint"], refresh, row["client_id"])
+    # Plus de connexion : les envois en attente ne partiront jamais.
+    conn.execute("DELETE FROM listo_outbox WHERE user_id = ?", (user_id,))
     conn.execute(
         "UPDATE listo_connections SET status = 'none', client_id = NULL, access_token = NULL, access_expires_at = NULL,"
         " refresh_token = NULL, scope = NULL, connected_at = NULL, used_at = NULL WHERE user_id = ?",
@@ -626,8 +631,9 @@ def _remember(conn: sqlite3.Connection, user_id: int, key: str, list_id: str, se
     )
 
 
-def clean_items(items: list[dict]) -> list[dict]:
-    """Produits à envoyer : nom 1 à 100 caractères, quantité 30 au plus, liste en UUID, nom d'origine facultatif."""
+def clean_items(items: list[dict], any_list: bool = False) -> list[dict]:
+    """Produits à envoyer : nom 1 à 100 caractères, quantité 30 au plus, liste en UUID, nom d'origine facultatif.
+    any_list : la liste peut manquer (envoi mis en attente avant d'avoir pu lire les listes)."""
     if not 1 <= len(items) <= MAX_ITEMS:
         raise ListoError("items_invalid")
     cleaned = []
@@ -639,7 +645,7 @@ def clean_items(items: list[dict]) -> list[dict]:
             raise ListoError("name_invalid")
         if len(quantity) > MAX_QUANTITY:
             raise ListoError("quantity_invalid")
-        if not UUID.match(list_id):
+        if not UUID.match(list_id) and not (any_list and not list_id):
             raise ListoError("list_invalid")
         # Nom d'origine du produit (avant modification dans la fenêtre d'envoi) : la liste
         # choisie est retenue pour lui, pour être proposée la prochaine fois.
@@ -716,6 +722,133 @@ def _result(item: dict, answer: dict) -> dict:
             return {"name": name, "status": "already"}
         return {"name": name, "status": "refused", "message": reason}
     return {"name": name, "status": "error", "code": "unknown"}
+
+
+# --- Envois en attente : Listo ne répondait pas, ils repartent tout seuls 7 jours durant
+
+_outbox_locks: dict[int, threading.Lock] = {}
+
+
+def _outbox_lock(user_id: int) -> threading.Lock:
+    with _locks_guard:
+        return _outbox_locks.setdefault(user_id, threading.Lock())
+
+
+def _entry(row: sqlite3.Row) -> dict:
+    items = json.loads(row["items"])
+    return {
+        "id": row["id"], "count": len(items), "names": [item["name"] for item in items[:3]],
+        "created_at": row["created_at"], "expires_at": row["expires_at"], "tried_at": row["tried_at"], "error": row["error"],
+    }
+
+
+def enqueue(conn: sqlite3.Connection, user_id: int, items: list[dict]) -> dict:
+    """Garde un envoi validé par la personne ; liste vide : la liste habituelle du produit."""
+    items = clean_items(items, any_list=True)
+    moment = now()
+    cursor = conn.execute(
+        "INSERT INTO listo_outbox (user_id, items, created_at, expires_at) VALUES (?, ?, ?, ?)",
+        (user_id, json.dumps(items, ensure_ascii=False), _iso(moment), _iso(moment + OUTBOX_LIFETIME)),
+    )
+    log.info("Listo ne répond pas : envoi de %s produits gardé pour le compte %s.", len(items), user_id)
+    return _entry(conn.execute("SELECT * FROM listo_outbox WHERE id = ?", (cursor.lastrowid,)).fetchone())
+
+
+def _expire(conn: sqlite3.Connection) -> None:
+    abandoned = conn.execute(
+        "UPDATE listo_outbox SET status = 'abandoned' WHERE status = 'waiting' AND expires_at <= ?", (_iso(now()),)
+    ).rowcount
+    if abandoned:
+        log.info("Envois à Listo abandonnés après 7 jours : %s.", abandoned)
+
+
+def outbox(conn: sqlite3.Connection, user_id: int) -> dict:
+    """Envois en attente et envois abandonnés (signalés jusqu'à ce qu'on les masque), du plus ancien au plus récent."""
+    _expire(conn)
+    rows = conn.execute("SELECT * FROM listo_outbox WHERE user_id = ? ORDER BY created_at, id", (user_id,)).fetchall()
+    return {
+        "waiting": [_entry(row) for row in rows if row["status"] == "waiting"],
+        "abandoned": [_entry(row) for row in rows if row["status"] == "abandoned"],
+    }
+
+
+def cancel(conn: sqlite3.Connection, user_id: int, outbox_id: int) -> bool:
+    """Annule un envoi en attente, ou masque un envoi abandonné."""
+    return conn.execute("DELETE FROM listo_outbox WHERE id = ? AND user_id = ?", (outbox_id, user_id)).rowcount > 0
+
+
+def _replay(conn: sqlite3.Connection, sealer: Sealer, user_id: int, items: list[dict]) -> tuple[list[dict], int]:
+    """Nouvel essai d'un envoi : (produits encore à envoyer, produits partis). Lève ListoError
+    si Listo ne répond toujours pas."""
+    unplaced = [item["key"] for item in items if not item["list_id"]]
+    if unplaced:
+        choices = lists(conn, sealer, user_id, unplaced)["choices"]
+        for item in items:
+            if not item["list_id"]:
+                item["list_id"] = choices.get(item["key"]) or ""
+    ready = [item for item in items if item["list_id"]]
+    keep = [item for item in items if not item["list_id"]]
+    if not ready:
+        return keep, 0
+    results = send(conn, sealer, user_id, ready)["results"]
+    gone = 0
+    for item, result in zip(ready, results):
+        code = result.get("code") if result["status"] == "error" else None
+        if code in CONNECTION_ERRORS:
+            keep.append(item)
+        elif code == "list_not_found":
+            # Liste supprimée entre-temps : la liste habituelle au prochain essai.
+            keep.append({**item, "list_id": ""})
+        else:
+            gone += 1
+    return keep, gone
+
+
+def retry(conn: sqlite3.Connection, sealer: Sealer, user_id: int) -> dict:
+    """Renvoie les envois en attente du compte, du plus ancien au plus récent ; s'arrête dès que
+    Listo ne répond pas. Un seul nouvel essai à la fois par compte."""
+    lock = _outbox_lock(user_id)
+    sent = 0
+    if lock.acquire(blocking=False):
+        try:
+            _expire(conn)
+            rows = conn.execute(
+                "SELECT id, items FROM listo_outbox WHERE user_id = ? AND status = 'waiting' ORDER BY created_at, id", (user_id,)
+            ).fetchall()
+            for row in rows:
+                try:
+                    keep, gone = _replay(conn, sealer, user_id, json.loads(row["items"]))
+                except ListoError as error:
+                    conn.execute("UPDATE listo_outbox SET tried_at = ?, error = ? WHERE id = ?", (_iso(now()), error.code, row["id"]))
+                    if error.code in CONNECTION_ERRORS:
+                        break
+                    continue
+                sent += gone
+                if keep:
+                    conn.execute(
+                        "UPDATE listo_outbox SET items = ?, tried_at = ?, error = ? WHERE id = ?",
+                        (json.dumps(keep, ensure_ascii=False), _iso(now()), "unreachable", row["id"]),
+                    )
+                else:
+                    conn.execute("DELETE FROM listo_outbox WHERE id = ?", (row["id"],))
+        finally:
+            lock.release()
+    if sent:
+        log.info("Envois en attente : %s produits partis vers Listo pour le compte %s.", sent, user_id)
+    return {"sent": sent, **outbox(conn, user_id)}
+
+
+def flush(conn: sqlite3.Connection, sealer: Sealer) -> int:
+    """Tâche de fond : un nouvel essai pour chaque compte connecté qui a des envois en attente."""
+    _expire(conn)
+    users = conn.execute(
+        "SELECT DISTINCT o.user_id FROM listo_outbox o JOIN listo_connections c ON c.user_id = o.user_id"
+        " WHERE o.status = 'waiting' AND c.status = 'connected'"
+    ).fetchall()
+    sent = 0
+    for row in users:
+        sent += retry(conn, sealer, row["user_id"])["sent"]
+    return sent
 
 
 # --- Maintien de la connexion

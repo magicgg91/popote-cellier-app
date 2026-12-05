@@ -1,7 +1,7 @@
 // « Envoyer à Listo » : feuille de confirmation où l'on choisit quoi envoyer, avec quelle
 // quantité et dans quelle liste (une liste par produit). Rien ne part sans « Envoyer ».
 // Noms de listes, rayons et messages viennent de Listo : affichés en texte, jamais en HTML.
-import { ApiError, listoLists, listoSend } from "./api.js";
+import { ApiError, listoCancel, listoEnqueue, listoLists, listoSend } from "./api.js";
 import { h, icon, replaceChildren } from "./dom.js";
 import { t, tn } from "./i18n.js";
 import { sheet } from "./recipe-ui.js";
@@ -17,6 +17,9 @@ export function listoErrorText(code, message) {
   const key = `listo.error.${code}`;
   return code && t(key) !== key ? t(key) : t("error.server");
 }
+
+// Listo ne répond pas : l'envoi peut être gardé et repartir tout seul (7 jours au plus).
+const WAIT_CODES = ["unreachable", "busy"];
 
 const errorOf = (error) => (error instanceof ApiError && error.detail && typeof error.detail === "object" ? error.detail : {});
 
@@ -49,6 +52,10 @@ async function openSendSheet(items, toast) {
     data = await listoLists(items.map((item) => item.name));
   } catch (error) {
     const { code, message } = errorOf(error);
+    if (WAIT_CODES.includes(code)) {
+      offerToWait(items, body, dialog, toast);
+      return;
+    }
     replaceChildren(body, h("p", { class: "notice notice--warn", role: "alert" }, listoErrorText(code, message)),
       ["lost", "not_connected", "reconnect", "read_only"].includes(code) && settingsLink(dialog));
     return;
@@ -128,7 +135,7 @@ async function openSendSheet(items, toast) {
     replaceChildren(problem);
     let result;
     try {
-      result = await listoSend(chosen.map((row) => ({ name: row.name.trim(), quantity: row.quantity.trim(), list_id: row.list, key: row.source })));
+      result = await listoSend(chosen.map((row) => ({ name: row.name.trim(), quantity: row.quantity.trim(), list_id: row.list, key: row.source })), true);
     } catch (error) {
       const { code, message } = errorOf(error);
       replaceChildren(problem, h("p", { class: "notice notice--warn", role: "alert" }, listoErrorText(code, message)),
@@ -136,7 +143,11 @@ async function openSendSheet(items, toast) {
       drawButton();
       return;
     }
-    showResults(chosen, result.results);
+    if (result.queued && !result.results.length) {
+      showKept(body, dialog, toast, result.queued, chosen.map((row) => ({ name: row.name.trim(), quantity: row.quantity.trim(), list: names.get(row.list) ?? "" })));
+      return;
+    }
+    showResults(chosen, result.results, result.queued);
   }
 
   function resultText(row, result) {
@@ -152,15 +163,18 @@ async function openSendSheet(items, toast) {
         return t("listo.result.already", { list: listName });
       case "refused":
         return t("listo.error.refused", { message: result.message || "" });
+      case "error":
+        return WAIT_CODES.includes(result.code) ? t("listo.result.waiting") : listoErrorText(result.code, result.message);
       default:
         return listoErrorText(result.code, result.message);
     }
   }
 
-  function showResults(chosen, results) {
+  function showResults(chosen, results, queued) {
     const done = results.filter((result) => result.status !== "error" && result.status !== "refused").length;
     replaceChildren(body,
       h("p", { role: "status" }, t(done === results.length ? "listo.done" : "listo.done.partial", { n: done, total: results.length })),
+      queued && h("p", { class: "notice notice--warn" }, icon("clock"), h("span", {}, tn("listo.wait.kept.partial", queued.count, { n: queued.count }))),
       h("div", { class: "group" }, results.map((result, index) => {
         const ok = result.status !== "error" && result.status !== "refused";
         return h("div", { class: "row" },
@@ -176,4 +190,76 @@ async function openSendSheet(items, toast) {
   replaceChildren(body,
     !several && h("p", { class: "muted small" }, t("listo.send.help.one", { list: data.lists[0].name })),
     all, list, problem, send);
+}
+
+// Produits gardés (lecture seule) : nom, puis quantité et liste.
+function keptRows(rows) {
+  return h("div", { class: "group" }, rows.map((row) => h("div", { class: "row" },
+    h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, row.name),
+      h("span", { class: "muted small" }, [row.quantity, row.list || t("listo.wait.usual.short")].filter(Boolean).join(" · "))))));
+}
+
+// L'envoi est gardé : « Fermer », ou « Annuler l'envoi » tant qu'il n'est pas parti.
+function showKept(body, dialog, toast, entry, rows) {
+  const cancel = h("button", {
+    type: "button", class: "btn btn--ghost btn--fit",
+    onClick: async () => {
+      cancel.disabled = true;
+      try {
+        await listoCancel(entry.id);
+        toast(t("listo.wait.cancelled"));
+        dialog.close();
+      } catch {
+        // Déjà parti entre-temps, ou plus là : rien à annuler.
+        dialog.close();
+      }
+    },
+  }, t("listo.wait.cancel"));
+  replaceChildren(body,
+    h("p", { class: "notice notice--warn", role: "status" }, icon("clock"), h("span", {}, t("listo.wait.kept"))),
+    keptRows(rows),
+    h("div", { class: "row-actions row-actions--wrap" },
+      h("button", { type: "button", class: "btn btn--primary btn--fit", onClick: () => dialog.close() }, t("common.close")), cancel));
+}
+
+// Listo ne répond pas à l'ouverture : les listes sont inconnues, mais l'envoi peut attendre.
+// Chaque produit ira dans sa liste habituelle, choisie au moment où l'envoi repart.
+function offerToWait(items, body, dialog, toast) {
+  const rows = items.map((item) => ({
+    name: item.name.slice(0, MAX_NAME), quantity: (item.quantity ?? "").slice(0, MAX_QUANTITY), checked: true,
+  }));
+  const list = h("div", { class: "group" });
+  const keep = h("button", { type: "button", class: "btn btn--primary btn--lg btn--block", onClick: () => submit() });
+  const problem = h("div");
+  function draw() {
+    replaceChildren(list, rows.map((row) => h("div", { class: `pick-row${row.checked ? "" : " pick-row--off"}` },
+      h("button", {
+        type: "button", role: "checkbox", class: "pick-box", "aria-checked": String(row.checked), "aria-label": t("listo.pick", { name: row.name }),
+        onClick: () => {
+          row.checked = !row.checked;
+          draw();
+        },
+      }, icon("check", "icon--sm")),
+      h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, row.name), row.quantity && h("span", { class: "muted small" }, row.quantity)))));
+    const n = rows.filter((row) => row.checked).length;
+    keep.disabled = n === 0;
+    replaceChildren(keep, icon("clock"), tn("listo.wait.queue", n, { n }));
+  }
+  async function submit() {
+    const chosen = rows.filter((row) => row.checked);
+    keep.disabled = true;
+    replaceChildren(problem);
+    try {
+      const entry = await listoEnqueue(chosen.map((row) => ({ name: row.name, quantity: row.quantity, key: row.name })));
+      showKept(body, dialog, toast, entry, chosen.map((row) => ({ name: row.name, quantity: row.quantity, list: "" })));
+    } catch (error) {
+      const { code, message } = errorOf(error);
+      replaceChildren(problem, h("p", { class: "notice notice--warn", role: "alert" }, listoErrorText(code, message)));
+      draw();
+    }
+  }
+  draw();
+  replaceChildren(body,
+    h("p", { class: "notice notice--warn", role: "status" }, icon("info"), h("span", {}, t("listo.wait.down"))),
+    list, h("p", { class: "muted small" }, t("listo.wait.usual")), problem, keep);
 }

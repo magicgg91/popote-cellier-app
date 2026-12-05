@@ -16,7 +16,7 @@ from tests.conftest import add_user
 TODAY = date(2026, 12, 4)
 # Codes inventés (préfixe 2 : usage interne), clé de contrôle juste.
 JAM, TEA, UNKNOWN = "2000000000015", "2000000000022", "2000000000039"
-OFF = "https://world.openfoodfacts.org/api/v2/product/{}.json?fields=" + openfoodfacts.FIELDS
+OFF = "/api/v2/product/{}.json"
 IMAGE = "https://images.openfoodfacts.org/images/products/200/000/000/0015/front_fr.3.400.jpg"
 
 
@@ -42,7 +42,7 @@ def off(monkeypatch):
         if url == IMAGE:
             return httpx.Response(200, content=png(), headers={"content-type": "image/png"})
         for code, product in products.items():
-            if url == OFF.format(code):
+            if request.url.host == "world.openfoodfacts.org" and request.url.path == OFF.format(code):
                 return httpx.Response(200, json={"code": code, "status": 1, "product": product})
         return httpx.Response(404, json={"code": "", "status": 0, "status_verbose": "product not found"})
 
@@ -86,6 +86,27 @@ def test_lookup_reads_name_brand_and_size(off):
     # L'application se nomme auprès d'Open Food Facts ; seul le code part.
     assert off[0].headers["user-agent"].startswith("PopoteCellier/")
     assert openfoodfacts.lookup(UNKNOWN) is None
+
+
+def test_name_in_the_person_s_language(off):
+    # Anglais : le nom anglais ; sans lui, le nom principal du produit, puis le français.
+    assert openfoodfacts.lookup(JAM, "en")["fields"]["name"] == "Strawberry jam"
+    assert "product_name_en" in off[-1].url.params["fields"].split(",")
+    assert openfoodfacts.draft({"product_name_fr": "Thé vert", "product_name": "Green tea"}, "fr")["fields"]["name"] == "Thé vert"
+    assert openfoodfacts.draft({"product_name_fr": "Thé vert", "product_name_en": "Green tea"}, "en")["fields"]["name"] == "Green tea"
+    assert openfoodfacts.draft({"product_name_fr": "Thé vert", "product_name_de": "Grüner Tee"}, "en")["fields"]["name"] == "Thé vert"
+    # Langue inconnue : comme le français.
+    assert openfoodfacts.draft({"product_name_fr": "Thé vert", "product_name": "Green tea"}, "xx")["fields"]["name"] == "Thé vert"
+
+
+def test_api_barcode_follows_the_account_language(logged_client, off):
+    hid = logged_client.post("/api/households", json={"name": "Chez nous"}).json()["id"]
+    url = f"/api/stock/barcode/{JAM}?household={hid}"
+    # Réglage « Automatique » : la langue du navigateur.
+    assert logged_client.get(url, headers={"accept-language": "en-GB,en;q=0.9"}).json()["fields"]["name"] == "Strawberry jam"
+    assert logged_client.get(url).json()["fields"]["name"] == "Confiture de fraises"
+    logged_client.patch("/api/me/settings", json={"language": "fr"})
+    assert logged_client.get(url, headers={"accept-language": "en"}).json()["fields"]["name"] == "Confiture de fraises"
 
 
 def test_lookup_unavailable(monkeypatch):

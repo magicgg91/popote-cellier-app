@@ -130,7 +130,12 @@ export const connectListo = () => api("/api/listo/connect", { method: "POST" });
 export const disconnectListo = () => api("/api/listo/disconnect", { method: "POST" });
 export const resumeListo = () => api("/api/listo/resume", { method: "POST" });
 export const listoLists = (names) => api("/api/listo/lists", { method: "POST", body: { names } });
-export const listoSend = (items) => api("/api/listo/send", { method: "POST", body: { items } });
+// queue : si Listo ne répond pas, le serveur garde l'envoi, qui repartira tout seul.
+export const listoSend = (items, queue = false) => api("/api/listo/send", { method: "POST", body: { items, queue } });
+export const listoQueue = () => api("/api/listo/queue");
+export const listoEnqueue = (items) => api("/api/listo/queue", { method: "POST", body: { items } });
+export const listoRetry = () => api("/api/listo/queue/retry", { method: "POST" });
+export const listoCancel = (id) => api(`/api/listo/queue/${id}`, { method: "DELETE" });
 
 // --- Cave : le jour de l'appareil sert aux fenêtres de dégustation et aux dates de sortie.
 export const getCellar = (params = {}) => api(withQuery("/api/cellar", params));
@@ -188,6 +193,8 @@ export const testAiService = () => api("/api/me/ai/test", { method: "POST" });
 // Modèle de la maison (serveur Ollama), réglé par l'administrateur.
 export const getHouseModel = () => api("/api/admin/house-model");
 export const getSecrets = () => api("/api/admin/secrets");
+export const getPreparations = () => api("/api/admin/preparations");
+export const applyPreparations = (ids) => api("/api/admin/preparations", { method: "POST", body: { ids } });
 export const saveOidcSecret = (secret) => api("/api/admin/secrets/oidc", { method: "PUT", body: { secret } });
 export const saveHouseModel = (body) => api("/api/admin/house-model", { method: "PUT", body });
 export const testHouseModel = () => api("/api/admin/house-model/test", { method: "POST" });

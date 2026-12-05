@@ -650,3 +650,96 @@ def test_return_address_is_hidden_from_the_access_log():
 
 def test_profile_without_listo(logged_client):
     assert logged_client.get("/api/me").json()["listo"] == {"status": "off"}
+
+
+# --- Envois en attente quand Listo ne répond pas
+
+
+def test_outbox_waits_then_leaves(conn, sealer, fake, alix):
+    connected(conn, sealer, fake, alix)
+    listo.lists(conn, sealer, alix, ["Lait"])
+    listo.send(conn, sealer, alix, [{"name": "Lait", "quantity": "", "list_id": DRIVE}])
+    fake.mcp_status = 503
+    with pytest.raises(ListoError) as error:
+        listo.send(conn, sealer, alix, [{"name": "Beurre", "quantity": "", "list_id": COURSES}])
+    assert error.value.code in listo.OUTBOX_ERRORS
+    # Mis en attente : l'un avec sa liste, l'autre sans (fenêtre ouverte pendant la panne).
+    first = listo.enqueue(conn, alix, [{"name": "Beurre", "quantity": "250 g", "list_id": COURSES}])
+    second = listo.enqueue(conn, alix, [{"name": "Lait demi-écrémé", "quantity": "", "list_id": "", "key": "Lait"}, {"name": "Thé", "list_id": ""}])
+    assert first["count"] == 1 and second["names"] == ["Lait demi-écrémé", "Thé"]
+    # Toujours en panne : rien ne part, l'erreur est notée.
+    again = listo.retry(conn, sealer, alix)
+    assert again["sent"] == 0 and [e["id"] for e in again["waiting"]] == [first["id"], second["id"]]
+    assert again["waiting"][0]["error"] == "unreachable" and again["waiting"][0]["tried_at"]
+    # Listo répond : tout part, sans nouvelle confirmation ; sans liste, la liste habituelle, sinon la dernière.
+    fake.mcp_status = None
+    done = listo.retry(conn, sealer, alix)
+    assert done == {"sent": 3, "waiting": [], "abandoned": []}
+    # Lait : sa liste habituelle ; thé : la dernière liste utilisée (celle du beurre, parti juste avant).
+    assert {"beurre", "the"} <= set(fake.items[COURSES]) and "lait demi-ecreme" in fake.items[DRIVE]
+
+
+def test_outbox_abandoned_after_seven_days(conn, sealer, fake, alix, monkeypatch):
+    connected(conn, sealer, fake, alix)
+    entry = listo.enqueue(conn, alix, [{"name": "Beurre", "list_id": COURSES}])
+    fake.mcp_status = 503
+    move_clock(monkeypatch, timedelta(days=7, minutes=1))
+    assert listo.flush(conn, sealer) == 0
+    queue = listo.outbox(conn, alix)
+    assert queue["waiting"] == [] and [e["id"] for e in queue["abandoned"]] == [entry["id"]]
+    # Signalé jusqu'à ce qu'on le masque ; jamais renvoyé.
+    fake.mcp_status = None
+    assert listo.retry(conn, sealer, alix)["sent"] == 0 and "beurre" not in fake.items[COURSES]
+    assert listo.cancel(conn, alix, entry["id"]) and listo.outbox(conn, alix) == {"waiting": [], "abandoned": []}
+
+
+def test_outbox_flush_and_disconnect(conn, sealer, fake, alix):
+    connected(conn, sealer, fake, alix)
+    other = add_user(conn, "noa", "Noa")
+    listo.enqueue(conn, alix, [{"name": "Beurre", "list_id": COURSES}])
+    listo.enqueue(conn, other, [{"name": "Thé", "list_id": COURSES}])  # pas connecté : rien n'est tenté
+    assert listo.flush(conn, sealer) == 1
+    assert len(listo.outbox(conn, other)["waiting"]) == 1
+    # Une liste supprimée entre-temps : le produit attend la liste habituelle au prochain essai.
+    fake.items.pop(DRIVE)
+    entry = listo.enqueue(conn, alix, [{"name": "Farine", "list_id": DRIVE}])
+    assert listo.retry(conn, sealer, alix)["sent"] == 0
+    assert listo.retry(conn, sealer, alix)["sent"] == 1 and "farine" in fake.items[COURSES]
+    # Déconnecter Listo annule ce qui attend encore.
+    listo.enqueue(conn, alix, [{"name": "Sel", "list_id": COURSES}])
+    listo.disconnect(conn, sealer, alix)
+    assert listo.outbox(conn, alix) == {"waiting": [], "abandoned": []}
+    assert entry["count"] == 1
+
+
+def test_outbox_checks_values(conn, alix):
+    with pytest.raises(ListoError) as error:
+        listo.enqueue(conn, alix, [{"name": "Lait", "list_id": "../admin"}])
+    assert error.value.code == "list_invalid"
+    with pytest.raises(ListoError):
+        listo.enqueue(conn, alix, [])
+
+
+def test_api_outbox(logged_client, fake):
+    logged_client.put("/api/listo/url", json={"url": BASE})
+    logged_client.get("/listo/retour", params=fake.authorize(logged_client.post("/api/listo/connect").json()["authorize_url"]))
+    fake.mcp_status = 503
+    # Sans « queue », l'erreur comme avant ; avec, l'envoi est gardé.
+    assert logged_client.post("/api/listo/send", json={"items": [{"name": "Lait", "list_id": COURSES}]}).status_code == 502
+    sent = logged_client.post("/api/listo/send", json={"items": [{"name": "Lait", "list_id": COURSES}], "queue": True})
+    assert sent.status_code == 200 and sent.json()["results"] == [] and sent.json()["queued"]["count"] == 1
+    lists = logged_client.post("/api/listo/lists", json={"names": ["Thé"]})
+    assert lists.status_code == 502
+    queued = logged_client.post("/api/listo/queue", json={"items": [{"name": "Thé", "quantity": "1 boîte"}]}).json()
+    assert queued["names"] == ["Thé"]
+    queue = logged_client.get("/api/listo/queue").json()
+    assert [e["count"] for e in queue["waiting"]] == [1, 1]
+    assert logged_client.post("/api/listo/queue/retry").json()["sent"] == 0
+    assert logged_client.delete(f"/api/listo/queue/{queued['id']}").json()["waiting"][0]["names"] == ["Lait"]
+    assert logged_client.delete(f"/api/listo/queue/{queued['id']}").status_code == 404
+    fake.mcp_status = None
+    assert logged_client.post("/api/listo/queue/retry").json() == {"sent": 1, "waiting": [], "abandoned": []}
+    assert "lait" in fake.items[COURSES]
+    logged_client.post("/api/listo/disconnect")
+    refused = logged_client.post("/api/listo/queue", json={"items": [{"name": "Thé"}]})
+    assert refused.status_code == 409

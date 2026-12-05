@@ -38,6 +38,16 @@ Rien ne part avant « Envoyer ». Ensuite, chaque produit indique ce qui s'est p
 
 « Copier » reste disponible à côté, pour coller la liste ailleurs.
 
+## Quand Listo ne répond pas
+
+Si Listo ne répond pas au moment d'envoyer, l'envoi n'est pas perdu : il est gardé et repart tout seul dès que Listo répond, sans rien vous redemander. Popote réessaie toutes les 5 minutes, pendant 7 jours au plus. « Annuler l'envoi » le retire tant qu'il n'est pas parti.
+
+![Envoi gardé pendant que Listo ne répond pas](images/listo-attente.webp)
+
+Si Listo ne répond pas dès l'ouverture de la fenêtre, vos listes ne peuvent pas s'afficher : cochez les produits puis « Mettre en attente ». Chaque produit ira dans sa liste habituelle, sinon dans la dernière liste utilisée.
+
+Tant qu'un envoi attend, l'accueil le signale (à vous seulement). Réglages › Mon compte › Connexions › Listo montre les envois en attente : « Annuler », ou « Réessayer maintenant ». Un envoi qui n'a pas pu partir en 7 jours est abandonné et signalé au même endroit, jusqu'à ce que vous le masquiez. Déconnecter Listo annule les envois en attente.
+
 ## Couper la connexion
 
 - Dans Popote : Réglages › Mon compte › Connexions › Listo › « Déconnecter Listo ».

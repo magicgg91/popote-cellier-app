@@ -144,7 +144,7 @@ def test_ai_service_and_house_model(logged_client, settings, monkeypatch):
 def test_barcode(logged_client, monkeypatch):
     c = logged_client
     hid = household(c)
-    monkeypatch.setattr(openfoodfacts, "lookup", lambda code: {
+    monkeypatch.setattr(openfoodfacts, "lookup", lambda code, language="fr": {
         "fields": {"name": "Rhum d'Essai", "brand": "Distillerie Fictive", "photo_url": None},
         "provenance": {"name": "high", "brand": "medium"},
     })
