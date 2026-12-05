@@ -343,3 +343,51 @@ def test_place_limit_must_be_in_the_household(conn, home):
     # L'emplacement supprimé disparaît de la limite, qui reste une limite (rien n'est visible).
     cellar.delete_place(conn, mine, p["Alix"])
     assert households.access(conn, hid, p["Basile"])["cellar_places"] == []
+
+
+def test_rebuy(conn, home):
+    """« À racheter » : marque commune au foyer, posée à la main ou à la sortie, enlevée à la
+    main ou quand une bouteille revient en cave."""
+    hid, p = home
+    item = wine(conn, hid, p["Alix"], producer="Domaine Inventé", bottles=[
+        {"purchased_at": "Cave des Essais", "purchased_on": "2025-03-01"},
+        {"purchased_at": "Foire aux vins", "purchased_on": "2026-09-10"},
+    ])
+    found = cellar.item(conn, item, p["Alix"], TODAY)
+    assert found["rebuy_at"] is None and found["bought_at"] == "Foire aux vins"
+    first, second = (b["id"] for b in found["bottles"])
+    # Lecture seule : pas de marque.
+    assert code(lambda: cellar.set_rebuy(conn, item, p["Basile"], True)) == "read_only"
+    # À la main, visible de tout le foyer.
+    cellar.set_rebuy(conn, item, p["Alix"], True)
+    assert cellar.item(conn, item, p["Basile"], TODAY)["rebuy_at"]
+    tile = cellar.rebuy(conn, p["Basile"], TODAY, 3)
+    assert tile["total"] == 1 and tile["items"][0]["bought_at"] == "Foire aux vins" and tile["items"][0]["count"] == 2
+    cellar.set_rebuy(conn, item, p["Alix"], False)
+    assert cellar.rebuy(conn, p["Alix"], TODAY, 3)["total"] == 0
+    # Sortie : rien sans la case cochée, la marque avec.
+    cellar.take_out(conn, first, p["Alix"], "drunk", TODAY)
+    assert cellar.item(conn, item, p["Alix"], TODAY)["rebuy_at"] is None
+    cellar.take_out(conn, second, p["Alix"], "drunk", TODAY, rebuy=True)
+    gone = cellar.item(conn, item, p["Alix"], TODAY)
+    assert gone["rebuy_at"] and gone["count"] == 0
+    # Le lieu d'achat reste connu, même toutes les bouteilles sorties.
+    assert gone["bought_at"] == "Foire aux vins"
+    # Une bouteille remise en cave enlève la marque…
+    cellar.restore(conn, second, p["Alix"])
+    assert cellar.item(conn, item, p["Alix"], TODAY)["rebuy_at"] is None
+    # … comme des bouteilles ajoutées.
+    cellar.take_out(conn, second, p["Alix"], "drunk", TODAY, rebuy=True)
+    cellar.add_bottles(conn, item, p["Alix"], [{}])
+    assert cellar.item(conn, item, p["Alix"], TODAY)["rebuy_at"] is None
+    # Un vin sans lieu d'achat : la tuile donne un lieu vide (le producteur s'affiche alors).
+    other = wine(conn, hid, p["Alix"], name="Cuvée Sans Lieu", producer="Ferme d'Essai", bottles=[{}])
+    cellar.set_rebuy(conn, other, p["Alix"], True)
+    cellar.set_rebuy(conn, item, p["Alix"], True)
+    tile = cellar.rebuy(conn, p["Alix"], TODAY, 1)
+    assert tile["total"] == 2 and len(tile["items"]) == 1
+    assert {i["bought_at"] for i in cellar.rebuy(conn, p["Alix"], TODAY, 6)["items"]} == {"", "Foire aux vins"}
+    # Types masqués par la personne : hors de la tuile ; le foyer garde la marque.
+    cellar.update_settings(conn, p["Alix"], hidden_types=["wine"])
+    assert cellar.rebuy(conn, p["Alix"], TODAY, 6)["total"] == 0
+    assert cellar.export(conn, p["Alix"], False)[0]["items"][0]["rebuy_at"]

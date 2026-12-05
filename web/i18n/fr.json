@@ -1597,5 +1597,20 @@
   "listo.wait.cancel.of": "Annuler l'envoi : {names}",
   "listo.wait.state.one": "1 envoi en attente",
   "listo.wait.state.other": "{n} envois en attente",
-  "listo.result.waiting": "En attente : repartira tout seul"
+  "listo.result.waiting": "En attente : repartira tout seul",
+  "cellar.rebuy.add": "À racheter",
+  "cellar.rebuy.on": "À racheter",
+  "cellar.rebuy.remove": "Retirer",
+  "cellar.rebuy.remove.label": "Retirer de la liste à racheter",
+  "cellar.rebuy.added": "Ajouté à la liste à racheter",
+  "cellar.rebuy.removed": "Retiré de la liste à racheter",
+  "cellar.rebuy.last": "C'était la dernière bouteille.",
+  "cellar.filter.rebuy": "À racheter · {n}",
+  "cellar.rebuy.group.bought": "Lieu d'achat",
+  "cellar.rebuy.group.producer": "Producteur",
+  "cellar.rebuy.group.none": "Lieu d'achat inconnu",
+  "cellar.rebuy.copy": "Copier la liste",
+  "cellar.rebuy.copied": "Liste à racheter copiée",
+  "home.tile.cellar_rebuy": "À racheter",
+  "home.cellar_rebuy.empty": "Rien à racheter pour l'instant."
 }

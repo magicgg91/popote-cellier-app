@@ -516,6 +516,8 @@ def _summary(row, bottles: list, access: dict, today: date, alert_months: int, r
     visible = [b for b in bottles if _place_allowed(access, b["place_id"])]
     present = [b for b in visible if b["status"] in IN_CELLAR]
     mine, average = ratings.get(row["id"], (None, None))
+    # Dernier lieu d'achat connu (bouteilles sorties comprises), pour savoir où racheter.
+    bought = sorted((b for b in visible if b["purchased_at"]), key=lambda b: (b["purchased_on"] or "", b["id"]))
     return {
         "id": row["id"],
         "type": row["type"],
@@ -542,6 +544,8 @@ def _summary(row, bottles: list, access: dict, today: date, alert_months: int, r
         "window": _now_status(details, today, alert_months) if present else None,
         "my_rating": rating_out(mine),
         "rating": average,
+        "rebuy_at": row["rebuy_at"],
+        "bought_at": bought[-1]["purchased_at"] if bought else "",
         "updated_at": row["updated_at"],
     }
 
@@ -754,6 +758,30 @@ def now(conn: sqlite3.Connection, user_id: int, today: date, limit: int) -> dict
     }
 
 
+def rebuy(conn: sqlite3.Connection, user_id: int, today: date, limit: int) -> dict:
+    """Tuile « À racheter » du foyer affiché : les fiches marquées, la plus récente d'abord,
+    avec le dernier lieu d'achat (sinon le producteur). Lecture seule."""
+    readable = readable_households(conn, user_id)
+    household_id = current_household(conn, user_id)
+    if household_id is None:
+        return {"household": None, "several": False, "items": [], "total": 0}
+    access = require(conn, household_id, user_id)
+    hidden = _hidden(conn, user_id)
+    found = [
+        i for i in _visible_items(conn, household_id, access, user_id, today, "AND rebuy_at IS NOT NULL")
+        if i["type"] not in hidden
+    ]
+    found.sort(key=lambda i: (i["rebuy_at"], i["id"]), reverse=True)
+    household = next(h for h in readable if h["id"] == household_id)
+    keys = ("id", "type", "subtype", "name", "producer", "vintage", "color", "count", "bought_at")
+    return {
+        "household": {"id": household["id"], "name": household["name"]},
+        "several": len(readable) > 1,
+        "items": [{k: i[k] for k in keys} for i in found[:limit]],
+        "total": len(found),
+    }
+
+
 def recent_tastings(conn: sqlite3.Connection, user_id: int, limit: int) -> dict:
     """Tuile « Dernières dégustations » du foyer affiché (celles de tout le foyer, fiches visibles)."""
     household_id = current_household(conn, user_id)
@@ -949,6 +977,28 @@ def _touch(conn: sqlite3.Connection, item_id: int) -> None:
     conn.execute("UPDATE cellar_items SET updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ?", (item_id,))
 
 
+def _mark_rebuy(conn: sqlite3.Connection, item_id: int) -> None:
+    conn.execute(
+        "UPDATE cellar_items SET rebuy_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ? AND rebuy_at IS NULL", (item_id,)
+    )
+
+
+def _clear_rebuy(conn: sqlite3.Connection, item_id: int) -> None:
+    conn.execute("UPDATE cellar_items SET rebuy_at = NULL WHERE id = ?", (item_id,))
+
+
+def set_rebuy(conn: sqlite3.Connection, item_id: int, user_id: int, on: bool) -> int:
+    """Marque « À racheter », commune au foyer : posée ou enlevée à la main (écriture requise).
+    Une marque déjà posée garde sa date."""
+    _item_access(conn, item_id, user_id, write=True)
+    with transaction(conn):
+        if on:
+            _mark_rebuy(conn, item_id)
+        else:
+            _clear_rebuy(conn, item_id)
+    return item_id
+
+
 # --- Écriture : bouteilles
 
 
@@ -959,6 +1009,8 @@ def add_bottles(conn: sqlite3.Connection, item_id: int, user_id: int, bottles: l
     cleaned = _clean_bottles(conn, row["household_id"], access, bottles)
     with transaction(conn):
         ids = _insert_bottles(conn, item_id, cleaned)
+        # Ce vin est de nouveau en cave : plus à racheter.
+        _clear_rebuy(conn, item_id)
         _touch(conn, item_id)
     return ids
 
@@ -1026,9 +1078,11 @@ def set_level(conn: sqlite3.Connection, bottle_id: int, user_id: int, level) -> 
 
 def take_out(
     conn: sqlite3.Connection, bottle_id: int, user_id: int, status: str, day: date, tasting: dict | None = None,
+    rebuy: bool = False,
 ) -> int:
     """Sortie d'une bouteille (bue, offerte, cassée), avec une dégustation facultative.
-    La case est libérée ; la bouteille reste dans l'historique de la fiche."""
+    La case est libérée ; la bouteille reste dans l'historique de la fiche. `rebuy` : la
+    personne a coché « À racheter » (proposé à la sortie de la dernière bouteille)."""
     bottle, _ = _bottle_access(conn, bottle_id, user_id)
     if status not in OUT:
         raise CellarError("status_invalid")
@@ -1042,6 +1096,8 @@ def take_out(
         )
         if clean:
             _insert_tasting(conn, bottle["item_id"], user_id, bottle_id, clean)
+        if rebuy:
+            _mark_rebuy(conn, bottle["item_id"])
         _touch(conn, bottle["item_id"])
     return bottle["item_id"]
 
@@ -1056,6 +1112,7 @@ def restore(conn: sqlite3.Connection, bottle_id: int, user_id: int) -> int:
             conn.execute("UPDATE cellar_bottles SET status = 'cellar', opened_on = NULL, level = NULL WHERE id = ?", (bottle_id,))
         else:
             conn.execute("UPDATE cellar_bottles SET status = 'cellar', out_on = NULL WHERE id = ?", (bottle_id,))
+            _clear_rebuy(conn, bottle["item_id"])
         _touch(conn, bottle["item_id"])
     return bottle["item_id"]
 
@@ -1248,7 +1305,7 @@ def export(conn: sqlite3.Connection, user_id: int, family: bool) -> list[dict]:
             if not _type_allowed(access, row["type"]) or (access["cellar_places"] is not None and not mine):
                 continue
             items.append({
-                **{k: row[k] for k in ("id", "type", "subtype", "name", "producer", "country", "region", "vintage", "abv", "photo_id", "created_by", "created_at", "updated_at")},
+                **{k: row[k] for k in ("id", "type", "subtype", "name", "producer", "country", "region", "vintage", "abv", "photo_id", "rebuy_at", "created_by", "created_at", "updated_at")},
                 "details": json.loads(row["details"]),
                 "provenance": provenance(conn, row["id"]),
                 "bottles": [

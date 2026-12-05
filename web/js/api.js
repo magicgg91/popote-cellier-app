@@ -149,6 +149,7 @@ export const getRecipeWines = (id, day, limit = 3) => api(withQuery(`/api/cellar
 export const getWineRecipes = (id, day, limit = 5) => api(withQuery(`/api/cellar/items/${id}/recipes`, { day, limit }));
 export const getRecipeFamilies = (id) => api(`/api/recipes/${id}/families`);
 export const saveRecipeFamilies = (id, families) => api(`/api/recipes/${id}/families`, { method: "PUT", body: { families } });
+export const setCellarRebuy = (id, on, day) => api(withQuery(`/api/cellar/items/${id}/rebuy`, { day }), { method: "PUT", body: { on } });
 export const reviewCellarItem = (id, body, day) => api(withQuery(`/api/cellar/items/${id}/review`, { day }), { method: "PUT", body });
 export const addCellarTasting = (id, body, day) => api(withQuery(`/api/cellar/items/${id}/tastings`, { day }), { method: "POST", body });
 export const updateCellarTasting = (id, body, day) => api(withQuery(`/api/cellar/tastings/${id}`, { day }), { method: "PUT", body });

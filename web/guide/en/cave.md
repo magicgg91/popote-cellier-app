@@ -15,9 +15,9 @@ Entries are grouped by type (wines, whiskies, rums…). For each one: the number
 - **Drink soon**: the end of the window is near (6 months before, by default);
 - **Past**: the window is over.
 
-Filters combine type, drinking window, colour and place; “Opened” shows the entries with an open bottle, with its level; “None left” shows the entries whose bottles have all been taken out. “Search” finds a wine by name, producer, region or appellation. The Search tab and the home search also find bottles.
+Filters combine type, drinking window, colour and place; “Opened” shows the entries with an open bottle, with its level; “None left” shows the entries whose bottles have all been taken out; “To buy again”, those the household wants to buy again (see below). “Search” finds a wine by name, producer, region or appellation. The Search tab and the home search also find bottles.
 
-On the home screen, the “Drink now” tile shows the bottles to open first (past, then drink soon, then ready), and “Latest tastings” what the household has logged. Add them in Settings › Home, along with the “Add a bottle” shortcut.
+On the home screen, the “Drink now” tile shows the bottles to open first (past, then drink soon, then ready), “To buy again” the wines to buy again, and “Latest tastings” what the household has logged. Add them in Settings › Home, along with the “Add a bottle” shortcut.
 
 ## Adding a bottle
 
@@ -50,6 +50,18 @@ Tap ⋮ next to a bottle:
 “Taken out” keeps the bottles that left, with their date; “Put back” undoes a mistaken take-out.
 
 **My review** is your rating and comment on this wine; the household rating is the average of the reviews. **Tastings** record each bottle opened: the date, the rating, with whom. Everyone edits or deletes their own.
+
+## To buy again
+
+On a wine or spirit entry, “+ To buy again” adds it to the buy-again list, shared by the household; “Remove” takes it off. When you take out the last bottle of an entry, the “Take out” sheet also offers a “To buy again” box, unticked: tick it if you want to buy more.
+
+The mark goes away by itself when this wine is back in the cellar: bottles added to its entry, or a take-out undone with “Put back”.
+
+In the cellar, the “To buy again” filter shows these wines, in the cellar or not, grouped by place of purchase (the latest one recorded on their bottles), otherwise by producer. “Copy the list” copies it all, group by group, to paste wherever you like. This list is never sent to Listo: you buy wine again from a wine shop or a producer, not at the supermarket.
+
+![The “To buy again” filter](images/a-racheter.webp)
+
+On the home screen, the “To buy again” tile shows the latest marked wines with their place of purchase or producer; add it in Settings › Home if you have already customised your home screen.
 
 ## Spirits
 

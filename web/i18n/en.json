@@ -1597,5 +1597,20 @@
   "listo.wait.cancel.of": "Cancel the sending: {names}",
   "listo.wait.state.one": "1 sending on hold",
   "listo.wait.state.other": "{n} sendings on hold",
-  "listo.result.waiting": "On hold: will go by itself"
+  "listo.result.waiting": "On hold: will go by itself",
+  "cellar.rebuy.add": "To buy again",
+  "cellar.rebuy.on": "To buy again",
+  "cellar.rebuy.remove": "Remove",
+  "cellar.rebuy.remove.label": "Remove from the buy-again list",
+  "cellar.rebuy.added": "Added to the buy-again list",
+  "cellar.rebuy.removed": "Removed from the buy-again list",
+  "cellar.rebuy.last": "That was the last bottle.",
+  "cellar.filter.rebuy": "To buy again · {n}",
+  "cellar.rebuy.group.bought": "Bought at",
+  "cellar.rebuy.group.producer": "Producer",
+  "cellar.rebuy.group.none": "Unknown place of purchase",
+  "cellar.rebuy.copy": "Copy the list",
+  "cellar.rebuy.copied": "Buy-again list copied",
+  "home.tile.cellar_rebuy": "To buy again",
+  "home.cellar_rebuy.empty": "Nothing to buy again for now."
 }

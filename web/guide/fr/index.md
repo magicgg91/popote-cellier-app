@@ -24,7 +24,7 @@ Ce guide suit la version installée de l'application et se lit aussi sans résea
 
 ## Cave
 
-- [La cave](cave.md) : vins et spiritueux, ajout par photo de l'étiquette, code-barres ou fiche de La Maison du Whisky, bouteilles entamées et niveau, bouteilles et casiers, dégustations, GrapeMinds.
+- [La cave](cave.md) : vins et spiritueux, ajout par photo de l'étiquette, code-barres ou fiche de La Maison du Whisky, bouteilles entamées et niveau, bouteilles et casiers, dégustations, vins à racheter, GrapeMinds.
 
 ## Pour l'administrateur
 

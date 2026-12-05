@@ -24,7 +24,7 @@ This guide matches the installed version of the app and can also be read offline
 
 ## Cellar
 
-- [The cellar](cave.md): wines and spirits, adding by label photo, barcode or La Maison du Whisky page, opened bottles and level, bottles and racks, tastings, GrapeMinds.
+- [The cellar](cave.md): wines and spirits, adding by label photo, barcode or La Maison du Whisky page, opened bottles and level, bottles and racks, tastings, wines to buy again, GrapeMinds.
 
 ## For the administrator
 

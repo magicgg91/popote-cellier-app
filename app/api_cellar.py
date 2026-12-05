@@ -77,6 +77,11 @@ class TastingIn(Strict):
 class OutIn(Strict):
     status: Literal[cellar.OUT]  # type: ignore[valid-type]
     tasting: TastingIn | None = None
+    rebuy: bool = False
+
+
+class RebuyIn(Strict):
+    on: bool
 
 
 class LevelIn(Strict):
@@ -191,6 +196,12 @@ def delete_item(item_id: int, user_id: int = Depends(current_user_id), conn=Depe
     _run(lambda: cellar.delete_item(conn, item_id, user_id))
 
 
+@router.put("/items/{item_id}/rebuy")
+def rebuy(item_id: int, body: RebuyIn, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    _run(lambda: cellar.set_rebuy(conn, item_id, user_id, body.on))
+    return _item(conn, item_id, user_id, day)
+
+
 @router.put("/items/{item_id}/review")
 def review(item_id: int, body: ReviewIn, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
     _run(lambda: cellar.set_review(conn, item_id, user_id, body.rating, body.comment))
@@ -250,7 +261,7 @@ def set_level(bottle_id: int, body: LevelIn, day: str | None = DAY, user_id: int
 @router.post("/bottles/{bottle_id}/out")
 def take_out(bottle_id: int, body: OutIn, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
     tasting = body.tasting.model_dump() if body.tasting else None
-    item_id = _run(lambda: cellar.take_out(conn, bottle_id, user_id, body.status, _day(day), tasting))
+    item_id = _run(lambda: cellar.take_out(conn, bottle_id, user_id, body.status, _day(day), tasting, body.rebuy))
     return _item(conn, item_id, user_id, day)
 
 
