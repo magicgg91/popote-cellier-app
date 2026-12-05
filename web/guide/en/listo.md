@@ -4,11 +4,11 @@ Popote sends the products to buy again to your Listo shopping lists: each produc
 
 ## Linking your Listo
 
-In Settings › My account › Connections › Listo:
+In Settings › My account › Connections, tap the Listo block to open it:
 
 1. **Your Listo address**: for example `https://listo.example.com`, then “Save”. Each Popote account chooses its own Listo.
 2. **Connect Listo**: Listo opens on the “Authorize an AI assistant” screen. That's normal: it's what Listo calls every app that connects to it. Choose “Read and write”, then “Some lists” and tick your shopping lists. Confirm who you are in Listo (with your password, or with your identity provider if your Listo account signs in that way), then “Authorize”.
-3. Back in Popote, the setting shows “Connected”.
+3. Back in Popote, the Listo block is open and shows “Connected”.
 
 ![The Listo setting, connected](images/listo-reglage.webp)
 

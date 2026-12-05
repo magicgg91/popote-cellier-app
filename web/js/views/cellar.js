@@ -385,7 +385,6 @@ export async function cellarItemView({ params, query, profile, toast }) {
     const choices = item.places_list;
     const dialog = sheet(
       t("cellar.move.title"),
-      h("p", { class: "muted small" }, t("cellar.move.hint")),
       h(
         "div",
         { class: "group" },
@@ -748,7 +747,7 @@ export async function cellarSettingsView({ profile, query, toast }) {
       h("p", { class: "muted small section-help" },
         ai.house.configured ? t("vision.house.on", { model: ai.house.model }) : t("vision.house.off"),
         profile.user.is_admin && " ",
-        profile.user.is_admin && h("a", { href: "#/reglages/comptes?onglet=reglages" }, t("vision.house.admin"))),
+        profile.user.is_admin && h("a", { href: "#/reglages/comptes?onglet=reglages&modele" }, t("vision.house.admin"))),
       h("div", { class: "group" },
         h("a", { class: "row row--link", href: "#/reglages/connexions?ia" },
           h("span", { class: "module-icon module-icon--on" }, icon("ext-link")),

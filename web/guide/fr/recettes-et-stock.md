@@ -4,7 +4,7 @@ Avec les modules Recettes et Stock actifs, une recette sait ce que vous avez dé
 
 ## Que me manque-t-il ?
 
-Sur la fiche d'une recette, choisissez le nombre de personnes, puis « Que me manque-t-il ? ».
+Sur la fiche d'une recette, choisissez le nombre de personnes, puis « Ce qui manque ». L'écran « Que me manque-t-il ? » s'ouvre.
 
 ![Ce qui manque pour une recette](images/manque.webp)
 

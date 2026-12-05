@@ -34,7 +34,7 @@ Dans la partie **Sécurité** de la fiche :
 
 ## Modèle de la maison
 
-Réglages › Administration, onglet **Réglages**, section **Modèle de la maison** (avec le module Cave) : un modèle de vision servi par [Ollama](https://ollama.com) sur le serveur de la famille, que tous les comptes peuvent utiliser pour lire les étiquettes. Il ne demande ni clé ni abonnement, et aucune photo ne quitte le serveur.
+Réglages › Administration, onglet **Réglages**, bloc **Modèle de la maison** (avec le module Cave), à toucher pour l'ouvrir ; fermé, il dit le modèle réglé : un modèle de vision servi par [Ollama](https://ollama.com) sur le serveur de la famille, que tous les comptes peuvent utiliser pour lire les étiquettes. Il ne demande ni clé ni abonnement, et aucune photo ne quitte le serveur.
 
 - **Adresse d'Ollama** : par exemple `http://ollama:11434` si Ollama tourne dans un conteneur voisin.
 - **Modèle** : un modèle de vision déjà téléchargé dans Ollama (`ollama pull qwen2.5vl`, par exemple).
@@ -44,5 +44,9 @@ Réglages › Administration, onglet **Réglages**, section **Modèle de la mais
 « Tester la connexion » vérifie qu'Ollama répond et qu'il a bien ce modèle. « Retirer le modèle de la maison » le désactive pour tout le monde : seuls les comptes qui ont relié leur propre service d'IA peuvent alors lire les étiquettes. Si une adresse est déjà donnée par la configuration du serveur (`POPOTE_OLLAMA_URL`), la page la reprend ; ce qui est enregistré ici la remplace.
 
 Chaque personne choisit ensuite, dans ses propres réglages de la [cave](cave.md), qui lit ses étiquettes : le modèle de la maison, son propre service d'IA, ou l'un puis l'autre.
+
+## Exporter les données de la famille
+
+Dans l'onglet **Réglages**, « Exporter les données de la famille » télécharge un fichier ZIP : toutes les recettes et leurs photos, avec les favoris, notes et réglages de chaque compte, en JSON. Pour une sauvegarde complète du serveur, sauvegardez aussi son dossier des données.
 
 > Il reste toujours au moins un administrateur actif qui se connecte par mot de passe, pour le jour où le fournisseur d'identité serait en panne.

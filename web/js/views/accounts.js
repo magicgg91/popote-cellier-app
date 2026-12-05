@@ -8,7 +8,7 @@ import { MODULE_ICONS, segmentedChoice } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
 import { confirmAction } from "../recipe-ui.js";
-import { houseModelPanel } from "./connections.js";
+import { houseModelFold } from "./connections.js";
 import { exportRow, section, settingsHead as head } from "./settings.js";
 
 function statusBox() {
@@ -81,9 +81,11 @@ export async function accountsView({ profile, query, toast }) {
   const box = h("div", { class: "stack stack--lg" });
   if (current === "settings") {
     const cellar = profile.modules.some((module) => module.id === "cellar" && module.available);
+    const house = cellar ? await houseModelFold({ toast }) : null;
+    if (house && query.has("modele")) house.open = true;
     replaceChildren(
       box,
-      cellar && section("acc-house", t("house.title"), await houseModelPanel({ toast }), h("p", { class: "muted small section-help" }, t("house.privacy"))),
+      cellar && section("acc-shared", t("admin.shared"), h("div", { class: "group" }, house)),
       section(
         "acc-data",
         t("admin.data"),

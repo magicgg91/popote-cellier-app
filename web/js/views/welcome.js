@@ -52,7 +52,6 @@ export function welcomeView({ profile, changeSettings, changeModule, rerender, s
       { class: "stack" },
       h("p", { class: "eyebrow" }, t("welcome.step", { step: 2, total: 2 })),
       h("h1", { class: "display" }, t("welcome.appearance.title")),
-      h("p", { class: "muted" }, t("welcome.appearance.intro")),
       h(
         "div",
         { class: "card stack" },

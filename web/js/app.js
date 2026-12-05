@@ -22,7 +22,7 @@ import { recipesView } from "./views/recipes.js";
 import { passwordView, totpView } from "./views/security.js";
 import { aboutView, appearanceView, modulesView, myAccountView, settingsView } from "./views/settings.js";
 import { signedOutView } from "./views/signed-out.js";
-import { listoElsewhereView, listoSettingsView } from "./views/listo-settings.js";
+import { listoElsewhereView } from "./views/listo-settings.js";
 import { stockProductView, stockQuickView, stockScanView, stockView } from "./views/stock.js";
 import { welcomeView } from "./views/welcome.js";
 
@@ -67,7 +67,7 @@ const ROUTES = [
   { path: /^reglages\/modules$/, view: modulesView, nav: "settings", title: "settings.modules" },
   { path: /^reglages\/apropos$/, view: aboutView, nav: "settings", title: "about.title" },
   { path: /^reglages\/connexions$/, view: connectionsView, nav: "settings", title: "connections.title" },
-  { path: /^reglages\/listo$/, view: listoSettingsView, nav: "settings", title: "listo.title" },
+  { path: /^reglages\/listo$/, redirect: "#/reglages/connexions?listo" },
   { path: /^reglages\/lecture-etiquettes$/, redirect: "#/cave/reglages" },
   { path: /^reglages\/foyers$/, view: householdsView, nav: "settings", title: "households.title" },
   { path: /^reglages\/foyers\/(\d+)$/, view: householdView, nav: "settings", title: "households.title" },
@@ -76,7 +76,7 @@ const ROUTES = [
   { path: /^aide$/, view: guideView, nav: "settings", title: "help.title" },
   { path: /^aide\/([a-z0-9-]+)$/, view: guideView, nav: "settings", title: "help.title" },
   { path: /^reglages\/comptes$/, view: accountsView, nav: "settings", admin: true, title: "admin.title" },
-  { path: /^reglages\/modele-maison$/, redirect: "#/reglages/comptes?onglet=reglages" },
+  { path: /^reglages\/modele-maison$/, redirect: "#/reglages/comptes?onglet=reglages&modele" },
   { path: /^reglages\/comptes\/nouveau$/, view: accountNewView, nav: "settings", admin: true, title: "accounts.add" },
   { path: /^reglages\/comptes\/(\d+)$/, view: accountView, nav: "settings", admin: true, title: "accounts.account" },
   { path: /^bienvenue$/, view: welcomeView, layout: "bare" },

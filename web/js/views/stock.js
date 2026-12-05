@@ -708,7 +708,6 @@ export async function stockProductView({ params, query, mode, profile, toast }) 
           }),
         ),
       canWrite && h("button", { type: "button", class: "btn btn--soft btn--block", onClick: addLotSheet }, icon("plus"), t("stock.lot.add")),
-      product.lots.length > 1 && h("p", { class: "muted small" }, t("stock.lot.order")),
     );
   }
 

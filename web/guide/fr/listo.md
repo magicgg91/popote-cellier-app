@@ -4,11 +4,11 @@ Popote envoie les produits à racheter vers vos listes de courses Listo : chaque
 
 ## Relier votre Listo
 
-Dans Réglages › Mon compte › Connexions › Listo :
+Dans Réglages › Mon compte › Connexions, touchez le bloc Listo pour l'ouvrir :
 
 1. **Adresse de votre Listo** : par exemple `https://listo.exemple.fr`, puis « Enregistrer ». Chaque compte Popote choisit son Listo.
 2. **Connecter Listo** : Listo s'ouvre sur l'écran « Autoriser un assistant IA ». C'est normal : c'est ainsi que Listo appelle toutes les applications qui s'y connectent. Choisissez « Lecture et écriture », puis « Certaines listes » et cochez vos listes de courses. Confirmez qui vous êtes dans Listo (par votre mot de passe, ou par votre fournisseur d'identité si votre compte Listo s'y connecte ainsi), puis « Autoriser ».
-3. De retour dans Popote, le réglage indique « Connecté ».
+3. De retour dans Popote, le bloc Listo est ouvert et indique « Connecté ».
 
 ![Le réglage Listo, connecté](images/listo-reglage.webp)
 

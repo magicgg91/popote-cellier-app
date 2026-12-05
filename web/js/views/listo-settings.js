@@ -1,5 +1,6 @@
-// Réglages › Listo : adresse du Listo de la personne, connexion et déconnexion.
-// La connexion se donne une fois, sur l'écran « Autoriser un assistant IA » de Listo.
+// Bloc Listo de Réglages › Connexions : adresse du Listo de la personne, connexion et
+// déconnexion. La connexion se donne une fois, sur l'écran « Autoriser un assistant IA » de Listo.
+// Listo revient sur #/reglages/connexions?listo&retour=… : le bloc s'ouvre avec le résultat.
 import { ApiError, connectListo, disconnectListo, getListo, getProfile, resumeListo, saveListoUrl } from "../api.js";
 import { field } from "../auth-ui.js";
 import { h, icon, replaceChildren } from "../dom.js";
@@ -9,20 +10,24 @@ import { confirmAction, formatDay } from "../recipe-ui.js";
 
 const RETURNS = ["connected", "denied", "session", "expired", "read_only", "failed", "unreachable"];
 
+export const LISTO_SETTINGS = "#/reglages/connexions?listo";
+
 const errorOf = (error) => (error instanceof ApiError && error.detail && typeof error.detail === "object" ? error.detail : {});
 
-export async function listoSettingsView({ query, state, toast, rerender }) {
+export async function listoPanel({ query, state, toast, rerender }) {
   const data = await getListo();
   // Le profil garde l'état de la liaison : il décide où « Envoyer à Listo » apparaît.
+  // La page se redessine : l'adresse garde « ?listo » pour que le bloc reste ouvert.
   const refresh = async () => {
     state.profile = await getProfile();
+    history.replaceState(null, "", LISTO_SETTINGS);
     rerender();
   };
   const back = query.get("retour");
   const returned = RETURNS.includes(back) ? back : null;
   if (returned) {
     // Une seule fois : l'adresse perd son « ?retour= ».
-    history.replaceState(null, "", "#/reglages/listo");
+    history.replaceState(null, "", LISTO_SETTINGS);
     state.profile = await getProfile();
   }
 
@@ -73,10 +78,10 @@ export async function listoSettingsView({ query, state, toast, rerender }) {
         stop();
         if (result === "none") {
           // Terminée ailleurs (même session dans la fenêtre de Listo) : l'écran se met à jour.
-          if ((await getListo()).status === "connected") location.hash = "#/reglages/listo?retour=connected";
+          if ((await getListo()).status === "connected") location.hash = `${LISTO_SETTINGS}&retour=connected`;
           return;
         }
-        location.hash = `#/reglages/listo?retour=${result}`;
+        location.hash = `${LISTO_SETTINGS}&retour=${result}`;
       } catch {
         // Réseau coupé : nouvel essai au tour suivant.
       } finally {
@@ -111,42 +116,32 @@ export async function listoSettingsView({ query, state, toast, rerender }) {
   const connectButton = (label) => h("button", { type: "button", class: "btn btn--primary btn--block btn--lg", onClick: connect }, icon("link"), t(label));
   const howTo = h("div", { class: "card stack stack--sm" },
     h("p", {}, t("listo.connect.before")),
-    h("ol", { class: "listo-steps" }, ["1", "2", "3"].map((n) => h("li", {}, t(`listo.connect.step${n}`)))),
-    h("p", { class: "muted small" }, t("listo.connect.device")));
+    h("ol", { class: "listo-steps" }, ["1", "2", "3"].map((n) => h("li", {}, t(`listo.connect.step${n}`)))));
 
   let connection = null;
   if (data.url && data.status === "connected") {
-    connection = h("section", { class: "stack", "aria-labelledby": "listo-state" },
-      h("h2", { class: "section-title", id: "listo-state" }, t("listo.connection")),
+    connection = h("div", { class: "stack stack--sm" },
       h("p", { class: "notice notice--success", role: "status" }, icon("check"),
         h("span", {}, t("listo.connected", { date: formatDay(data.connected_at.slice(0, 10), { day: "numeric", month: "long", year: "numeric" }) }))),
-      h("p", { class: "muted small" }, t("listo.connected.hint")),
-      h("button", { type: "button", class: "btn btn--ghost btn--danger-text btn--block", onClick: disconnect }, t("listo.disconnect")));
+      h("div", {}, h("button", { type: "button", class: "btn btn--ghost btn--danger-text btn--fit", onClick: disconnect }, t("listo.disconnect"))));
   } else if (data.url) {
-    connection = h("section", { class: "stack", "aria-labelledby": "listo-state" },
-      h("h2", { class: "section-title", id: "listo-state" }, t("listo.connection")),
+    connection = h("div", { class: "stack stack--sm" },
       data.status === "lost" && h("p", { class: "notice notice--warn", role: "alert" }, t("listo.lost")),
       data.pending && !returned && h("p", { class: "notice", role: "status" }, icon("clock"), h("span", {}, t("listo.pending"))),
       howTo,
       connectButton(data.status === "lost" ? "listo.reconnect" : "listo.connect"));
   }
 
-  const body = h("div", { class: "stack stack--lg" });
+  const body = h("div", { class: "stack" });
   if (data.pending && data.status !== "connected" && !returned) watchReturn();
-  return [
-    h("header", { class: "page-head" },
-      h("a", { class: "icon-btn icon-btn--flat", href: "#/reglages/connexions", "aria-label": t("common.back") }, icon("chev-l")),
-      h("h1", { class: "title page-head__text" }, t("listo.title"))),
-    replaceChildren(body,
-      returned && h("p", { class: `notice ${returned === "connected" ? "notice--success" : "notice--warn"}`, role: "status" },
-        t(`listo.return.${returned}`)),
-      h("p", { class: "muted" }, t("listo.intro")),
-      h("section", { class: "stack stack--sm", "aria-labelledby": "listo-address" },
-        h("h2", { class: "section-title", id: "listo-address" }, t("listo.address")),
-        h("div", { class: "card stack stack--sm" }, url.node, urlProblem, h("div", {}, save))),
-      connection,
-      h("p", { class: "muted small" }, h("a", { href: "#/aide/listo" }, t("listo.help")))),
-  ];
+  replaceChildren(body,
+    returned && h("p", { class: `notice ${returned === "connected" ? "notice--success" : "notice--warn"}`, role: "status" },
+      t(`listo.return.${returned}`)),
+    h("div", { class: "stack stack--sm" }, url.node, urlProblem, h("div", {}, save)),
+    connection,
+    h("p", { class: "muted small" }, h("a", { href: "#/aide/listo" }, t("listo.help"))));
+  // returned : la page doit ouvrir le bloc pour montrer le résultat de la connexion.
+  return { body, returned };
 }
 
 // Fin de l'autorisation dans la fenêtre à part de Listo (sans la session de Popote).

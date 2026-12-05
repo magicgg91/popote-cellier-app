@@ -1,6 +1,6 @@
 # Le mode cuisine
 
-Depuis une recette, « Passer en mode cuisine » affiche les étapes en grand, une à une, pour le nombre de personnes choisi.
+Depuis une recette, « Mode cuisine » affiche les étapes en grand, une à une, pour le nombre de personnes choisi.
 
 ![Le mode cuisine](images/cuisine.webp)
 

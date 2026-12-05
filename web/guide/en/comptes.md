@@ -34,7 +34,7 @@ In the **Security** part of the page:
 
 ## House model
 
-Settings › Administration, **Settings** tab, **House model** section (with the Cellar module): a vision model served by [Ollama](https://ollama.com) on the family server, which every account can use to read labels. It needs no key and no subscription, and no photo leaves the server.
+Settings › Administration, **Settings** tab, **House model** block (with the Cellar module), tap it to open; closed, it shows the model in use: a vision model served by [Ollama](https://ollama.com) on the family server, which every account can use to read labels. It needs no key and no subscription, and no photo leaves the server.
 
 - **Ollama address**: for example `http://ollama:11434` if Ollama runs in a neighbouring container.
 - **Model**: a vision model already downloaded in Ollama (`ollama pull qwen2.5vl`, for example).
@@ -44,5 +44,9 @@ Settings › Administration, **Settings** tab, **House model** section (with the
 “Test the connection” checks that Ollama answers and has that model. “Remove the house model” turns it off for everyone: only accounts that linked their own AI service can then read labels. If an address is already given by the server configuration (`POPOTE_OLLAMA_URL`), the page shows it; what you save here replaces it.
 
 Each person then chooses, in their own [cellar](cave.md) settings, who reads their labels: the house model, their own AI service, or one then the other.
+
+## Exporting the family's data
+
+In the **Settings** tab, “Export the family's data” downloads a ZIP file: all the recipes and their photos, with each account's favourites, notes and settings, as JSON. For a full backup of the server, also back up its data folder.
 
 > There is always at least one active administrator who signs in with a password, for the day the identity provider is down.

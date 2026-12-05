@@ -479,14 +479,14 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
     const vision = settings.vision;
     const way = (iconName, title, hint, onClick, disabled = false) =>
       h("button", { type: "button", class: "choice-card cellar-way", disabled, onClick }, h("span", { class: "module-icon module-icon--on" }, icon(iconName)),
-        h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, title), h("span", { class: "muted small" }, hint)));
+        h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, title), hint && h("span", { class: "muted small" }, hint)));
     replaceChildren(
       box,
       problem && h("p", { class: "notice notice--warn", role: "alert" }, problem),
       h("div", { class: "stack stack--sm" },
         way("camera", t("cellar.add.label"), vision.available ? t(vision.remote ? "cellar.add.label.remote" : "cellar.add.label.local", { service: vision.service }) : t("cellar.add.label.off"), () => photoInput.click(), !vision.available),
         way("barcode", t("cellar.add.barcode"), t("cellar.add.barcode.hint"), barcodePanel),
-        way("pencil", t("cellar.add.manual"), t("cellar.add.manual.hint"), () => showDraft({}))),
+        way("pencil", t("cellar.add.manual"), null, () => showDraft({}))),
       photoInput,
     );
   }

@@ -4,7 +4,7 @@ With the Recipes and Stock modules both on, a recipe knows what you already have
 
 ## What am I missing?
 
-On a recipe page, choose the number of people, then “What am I missing?”.
+On a recipe page, choose the number of people, then “What's missing”. The “What am I missing?” screen opens.
 
 ![What's missing for a recipe](images/manque.webp)
 

@@ -1,6 +1,6 @@
 # Cooking mode
 
-From a recipe, “Switch to cooking mode” shows the steps in large type, one at a time, for the chosen number of people.
+From a recipe, “Cooking mode” shows the steps in large type, one at a time, for the chosen number of people.
 
 ![Cooking mode](images/cuisine.webp)
 
