@@ -1,0 +1,353 @@
+"""API de la cave : cave du foyer affiché, fiches, bouteilles, avis, dégustations,
+emplacements, lecture d'étiquette et code-barres, réglages."""
+
+from __future__ import annotations
+
+from datetime import date, datetime, timezone
+from typing import Literal
+
+from fastapi import APIRouter, Depends, Query, Request
+from pydantic import BaseModel, ConfigDict, Field
+
+from . import cellar, importer, openfoodfacts, photos, vision
+from .auth import current_user_id, module_user, refuse
+from .cellar import CellarError
+from .db import get_db
+from .vision import VisionError
+
+router = APIRouter(prefix="/api/cellar", dependencies=[Depends(module_user("cellar"))])
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class BottleIn(Strict):
+    place_id: int | None = None
+    slot_row: int | None = None
+    slot_col: int | None = None
+    volume_ml: int | None = None
+    price: float | None = None
+    purchased_on: str | None = Field(default=None, max_length=10)
+    purchased_at: str = Field(default="", max_length=500)
+    barcode: str | None = Field(default=None, max_length=20)
+
+
+class ItemIn(Strict):
+    subtype: str = Field(default="", max_length=500)
+    name: str = Field(max_length=500)
+    producer: str = Field(default="", max_length=500)
+    country: str = Field(default="", max_length=500)
+    region: str = Field(default="", max_length=500)
+    vintage: int | None = None
+    abv: float | None = None
+    details: dict = Field(default_factory=dict)
+    photo_id: str | None = Field(default=None, max_length=64)
+
+
+class OriginIn(Strict):
+    source: Literal[cellar.SOURCES]  # type: ignore[valid-type]
+    method: Literal[cellar.METHODS] = "read"  # type: ignore[valid-type]
+    confidence: Literal[cellar.CONFIDENCES]  # type: ignore[valid-type]
+    reader: str = Field(default="", max_length=60)
+
+
+class NewItemIn(ItemIn):
+    household_id: int
+    type: Literal[cellar.TYPES]  # type: ignore[valid-type]
+    bottles: list[BottleIn] = Field(default_factory=list, max_length=cellar.MAX_BOTTLES)
+    # Provenance des champs lus sur une étiquette ou une base, envoyée à la création seulement.
+    origin: dict[str, OriginIn] = Field(default_factory=dict, max_length=40)
+
+
+class BottlesIn(Strict):
+    bottles: list[BottleIn] = Field(min_length=1, max_length=cellar.MAX_BOTTLES)
+
+
+class TastingIn(Strict):
+    tasted_on: str | None = Field(default=None, max_length=10)
+    rating: float | None = None
+    comment: str = Field(default="", max_length=5000)
+    guests: list[str] = Field(default_factory=list, max_length=cellar.MAX_GUESTS)
+
+
+class OutIn(Strict):
+    status: Literal[cellar.OUT]  # type: ignore[valid-type]
+    tasting: TastingIn | None = None
+
+
+class SwapIn(Strict):
+    other_id: int
+
+
+class ReviewIn(Strict):
+    rating: float | None = None
+    comment: str = Field(default="", max_length=5000)
+
+
+class PlaceIn(Strict):
+    room: str = Field(max_length=200)
+    name: str = Field(max_length=200)
+    kind: Literal[cellar.PLACE_KINDS]  # type: ignore[valid-type]
+    rows: int | None = None
+    cols: int | None = None
+    position: int = 0
+
+
+class NewPlaceIn(PlaceIn):
+    household_id: int
+
+
+class SettingsIn(Strict):
+    hidden_types: list[Literal[cellar.TYPES]] | None = Field(default=None, max_length=10)  # type: ignore[valid-type]
+    alert_months: int | None = None
+
+
+class LabelIn(Strict):
+    household_id: int
+    photo_id: str = Field(max_length=64)
+
+
+def _run(action):
+    try:
+        return action()
+    except CellarError as error:
+        refuse(error.code, error.status)
+
+
+def _day(day: str | None) -> date:
+    """Jour de l'appareil (fenêtres de dégustation, date d'une sortie), sinon le jour UTC."""
+    if day:
+        try:
+            return date.fromisoformat(day)
+        except ValueError:
+            refuse("date_invalid", 422)
+    return datetime.now(timezone.utc).date()
+
+
+DAY = Query(default=None, max_length=10)
+
+
+def _item(conn, item_id: int, user_id: int, day: str | None = None) -> dict:
+    return _run(lambda: cellar.item(conn, item_id, user_id, _day(day)))
+
+
+def _item_fields(body: ItemIn) -> dict:
+    return body.model_dump(include={"subtype", "name", "producer", "country", "region", "vintage", "abv", "details", "photo_id"})
+
+
+# --- Lecture
+
+
+@router.get("")
+def overview(household: int | None = None, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    return _run(lambda: cellar.overview(conn, user_id, household, _day(day)))
+
+
+@router.get("/search")
+def search(
+    q: str = Query(default="", max_length=200), limit: int = Query(default=5, ge=1, le=50), day: str | None = DAY,
+    user_id: int = Depends(current_user_id), conn=Depends(get_db),
+) -> dict:
+    return _run(lambda: cellar.search(conn, user_id, q, _day(day), limit))
+
+
+@router.get("/items/{item_id}")
+def get_item(item_id: int, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    return _item(conn, item_id, user_id, day)
+
+
+# --- Fiches
+
+
+@router.post("/items", status_code=201)
+def create_item(body: NewItemIn, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    data = {**_item_fields(body), "type": body.type}
+    origin = {field: value.model_dump() for field, value in body.origin.items()}
+    item_id = _run(lambda: cellar.create_item(conn, user_id, body.household_id, data, [b.model_dump() for b in body.bottles], origin))
+    return _item(conn, item_id, user_id, day)
+
+
+@router.put("/items/{item_id}")
+def update_item(item_id: int, body: ItemIn, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    _run(lambda: cellar.update_item(conn, item_id, user_id, _item_fields(body)))
+    return _item(conn, item_id, user_id, day)
+
+
+@router.delete("/items/{item_id}", status_code=204)
+def delete_item(item_id: int, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> None:
+    _run(lambda: cellar.delete_item(conn, item_id, user_id))
+
+
+@router.put("/items/{item_id}/review")
+def review(item_id: int, body: ReviewIn, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    _run(lambda: cellar.set_review(conn, item_id, user_id, body.rating, body.comment))
+    return _item(conn, item_id, user_id, day)
+
+
+@router.post("/items/{item_id}/tastings", status_code=201)
+def add_tasting(item_id: int, body: TastingIn, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    _run(lambda: cellar.add_tasting(conn, item_id, user_id, body.model_dump(), _day(day)))
+    return _item(conn, item_id, user_id, day)
+
+
+@router.put("/tastings/{tasting_id}")
+def update_tasting(tasting_id: int, body: TastingIn, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    item_id = _run(lambda: cellar.update_tasting(conn, tasting_id, user_id, body.model_dump(), _day(day)))
+    return _item(conn, item_id, user_id, day)
+
+
+@router.delete("/tastings/{tasting_id}")
+def delete_tasting(tasting_id: int, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    item_id = _run(lambda: cellar.delete_tasting(conn, tasting_id, user_id))
+    return _item(conn, item_id, user_id, day)
+
+
+# --- Bouteilles : chaque réponse renvoie la fiche à jour.
+
+
+@router.post("/items/{item_id}/bottles", status_code=201)
+def add_bottles(item_id: int, body: BottlesIn, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    _run(lambda: cellar.add_bottles(conn, item_id, user_id, [b.model_dump() for b in body.bottles]))
+    return _item(conn, item_id, user_id, day)
+
+
+@router.put("/bottles/{bottle_id}")
+def update_bottle(bottle_id: int, body: BottleIn, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    item_id = _run(lambda: cellar.update_bottle(conn, bottle_id, user_id, body.model_dump()))
+    return _item(conn, item_id, user_id, day)
+
+
+@router.post("/bottles/{bottle_id}/swap", status_code=204)
+def swap(bottle_id: int, body: SwapIn, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> None:
+    _run(lambda: cellar.swap_bottles(conn, bottle_id, body.other_id, user_id))
+
+
+@router.post("/bottles/{bottle_id}/open")
+def open_bottle(bottle_id: int, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    item_id = _run(lambda: cellar.open_bottle(conn, bottle_id, user_id, _day(day)))
+    return _item(conn, item_id, user_id, day)
+
+
+@router.post("/bottles/{bottle_id}/out")
+def take_out(bottle_id: int, body: OutIn, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    tasting = body.tasting.model_dump() if body.tasting else None
+    item_id = _run(lambda: cellar.take_out(conn, bottle_id, user_id, body.status, _day(day), tasting))
+    return _item(conn, item_id, user_id, day)
+
+
+@router.post("/bottles/{bottle_id}/restore")
+def restore(bottle_id: int, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    item_id = _run(lambda: cellar.restore(conn, bottle_id, user_id))
+    return _item(conn, item_id, user_id, day)
+
+
+@router.delete("/bottles/{bottle_id}")
+def delete_bottle(bottle_id: int, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    item_id = _run(lambda: cellar.delete_bottle(conn, bottle_id, user_id))
+    return _item(conn, item_id, user_id, day)
+
+
+# --- Emplacements : chaque changement renvoie la liste à jour du foyer.
+
+
+@router.get("/places")
+def list_places(household: int, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    return _run(lambda: cellar.places(conn, household, user_id))
+
+
+@router.get("/places/{place_id}")
+def get_place(place_id: int, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    return _run(lambda: cellar.place(conn, place_id, user_id))
+
+
+@router.post("/places", status_code=201)
+def add_place(body: NewPlaceIn, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    data = body.model_dump(exclude={"household_id"})
+    place_id = _run(lambda: cellar.add_place(conn, body.household_id, user_id, data))
+    return {**cellar.places(conn, body.household_id, user_id), "id": place_id}
+
+
+@router.put("/places/{place_id}")
+def update_place(place_id: int, body: PlaceIn, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    household_id = _run(lambda: cellar.update_place(conn, place_id, user_id, body.model_dump()))
+    return cellar.places(conn, household_id, user_id)
+
+
+@router.delete("/places/{place_id}")
+def delete_place(place_id: int, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    household_id = _run(lambda: cellar.delete_place(conn, place_id, user_id))
+    return cellar.places(conn, household_id, user_id)
+
+
+# --- Réglages de la personne
+
+
+@router.get("/settings")
+def get_settings(request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    state = request.app.state
+    return {**cellar.settings(conn, user_id), "vision": vision.available(conn, state.settings, state.sealer)}
+
+
+@router.put("/settings")
+def put_settings(body: SettingsIn, request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    _run(lambda: cellar.update_settings(conn, user_id, body.hidden_types, body.alert_months))
+    return get_settings(request, user_id, conn)
+
+
+# --- Ajout d'une bouteille : photo de l'étiquette ou code-barres. Rien n'est enregistré
+# ici ; la page montre le brouillon à relire avant de créer la fiche.
+
+
+@router.post("/label")
+def read_label(body: LabelIn, request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    """Lit l'étiquette d'une photo déjà envoyée (POST /api/photos). La photo devient celle de la fiche."""
+    _run(lambda: cellar.require(conn, body.household_id, user_id, write=True))
+    state = request.app.state
+    path = photos.file_path(state.settings.data_dir, body.photo_id, "full")
+    if not photos.exists(conn, body.photo_id) or not path.exists():
+        refuse("photo_invalid", 422)
+    try:
+        result = vision.read(conn, state.settings, state.sealer, path.read_bytes())
+    except VisionError as error:
+        refuse(error.code, error.status)
+    fields = result["fields"]
+    fields["photo_id"] = body.photo_id
+    result["origin"]["photo"] = {"source": "label", "method": "read", "confidence": "high", "reader": result["reader"]}
+    result["matches"] = cellar.matches(
+        conn, body.household_id, user_id, fields["type"], fields.get("name", ""), fields.get("producer", ""), fields.get("vintage"),
+    )
+    return result
+
+
+@router.get("/barcode/{code}")
+def barcode(code: str, household: int, request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    """Bouteille déjà connue du foyer par son code-barres, sinon brouillon lu sur Open Food Facts."""
+    _run(lambda: cellar.require(conn, household, user_id, write=True))
+    if not openfoodfacts.valid_barcode(code):
+        refuse("barcode_invalid", 422)
+    known = cellar.find_by_barcode(conn, household, user_id, code)
+    if known is not None:
+        return {"barcode": code, "item_id": known}
+    try:
+        found = openfoodfacts.lookup(code)
+    except openfoodfacts.Unavailable:
+        return {"barcode": code, "item_id": None, "found": False, "unavailable": True}
+    if found is None:
+        return {"barcode": code, "item_id": None, "found": False}
+    source = found["fields"]
+    fields: dict = {"name": source.get("name", ""), "producer": source.get("brand", ""), "photo_id": None, "details": {}}
+    origin = {}
+    for ours, theirs in (("name", "name"), ("producer", "brand")):
+        if fields[ours] and theirs in found["provenance"]:
+            origin[ours] = {"source": "openfoodfacts", "method": "read", "confidence": found["provenance"][theirs], "reader": ""}
+    photo_url = source.get("photo_url")
+    if photo_url:
+        # La photo est gardée tout de suite ; sans fiche enregistrée, elle part avec les photos orphelines.
+        try:
+            _, _, content = importer.fetch(photo_url, photos.MAX_BYTES, accept="image/avif,image/webp,image/*;q=0.8", user_agent=openfoodfacts.USER_AGENT)
+            fields["photo_id"] = photos.store(conn, request.app.state.settings.data_dir, content, user_id)["id"]
+            origin["photo"] = {"source": "openfoodfacts", "method": "read", "confidence": "high", "reader": ""}
+        except (importer.ImportFailed, photos.InvalidImage):
+            pass
+    return {"barcode": code, "item_id": None, "found": True, "fields": fields, "origin": origin}
