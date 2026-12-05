@@ -1004,7 +1004,8 @@ export async function cellarItemView({ params, query, profile, toast }) {
     drawTabs();
     replaceChildren(
       box,
-      // La carte du haut et les détails, puis les onglets et le bas de fiche.
+      // Sur ordinateur, deux colonnes : la carte du haut et les détails à gauche,
+      // les onglets et le bas de fiche à droite.
       h(
         "div",
         { class: "item-side" },

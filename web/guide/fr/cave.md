@@ -48,6 +48,10 @@ Dessous, la carte **Détails** montre tous les champs de la fiche, en cases sur 
 
 Le premier onglet s'ouvre d'office ; celui que vous choisissez le reste tant que vous êtes sur la fiche.
 
+Sur un ordinateur, la fiche tient sur deux colonnes : à gauche, la photo et les détails restent en vue ; à droite, les onglets.
+
+![La fiche sur un ordinateur](images/cave-fiche-ordinateur.webp)
+
 ### Changer la quantité d'un geste
 
 ![La quantité en haut de la fiche](images/cave-quantite.webp)

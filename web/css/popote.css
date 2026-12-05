@@ -801,6 +801,11 @@ select.field { padding-right: 8px; }
   .view--wide .sheet-body { margin-top: 0; padding-left: 0; padding-right: 0; padding-bottom: var(--space-2); border-radius: 0; }
   .view--wide .edit { margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-4)) 0; }
 
+  /* Fiche de la cave : deux colonnes ; à gauche, la carte du haut et les détails restent en vue. */
+  .view--wide .item-layout { display: grid; grid-template-columns: minmax(360px, 420px) minmax(0, 1fr); gap: 20px; align-items: start; }
+  .view--wide .item-side, .view--wide .item-main { gap: var(--space-2); }
+  .view--wide .item-side { position: sticky; top: var(--space-2); max-height: calc(100vh - 2 * var(--space-2)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 2px; margin: -2px; }
+
   /* Accueil : quatre colonnes ; une moitié en prend deux, la pleine largeur toute la ligne. */
   .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
   .tile--half { grid-column: span 2; }

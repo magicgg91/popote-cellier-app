@@ -48,6 +48,10 @@ Below, the **Details** card shows all the fields of the entry, in boxes on two c
 
 The first tab opens by default; the one you pick stays selected while you are on the entry.
 
+On a computer, the entry is laid out in two columns: on the left, the photo and the details stay in view; on the right, the tabs.
+
+![The entry on a computer](images/cave-fiche-ordinateur.webp)
+
 ### Change the quantity in one tap
 
 ![The quantity at the top of the entry](images/cave-quantite.webp)
