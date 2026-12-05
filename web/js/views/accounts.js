@@ -2,13 +2,14 @@
 // export de la famille.
 import {
   adminAccept, adminAccounts, adminChange, adminCreate, adminDisableTotp, adminGrantModule, adminRefuse, adminResetPassword, adminUnlinkOidc,
+  ApiError, getSecrets, saveOidcSecret,
 } from "../api.js";
 import { authError, field, submitter } from "../auth-ui.js";
 import { MODULE_ICONS, segmentedChoice } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
 import { confirmAction } from "../recipe-ui.js";
-import { houseModelFold } from "./connections.js";
+import { fold, houseModelFold } from "./connections.js";
 import { exportRow, section, settingsHead as head } from "./settings.js";
 
 function statusBox() {
@@ -70,6 +71,63 @@ function requestCard(request, refresh, toast) {
 // dans l'adresse (?onglet=reglages) : retour et liens y ramènent.
 export const ADMIN_SETTINGS = "#/reglages/comptes?onglet=reglages";
 
+// Administration › Réglages › Connexion avec le fournisseur OIDC : le secret du client, gardé
+// chiffré en base. Le serveur ne le renvoie jamais : seulement ses quatre derniers caractères.
+function oidcFold(initial, toast) {
+  const box = fold("a-oidc", "shield", t("admin.oidc.title", { name: initial.name }));
+  let oidc = initial;
+  const problem = h("div", { class: "form-errors", role: "alert", tabindex: "-1" });
+
+  async function save(value, message) {
+    replaceChildren(problem);
+    try {
+      oidc = (await saveOidcSecret(value)).oidc;
+      toast(message);
+      draw();
+    } catch (error) {
+      const code = error instanceof ApiError && error.detail?.code;
+      replaceChildren(problem, h("p", {}, t(code === "oidc_secret_invalid" || code === "oidc_secret_required" ? `admin.oidc.error.${code}` : "error.server")));
+      problem.focus();
+    }
+  }
+
+  function draw() {
+    const input = h("input", { class: "field secret-text", id: "oidc-secret", type: "password", autocomplete: "off", spellcheck: "false", maxlength: "500", placeholder: t("admin.oidc.placeholder") });
+    const submit = h("button", { type: "submit", class: "btn btn--primary btn--fit" }, t(oidc.secret_set ? "admin.oidc.replace" : "common.save"));
+    const form = h("form", { class: "stack stack--sm", novalidate: true },
+      h("label", { class: "label", for: "oidc-secret" }, t(oidc.secret_set ? "admin.oidc.new" : "admin.oidc.secret")), input, h("div", {}, submit));
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!input.value.trim()) return input.focus();
+      submit.disabled = true;
+      await save(input.value.trim(), t("admin.oidc.saved"));
+      submit.disabled = false;
+    });
+    box.state.textContent = oidc.secret_set ? t("admin.oidc.state.on", { hint: oidc.secret_hint }) : t("admin.oidc.state.off");
+    box.element.querySelector(".module-icon").classList.toggle("module-icon--on", oidc.secret_set);
+    replaceChildren(
+      box.body,
+      h("div", { class: "stack stack--xs" },
+        h("p", { class: "small" }, h("span", { class: "muted" }, t("admin.oidc.issuer")), h("br", {}), h("span", { class: "pre-line" }, oidc.issuer)),
+        h("p", { class: "small" }, h("span", { class: "muted" }, t("admin.oidc.client")), h("br", {}), oidc.client_id),
+        h("p", { class: "muted small" }, t("admin.oidc.from_env"))),
+      oidc.secret_set
+        ? h("p", { class: "notice notice--success", role: "status" }, icon("lock"), h("span", {}, oidc.secret_hint ? t("admin.oidc.saved.hint", { hint: oidc.secret_hint }) : t("admin.oidc.saved")))
+        : h("p", { class: "notice notice--warn", role: "status" }, icon("info"), h("span", {}, t("admin.oidc.missing", { name: oidc.name }))),
+      problem,
+      form,
+      oidc.secret_set && h("div", { class: "row-actions row-actions--wrap" },
+        h("button", { type: "button", class: "btn btn--ghost btn--danger-text btn--fit", onClick: async () => {
+          const ok = await confirmAction({ title: t("admin.oidc.remove.title"), text: t("admin.oidc.remove.text", { name: oidc.name }), confirm: t("admin.oidc.remove"), danger: true });
+          if (ok) await save("", t("admin.oidc.removed"));
+        } }, t("admin.oidc.remove"))),
+      h("p", { class: "muted small" }, t("admin.oidc.sealed")),
+    );
+  }
+  draw();
+  return box.element;
+}
+
 function adminTabs(current) {
   const tab = (id, href) =>
     h("a", { class: "tabs__tab", href, "aria-current": current === id ? "page" : null, "data-focus-key": `tab:${id}` }, t(`admin.tab.${id}`));
@@ -83,8 +141,12 @@ export async function accountsView({ profile, query, toast }) {
     const cellar = profile.modules.some((module) => module.id === "cellar" && module.available);
     const house = cellar ? await houseModelFold({ toast }) : null;
     if (house && query.has("modele")) house.open = true;
+    const secrets = await getSecrets();
     replaceChildren(
       box,
+      secrets.master_key === "file" &&
+        h("p", { class: "notice notice--warn", role: "status" }, icon("lock"), h("span", {}, t("admin.key.file"), " ", h("a", { href: "#/aide/reglages" }, t("admin.key.how")))),
+      secrets.oidc.enabled && section("acc-login", t("admin.login"), h("div", { class: "group" }, oidcFold(secrets.oidc, toast))),
       cellar && section("acc-shared", t("admin.shared"), h("div", { class: "group" }, house)),
       section(
         "acc-data",

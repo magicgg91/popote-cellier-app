@@ -43,6 +43,10 @@ Voir [Les foyers](foyers.md).
 
 Pour l'administrateur seulement : les comptes de la famille, le **modèle de la maison** (le modèle de vision du serveur, qui lit les étiquettes pour tous) et l'export des données de toute la famille. Voir [Les comptes de la famille](comptes.md).
 
+Si le serveur est relié à un fournisseur d'identité, la section **Connexion** de l'onglet Réglages garde le **secret du client** donné par le fournisseur : collez-le, puis « Enregistrer ». Il est chiffré sur le serveur et n'est plus jamais affiché, seulement ses quatre derniers caractères. Tant qu'il manque, le bouton « Se connecter avec … » reste caché.
+
+Le serveur chiffre ses secrets (sessions, secret du fournisseur, clés d'API, double authentification) avec une **clé de chiffrement** donnée par la variable `POPOTE_SECRET_KEY`. Si l'onglet Réglages signale qu'elle est encore dans un fichier, copiez le contenu du fichier `secret.key` du dossier des données dans cette variable (fichier `.env` à côté de `compose.yaml`), puis relancez le conteneur : le fichier est alors supprimé. Gardez une copie de cette clé à part : sans elle, chacun doit ressaisir ses clés d'API et refaire sa double authentification.
+
 ## Aide et À propos
 
 **Aide** ouvre ce guide. **À propos** donne la version en service (un lien vers son code), et dit si une mise à jour est disponible : la vérification se fait toute seule, au plus toutes les six heures, et le bouton à côté la refait tout de suite. Pour mettre à jour, récupérez la nouvelle image et relancez le conteneur. La page mène aussi au projet sur GitHub, et donne la licence et la source des données des produits scannés (Open Food Facts).

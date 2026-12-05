@@ -181,5 +181,7 @@ export const saveAiService = (body) => api("/api/me/ai", { method: "PUT", body }
 export const testAiService = () => api("/api/me/ai/test", { method: "POST" });
 // Modèle de la maison (serveur Ollama), réglé par l'administrateur.
 export const getHouseModel = () => api("/api/admin/house-model");
+export const getSecrets = () => api("/api/admin/secrets");
+export const saveOidcSecret = (secret) => api("/api/admin/secrets/oidc", { method: "PUT", body: { secret } });
 export const saveHouseModel = (body) => api("/api/admin/house-model", { method: "PUT", body });
 export const testHouseModel = () => api("/api/admin/house-model/test", { method: "POST" });
