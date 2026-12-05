@@ -15,19 +15,20 @@ Les fiches sont rangées par type (vins, whiskys, rhums…). Pour chacune : le n
 - **Bientôt passé** : la fin de la période approche (6 mois avant, par défaut) ;
 - **Passé** : la période est finie.
 
-Les filtres croisent le type, la période de garde, la couleur et l'emplacement ; « Plus en cave » montre les fiches dont toutes les bouteilles sont sorties. « Chercher » trouve un vin par son nom, son domaine, sa région ou son appellation. L'onglet Chercher et la recherche de l'accueil trouvent aussi les bouteilles.
+Les filtres croisent le type, la période de garde, la couleur et l'emplacement ; « Entamées » montre les fiches qui ont une bouteille ouverte, avec son niveau ; « Plus en cave » montre les fiches dont toutes les bouteilles sont sorties. « Chercher » trouve un vin par son nom, son domaine, sa région ou son appellation. L'onglet Chercher et la recherche de l'accueil trouvent aussi les bouteilles.
 
 Sur l'accueil, la tuile « À boire » montre les bouteilles à ouvrir en priorité (passées, puis bientôt passées, puis à boire), et « Dernières dégustations » ce que le foyer a noté. Elles s'ajoutent dans Réglages › Accueil, avec le raccourci « Ajouter une bouteille ».
 
 ## Ajouter une bouteille
 
-Le bouton + propose trois façons :
+Le bouton + propose quatre façons :
 
 - **Photographier l'étiquette** : un modèle de vision lit l'étiquette et préremplit la fiche (nom, domaine, millésime, appellation, couleur…). Selon votre réglage (réglages de la cave, plus bas), la photo est lue par le modèle de la maison, sur le serveur de la famille, ou envoyée à votre propre service d'IA ; l'écran le dit avant la photo.
 - **Scanner le code-barres** : surtout utile pour les spiritueux ; le nom et la marque viennent d'Open Food Facts quand il les connaît. Une bouteille déjà en cave ouvre directement sa fiche, sur « Ajouter des bouteilles ».
+- **Fiche de La Maison du Whisky** : pour un spiritueux, collez l'adresse de sa page sur whisky.fr ; Popote lit le nom, la distillerie, le pays, la région, le degré, l'âge, la catégorie, l'embouteilleur, la tourbe et la photo. La fiche garde un lien vers la page.
 - **Saisir à la main** : le nom suffit ; le reste peut attendre.
 
-Rien n'est enregistré avant « Ajouter à la cave » : relisez le brouillon. Les champs repris d'une étiquette ou d'une base portent une pastille (« Étiquette », « Open Food Facts », « GrapeMinds », « À vérifier ») qui disparaît dès que vous changez le champ. Si la cave a déjà une fiche du même nom, Popote propose d'y ajouter les bouteilles plutôt que d'en créer une seconde.
+Rien n'est enregistré avant « Ajouter à la cave » : relisez le brouillon. Les champs repris d'une étiquette ou d'une base portent une pastille (« Étiquette », « Open Food Facts », « whisky.fr », « GrapeMinds », « À vérifier ») qui disparaît dès que vous changez le champ. Si la cave a déjà une fiche du même nom, Popote propose d'y ajouter les bouteilles plutôt que d'en créer une seconde.
 
 En bas du brouillon, choisissez le nombre de bouteilles, leur emplacement, leur contenance et leur prix. Dans un casier, elles prennent les premières cases libres ; déplacez-les ensuite si besoin.
 
@@ -40,13 +41,32 @@ La fiche réunit les détails du vin (chaque champ importé garde sa source), sa
 Touchez ⋮ à côté d'une bouteille :
 
 - **Sortir de la cave** : bue, offerte ou cassée. Pour une bouteille bue, vous pouvez noter la dégustation tout de suite (note, commentaire, avec qui, date).
-- **Entamer** : pour une bouteille ouverte qui n'est pas finie (un whisky, un vin doux) ; elle reste en cave, marquée « Entamée ».
+- **Entamer** : pour une bouteille ouverte qui n'est pas finie (un whisky, un vin doux) ; elle reste en cave, marquée « Entamée » (voir plus bas).
 - **Déplacer** : vers un autre emplacement ; pour un casier, vous choisissez ensuite la case.
 - **Retirer** : seulement pour une erreur de saisie. Une bouteille bue ou offerte se sort plutôt, pour garder son historique.
 
 « Sorties » garde les bouteilles parties, avec leur date ; « Remettre en cave » annule une sortie faite par erreur.
 
 **Mon avis** est votre note et votre commentaire sur ce vin ; la note du foyer est la moyenne des avis. Les **dégustations** gardent chaque bouteille ouverte : la date, la note, avec qui. Chacun modifie ou supprime les siennes.
+
+## Les spiritueux
+
+Le formulaire d'un spiritueux s'adapte à son type :
+
+- **Whisky** : catégorie (single malt, blend, bourbon…), embouteilleur (officiel ou indépendant), âge, fût, tourbe, et trois cases : non filtré à froid, sans colorant, édition limitée ;
+- **Rhum** : catégorie (agricole, traditionnel, mélasse, épicé ou arrangé), zone, âge, fût, sucre ajouté (g/L) ;
+- **Gin** : style (London dry, Old Tom…), botaniques.
+
+Les notes de référence (nez, bouche, finale) sont celles du producteur ou d'un caviste ; votre propre avis va dans « Mon avis ». Sur la fiche, les cases cochées apparaissent en pastilles sous le nom.
+
+### Une bouteille entamée
+
+![Le niveau d'une bouteille entamée](images/spiritueux-niveau.webp)
+
+Touchez une bouteille entamée : la feuille donne sa date d'ouverture et son **niveau**, par quarts (pleine, ¾, ½, ¼). La jauge se retrouve dans la liste et dans les casiers.
+
+- **Bouteille terminée** : elle sort de la cave, comme bue ; noter la dégustation est facultatif.
+- **Pas entamée finalement** : elle redevient une bouteille fermée.
 
 ## Compléter un vin avec GrapeMinds
 

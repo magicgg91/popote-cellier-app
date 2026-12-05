@@ -34,7 +34,7 @@ GRID_MAX = 30
 MAX_BOTTLES = 120
 MAX_GUESTS = 20
 CONFIDENCES = ("high", "medium", "low")
-SOURCES = ("label", "openfoodfacts", "grapeminds")
+SOURCES = ("label", "openfoodfacts", "grapeminds", "lmdw")
 METHODS = ("read", "deduced")
 # Champs d'une fiche (colonnes) et détails propres à chaque type (JSON).
 ITEM_FIELDS = ("subtype", "name", "producer", "country", "region", "vintage", "abv")
@@ -42,7 +42,23 @@ WINE_DETAILS = (
     "appellation", "color", "grapes", "drink_from", "drink_until", "peak", "serving_temp", "decanting", "pairings",
     "description", "tasting_note", "pairing_note", "window_note", "flavor",
 )
-SPIRIT_DETAILS = ("age", "cask", "style", "botanicals", "pairings")
+SPIRIT_DETAILS = (
+    "category", "age", "cask", "style", "botanicals", "pairings", "bottler", "peat",
+    "non_chill_filtered", "natural_color", "limited_edition", "sugar", "nose", "palate", "finish", "source_url",
+)
+# Catégories proposées par type (codes traduits dans l'interface) ; le style d'un gin reste libre
+# (codes proposés dans l'interface, texte accepté).
+CATEGORIES = {
+    "whisky": ("single_malt", "blended_malt", "single_grain", "blend", "bourbon", "rye", "other"),
+    "rum": ("agricole", "traditional", "molasses", "spiced", "other"),
+}
+BOTTLERS = ("official", "independent")
+PEATS = ("none", "light", "peated")
+FLAGS = ("non_chill_filtered", "natural_color", "limited_edition")
+# Notes de référence d'un spiritueux (nez, bouche, finale).
+NOTE_DETAILS = ("nose", "palate", "finish")
+NOTE_MAX = 1000
+LEVELS = (1, 2, 3, 4)
 LIST_DETAILS = ("grapes", "botanicals", "pairings")
 YEAR_DETAILS = ("drink_from", "drink_until", "peak")
 # Textes longs (souvent venus de GrapeMinds) et profil de goût (chaque trait de 0 à 5).
@@ -315,6 +331,34 @@ def clean_details(item_type: str, details: dict | None) -> dict:
                 raise CellarError("color_invalid")
         elif key == "age":
             value = _int(value, 0, 100, "age_invalid")
+        elif key == "category":
+            value = value or None
+            if value is not None and value not in CATEGORIES.get(item_type, ()):
+                raise CellarError("category_invalid")
+        elif key == "bottler":
+            value = value or None
+            if value is not None and value not in BOTTLERS:
+                raise CellarError("details_invalid")
+        elif key == "peat":
+            value = value or None
+            if value is not None and value not in PEATS:
+                raise CellarError("details_invalid")
+        elif key in FLAGS:
+            if value not in (None, False, True):
+                raise CellarError("details_invalid")
+            value = value or None
+        elif key == "sugar":
+            # Sucre ajouté en grammes par litre.
+            value = _number(value, 0, 500, "sugar_invalid")
+        elif key == "source_url":
+            # Fiche d'origine (La Maison du Whisky…), ouverte par un lien.
+            value = str(value or "").strip()
+            if value and (not value.startswith("https://") or len(value) > 500 or any(c.isspace() for c in value)):
+                raise CellarError("details_invalid")
+        elif key in NOTE_DETAILS:
+            value = str(value or "").strip()
+            if len(value) > NOTE_MAX:
+                raise CellarError("details_invalid")
         elif key == "decanting":
             # Minutes en carafe.
             value = _int(value, 0, 1440, "details_invalid")
@@ -485,11 +529,14 @@ def _summary(row, bottles: list, access: dict, today: date, alert_months: int, r
         "color": details.get("color"),
         "appellation": details.get("appellation", ""),
         "age": details.get("age"),
+        "category": details.get("category"),
         "drink_from": details.get("drink_from"),
         "drink_until": details.get("drink_until"),
         "photo_id": row["photo_id"],
         "count": len(present),
         "opened": sum(b["status"] == "opened" for b in present),
+        # Bouteilles entamées : date d'ouverture et niveau, pour la liste.
+        "open_bottles": [{"opened_on": b["opened_on"], "level": b["level"]} for b in present if b["status"] == "opened"],
         "out": len(visible) - len(present),
         "places": sorted({b["place_id"] for b in present if b["place_id"] is not None}),
         "window": _now_status(details, today, alert_months) if present else None,
@@ -559,7 +606,7 @@ def item(conn: sqlite3.Connection, item_id: int, user_id: int, today: date) -> d
     places = {p["id"]: p for p in _places(conn, row["household_id"])}
     result["bottles"] = [
         {
-            **{k: b[k] for k in ("id", "place_id", "slot_row", "slot_col", "volume_ml", "price", "purchased_on", "purchased_at", "barcode", "status", "opened_on", "out_on", "created_at")},
+            **{k: b[k] for k in ("id", "place_id", "slot_row", "slot_col", "volume_ml", "price", "purchased_on", "purchased_at", "barcode", "status", "opened_on", "level", "out_on", "created_at")},
             "place": {"room": places[b["place_id"]]["room"], "name": places[b["place_id"]]["name"]} if b["place_id"] in places else None,
         }
         for b in bottles
@@ -610,7 +657,7 @@ def place(conn: sqlite3.Connection, place_id: int, user_id: int) -> dict:
     """Un emplacement et ce qu'il contient : cases occupées d'une grille, bouteilles sans case."""
     row, access = _place_row(conn, place_id, user_id)
     bottles = conn.execute(
-        "SELECT b.id, b.item_id, b.slot_row, b.slot_col, b.status, b.volume_ml, i.type, i.name, i.vintage, i.producer, i.details"
+        "SELECT b.id, b.item_id, b.slot_row, b.slot_col, b.status, b.level, b.volume_ml, i.type, i.name, i.vintage, i.producer, i.details"
         " FROM cellar_bottles b JOIN cellar_items i ON i.id = b.item_id"
         " WHERE b.place_id = ? AND b.status IN ('cellar', 'opened') ORDER BY b.slot_row, b.slot_col, fold(i.name), b.id",
         (place_id,),
@@ -623,7 +670,7 @@ def place(conn: sqlite3.Connection, place_id: int, user_id: int) -> dict:
             continue
         details = json.loads(b["details"])
         shown.append({
-            **{k: b[k] for k in ("id", "item_id", "slot_row", "slot_col", "status", "volume_ml", "type", "name", "vintage", "producer")},
+            **{k: b[k] for k in ("id", "item_id", "slot_row", "slot_col", "status", "level", "volume_ml", "type", "name", "vintage", "producer")},
             "color": details.get("color"),
             "hidden": False,
         })
@@ -746,10 +793,17 @@ def find_by_barcode(conn: sqlite3.Connection, household_id: int, user_id: int, b
     return None
 
 
+# Mots trop courants pour rapprocher deux fiches (« 12 ans » ne fait pas un doublon).
+MATCH_STOP_WORDS = {
+    "ans", "years", "year", "old", "les", "des", "the", "and", "aux", "sur", "domaine", "chateau", "maison", "distillerie",
+    "distillery", "distilleries", "rhumerie", "whisky", "whiskey", "rhum", "rum", "gin", "single", "malt", "cuvee",
+}
+
+
 def matches(conn: sqlite3.Connection, household_id: int, user_id: int, item_type: str, name: str, producer: str, vintage: int | None, limit: int = 3) -> list[dict]:
     """Fiches proches d'une lecture d'étiquette (« déjà en cave ? ») : même type, nom ou producteur communs."""
     access = require(conn, household_id, user_id)
-    words = [w for w in fold(f"{name} {producer}").split() if len(w) > 2][:8]
+    words = [w for w in fold(f"{name} {producer}").split() if len(w) > 2 and w not in MATCH_STOP_WORDS][:8]
     if not words or item_type not in TYPES:
         return []
     clauses = " OR ".join(["fold(name) LIKE ? OR fold(producer) LIKE ?"] * len(words))
@@ -936,6 +990,19 @@ def open_bottle(conn: sqlite3.Connection, bottle_id: int, user_id: int, day: dat
     return bottle["item_id"]
 
 
+def set_level(conn: sqlite3.Connection, bottle_id: int, user_id: int, level) -> int:
+    """Niveau d'une bouteille entamée, par quarts ; None l'efface."""
+    bottle, _ = _bottle_access(conn, bottle_id, user_id)
+    if bottle["status"] != "opened":
+        raise CellarError("status_invalid", 409)
+    if level is not None and (isinstance(level, bool) or level not in LEVELS):
+        raise CellarError("level_invalid")
+    with transaction(conn):
+        conn.execute("UPDATE cellar_bottles SET level = ? WHERE id = ?", (level, bottle_id))
+        _touch(conn, bottle["item_id"])
+    return bottle["item_id"]
+
+
 def take_out(
     conn: sqlite3.Connection, bottle_id: int, user_id: int, status: str, day: date, tasting: dict | None = None,
 ) -> int:
@@ -965,7 +1032,7 @@ def restore(conn: sqlite3.Connection, bottle_id: int, user_id: int) -> int:
         raise CellarError("status_invalid", 409)
     with transaction(conn):
         if bottle["status"] == "opened":
-            conn.execute("UPDATE cellar_bottles SET status = 'cellar', opened_on = NULL WHERE id = ?", (bottle_id,))
+            conn.execute("UPDATE cellar_bottles SET status = 'cellar', opened_on = NULL, level = NULL WHERE id = ?", (bottle_id,))
         else:
             conn.execute("UPDATE cellar_bottles SET status = 'cellar', out_on = NULL WHERE id = ?", (bottle_id,))
         _touch(conn, bottle["item_id"])
@@ -1164,7 +1231,7 @@ def export(conn: sqlite3.Connection, user_id: int, family: bool) -> list[dict]:
                 "details": json.loads(row["details"]),
                 "provenance": provenance(conn, row["id"]),
                 "bottles": [
-                    {k: b[k] for k in ("id", "place_id", "slot_row", "slot_col", "volume_ml", "price", "purchased_on", "purchased_at", "barcode", "status", "opened_on", "out_on", "created_at")}
+                    {k: b[k] for k in ("id", "place_id", "slot_row", "slot_col", "volume_ml", "price", "purchased_on", "purchased_at", "barcode", "status", "opened_on", "level", "out_on", "created_at")}
                     for b in mine
                 ],
                 "reviews": [

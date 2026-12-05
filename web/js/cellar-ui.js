@@ -2,6 +2,7 @@
 import { ApiError } from "./api.js";
 import { h } from "./dom.js";
 import { getLocale, t } from "./i18n.js";
+import { formatDay } from "./recipe-ui.js";
 
 // Refus du serveur → texte « cellar.error.<code> » (GrapeMinds et lecture d'étiquette compris).
 export function cellarErrorText(error) {
@@ -68,8 +69,40 @@ export function windowYears(item) {
   return "";
 }
 
+// Catégorie d'un whisky ou d'un rhum, style d'un gin (code traduit, sinon texte libre).
+export function categoryText(item) {
+  const d = item.details ?? {};
+  const category = item.category ?? d.category;
+  if (category) return t(`cellar.category.${item.type}.${category}`);
+  if (item.type === "gin" && d.style) return styleText(d.style);
+  return "";
+}
+
+export const GIN_STYLES = ["london_dry", "plymouth", "old_tom", "navy_strength", "contemporary", "sloe", "other"];
+export const styleText = (style) => (GIN_STYLES.includes(style) ? t(`cellar.gin_style.${style}`) : style);
+
+export const levelText = (level) => t(`cellar.level.${level}`);
+
+// Petite bouteille remplie selon le niveau (4 pleine … 1 un quart), avec ou sans son texte.
+export function levelGauge(level, { label = true } = {}) {
+  return h(
+    "span",
+    { class: "level", role: "img", "aria-label": t("cellar.level.aria", { level: levelText(level) }) },
+    h("span", { class: "level__bottle", "aria-hidden": "true" }, h("span", { class: "level__fill", style: `height: ${level * 25}%` })),
+    label && h("span", { "aria-hidden": "true" }, levelText(level)),
+  );
+}
+
+const shortDay = (iso) => formatDay(iso, { day: "numeric", month: "short" });
+
+// Première bouteille entamée d'une fiche (la plus ancienne) : sa date et son niveau.
+function firstOpen(item) {
+  return [...(item.open_bottles ?? [])].sort((a, b) => String(a.opened_on).localeCompare(String(b.opened_on)))[0] ?? null;
+}
+
 export function itemHint(item) {
-  const parts = [typeText(item), item.producer, item.region].filter(Boolean);
+  const open = firstOpen(item);
+  const parts = [typeText(item), item.producer, item.region, open?.opened_on && t("cellar.opened.on", { date: shortDay(open.opened_on) })].filter(Boolean);
   return parts.join(" · ");
 }
 
@@ -90,7 +123,8 @@ export function itemRow(item, { where = null } = {}) {
       h("span", { class: "row__title" }, itemTitle(item)),
       h("span", { class: "muted small" }, [itemHint(item), where?.length ? where.join(", ") : null].filter(Boolean).join(" · ")),
     ),
-    h("span", { class: "cellar-row__end" }, h("span", { class: item.count ? "cellar-count" : "cellar-count cellar-count--none" }, countText(item)), windowBadge(item.window)),
+    h("span", { class: "cellar-row__end" }, h("span", { class: item.count ? "cellar-count" : "cellar-count cellar-count--none" }, countText(item)), windowBadge(item.window),
+      firstOpen(item)?.level && levelGauge(firstOpen(item).level)),
   );
 }
 
@@ -105,6 +139,9 @@ export function originPill(entry) {
   } else if (entry.source === "openfoodfacts") {
     tone = "base";
     text = t("cellar.origin.openfoodfacts");
+  } else if (entry.source === "lmdw") {
+    tone = "base";
+    text = t("cellar.origin.lmdw");
   }
   if (entry.method === "deduced") {
     tone = "deduced";

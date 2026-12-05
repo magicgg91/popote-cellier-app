@@ -15,19 +15,20 @@ Entries are grouped by type (wines, whiskies, rums…). For each one: the number
 - **Drink soon**: the end of the window is near (6 months before, by default);
 - **Past**: the window is over.
 
-Filters combine type, drinking window, colour and place; “None left” shows the entries whose bottles have all been taken out. “Search” finds a wine by name, producer, region or appellation. The Search tab and the home search also find bottles.
+Filters combine type, drinking window, colour and place; “Opened” shows the entries with an open bottle, with its level; “None left” shows the entries whose bottles have all been taken out. “Search” finds a wine by name, producer, region or appellation. The Search tab and the home search also find bottles.
 
 On the home screen, the “Drink now” tile shows the bottles to open first (past, then drink soon, then ready), and “Latest tastings” what the household has logged. Add them in Settings › Home, along with the “Add a bottle” shortcut.
 
 ## Adding a bottle
 
-The + button offers three ways:
+The + button offers four ways:
 
 - **Photograph the label**: a vision model reads the label and fills in the entry (name, producer, vintage, appellation, colour…). Depending on your setting (cellar settings, below), the photo is read by the house model, on the family server, or sent to your own AI service; the screen says so before the photo.
 - **Scan the barcode**: mostly useful for spirits; name and brand come from Open Food Facts when it knows them. A bottle already in the cellar opens its entry directly, on “Add bottles”.
+- **La Maison du Whisky page**: for a spirit, paste the address of its page on whisky.fr; Popote reads the name, distillery, country, region, strength, age, category, bottler, peat and photo. The entry keeps a link to the page.
 - **Enter by hand**: the name is enough; the rest can wait.
 
-Nothing is saved before “Add to the cellar”: check the draft. Fields taken from a label or a database carry a badge (“Label”, “Open Food Facts”, “GrapeMinds”, “To check”) that disappears as soon as you change the field. If the cellar already has an entry with the same name, Popote offers to add the bottles to it rather than create a second one.
+Nothing is saved before “Add to the cellar”: check the draft. Fields taken from a label or a database carry a badge (“Label”, “Open Food Facts”, “whisky.fr”, “GrapeMinds”, “To check”) that disappears as soon as you change the field. If the cellar already has an entry with the same name, Popote offers to add the bottles to it rather than create a second one.
 
 At the bottom of the draft, choose the number of bottles, their place, size and price. In a rack, they take the first free slots; move them afterwards if needed.
 
@@ -40,13 +41,32 @@ The entry gathers the wine's details (each imported field keeps its source), its
 Tap ⋮ next to a bottle:
 
 - **Take out**: drunk, given away or broken. For a bottle drunk, you can log the tasting right away (rating, comment, with whom, date).
-- **Open**: for a bottle opened but not finished (a whisky, a sweet wine); it stays in the cellar, marked “Opened”.
+- **Open**: for a bottle opened but not finished (a whisky, a sweet wine); it stays in the cellar, marked “Opened” (see below).
 - **Move**: to another place; for a rack, you then choose the slot.
 - **Remove**: only for a mistake. A bottle drunk or given away is better taken out, to keep its history.
 
 “Taken out” keeps the bottles that left, with their date; “Put back” undoes a mistaken take-out.
 
 **My review** is your rating and comment on this wine; the household rating is the average of the reviews. **Tastings** record each bottle opened: the date, the rating, with whom. Everyone edits or deletes their own.
+
+## Spirits
+
+The form for a spirit adapts to its type:
+
+- **Whisky**: category (single malt, blend, bourbon…), bottler (official or independent), age, cask, peat, and three boxes: non chill-filtered, no added colouring, limited edition;
+- **Rum**: category (agricole, traditional, molasses, spiced), area, age, cask, added sugar (g/L);
+- **Gin**: style (London Dry, Old Tom…), botanicals.
+
+The reference notes (nose, palate, finish) are the producer's or a merchant's; your own opinion goes in “My review”. On the entry, the ticked boxes show as badges under the name.
+
+### An opened bottle
+
+![The level of an opened bottle](images/spiritueux-niveau.webp)
+
+Tap an opened bottle: the sheet shows when it was opened and its **level**, in quarters (full, ¾, ½, ¼). The gauge also shows in the list and in the racks.
+
+- **Bottle finished**: it leaves the cellar, as drunk; logging the tasting is optional.
+- **Not opened after all**: it becomes a closed bottle again.
 
 ## Completing a wine with GrapeMinds
 

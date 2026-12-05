@@ -4,7 +4,7 @@
 import {
   addCellarPlace, deleteCellarPlace, getCellar, getCellarItem, getCellarPlace, getCellarPlaces, swapCellarBottles, updateCellarBottle, updateCellarPlace,
 } from "../api.js";
-import { attempt, cellarErrorText, itemTitle, slotText, typeText } from "../cellar-ui.js";
+import { attempt, cellarErrorText, itemTitle, levelGauge, levelText, slotText, typeText } from "../cellar-ui.js";
 import { segmentedChoice } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
@@ -201,7 +201,8 @@ export async function cellarPlaceView({ params, query, toast }) {
     const slot = slotText(row, col);
     const isSelected = bottle && bottle.id === selected;
     const classes = ["cell", bottle ? (bottle.hidden ? "cell--hidden" : `cell--full cell--${bottle.type === "wine" ? bottle.color || "unknown" : "spirit"}`) : "cell--empty", isSelected && "cell--selected", bottle?.status === "opened" && "cell--opened"].filter(Boolean).join(" ");
-    const text = bottle ? t("cellar.place.cell.full", { slot, name: label(bottle) }) : t("cellar.place.cell.empty", { slot });
+    let text = bottle ? t("cellar.place.cell.full", { slot, name: label(bottle) }) : t("cellar.place.cell.empty", { slot });
+    if (bottle?.status === "opened" && !bottle.hidden) text += ` · ${bottle.level ? t("cellar.level.aria", { level: levelText(bottle.level) }) : t("cellar.bottle.opened")}`;
     const onClick = () => {
       if (!canMove()) {
         if (bottle && !bottle.hidden) location.hash = `#/cave/${bottle.item_id}`;
@@ -249,6 +250,7 @@ export async function cellarPlaceView({ params, query, toast }) {
       const content = [
         h("span", { class: `wine-dot wine-dot--${bottle.type === "wine" ? bottle.color || "unknown" : "spirit"}`, "aria-hidden": "true" }),
         h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, itemTitle(bottle)), h("span", { class: "muted small" }, [typeText(bottle), bottle.producer, bottle.status === "opened" && t("cellar.bottle.opened")].filter(Boolean).join(" · "))),
+        bottle.status === "opened" && bottle.level && levelGauge(bottle.level),
       ];
       if (place.kind === "grid" && canMove()) {
         return h("button", { type: "button", class: `row row--link row--button${bottle.id === selected ? " row--selected" : ""}`, "aria-pressed": String(bottle.id === selected), onClick: () => {
