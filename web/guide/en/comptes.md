@@ -1,6 +1,6 @@
 # Family accounts
 
-This page is for the administrator: **Settings › Administration**, in two tabs. **Accounts**: the list of accounts and account requests. **Settings**: the house model and the export of the whole family's data.
+This page is for the administrator: **Settings › Administration**, in two tabs. **Accounts**: the list of accounts and account requests. **Settings**: the house model, tidying ingredient preparations and the export of the whole family's data.
 
 ## Creating an account
 
@@ -44,6 +44,14 @@ Settings › Administration, **Settings** tab, **House model** block (with the C
 “Test the connection” checks that Ollama answers and has that model. “Remove the house model” turns it off for everyone: only accounts that linked their own AI service can then read labels. If an address is already given by the server configuration (`POPOTE_OLLAMA_URL`), the page shows it; what you save here replaces it.
 
 Each person then chooses, in their own [cellar](cave.md) settings, who reads their labels: the house model, their own AI service, or one then the other.
+
+## Tidying ingredient preparations
+
+Recipes saved before Popote could read preparations may keep “sliced” or “diced” in an ingredient's name: the shopping list then asks for “sliced onions” and the stock does not find the onions. When there are some, the **Settings** tab shows “Tidy ingredient preparations” with their number.
+
+The page shows, recipe by recipe, the old name struck through, the new name and the detail that receives the preparation (a detail already noted is kept). Everything is ticked; untick what should stay as it is. Nothing changes until **Apply**.
+
+![Tidy ingredient preparations](images/preparations.webp)
 
 ## Exporting the family's data
 

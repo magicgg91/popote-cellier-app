@@ -1556,5 +1556,19 @@
   "connections.gm.state": "Key …{hint} · {remaining} requests left",
   "connections.gm.state.none": "No key",
   "connections.listo.on": "Connected: sending to your lists",
-  "connections.listo.off": "Not connected"
+  "connections.listo.off": "Not connected",
+  "prep.row": "Tidy ingredient preparations",
+  "prep.row.hint.one": "1 ingredient to tidy",
+  "prep.row.hint.other": "{n} ingredients to tidy",
+  "prep.title": "Ingredient preparations",
+  "prep.intro": "The preparation leaves the name and becomes a detail, so the shopping list and the stock find the right product.",
+  "prep.becomes": "becomes",
+  "prep.detail": "Detail: {preparation}",
+  "prep.detail.note": "Detail: {preparation} · already noted: {note}",
+  "prep.pick": "Tidy {name}",
+  "prep.apply.one": "Apply (1)",
+  "prep.apply.other": "Apply ({n})",
+  "prep.done.one": "1 ingredient tidied.",
+  "prep.done.other": "{n} ingredients tidied.",
+  "prep.none": "Nothing left to tidy."
 }

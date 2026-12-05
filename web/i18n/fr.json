@@ -1556,5 +1556,19 @@
   "connections.gm.state": "Clé …{hint} · {remaining} requêtes restantes",
   "connections.gm.state.none": "Aucune clé",
   "connections.listo.on": "Connecté : envoi vers vos listes",
-  "connections.listo.off": "Non connecté"
+  "connections.listo.off": "Non connecté",
+  "prep.row": "Ranger les préparations des ingrédients",
+  "prep.row.hint.one": "1 ingrédient à ranger",
+  "prep.row.hint.other": "{n} ingrédients à ranger",
+  "prep.title": "Préparations des ingrédients",
+  "prep.intro": "La préparation quitte le nom et devient une précision : la liste de courses et le stock retrouvent alors le bon produit.",
+  "prep.becomes": "devient",
+  "prep.detail": "Précision : {preparation}",
+  "prep.detail.note": "Précision : {preparation} · déjà noté : {note}",
+  "prep.pick": "Ranger {name}",
+  "prep.apply.one": "Appliquer (1)",
+  "prep.apply.other": "Appliquer ({n})",
+  "prep.done.one": "1 ingrédient rangé.",
+  "prep.done.other": "{n} ingrédients rangés.",
+  "prep.none": "Plus rien à ranger."
 }

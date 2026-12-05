@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import accounts, keys, passwords, twofactor, users, vision
+from . import accounts, keys, passwords, preparations, twofactor, users, vision
 from .accounts import AccountError
 from .auth import current_user_id, refuse
 from .db import get_db
@@ -209,3 +209,20 @@ def put_oidc_secret(body: OidcSecretIn, request: Request, _: int = Depends(admin
     except keys.KeysError as error:
         refuse(error.code, error.status)
     return secrets_status(request, conn)
+
+
+class PreparationsIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    ids: list[int] = Field(max_length=preparations.MAX_IDS)
+
+
+@router.get("/preparations")
+def get_preparations(_: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
+    """Ingrédients dont le nom porte encore une préparation, avec l'aperçu avant → après."""
+    return preparations.pending(conn)
+
+
+@router.post("/preparations")
+def apply_preparations(body: PreparationsIn, _: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
+    result = preparations.apply(conn, body.ids)
+    return {**result, "left": preparations.pending(conn)["count"]}

@@ -1112,3 +1112,6 @@ details > summary { cursor: pointer; min-height: var(--tap-min); display: flex; 
 .pairing-why { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
 .pairing-box { display: contents; }
 .suggestion-missing { color: var(--color-text-2); }
+
+/* Aperçu « Ranger les préparations » : le nom d'avant, barré. */
+.prep-before { text-decoration: line-through; color: var(--color-text-2); }

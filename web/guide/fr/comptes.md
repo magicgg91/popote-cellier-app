@@ -1,6 +1,6 @@
 # Les comptes de la famille
 
-Cette page concerne l'administrateur : **Réglages › Administration**, en deux onglets. **Comptes** : la liste des comptes et les demandes de compte. **Réglages** : le modèle de la maison et l'export des données de toute la famille.
+Cette page concerne l'administrateur : **Réglages › Administration**, en deux onglets. **Comptes** : la liste des comptes et les demandes de compte. **Réglages** : le modèle de la maison, le rangement des préparations des ingrédients et l'export des données de toute la famille.
 
 ## Créer un compte
 
@@ -44,6 +44,14 @@ Réglages › Administration, onglet **Réglages**, bloc **Modèle de la maison*
 « Tester la connexion » vérifie qu'Ollama répond et qu'il a bien ce modèle. « Retirer le modèle de la maison » le désactive pour tout le monde : seuls les comptes qui ont relié leur propre service d'IA peuvent alors lire les étiquettes. Si une adresse est déjà donnée par la configuration du serveur (`POPOTE_OLLAMA_URL`), la page la reprend ; ce qui est enregistré ici la remplace.
 
 Chaque personne choisit ensuite, dans ses propres réglages de la [cave](cave.md), qui lit ses étiquettes : le modèle de la maison, son propre service d'IA, ou l'un puis l'autre.
+
+## Ranger les préparations des ingrédients
+
+Les recettes enregistrées avant que Popote sache lire les préparations peuvent garder « émincés » ou « en rondelles » dans le nom d'un ingrédient : la liste de courses demande alors « oignons émincés » et le stock ne retrouve pas les oignons. Quand il y en a, l'onglet **Réglages** montre « Ranger les préparations des ingrédients » avec leur nombre.
+
+La page montre, recette par recette, le nom d'avant barré, le nom d'après et la précision qui reçoit la préparation (une précision déjà notée est gardée). Tout est coché d'office ; décochez ce qui doit rester tel quel (« gruyère râpé » s'achète râpé, il n'est d'ailleurs pas proposé). Rien ne change avant **Appliquer**.
+
+![Ranger les préparations des ingrédients](images/preparations.webp)
 
 ## Exporter les données de la famille
 
