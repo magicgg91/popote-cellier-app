@@ -12,7 +12,10 @@ Le [guide d'utilisation](web/guide/fr/index.md) est servi par l'application (Ré
 mkdir popote-cellier && cd popote-cellier
 curl -O https://raw.githubusercontent.com/magicgg91/popote-cellier-app/main/compose.yaml
 mkdir data && sudo chown 10001:10001 data
+(umask 077; echo "POPOTE_SECRET_KEY=$(openssl rand -base64 32)" > .env)
 ```
+
+`.env` garde la clé maîtresse, le seul secret de l'installation : elle chiffre ce que la base garde de secret (clé des sessions, secret OIDC, clés d'API, double authentification). Rangez-en une copie à part, hors des sauvegardes du dossier `data`.
 
 Mettez votre adresse dans `POPOTE_PUBLIC_URL` (`compose.yaml`), puis :
 
@@ -31,6 +34,7 @@ Toute la configuration passe par des variables d'environnement, toutes visibles 
 | Variable | Rôle | Défaut |
 | --- | --- | --- |
 | `POPOTE_PUBLIC_URL` | **À remplir.** Adresse publique, avec `https://`, sans `/` final | vide : refus de démarrer |
+| `POPOTE_SECRET_KEY` | **À remplir.** Clé maîtresse, 32 octets en base64 (`openssl rand -base64 32`), dans `.env` | vide : refus de démarrer |
 | `TZ` | Fuseau horaire (date du jour, heure du journal) | `UTC` |
 | `POPOTE_SESSION_DAYS` | Durée d'une session sans se reconnecter, en jours | `30` |
 | `POPOTE_OIDC` | `on` : connexion aussi par un fournisseur d'identité OIDC | désactivée |
@@ -44,9 +48,9 @@ Toute la configuration passe par des variables d'environnement, toutes visibles 
 | `POPOTE_OLLAMA_MODEL` | Modèle de vision d'Ollama, lui aussi réglable dans l'interface | `qwen2.5vl` |
 | `DATA_DIR` | Dossier des données | `/data` dans l'image |
 
-Le dossier des données contient la base SQLite, les photos et les clés générées au premier lancement (`session.key`, `secret.key`). Sauvegardez-le en entier.
+Le dossier des données contient la base SQLite et les photos, aucun secret en fichier. Sauvegardez-le en entier, et la clé de `.env` à part.
 
-**Clés d'API dans les sauvegardes.** La base garde, chiffrées par `secret.key`, les clés de chaque personne (Réglages › Connexions) : GrapeMinds et service d'IA pour lire les étiquettes. Une sauvegarde de la base seule ne permet pas de les lire ; une sauvegarde complète du dossier des données, qui contient aussi `secret.key`, le permet. Pour séparer les deux, rangez `secret.key` ailleurs que les sauvegardes de la base. Si `secret.key` est perdue ou remplacée, chacun saisit de nouveau sa clé.
+**Secrets dans les sauvegardes.** La base garde, chiffrés par `POPOTE_SECRET_KEY`, la clé des sessions, le secret du client OIDC, les codes de double authentification et les clés d'API de chacun (Réglages › Connexions). Une sauvegarde du dossier des données ne permet pas de les lire sans la clé. Si la clé est perdue ou remplacée, chacun ressaisit ses clés d'API et refait sa double authentification, l'admin ressaisit le secret OIDC, et tout le monde se reconnecte.
 
 ## Comptes et connexion
 
@@ -65,14 +69,8 @@ Avec un fournisseur OpenID Connect à la maison, chacun peut aussi se connecter 
    - **PKCE** obligatoire, méthode `S256` ;
    - **authentification du client** : `client_secret_basic` (secret envoyé en HTTP Basic) ;
    - **secret** : une longue chaîne au hasard, par exemple `openssl rand -base64 48`.
-2. Mettez le secret en clair, seul sur une ligne, dans `data/oidc-client-secret`, jamais dans `compose.yaml` :
-
-   ```bash
-   sudo install -o 10001 -g 10001 -m 600 /dev/null data/oidc-client-secret
-   sudo nano data/oidc-client-secret
-   ```
-
-3. Dans `compose.yaml`, décommentez `POPOTE_OIDC`, `POPOTE_OIDC_ISSUER`, et si besoin `POPOTE_OIDC_CLIENT_ID` et `POPOTE_OIDC_NAME`, puis `docker compose up -d`. `docker logs popote-cellier` doit dire « Connexion avec … activée » ; sinon, le message dit ce qui manque.
+2. Dans `compose.yaml`, décommentez `POPOTE_OIDC`, `POPOTE_OIDC_ISSUER`, et si besoin `POPOTE_OIDC_CLIENT_ID` et `POPOTE_OIDC_NAME`, puis `docker compose up -d`. `docker logs popote-cellier` doit dire « Connexion avec … activée » ; sinon, le message dit ce qui manque.
+3. Connecté en administrateur par mot de passe, saisissez le secret du client dans Administration › Réglages. Il est gardé chiffré en base et n'est plus jamais affiché (seulement ses quatre derniers caractères). Le bouton « Se connecter avec … » apparaît dès qu'il est enregistré.
 
 Quel compte s'ouvre :
 
@@ -93,6 +91,14 @@ docker exec popote-cellier python -m app.rescue <identifiant>
 Le compte redevient administrateur, actif, avec mot de passe ; sa double authentification est retirée et un mot de passe provisoire s'affiche.
 
 ### Mise à jour depuis une version précédente
+
+**Clés en fichiers (`secret.key`, `session.key`, `oidc-client-secret`).** Les versions précédentes les gardaient dans le dossier des données. Au démarrage, `session.key` et `oidc-client-secret` passent en base, chiffrés, et les fichiers sont supprimés. `secret.key` est encore lu, avec un avertissement dans le journal, jusqu'à ce que sa valeur soit copiée dans `.env` :
+
+```bash
+(umask 077; echo "POPOTE_SECRET_KEY=$(sudo cat data/secret.key)" > .env)
+```
+
+Ajoutez la ligne `POPOTE_SECRET_KEY` de `compose.yaml` (ci-dessus) à votre copie, puis `docker compose up -d` : la clé étant la même, `secret.key` est supprimé. Avec une clé différente, l'application refuse de démarrer plutôt que de perdre les secrets.
 
 Les anciennes variables (`APP_URL`, `OIDC_ISSUER`, `OIDC_CLIENT_SECRET`, `AUTH_DEV_USER`…) ne sont plus lues : l'application refuse de démarrer et dit laquelle remplacer. Les comptes déjà créés par OIDC restent reliés à leur identité et passent « fournisseur seulement » ; leur identifiant devient celui du fournisseur, ou `compte-<numéro>` s'il ne convient pas. Pour en faire un compte à mot de passe : `python -m app.rescue` (ci-dessus).
 

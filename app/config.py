@@ -1,27 +1,34 @@
 """Configuration lue dans les variables d'environnement.
 
 Toutes les variables sont documentées dans `.env.example`. Aucune valeur
-propre à une installation n'est écrite dans le code. Les secrets ne passent
-jamais par une variable : ils vivent dans le dossier des données (clés
-générées au premier lancement, secret du client OIDC déposé à la main).
+propre à une installation n'est écrite dans le code. Aucun secret dans un
+fichier du dossier des données : la clé maîtresse vient de POPOTE_SECRET_KEY,
+les autres secrets (clé des sessions, secret du client OIDC, clés d'API) sont
+en base, chiffrés par elle (voir `app/keys.py`).
 """
 
 from __future__ import annotations
 
 import base64
+import binascii
+import hashlib
 import os
-import secrets
 from dataclasses import dataclass
 from pathlib import Path
 
+# Anciens fichiers de secrets, repris en base au démarrage puis supprimés (app/keys.py).
 OIDC_SECRET_FILE = "oidc-client-secret"
+LEGACY_SESSION_FILE = "session.key"
+LEGACY_MASTER_FILE = "secret.key"
+# Clé fixe du mode développement seulement (refusé avec POPOTE_PUBLIC_URL).
+DEV_MASTER_KEY = hashlib.sha256(b"popote-cellier:dev-only").digest()
 # Anciens noms (avant le préfixe POPOTE_) : signalés au démarrage pour aider la mise à jour.
 RENAMED = {
     "APP_URL": "POPOTE_PUBLIC_URL",
     "LOG_LEVEL": "POPOTE_LOG_LEVEL",
     "OIDC_ISSUER": "POPOTE_OIDC_ISSUER",
     "OIDC_CLIENT_ID": "POPOTE_OIDC_CLIENT_ID",
-    "OIDC_CLIENT_SECRET": f"le fichier DATA_DIR/{OIDC_SECRET_FILE}",
+    "OIDC_CLIENT_SECRET": "Administration › Réglages",
     "OIDC_SCOPES": None,
     "OIDC_ADMIN_GROUP": None,
     "OIDC_ALLOWED_GROUPS": None,
@@ -53,6 +60,7 @@ class Settings:
     # aussi relier son propre service d'IA dans Réglages › Connexions (rien ici).
     ollama_url: str = ""
     ollama_model: str = "qwen2.5vl"
+    secret_key: str = ""
     renamed: tuple[str, ...] = ()
     invalid: tuple[str, ...] = ()
 
@@ -98,23 +106,39 @@ class Settings:
             update_check=_on(env.get("POPOTE_UPDATE_CHECK"), True),
             ollama_url=env.get("POPOTE_OLLAMA_URL", "").strip().rstrip("/"),
             ollama_model=env.get("POPOTE_OLLAMA_MODEL", "").strip() or "qwen2.5vl",
+            secret_key=env.get("POPOTE_SECRET_KEY", "").strip(),
             renamed=tuple(name for name in RENAMED if env.get(name)),
             invalid=tuple(invalid),
         )
 
     @property
-    def oidc_secret_path(self) -> Path:
-        return self.data_dir / OIDC_SECRET_FILE
+    def legacy_master_path(self) -> Path:
+        return self.data_dir / LEGACY_MASTER_FILE
 
-    def oidc_client_secret(self) -> str:
+    def _legacy_master_key(self) -> bytes | None:
         try:
-            return self.oidc_secret_path.read_text(encoding="utf-8").strip()
-        except OSError:
-            return ""
+            return base64.b64decode(self.legacy_master_path.read_text(encoding="utf-8").strip(), validate=True)
+        except (OSError, binascii.Error, ValueError):
+            return None
+
+    def _env_master_key(self) -> bytes | None:
+        try:
+            key = base64.b64decode(self.secret_key, validate=True)
+        except (binascii.Error, ValueError):
+            return None
+        return key if len(key) == 32 else None
 
     def check(self) -> list[str]:
         """Renvoie la liste des erreurs de configuration bloquantes."""
         errors = list(self.invalid)
+        if self.secret_key and self._env_master_key() is None:
+            errors.append("POPOTE_SECRET_KEY doit contenir 32 octets en base64 (créez-la avec : openssl rand -base64 32)")
+        elif self.secret_key and self.legacy_master_path.exists() and self._legacy_master_key() != self._env_master_key():
+            # Sinon les secrets chiffrés par l'ancienne clé deviendraient illisibles sans prévenir.
+            errors.append(
+                f"POPOTE_SECRET_KEY diffère de l'ancienne clé {self.legacy_master_path} : copiez le contenu de ce fichier "
+                "dans la variable (ou supprimez le fichier pour repartir d'une nouvelle clé, secrets en base perdus)"
+            )
         for old in self.renamed:
             new = RENAMED[old]
             errors.append(f"{old} n'est plus lue : " + (f"utilisez {new}" if new else "retirez-la"))
@@ -126,6 +150,11 @@ class Settings:
             if self.oidc:
                 errors.append("POPOTE_DEV_USER et POPOTE_OIDC=on ne vont pas ensemble")
             return errors
+        if not self.secret_key:
+            if self.legacy_master_path.exists():
+                pass  # Transition : l'ancienne clé est encore lue, avec un avertissement (master_key).
+            else:
+                errors.append("POPOTE_SECRET_KEY est obligatoire (créez-la avec : openssl rand -base64 32)")
         if not self.public_url:
             errors.append("POPOTE_PUBLIC_URL est obligatoire (adresse publique de l'application)")
         elif not self.public_url.startswith(("https://", "http://")):
@@ -133,27 +162,26 @@ class Settings:
         if self.oidc:
             if not self.oidc_issuer.startswith("https://"):
                 errors.append("POPOTE_OIDC=on demande POPOTE_OIDC_ISSUER, en https")
-            if not self.oidc_client_secret():
-                errors.append(f"POPOTE_OIDC=on demande le secret du client dans {self.oidc_secret_path}")
         elif not self.local_login:
             errors.append("POPOTE_LOCAL_LOGIN=off demande POPOTE_OIDC=on : sinon personne ne peut se connecter")
         return errors
 
-    def _key_file(self, name: str, make) -> str:
-        path = self.data_dir / name
-        if path.exists():
-            return path.read_text(encoding="utf-8").strip()
-        self.data_dir.mkdir(parents=True, exist_ok=True)
-        value = make()
-        path.touch(mode=0o600)
-        path.write_text(value, encoding="utf-8")
-        return value
-
-    def session_secret(self) -> str:
-        """Clé de signature des sessions, générée une fois dans le dossier des données."""
-        return self._key_file("session.key", lambda: secrets.token_urlsafe(48))
-
     def master_key(self) -> bytes:
-        """Clé de chiffrement des secrets de double authentification (32 octets)."""
-        value = self._key_file("secret.key", lambda: base64.b64encode(secrets.token_bytes(32)).decode())
-        return base64.b64decode(value)
+        """Clé maîtresse (32 octets) qui chiffre les secrets rangés en base.
+
+        POPOTE_SECRET_KEY ; à défaut, pour la transition, l'ancien fichier DATA_DIR/secret.key
+        (supprimé dès que la variable contient la même clé) ; en développement, une clé fixe.
+        """
+        if self.secret_key:
+            key = self._env_master_key()
+            if key is None:
+                raise ValueError("POPOTE_SECRET_KEY invalide")
+            return key
+        if self.legacy_master_path.exists():
+            key = self._legacy_master_key()
+            if key is None:
+                raise ValueError("DATA_DIR/secret.key illisible")
+            return key
+        if self.dev:
+            return DEV_MASTER_KEY
+        raise ValueError("POPOTE_SECRET_KEY manquante")

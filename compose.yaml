@@ -5,16 +5,19 @@ services:
     restart: unless-stopped
     ports:
       - "8000:8000"
-    # Aucun secret ici : les clés sont créées au premier lancement dans ./data.
+    # Un seul secret, POPOTE_SECRET_KEY, lu dans le fichier .env à côté de ce
+    # fichier (jamais versionné, hors de ./data). Voir le README, « Installation ».
     environment:
       # Fuseau horaire : date du jour, heure du journal.
       TZ: Europe/Paris
       # À REMPLACER : adresse publique de l'application, en https, sans « / » final.
       POPOTE_PUBLIC_URL: https://popote.exemple.fr
+      # Clé maîtresse qui chiffre les secrets rangés en base.
+      POPOTE_SECRET_KEY: ${POPOTE_SECRET_KEY:?POPOTE_SECRET_KEY manquante dans .env}
       # Durée d'une session sans se reconnecter, en jours.
       POPOTE_SESSION_DAYS: "30"
       # Connexion avec un fournisseur d'identité OpenID Connect (OIDC) : désactivée
-      # par défaut. Secret du client dans ./data/oidc-client-secret (jamais ici).
+      # par défaut. Secret du client à saisir dans Administration › Réglages.
       # Voir le README, « Connexion avec un fournisseur d'identité ».
       # POPOTE_OIDC: "on"
       # POPOTE_OIDC_ISSUER: https://oidc.exemple.fr
@@ -24,5 +27,5 @@ services:
       # POPOTE_LOCAL_LOGIN: "off"
     volumes:
       # Avant le premier lancement : mkdir data && sudo chown 10001:10001 data
-      # Base, photos, clés (session.key, secret.key) : à sauvegarder ensemble.
+      # Base et photos : à sauvegarder ensemble (la clé de .env, à part).
       - ./data:/data

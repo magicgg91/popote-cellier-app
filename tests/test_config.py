@@ -1,22 +1,40 @@
-import stat
+import base64
 
 import pytest
 
-from app.config import Settings
+from app.config import DEV_MASTER_KEY, Settings
+from tests.conftest import TEST_SECRET_KEY
 
-PROD = {"POPOTE_PUBLIC_URL": "https://popote.exemple.fr"}
+PROD = {"POPOTE_PUBLIC_URL": "https://popote.exemple.fr", "POPOTE_SECRET_KEY": TEST_SECRET_KEY}
 
 
 def settings(tmp_path, **env):
     return Settings.from_env({"DATA_DIR": str(tmp_path), **env})
 
 
-def test_keys_generated_once_in_data_dir(tmp_path):
+def test_master_key_comes_from_variable(tmp_path):
     s = settings(tmp_path, **PROD)
-    assert s.session_secret() == s.session_secret()
-    assert s.master_key() == s.master_key() and len(s.master_key()) == 32
-    for name in ("session.key", "secret.key"):
-        assert stat.S_IMODE((tmp_path / name).stat().st_mode) == 0o600
+    assert s.master_key() == base64.b64decode(TEST_SECRET_KEY) and len(s.master_key()) == 32
+    assert list(tmp_path.iterdir()) == []  # aucun fichier de clé créé
+
+
+def test_master_key_required_outside_development(tmp_path):
+    env = {"POPOTE_PUBLIC_URL": "https://popote.exemple.fr"}
+    assert any("POPOTE_SECRET_KEY est obligatoire" in e for e in settings(tmp_path, **env).check())
+    assert settings(tmp_path, POPOTE_DEV_USER="Camille").master_key() == DEV_MASTER_KEY
+
+
+@pytest.mark.parametrize("value", ["pas-du-base64!", base64.b64encode(b"trop courte").decode()])
+def test_master_key_must_be_32_bytes_of_base64(tmp_path, value):
+    errors = settings(tmp_path, **{**PROD, "POPOTE_SECRET_KEY": value}).check()
+    assert errors == ["POPOTE_SECRET_KEY doit contenir 32 octets en base64 (créez-la avec : openssl rand -base64 32)"]
+
+
+def test_legacy_key_file_still_read_without_variable(tmp_path):
+    key = bytes(range(32))
+    (tmp_path / "secret.key").write_text(base64.b64encode(key).decode() + "\n")
+    s = settings(tmp_path, POPOTE_PUBLIC_URL="https://popote.exemple.fr")
+    assert s.check() == [] and s.master_key() == key
 
 
 def test_defaults(tmp_path):
@@ -27,7 +45,8 @@ def test_defaults(tmp_path):
 
 
 def test_public_url_required_outside_development(tmp_path):
-    assert settings(tmp_path).check() == ["POPOTE_PUBLIC_URL est obligatoire (adresse publique de l'application)"]
+    no_url = settings(tmp_path, POPOTE_SECRET_KEY=TEST_SECRET_KEY)
+    assert no_url.check() == ["POPOTE_PUBLIC_URL est obligatoire (adresse publique de l'application)"]
     assert settings(tmp_path, POPOTE_DEV_USER="Camille").check() == []
     assert len(settings(tmp_path, POPOTE_DEV_USER="Camille", **PROD).check()) == 1
 
@@ -38,13 +57,12 @@ def test_session_days(tmp_path):
     assert settings(tmp_path, POPOTE_SESSION_DAYS="0", **PROD).check()
 
 
-def test_oidc_needs_issuer_and_secret_file(tmp_path):
+def test_oidc_needs_issuer(tmp_path):
     env = {**PROD, "POPOTE_OIDC": "on", "POPOTE_OIDC_ISSUER": "https://oidc.exemple.fr/"}
     s = settings(tmp_path, **env)
     assert s.oidc and s.oidc_issuer == "https://oidc.exemple.fr"
-    assert len(s.check()) == 1  # secret absent
-    (tmp_path / "oidc-client-secret").write_text("  le-secret\n")
-    assert s.oidc_client_secret() == "le-secret" and s.check() == []
+    assert s.check() == []  # le secret du client se saisit dans l'application
+    assert len(settings(tmp_path, **{**env, "POPOTE_OIDC_ISSUER": ""}).check()) == 1
     assert settings(tmp_path, **{**env, "POPOTE_OIDC": "yes"}).oidc is False
 
 
@@ -62,10 +80,10 @@ def test_invalid_config_stops_with_readable_message(tmp_path):
     from app.main import create_app
 
     with pytest.raises(SystemExit) as stop:
-        create_app(settings(tmp_path, POPOTE_OIDC="on", POPOTE_OIDC_ISSUER="https://oidc.exemple.fr", **PROD))
+        create_app(settings(tmp_path, POPOTE_OIDC="on", POPOTE_OIDC_ISSUER="http://oidc.exemple.fr", **PROD))
     message = str(stop.value.code)
     assert message.startswith("Configuration invalide :\n- ")
-    assert "oidc-client-secret" in message
+    assert "POPOTE_OIDC_ISSUER" in message
 
 
 def test_label_reading_settings():

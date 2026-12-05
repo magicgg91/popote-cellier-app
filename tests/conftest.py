@@ -6,6 +6,10 @@ from app.config import Settings
 from app.main import create_app
 
 
+# Clé de test inventée (32 octets en base64), jamais une vraie clé.
+TEST_SECRET_KEY = "dGVzdC1jbGUtcG9wb3RlLWNlbGxpZXItMzItb2N0ZXQ="
+
+
 def make_settings(tmp_path, **env):
     base = {"DATA_DIR": str(tmp_path), "POPOTE_DEV_USER": "Camille"}
     base.update(env)
