@@ -1326,7 +1326,7 @@
   "connections.gm.checked": "Connection checked on {date}.",
   "connections.gm.key": "GrapeMinds API key",
   "connections.gm.new_key": "New key",
-  "connections.gm.replace.placeholder": "Paste a new key to replace the current one",
+  "connections.gm.replace.placeholder": "Paste the new key",
   "connections.gm.save": "Save the key",
   "connections.gm.replace": "Replace the key",
   "connections.gm.saved": "Key saved",

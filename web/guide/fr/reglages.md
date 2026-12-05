@@ -12,8 +12,12 @@ La carte en haut des réglages ouvre **Mon compte**. Tout ce qui s'y trouve ne c
 - **Double authentification** (facultative) : le badge dit si elle est activée. En plus du mot de passe, un code à 6 chiffres donné par une application d'authentification (Aegis, 2FAS, Google Authenticator, Bitwarden…). Scannez le QR code, saisissez un code pour vérifier, puis gardez précieusement les **codes de secours** : ils ne s'affichent qu'une fois, et chacun remplace une fois le code du téléphone.
 - **Apparence** : le thème (clair, sombre, ou auto, qui suit le téléphone) et la couleur d'accent (terracotta, olive, bleu, prune ou sapin), qui teinte toute l'application.
 - **Langue** : français ou anglais. « Automatique » suit la langue du navigateur. Ce guide suit le même choix.
-- **Listo** : l'adresse de votre Listo et la connexion qui permet « Envoyer à Listo ». Voir [Envoyer à Listo](listo.md).
-- **Mes données** : « Exporter mes données » télécharge un fichier ZIP : toutes les recettes et leurs photos, avec vos favoris, notes, commentaires et historique, vos foyers et le stock que vous voyez. Les données sont au format JSON, lisible par d'autres logiciels.
+- **Connexions** : les services reliés à votre compte.
+  - **Listo** : l'adresse de votre Listo et la connexion qui permet « Envoyer à Listo ». Voir [Envoyer à Listo](listo.md).
+  - **GrapeMinds** (avec le module Cave) : votre clé d'API GrapeMinds, pour compléter les fiches de vin (voir [La cave](cave.md)). Collez la clé, puis « Enregistrer la clé » ; « Tester la connexion » vérifie que GrapeMinds l'accepte et met à jour le nombre de requêtes restantes ce mois-ci. La clé est chiffrée sur le serveur et n'est jamais réaffichée : seuls ses 4 derniers caractères le sont. Personne d'autre, pas même l'administrateur, ne peut la lire. « Remplacer la clé » et « Supprimer la clé » sont à côté.
+
+![Réglages › Connexions](images/connexions.webp)
+- **Mes données** : « Exporter mes données » télécharge un fichier ZIP : toutes les recettes et leurs photos, avec vos favoris, notes, commentaires et historique, vos foyers, le stock et la cave que vous voyez (sans votre clé GrapeMinds). Les données sont au format JSON, lisible par d'autres logiciels.
 - **Se déconnecter**, en bas de la page, ferme la session sur cet appareil.
 
 ![Mon compte](images/mon-compte.webp)
@@ -24,7 +28,7 @@ Choisit les tuiles, leur ordre, leur largeur et ce qu'elles montrent. L'aperçu,
 
 ## Modules
 
-Affichez ou masquez Recettes et Stock. Un module masqué garde toutes ses données, et ce choix ne change rien pour les autres comptes. La Cave arrivera plus tard.
+Affichez ou masquez Recettes, Stock et Cave. Un module masqué garde toutes ses données, et ce choix ne change rien pour les autres comptes.
 
 Seuls les modules que l'administrateur vous autorise apparaissent ici (voir [Les comptes de la famille](comptes.md)).
 
@@ -34,7 +38,7 @@ Voir [Les foyers](foyers.md).
 
 ## Administration
 
-Pour l'administrateur seulement : les comptes de la famille et l'export des données de toute la famille. Voir [Les comptes de la famille](comptes.md).
+Pour l'administrateur seulement : les comptes de la famille, la lecture des étiquettes et l'export des données de toute la famille. Voir [Les comptes de la famille](comptes.md).
 
 ## Aide et À propos
 

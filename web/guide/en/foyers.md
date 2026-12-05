@@ -1,6 +1,6 @@
 # Households
 
-The stock (and soon the cellar) belongs to a **household**: the house, the flat, the holiday home… A person can be part of several households, with different access in each.
+The stock and the cellar belong to a **household**: the house, the flat, the holiday home… A person can be part of several households, with different access in each.
 
 Households are managed in **Settings › Households**.
 
@@ -28,7 +28,7 @@ Each module is set separately, for each person:
 - **View**: they see the stock without being able to change it.
 - **Edit**: they add, change and remove products, and manage the stock's locations.
 
-For the cellar, access can be limited to certain types of bottle (wines, whiskies, rums…).
+For the cellar, access can be limited to certain types of bottle (wines, whiskies, rums…) and to certain **places**: “Some”, then tick the visible places. The person then only sees the bottles kept there, and cannot change places. See [The cellar](cave.md).
 
 ## Roles
 

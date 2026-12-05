@@ -1326,7 +1326,7 @@
   "connections.gm.checked": "Connexion vérifiée le {date}.",
   "connections.gm.key": "Clé d'API GrapeMinds",
   "connections.gm.new_key": "Nouvelle clé",
-  "connections.gm.replace.placeholder": "Collez une nouvelle clé pour remplacer l'actuelle",
+  "connections.gm.replace.placeholder": "Collez la nouvelle clé",
   "connections.gm.save": "Enregistrer la clé",
   "connections.gm.replace": "Remplacer la clé",
   "connections.gm.saved": "Clé enregistrée",

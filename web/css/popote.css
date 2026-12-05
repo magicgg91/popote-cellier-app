@@ -830,6 +830,7 @@ select.field { padding-right: 8px; }
 .field-hint { margin-top: 4px; }
 .qr { align-self: center; width: 232px; height: 232px; border-radius: var(--radius-sm); background: #fff; }
 .secret-text { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--text-item); letter-spacing: .04em; overflow-wrap: anywhere; user-select: all; }
+.secret-text::placeholder { font-family: var(--font); letter-spacing: normal; }
 .recovery-codes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px var(--space-2); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--text-item); }
 .row .chips { margin-top: 4px; }
 
@@ -1017,8 +1018,8 @@ details > summary { cursor: pointer; min-height: var(--tap-min); display: flex; 
 /* Casier : une case par bouteille ; ligne en lettre, colonne en chiffre. */
 .casier-scroll { overflow-x: auto; padding-bottom: 4px; }
 .casier {
-  display: grid; gap: 4px; width: max-content; min-width: 100%;
-  grid-template-columns: 24px repeat(var(--cols), minmax(var(--tap-min), 64px));
+  display: grid; gap: 4px; width: 100%; min-width: max-content; max-width: calc(24px + var(--cols) * 68px);
+  grid-template-columns: 24px repeat(var(--cols), minmax(var(--tap-min), 1fr));
 }
 .casier__head, .casier__corner { display: grid; place-items: center; font-size: var(--text-sm); color: var(--color-text-2); font-weight: 600; }
 .cell {
@@ -1031,4 +1032,5 @@ details > summary { cursor: pointer; min-height: var(--tap-min); display: flex; 
 .cell--hidden { border: 2px solid var(--color-control); background: var(--color-neutral-soft); cursor: default; }
 .cell--selected { outline: 3px solid var(--color-accent); outline-offset: 2px; }
 .cell__name { display: none; }
-.selection-bar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1); position: sticky; top: var(--space-1); z-index: 2; }
+.selection-bar { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-1); position: sticky; top: var(--space-1); z-index: 2; }
+.selection-bar__actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--space-1); }

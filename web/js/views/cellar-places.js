@@ -229,12 +229,13 @@ export async function cellarPlaceView({ params, query, toast }) {
     return h(
       "div",
       { class: "notice selection-bar", role: "status" },
-      h("span", { class: "spacer" }, bottle ? t("cellar.place.move.hint", { name: label(bottle), slot: slotText(bottle.slot_row, bottle.slot_col) || t("cellar.place.no_slot") }) : t("cellar.place.move.incoming")),
-      bottle && h("a", { class: "btn btn--ghost btn--fit", href: `#/cave/${bottle.item_id}` }, t("cellar.place.open_item")),
-      h("button", { type: "button", class: "btn btn--secondary btn--fit", onClick: () => {
-        selected = null;
-        draw();
-      } }, t("common.cancel")),
+      h("span", { class: "selection-bar__text" }, bottle ? t("cellar.place.move.hint", { name: label(bottle), slot: slotText(bottle.slot_row, bottle.slot_col) || t("cellar.place.no_slot") }) : t("cellar.place.move.incoming")),
+      h("span", { class: "selection-bar__actions" },
+        bottle && h("a", { class: "btn btn--ghost btn--fit", href: `#/cave/${bottle.item_id}` }, t("cellar.place.open_item")),
+        h("button", { type: "button", class: "btn btn--secondary btn--fit", onClick: () => {
+          selected = null;
+          draw();
+        } }, t("common.cancel"))),
     );
   }
 

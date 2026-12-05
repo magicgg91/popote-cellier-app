@@ -1,0 +1,88 @@
+# La cave
+
+La cave suit les bouteilles de la maison : vins, whiskys, rhums, gins et autres spiritueux. Comme le stock, elle appartient à un [foyer](foyers.md).
+
+Une **fiche** décrit un vin d'un millésime donné, ou un spiritueux (nom, domaine ou marque, région, cépages, période de garde…). Elle a une ou plusieurs **bouteilles**, chacune avec son emplacement, sa contenance, son prix et sa date d'achat. Un autre millésime du même vin est une autre fiche.
+
+## La liste
+
+![La liste de la cave](images/cave.webp)
+
+Les fiches sont rangées par type (vins, whiskys, rhums…). Pour chacune : le nombre de bouteilles en cave et, pour un vin, où il en est de sa période de garde :
+
+- **Trop tôt** : avant l'année « À boire dès » ;
+- **À boire** : dans sa période de garde ;
+- **Bientôt passé** : la fin de la période approche (6 mois avant, par défaut) ;
+- **Passé** : la période est finie.
+
+Les filtres croisent le type, la période de garde, la couleur et l'emplacement ; « Plus en cave » montre les fiches dont toutes les bouteilles sont sorties. « Chercher » trouve un vin par son nom, son domaine, sa région ou son appellation. L'onglet Chercher et la recherche de l'accueil trouvent aussi les bouteilles.
+
+Sur l'accueil, la tuile « À boire » montre les bouteilles à ouvrir en priorité (passées, puis bientôt passées, puis à boire), et « Dernières dégustations » ce que le foyer a noté. Elles s'ajoutent dans Réglages › Accueil, avec le raccourci « Ajouter une bouteille ».
+
+## Ajouter une bouteille
+
+Le bouton + propose trois façons :
+
+- **Photographier l'étiquette** : un modèle de vision lit l'étiquette et préremplit la fiche (nom, domaine, millésime, appellation, couleur…). Selon le réglage de l'administrateur, la photo est lue sur le serveur de la famille, ou envoyée à Claude (Anthropic) ; l'écran le dit avant la photo.
+- **Scanner le code-barres** : surtout utile pour les spiritueux ; le nom et la marque viennent d'Open Food Facts quand il les connaît. Une bouteille déjà en cave ouvre directement sa fiche, sur « Ajouter des bouteilles ».
+- **Saisir à la main** : le nom suffit ; le reste peut attendre.
+
+Rien n'est enregistré avant « Ajouter à la cave » : relisez le brouillon. Les champs repris d'une étiquette ou d'une base portent une pastille (« Étiquette », « Open Food Facts », « GrapeMinds », « À vérifier ») qui disparaît dès que vous changez le champ. Si la cave a déjà une fiche du même nom, Popote propose d'y ajouter les bouteilles plutôt que d'en créer une seconde.
+
+En bas du brouillon, choisissez le nombre de bouteilles, leur emplacement, leur contenance et leur prix. Dans un casier, elles prennent les premières cases libres ; déplacez-les ensuite si besoin.
+
+## La fiche
+
+![La fiche d'un vin](images/cave-fiche.webp)
+
+La fiche réunit les détails du vin (chaque champ importé garde sa source), sa description et son profil de goût, puis ses bouteilles. Le crayon en haut modifie la fiche.
+
+Touchez ⋮ à côté d'une bouteille :
+
+- **Sortir de la cave** : bue, offerte ou cassée. Pour une bouteille bue, vous pouvez noter la dégustation tout de suite (note, commentaire, avec qui, date).
+- **Entamer** : pour une bouteille ouverte qui n'est pas finie (un whisky, un vin doux) ; elle reste en cave, marquée « Entamée ».
+- **Déplacer** : vers un autre emplacement ; pour un casier, vous choisissez ensuite la case.
+- **Retirer** : seulement pour une erreur de saisie. Une bouteille bue ou offerte se sort plutôt, pour garder son historique.
+
+« Sorties » garde les bouteilles parties, avec leur date ; « Remettre en cave » annule une sortie faite par erreur.
+
+**Mon avis** est votre note et votre commentaire sur ce vin ; la note du foyer est la moyenne des avis. Les **dégustations** gardent chaque bouteille ouverte : la date, la note, avec qui. Chacun modifie ou supprime les siennes.
+
+## Compléter un vin avec GrapeMinds
+
+GrapeMinds est une base de vins. « Compléter avec GrapeMinds », sur la fiche d'un vin ou dans le brouillon, propose ce qui manque : région, pays, cépages, description, notes de dégustation, accords, profil de goût et période de garde estimée.
+
+1. Si le foyer connaît déjà ce vin (même domaine, même nom, quel que soit le millésime), ses informations s'affichent tout de suite, sans aucune requête.
+2. Sinon, « Chercher » interroge GrapeMinds avec votre clé (1 requête), puis vous choisissez le bon vin parmi les résultats, « C'est celui-ci » (2 requêtes). Ce vin est ensuite gardé pour tout le foyer.
+3. Cochez ce que vous voulez reprendre. Les champs déjà remplis ne sont pas cochés : votre saisie n'est remplacée que si vous la cochez.
+
+![Les champs proposés par GrapeMinds](images/grapeminds.webp)
+
+Les champs repris portent la mention « Source : GrapeMinds » et restent modifiables. La période de garde proposée est une estimation. Si GrapeMinds la prépare encore, la fenêtre propose de réessayer un peu plus tard.
+
+Chercher un nouveau vin demande votre propre clé GrapeMinds (l'offre gratuite donne 250 requêtes par mois) : voir [Réglages](reglages.md), Connexions. Sans clé, les vins déjà trouvés par le foyer restent visibles.
+
+## Les emplacements
+
+L'icône des emplacements, en haut de la liste, ouvre les pièces (Cave, Salon, Garage…) et leurs emplacements :
+
+- **Casier à cases** : des rangées (A, B, C…) et des colonnes (1, 2, 3…). Chaque case montre la couleur du vin et les deux derniers chiffres du millésime.
+- **Étagère** et **Carton** : sans cases.
+
+![Un casier](images/casier.webp)
+
+Dans un casier, touchez une bouteille, puis la case où la mettre. Touchez une case occupée : les deux bouteilles s'échangent. « Voir la fiche » ouvre la fiche de la bouteille choisie.
+
+Ajouter, renommer ou supprimer un emplacement demande l'accès « Modifier » à la cave. Un casier ne rétrécit pas tant que des bouteilles occupent les cases à retirer. Les bouteilles d'un emplacement supprimé restent en cave, sans emplacement.
+
+## Réglages de la cave
+
+L'icône des réglages, en haut de la liste :
+
+- **Types affichés** : masquez les types qui ne vous intéressent pas (par exemple les rhums). Ils disparaissent de vos menus, de l'accueil et de la recherche ; rien n'est effacé, et les autres personnes du foyer les voient toujours.
+- **Alerte « Bientôt passé »** : 3, 6, 12 ou 24 mois avant la fin de la période de garde.
+- **Lecture des étiquettes** : dit si les photos sont lues sur le serveur de la famille ou par Claude.
+
+## Les accès
+
+Le propriétaire du foyer règle l'accès de chacun à la cave (Aucun, Lire, Modifier), les types de bouteilles qu'il voit, et, s'il le faut, les emplacements visibles : voir [Les foyers](foyers.md). En lecture seule, on peut quand même noter un vin et ajouter ses dégustations.

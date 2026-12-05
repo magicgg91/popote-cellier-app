@@ -12,8 +12,12 @@ The card at the top of the settings opens **My account**. Everything in it only 
 - **Two-factor authentication** (optional): the badge shows whether it's on. As well as the password, a 6-digit code from an authenticator app (Aegis, 2FAS, Google Authenticator, Bitwarden…). Scan the QR code, enter a code to check, then keep the **recovery codes** somewhere safe: they're only shown once, and each one replaces the phone code once.
 - **Appearance**: the theme (light, dark, or auto, which follows your phone) and the accent colour (terracotta, olive, blue, plum or fir), which tints the whole app.
 - **Language**: French or English. “Automatic” follows your browser's language. This guide follows the same choice.
-- **Listo**: your Listo address and the connection that enables “Send to Listo”. See [Send to Listo](listo.md).
-- **My data**: “Export my data” downloads a ZIP file: all the recipes and their photos, with your favourites, ratings, comments and history, your households and the stock you can see. The data is in JSON format, readable by other software.
+- **Connections**: the services linked to your account.
+  - **Listo**: your Listo address and the connection that enables “Send to Listo”. See [Send to Listo](listo.md).
+  - **GrapeMinds** (with the Cellar module): your GrapeMinds API key, to complete wine entries (see [The cellar](cave.md)). Paste the key, then “Save the key”; “Test the connection” checks that GrapeMinds accepts it and updates the number of requests left this month. The key is encrypted on the server and never shown again: only its last 4 characters are. Nobody else, not even the administrator, can read it. “Replace the key” and “Delete the key” are next to it.
+
+![Settings › Connections](images/connexions.webp)
+- **My data**: “Export my data” downloads a ZIP file: all the recipes and their photos, with your favourites, ratings, comments and history, your households, and the stock and cellar you can see (without your GrapeMinds key). The data is in JSON format, readable by other software.
 - **Sign out**, at the bottom of the page, ends the session on this device.
 
 ![My account](images/mon-compte.webp)
@@ -24,7 +28,7 @@ Chooses the tiles, their order, their width and what they show. The preview at t
 
 ## Modules
 
-Show or hide Recipes and Stock. A hidden module keeps all its data, and this choice changes nothing for other accounts. The Cellar will come later.
+Show or hide Recipes, Stock and Cellar. A hidden module keeps all its data, and this choice changes nothing for other accounts.
 
 Only the modules the administrator allows you appear here (see [Family accounts](comptes.md)).
 
@@ -34,7 +38,7 @@ See [Households](foyers.md).
 
 ## Administration
 
-For the administrator only: the family's accounts and the export of the whole family's data. See [Family accounts](comptes.md).
+For the administrator only: the family's accounts, label reading and the export of the whole family's data. See [Family accounts](comptes.md).
 
 ## Help and About
 

@@ -18,7 +18,7 @@ Touchez un compte dans la liste :
 
 - **Nom affiché** : se corrige à tout moment ; l'identifiant, lui, ne change pas.
 - **Rôle** : Utilisateur ou Administrateur.
-- **Fonctions autorisées** : les modules (Recettes, Stock) que la personne peut utiliser. Une fonction retirée disparaît de sa navigation et de ses réglages, sans rien effacer ; rendue, elle revient comme elle était. Un administrateur a toujours toutes les fonctions.
+- **Fonctions autorisées** : les modules (Recettes, Stock, Cave) que la personne peut utiliser. Une fonction retirée disparaît de sa navigation et de ses réglages, sans rien effacer ; rendue, elle revient comme elle était. Un administrateur a toujours toutes les fonctions.
 - **Connexion** (si le serveur a un fournisseur d'identité) : « Mot de passe ou » le fournisseur, ou le fournisseur « seulement ».
 
 ![La fiche d'un compte](images/compte.webp)
@@ -31,5 +31,16 @@ Dans la partie **Sécurité** de la fiche :
 - **Désactiver la double authentification** : pour une personne qui a perdu son téléphone et ses codes de secours. Elle pourra la réactiver.
 - **Délier** le fournisseur d'identité : sa prochaine connexion avec lui, avec le même identifiant, reliera de nouveau le compte.
 - **Désactiver le compte** : la personne est déconnectée et ne peut plus entrer ; ses recettes et ses données restent. « Réactiver le compte » lui rend l'accès.
+
+## Lecture des étiquettes
+
+Réglages › Lecture des étiquettes, visible de l'administrateur seulement, choisit qui lit les photos d'étiquettes, pour ajouter une bouteille à la cave :
+
+- **Modèle local, puis Claude** : le modèle du serveur de la famille d'abord ; Claude seulement s'il ne trouve pas le nom du vin.
+- **Modèle local seulement** : aucune photo ne quitte le serveur.
+- **Claude seulement** : chaque photo est envoyée à Anthropic.
+- **Désactivée** : ajout par code-barres ou à la main seulement.
+
+Le modèle local (Ollama) se règle dans la configuration du serveur (`POPOTE_OLLAMA_URL`, voir `.env.example`). Pour Claude, collez une clé d'API Anthropic : elle est chiffrée sur le serveur et n'est jamais réaffichée. Le plafond mensuel limite le nombre de lectures par Claude ; au-delà, l'ajout se fait à la main jusqu'au mois suivant. La personne relit toujours le brouillon avant d'enregistrer.
 
 > Il reste toujours au moins un administrateur actif qui se connecte par mot de passe, pour le jour où le fournisseur d'identité serait en panne.
