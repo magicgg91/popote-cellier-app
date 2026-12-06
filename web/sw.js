@@ -26,6 +26,7 @@ const SHELL = [
   "/guide/fr/importer.md",
   "/guide/fr/index.md",
   "/guide/fr/listo.md",
+  "/guide/fr/notifications.md",
   "/guide/fr/cave.md",
   "/guide/fr/mode-cuisine.md",
   "/guide/fr/premiers-pas.md",
@@ -38,6 +39,7 @@ const SHELL = [
   "/guide/en/importer.md",
   "/guide/en/index.md",
   "/guide/en/listo.md",
+  "/guide/en/notifications.md",
   "/guide/en/cave.md",
   "/guide/en/mode-cuisine.md",
   "/guide/en/premiers-pas.md",
@@ -63,6 +65,7 @@ const SHELL = [
   "/js/recipe-ui.js",
   "/js/scanner.js",
   "/js/listo.js",
+  "/js/push.js",
   "/js/shopping.js",
   "/js/timers.js",
   "/js/views/accounts.js",
@@ -81,6 +84,7 @@ const SHELL = [
   "/js/views/listo-settings.js",
   "/js/views/import.js",
   "/js/views/login.js",
+  "/js/views/notifications.js",
   "/js/views/recipe-edit.js",
   "/js/views/pairing.js",
   "/js/views/recipe-stock.js",
@@ -123,6 +127,8 @@ const LAZY = [
   "/guide/fr/images/connexions.webp",
   "/guide/fr/images/grapeminds.webp",
   "/guide/fr/images/listo-reglage.webp",
+  "/guide/fr/images/notifications.webp",
+  "/guide/fr/images/notifications-reglages.webp",
   "/guide/fr/images/manque.webp",
   "/guide/fr/images/modele-maison.webp",
   "/guide/fr/images/mon-compte.webp",
@@ -151,6 +157,8 @@ const LAZY = [
   "/guide/en/images/connexions.webp",
   "/guide/en/images/grapeminds.webp",
   "/guide/en/images/listo-reglage.webp",
+  "/guide/en/images/notifications.webp",
+  "/guide/en/images/notifications-reglages.webp",
   "/guide/en/images/manque.webp",
   "/guide/en/images/modele-maison.webp",
   "/guide/en/images/mon-compte.webp",
@@ -258,3 +266,39 @@ async function cacheFirst(request, cacheName, limit = MAX_PHOTOS) {
   }
   return response;
 }
+
+// --- Notifications du téléphone : le résumé du jour, chiffré pour cet appareil par le serveur.
+self.addEventListener("push", (event) => {
+  let message = {};
+  try {
+    message = event.data ? event.data.json() : {};
+  } catch {
+    message = {};
+  }
+  event.waitUntil(
+    self.registration.showNotification(message.title || "Popote & Cellier", {
+      body: message.body || "",
+      tag: message.tag || "popote",
+      icon: "/icons/icon-192.png",
+      data: { url: message.url || "/#/notifications" },
+    }),
+  );
+});
+
+// Toucher la notification : ouvre l'appli (ou la ramène devant) sur la liste des notifications.
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || "/#/notifications", self.location.origin);
+  // Jamais d'adresse d'un autre site.
+  const url = target.origin === self.location.origin ? target.href : new URL("/#/notifications", self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (windows) => {
+      const open = windows.find((client) => new URL(client.url).origin === self.location.origin);
+      if (open) {
+        await open.focus();
+        return open.navigate ? open.navigate(url).catch(() => null) : null;
+      }
+      return self.clients.openWindow(url);
+    }),
+  );
+});

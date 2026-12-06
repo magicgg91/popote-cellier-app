@@ -1,5 +1,5 @@
 // Accueil : tuiles choisies par chaque personne.
-import { getHome, listoQueue } from "../api.js";
+import { getHome, listoQueue, notificationCount } from "../api.js";
 import { h, icon } from "../dom.js";
 import { getLocale, t, tn } from "../i18n.js";
 import { listoAvailable } from "../listo.js";
@@ -233,6 +233,19 @@ function eventText(recipe) {
 }
 
 // Envois à Listo gardés (Listo ne répondait pas) : seulement pour la personne qui les a faits.
+// Cloche : le nombre de notifications non lues arrive après l'accueil, sans le retarder.
+function bell() {
+  const count = h("span", { class: "bell__count", "aria-hidden": "true", hidden: true });
+  const link = h("a", { class: "icon-btn icon-btn--soft bell", href: "#/notifications", "aria-label": t("notif.title") }, icon("bell"), count);
+  notificationCount().then(({ unread }) => {
+    if (!unread) return;
+    count.textContent = unread > 99 ? "99+" : String(unread);
+    count.hidden = false;
+    link.setAttribute("aria-label", tn("notif.bell.label", unread, { n: unread }));
+  }).catch(() => {});
+  return link;
+}
+
 function listoBanner(queue) {
   const waiting = queue?.waiting.length ?? 0;
   const abandoned = queue?.abandoned.length ?? 0;
@@ -289,9 +302,14 @@ export async function homeView({ profile }) {
         h("p", { class: "muted small" }, today.charAt(0).toUpperCase() + today.slice(1)),
         h("h1", { class: "display" }, t("home.hello", { name: profile.user.name })),
       ),
-      // Barre du bas sans « Chercher » sur téléphone : la loupe y mène.
-      profile.modules.some((module) => module.id === "recipes" && module.enabled) &&
-        h("a", { class: "icon-btn icon-btn--soft home-search", href: "#/chercher", "aria-label": t("nav.search") }, icon("search")),
+      h(
+        "div",
+        { class: "home-actions" },
+        bell(),
+        // Barre du bas sans « Chercher » sur téléphone : la loupe y mène.
+        profile.modules.some((module) => module.id === "recipes" && module.enabled) &&
+          h("a", { class: "icon-btn icon-btn--soft home-search", href: "#/chercher", "aria-label": t("nav.search") }, icon("search")),
+      ),
     ),
     listoBanner(queue),
     data.tiles.length

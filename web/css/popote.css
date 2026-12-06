@@ -1183,3 +1183,24 @@ details > summary { cursor: pointer; min-height: var(--tap-min); display: flex; 
 /* Accueil : bandeau « n envois à Listo en attente », lien vers Réglages › Connexions. */
 .home-banner { align-items: center; margin-bottom: var(--space-3); color: inherit; text-decoration: none; min-height: 44px; }
 .home-banner .icon:last-child { color: var(--color-text-2); }
+
+/* --- Notifications : cloche de l'accueil, liste, réglages */
+.home-actions { display: flex; gap: var(--space-1); align-self: flex-start; }
+.bell { position: relative; }
+.bell__count {
+  position: absolute; top: 2px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-pill);
+  background: var(--color-accent); color: var(--color-on-accent, #fff); font-size: 11px; font-weight: 700; line-height: 18px; text-align: center;
+}
+.notif-list { list-style: none; margin: 0; padding: 0; }
+.notif { position: relative; display: flex; gap: 12px; align-items: flex-start; padding: 12px var(--space-2); }
+.notif + .notif { border-top: 1px solid var(--color-border); }
+.notif .module-icon { flex: none; }
+.notif__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.notif__link { display: flex; flex-direction: column; gap: 2px; min-height: var(--tap-min); color: inherit; text-decoration: none; }
+a.notif__link:hover .notif__title { text-decoration: underline; }
+.notif__title { font-weight: 600; }
+.notif-toolbar { display: flex; align-items: center; gap: var(--space-1); margin: calc(-1 * var(--space-1)) 0 var(--space-1); }
+.notif--unread .notif__main { padding-right: 14px; }
+.notif__dot { position: absolute; top: 18px; right: 14px; width: 9px; height: 9px; border-radius: 50%; background: var(--color-accent); }
+.notif__actions { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-top: 6px; }
+.notif-hour { width: auto; flex: none; }

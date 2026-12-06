@@ -8,6 +8,7 @@ Ce guide suit la version installée de l'application et se lit aussi sans résea
 
 - [Premiers pas](premiers-pas.md) : se connecter, se repérer, installer l'application sur le téléphone, s'en servir hors ligne.
 - [Réglages](reglages.md) : mon compte (sécurité, apparence, langue, connexions, export de mes données), accueil, modules, à propos.
+- [Les notifications](notifications.md) : la cloche de l'accueil, ce qui est signalé, le résumé du jour sur le téléphone.
 
 ## Recettes
 

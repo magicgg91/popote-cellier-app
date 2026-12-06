@@ -199,3 +199,13 @@ export const applyPreparations = (ids) => api("/api/admin/preparations", { metho
 export const saveOidcSecret = (secret) => api("/api/admin/secrets/oidc", { method: "PUT", body: { secret } });
 export const saveHouseModel = (body) => api("/api/admin/house-model", { method: "PUT", body });
 export const testHouseModel = () => api("/api/admin/house-model/test", { method: "POST" });
+
+// --- Notifications (liste, réglages, appareils qui reçoivent le résumé du jour)
+export const getNotifications = () => api("/api/notifications");
+export const notificationCount = () => api("/api/notifications/count");
+export const readNotifications = (ids) => api("/api/notifications/read", { method: "POST", body: ids ? { ids } : {} });
+export const getNotificationSettings = () => api("/api/notifications/settings");
+export const saveNotificationSettings = (body) => api("/api/notifications/settings", { method: "PUT", body });
+export const addPushDevice = (subscription) => api("/api/notifications/devices", { method: "POST", body: subscription });
+export const removePushDevice = (endpoint) => api("/api/notifications/devices/remove", { method: "POST", body: { endpoint } });
+export const testPush = () => api("/api/notifications/test", { method: "POST" });
