@@ -1062,9 +1062,11 @@ h3.guide__title { font-size: var(--text-item); }
 .item-layout, .item-side, .item-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .item-top .cellar-hero { align-items: flex-start; }
 .item-top .cellar-hero__text { flex: 1; }
-/* À côté de la photo : la note, puis « 2 bt − | + » et la jauge de l'entamée. */
-.item-meta { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 2px; align-items: center; }
-.item-meta .item-rating { grid-column: 1 / -1; grid-row: 1; margin: 0; }
+/* À côté de la photo : la note, puis « 2 bt − | + » ; la jauge à droite sur les deux lignes. */
+.item-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-1); row-gap: 2px; align-items: center; }
+.item-meta .item-rating { grid-column: 1; grid-row: 1; margin: 0; }
+/* Plusieurs avis : « · 2 avis » passe sous les étoiles plutôt que sous la jauge. */
+.item-meta .item-rating__button { flex-wrap: wrap; row-gap: 0; }
 .item-meta__qty { grid-column: 1; grid-row: 2; display: flex; align-items: center; gap: 10px; min-width: 0; }
 .item-meta__count { margin: 0; white-space: nowrap; }
 .item-meta__n { font-size: 1.25rem; font-weight: 700; }
@@ -1084,8 +1086,8 @@ button.qty-gauge { cursor: pointer; }
 .qty-step--small button:last-child { border-radius: 0 var(--radius-pill) var(--radius-pill) 0; }
 .qty-step--small button::before { content: ""; position: absolute; inset: -6px -4px; }
 .qty-step--small .icon { width: 18px; height: 18px; }
-.item-meta .qty-gauge { width: 48px; height: 48px; border-radius: 14px; margin-left: 4px; }
-.item-meta .qty-gauge .level__bottle { width: 18px; height: 34px; border-radius: 5px; }
+.item-meta .qty-gauge { grid-column: 2; grid-row: 1 / span 2; width: 56px; height: 68px; border-radius: 16px; }
+.item-meta .qty-gauge .level__bottle { width: 20px; height: 42px; border-radius: 6px; }
 /* Note du foyer en étoiles, petite, sous le titre. */
 .item-rating { display: flex; align-items: center; gap: 6px; margin: 0; min-height: 24px; }
 .item-rating__stars { display: inline-flex; gap: 1px; }

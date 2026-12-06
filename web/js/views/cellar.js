@@ -879,8 +879,8 @@ export async function cellarItemView({ params, query, profile, toast }) {
     );
   }
 
-  // Haut de la fiche, à côté de la photo : la note (ligne 1), puis « 2 bt », un petit
-  // « − | + » et la jauge de l'entamée (ligne 2).
+  // Haut de la fiche, à côté de la photo : la note (ligne 1), puis « 2 bt » et un petit
+  // « − | + » (ligne 2) ; à droite, sur les deux lignes, la jauge de l'entamée.
   function itemMeta(canWrite) {
     const n = presentBottles().length;
     const opened = openedBottle();
@@ -901,8 +901,8 @@ export async function cellarItemView({ params, query, profile, toast }) {
         canWrite && h("span", { class: "qty-step qty-step--small" },
           h("button", { type: "button", "aria-label": t("cellar.qty.out"), disabled: n === 0, onClick: quickOut }, icon("minus")),
           h("button", { type: "button", "aria-label": t("cellar.qty.add"), onClick: quickAdd }, icon("plus"))),
-        gauge,
       ),
+      gauge,
     );
   }
 
