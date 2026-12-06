@@ -120,7 +120,7 @@ export function offlinePendingView({ toast, onLeave }) {
     if (!failed.length) return null;
     return h("div", { class: "notice notice--warn offline-conflicts", role: "status" },
       h("p", { class: "row__title" }, tn("offline.conflicts.title", failed.length, { n: failed.length })),
-      h("ul", { class: "stack stack--sm" }, failed.map((op) => h("li", {}, `${op.name} : ${opText(op)} — ${conflictText(op)}`))),
+      h("ul", { class: "stack stack--sm" }, failed.map((op) => h("li", {}, t("offline.conflict.line", { name: op.name, change: opText(op), reason: conflictText(op) })))),
       h("p", {}, t("offline.conflicts.nothing")),
       h("div", {}, h("button", { type: "button", class: "btn btn--ghost", onClick: clearConflicts }, t("offline.conflicts.ok"))));
   }

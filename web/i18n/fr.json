@@ -1762,5 +1762,6 @@
   "offline.conflict.forbidden": "vous n'avez plus le droit de la modifier",
   "offline.conflict.refused": "le serveur l'a refusée",
   "offline.conflicts.nothing": "Rien n'a été changé.",
-  "offline.conflicts.ok": "J'ai compris"
+  "offline.conflicts.ok": "J'ai compris",
+  "offline.conflict.line": "{name} : {change} — {reason}"
 }

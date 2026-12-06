@@ -420,7 +420,10 @@ export function refreshOfflineData(options = {}) {
 async function refresh({ maxAge = 0 }) {
   if (!userId || !navigator.onLine || !(await controlled())) return null;
   const settings = offlineSettings();
-  if (settings.updated && Date.now() - Date.parse(settings.updated.generated_at) < maxAge) return null;
+  // Après une mise à jour de l'appli, le service worker repart d'un cache vide : on
+  // reprend les données sans attendre (sa fiche « /offline-meta » a disparu).
+  const kept = await caches.match("/offline-meta").catch(() => null);
+  if (kept && settings.updated && Date.now() - Date.parse(settings.updated.generated_at) < maxAge) return null;
   const parts = OFFLINE_PARTS.filter((part) => settings.parts[part]);
   if (!parts.length) return null;
   // Les modifications en attente partent d'abord : les données reçues les contiennent.
