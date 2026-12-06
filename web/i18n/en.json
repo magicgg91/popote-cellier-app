@@ -1625,8 +1625,9 @@
   "cellar.tabs.label": "Bottle sections",
   "cellar.rate": "Rate",
   "cellar.rating.short": "{value}/5",
-  "cellar.rating.household.short": "· household",
   "cellar.tab.description": "Description",
   "cellar.rating.open": "Household rating: {value} out of 5. See the reviews",
-  "cellar.qty.short": "btl"
+  "cellar.qty.short": "btl",
+  "cellar.rating.count.one": "· {count} review",
+  "cellar.rating.count.other": "· {count} reviews"
 }

@@ -210,8 +210,10 @@ def test_review_cleared(conn, home):
     item = wine(conn, hid, p["Alix"])
     cellar.set_review(conn, item, p["Alix"], 4, "")
     cellar.set_review(conn, item, p["Basile"], 3, "")
-    assert cellar.item(conn, item, p["Alix"], TODAY)["rating"] == 3.5
+    out = cellar.item(conn, item, p["Alix"], TODAY)
+    assert out["rating"] == 3.5 and out["rating_count"] == 2
     cellar.set_review(conn, item, p["Alix"], 0, "")
+    assert cellar.item(conn, item, p["Alix"], TODAY)["rating_count"] == 1
     assert [r["name"] for r in cellar.item(conn, item, p["Alix"], TODAY)["reviews"]] == ["Basile"]
 
 

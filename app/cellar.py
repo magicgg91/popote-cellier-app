@@ -515,7 +515,7 @@ def _summary(row, bottles: list, access: dict, today: date, alert_months: int, r
     details = json.loads(row["details"])
     visible = [b for b in bottles if _place_allowed(access, b["place_id"])]
     present = [b for b in visible if b["status"] in IN_CELLAR]
-    mine, average = ratings.get(row["id"], (None, None))
+    mine, average, rated = ratings.get(row["id"], (None, None, 0))
     # Dernier lieu d'achat connu (bouteilles sorties comprises), pour savoir où racheter.
     bought = sorted((b for b in visible if b["purchased_at"]), key=lambda b: (b["purchased_on"] or "", b["id"]))
     return {
@@ -544,6 +544,8 @@ def _summary(row, bottles: list, access: dict, today: date, alert_months: int, r
         "window": _now_status(details, today, alert_months) if present else None,
         "my_rating": rating_out(mine),
         "rating": average,
+        # Nombre de notes du foyer : la fiche le montre quand la note est une moyenne.
+        "rating_count": rated,
         "rebuy_at": row["rebuy_at"],
         "bought_at": bought[-1]["purchased_at"] if bought else "",
         "updated_at": row["updated_at"],
@@ -553,12 +555,12 @@ def _summary(row, bottles: list, access: dict, today: date, alert_months: int, r
 def _ratings(conn: sqlite3.Connection, household_id: int, user_id: int) -> dict[int, tuple]:
     result = {}
     for row in conn.execute(
-        "SELECT r.item_id, MAX(CASE WHEN r.user_id = ? THEN r.rating END) AS mine, AVG(r.rating) AS average"
+        "SELECT r.item_id, MAX(CASE WHEN r.user_id = ? THEN r.rating END) AS mine, AVG(r.rating) AS average, COUNT(*) AS rated"
         " FROM cellar_reviews r JOIN cellar_items i ON i.id = r.item_id"
         " WHERE i.household_id = ? AND r.rating IS NOT NULL GROUP BY r.item_id",
         (user_id, household_id),
     ):
-        result[row["item_id"]] = (row["mine"], round(row["average"]) / 2 if row["average"] else None)
+        result[row["item_id"]] = (row["mine"], round(row["average"]) / 2 if row["average"] else None, row["rated"])
     return result
 
 
