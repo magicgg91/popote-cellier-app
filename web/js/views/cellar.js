@@ -10,6 +10,7 @@ import {
   styleText, typeText, volumeText, windowBadge, windowYears,
 } from "../cellar-ui.js";
 import { segmentedChoice } from "../components.js";
+import { wasQueued } from "../offline.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t, tn } from "../i18n.js";
 import { confirmAction, formatDay, sheet, starRating, todayIso } from "../recipe-ui.js";
@@ -386,7 +387,9 @@ export async function cellarItemView({ params, query, profile, toast }) {
   const act = async (action, message) => {
     const next = await attempt(action, toast);
     if (next) {
-      if (message) toast(message);
+      // Sans réseau : la modification est notée sur le téléphone et partira plus tard.
+      if (wasQueued(next)) toast(t("offline.queued"));
+      else if (message) toast(message);
       refresh(next);
     }
     return next;
@@ -821,7 +824,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
       const next = await attempt(() => takeOutCellarBottle(bottle.id, { status: "drunk" }, todayIso()), toast);
       if (!next) return;
       refresh(next);
-      toast(t(next.count ? "cellar.qty.out.done" : "cellar.qty.out.last"), {
+      toast(wasQueued(next) ? t("offline.queued.out") : t(next.count ? "cellar.qty.out.done" : "cellar.qty.out.last"), {
         label: t("common.undo"),
         onClick: async () => {
           const back = await attempt(() => restoreCellarBottle(bottle.id, todayIso(), { slot_row: bottle.slot_row, slot_col: bottle.slot_col }), toast);
@@ -842,7 +845,8 @@ export async function cellarItemView({ params, query, profile, toast }) {
         return;
       }
       let slot = [null, null];
-      if (place?.kind === "grid") {
+      // Sans réseau, pas de case : la bouteille ira dans l'emplacement, sans case.
+      if (place?.kind === "grid" && navigator.onLine) {
         const free = await attempt(() => freeSlots(place.id, 1), toast);
         if (!free) return;
         slot = free[0] ?? slot;
@@ -856,7 +860,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
       if (!next) return;
       refresh(next);
       const added = next.bottles.find((b) => !known.has(b.id));
-      toast(t("cellar.qty.add.done", { where: added ? bottleLine(added).where : "" }), added && {
+      toast(t(wasQueued(next) ? "offline.queued.add" : "cellar.qty.add.done", { where: added ? bottleLine(added).where : "" }), added && {
         label: t("common.undo"),
         onClick: async () => {
           const back = await attempt(() => deleteCellarBottle(added.id, todayIso()), toast);

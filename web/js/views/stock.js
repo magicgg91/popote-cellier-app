@@ -10,6 +10,7 @@ import { confirmAction, formatDay, sheet, todayIso } from "../recipe-ui.js";
 import { cameraAvailable, startScanner, validBarcode } from "../scanner.js";
 import { shoppingActions } from "../shopping.js";
 import { listoAvailable, listoButton } from "../listo.js";
+import { wasQueued } from "../offline.js";
 
 const FILTERS = ["all", "soon", "below", "usual"];
 const SHOPPING_FILTERS = ["below", "usual"];
@@ -46,7 +47,9 @@ export const dayText = (iso) => formatDay(iso, { day: "numeric", month: "short",
 
 function errorText(error) {
   const code = error instanceof ApiError ? error.detail?.code : null;
-  return code && t(`stock.error.${code}`) !== `stock.error.${code}` ? t(`stock.error.${code}`) : t("error.server");
+  if (code && t(`stock.error.${code}`) !== `stock.error.${code}`) return t(`stock.error.${code}`);
+  // fetch a échoué : pas de réseau (et la modification n'est pas de celles qui attendent).
+  return error instanceof TypeError ? t("offline.unavailable") : t("error.server");
 }
 
 async function attempt(action, toast) {
@@ -694,6 +697,7 @@ export async function stockProductView({ params, query, mode, profile, toast }) 
                   onSave: async (value) => {
                     const next = await attempt(() => updateStockLot(lot.id, value), toast);
                     if (next) refresh(next);
+                    if (wasQueued(next)) toast(t("offline.queued"));
                     return Boolean(next);
                   },
                   onDelete: async () => {

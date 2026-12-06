@@ -756,6 +756,10 @@ select.field { padding-right: 8px; }
   position: sticky; top: 0; z-index: 30; padding: var(--space-1) var(--space-2);
   background: var(--color-warn-soft); color: var(--color-warn-ink); font-size: var(--text-sm); font-weight: 600; text-align: center;
 }
+.offline .icon { vertical-align: -3px; margin-inline-end: 6px; }
+/* Lien vers les modifications en attente : zone tactile de 44 px sans grossir le bandeau. */
+.offline a { color: inherit; text-decoration: underline; padding: 12px 0; margin: -12px 0; }
+.offline-conflicts { flex-direction: column; align-items: stretch; gap: var(--space-1); }
 
 /* ---------- 19. Mouvement réduit ---------- */
 @media (prefers-reduced-motion: reduce) {
