@@ -27,6 +27,10 @@ La carte en haut des réglages ouvre **Mon compte**. Tout ce qui s'y trouve ne c
 
 Choisit les tuiles, leur ordre, leur largeur et ce qu'elles montrent. L'aperçu, en haut, montre la disposition. Sous « Tuiles affichées », glissez une tuile par sa poignée pour la déplacer, ou utilisez les flèches ; touchez une tuile pour choisir sa largeur (moitié ou pleine largeur) et, quand c'est possible, son contenu : la recette du jour avec sa photo en grand ou compacte, 3 ou 6 éléments pour les favorites, les récentes, les tuiles du stock et « Avec mon stock » ; son interrupteur la masque. Les tuiles masquées restent sous « Autres tuiles », prêtes à être réaffichées. Tout est enregistré au fur et à mesure ; masquer une tuile n'efface rien. « Revenir à la disposition par défaut » remet l'accueil de départ.
 
+## Notifications
+
+La cloche de l'accueil, ce qui vous est signalé et le résumé du jour sur le téléphone : voir [Les notifications](notifications.md).
+
 ## Modules
 
 Affichez ou masquez Recettes, Stock et Cave. Un module masqué garde toutes ses données, et ce choix ne change rien pour les autres comptes.

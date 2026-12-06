@@ -21,6 +21,7 @@ from .sealing import Sealer
 log = logging.getLogger("popote.keys")
 SESSION_KEY = "session_key"
 OIDC_SECRET = "oidc_client_secret"
+VAPID_KEY = "vapid_private_key"
 
 
 class KeysError(Exception):
@@ -108,6 +109,29 @@ def session_key(conn: sqlite3.Connection, sealer: Sealer) -> str:
         value = secrets.token_urlsafe(48)
         _seal(conn, sealer, SESSION_KEY, value)
     return value
+
+
+def vapid_key(conn: sqlite3.Connection, sealer: Sealer) -> str:
+    """Clé privée (P-256, PEM) qui signe les notifications du téléphone, créée au premier besoin.
+
+    Une nouvelle clé (clé maîtresse changée) oblige chaque appareil à se réabonner : les
+    abonnements refusés par le service de notification sont alors retirés d'eux-mêmes.
+    """
+    value = _open(conn, sealer, VAPID_KEY)
+    if value:
+        return value
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+
+    pem = ec.generate_private_key(ec.SECP256R1()).private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption(),
+    ).decode()
+    # Deux demandes en même temps : la première clé écrite reste.
+    if _get(conn, VAPID_KEY) is None:
+        conn.execute("INSERT OR IGNORE INTO app_settings (key, value) VALUES (?, ?)", (VAPID_KEY, sealer.seal(pem.encode(), VAPID_KEY)))
+    else:
+        _seal(conn, sealer, VAPID_KEY, pem)
+    return _open(conn, sealer, VAPID_KEY)
 
 
 def oidc_secret(conn: sqlite3.Connection, sealer: Sealer) -> str:

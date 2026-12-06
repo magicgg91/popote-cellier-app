@@ -14,6 +14,7 @@ import { guideView } from "./views/guide.js";
 import { homeEditView } from "./views/home-edit.js";
 import { importView } from "./views/import.js";
 import { loginView } from "./views/login.js";
+import { notificationSettingsView, notificationsView } from "./views/notifications.js";
 import { homeView } from "./views/home.js";
 import { householdsView, householdView, memberAccessView, requestAccessView } from "./views/households.js";
 import { recipeEditView } from "./views/recipe-edit.js";
@@ -59,7 +60,9 @@ const ROUTES = [
   { path: /^cave\/emplacements\/(\d+)$/, view: cellarPlaceView, nav: "cellar", module: "cellar", wide: true, title: "cellar.places.title" },
   { path: /^cave\/(\d+)$/, view: cellarItemView, nav: "cellar", module: "cellar", wide: true, title: "cellar.title" },
   { path: /^cave\/(\d+)\/modifier$/, view: cellarEditView, nav: "cellar", module: "cellar", title: "cellar.edit" },
+  { path: /^notifications$/, view: notificationsView, nav: "home", title: "notif.title" },
   { path: /^reglages$/, view: settingsView, nav: "settings" },
+  { path: /^reglages\/notifications$/, view: notificationSettingsView, nav: "settings", title: "notif.settings.title" },
   { path: /^reglages\/accueil$/, view: homeEditView, nav: "settings", title: "home.edit" },
   { path: /^reglages\/securite$/, redirect: "#/reglages/compte" },
   { path: /^reglages\/compte$/, view: myAccountView, nav: "settings", title: "settings.account" },

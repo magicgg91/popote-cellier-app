@@ -27,6 +27,10 @@ The card at the top of the settings opens **My account**. Everything in it only 
 
 Chooses the tiles, their order, their width and what they show. The preview at the top shows the layout. Under “Tiles shown”, drag a tile by its handle to move it, or use the arrows; tap a tile to choose its width (half or full width) and, where it applies, its content: the recipe of the day with a large photo or compact, 3 or 6 items for favourites, recent, the stock tiles and “With my stock”; its switch hides it. Hidden tiles stay under “Other tiles”, ready to be shown again. Everything is saved as you go; hiding a tile deletes nothing. “Restore the default layout” puts the original home page back.
 
+## Notifications
+
+The bell on the home screen, what you're told about and the daily summary on your phone: see [Notifications](notifications.md).
+
 ## Modules
 
 Show or hide Recipes, Stock and Cellar. A hidden module keeps all its data, and this choice changes nothing for other accounts.

@@ -14,7 +14,7 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import __version__, api, api_account, api_admin, api_cellar, api_export, api_home, api_households, api_import, api_listo, api_recipes, api_stock, auth, keys, listo, photos, vision
+from . import __version__, api, api_account, api_admin, api_cellar, api_export, api_home, api_households, api_import, api_listo, api_notifications, api_recipes, api_stock, auth, keys, listo, notifications, photos, vision
 from .config import Settings
 from .db import connect, get_db, migrate
 from .limiter import Limiter
@@ -31,6 +31,9 @@ KEEP_ALIVE_EVERY = 3600
 # Envois à Listo en attente : un nouvel essai toutes les 5 minutes.
 OUTBOX_FIRST = 30
 OUTBOX_EVERY = 300
+# Résumé du jour des notifications du téléphone : on regarde toutes les 5 minutes qui l'attend.
+DIGEST_FIRST = 90
+DIGEST_EVERY = 300
 
 
 class HideListoReturn(logging.Filter):
@@ -140,9 +143,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 finally:
                     conn.close()
 
+        def send_digests() -> None:
+            delay = DIGEST_FIRST
+            while not stop.wait(delay):
+                delay = DIGEST_EVERY
+                conn = connect(settings.db_path)
+                try:
+                    notifications.send_digests(conn, app.state.sealer, settings)
+                except Exception:  # noqa: BLE001 — la tâche ne doit jamais s'arrêter
+                    log.warning("Résumé des notifications : envoi impossible pour l'instant.", exc_info=settings.log_level.upper() == "DEBUG")
+                finally:
+                    conn.close()
+
         workers = [
             threading.Thread(target=keep_listo_alive, name="listo-keep-alive", daemon=True),
             threading.Thread(target=flush_listo_outbox, name="listo-outbox", daemon=True),
+            threading.Thread(target=send_digests, name="notification-digests", daemon=True),
         ]
         for worker in workers:
             worker.start()
@@ -206,6 +222,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(api_cellar.ai_router)
     app.include_router(api_cellar.pairing_router)
     app.include_router(api_listo.router)
+    app.include_router(api_notifications.router)
 
     # Service worker : ses caches portent l'empreinte des pages, donc une nouvelle
     # version remplace d'elle-même l'ancienne copie gardée sur les appareils.
