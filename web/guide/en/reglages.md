@@ -31,6 +31,10 @@ Chooses the tiles, their order, their width and what they show. The preview at t
 
 The bell on the home screen, what you're told about and the daily summary on your phone: see [Notifications](notifications.md).
 
+## Offline
+
+What this phone keeps without a network (cellar, stock, recipes, photos optionally), updating the data and the changes waiting for the network: see [Without a network](hors-ligne.md).
+
 ## Modules
 
 Show or hide Recipes, Stock and Cellar. A hidden module keeps all its data, and this choice changes nothing for other accounts.

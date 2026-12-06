@@ -31,6 +31,10 @@ Choisit les tuiles, leur ordre, leur largeur et ce qu'elles montrent. L'aperçu,
 
 La cloche de l'accueil, ce qui vous est signalé et le résumé du jour sur le téléphone : voir [Les notifications](notifications.md).
 
+## Hors ligne
+
+Ce que ce téléphone garde sans réseau (cave, stock, recettes, photos en option), la mise à jour des données et les modifications en attente du réseau : voir [Sans réseau](hors-ligne.md).
+
 ## Modules
 
 Affichez ou masquez Recettes, Stock et Cave. Un module masqué garde toutes ses données, et ce choix ne change rien pour les autres comptes.

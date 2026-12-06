@@ -9,6 +9,7 @@ This guide matches the installed version of the app and can also be read offline
 - [First steps](premiers-pas.md): signing in, finding your way around, installing the app on your phone, using it offline.
 - [Settings](reglages.md): my account (security, appearance, language, connections, exporting my data), home, modules, about.
 - [Notifications](notifications.md): the bell on the home screen, what you're told about, the daily summary on your phone.
+- [Without a network](hors-ligne.md): what you can still view, changes saved on the phone and sent when the network is back, Settings › Offline.
 
 ## Recipes
 
