@@ -11,6 +11,8 @@ export function cellarErrorText(error) {
   if (code && t(`cellar.error.${code}`) !== `cellar.error.${code}`) {
     return t(`cellar.error.${code}`, { seconds: detail.retry_after ?? 30 });
   }
+  // fetch a échoué : pas de réseau (et la modification n'est pas de celles qui attendent).
+  if (error instanceof TypeError) return t("offline.unavailable");
   return t("error.server");
 }
 

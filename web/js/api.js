@@ -1,4 +1,6 @@
 // Accès à l'API JSON. Une réponse 401 signifie « pas connecté ».
+// Sans réseau, quelques modifications sont mises en attente sur l'appareil (offline.js).
+import { cancelLocally, queueWrite, received } from "./offline.js";
 
 export class ApiError extends Error {
   constructor(status, detail) {
@@ -14,11 +16,23 @@ export async function api(path, { method = "GET", body } = {}) {
     options.headers["Content-Type"] = "application/json";
     options.body = JSON.stringify(body);
   }
-  const response = await fetch(path, options);
+  if (method !== "GET") {
+    const cancelled = cancelLocally(path, method);
+    if (cancelled) return cancelled;
+  }
+  let response;
+  try {
+    response = await fetch(path, options);
+  } catch (error) {
+    // Pas de réseau : une modification permise est gardée et la fiche à jour renvoyée.
+    const queued = method !== "GET" && queueWrite(path, method, body);
+    if (queued) return queued;
+    throw error;
+  }
   if (response.status === 204) return null;
   const data = await response.json().catch(() => null);
   if (!response.ok) throw new ApiError(response.status, data?.detail);
-  return data;
+  return received(path, method, response, data);
 }
 
 export const getProfile = () => api("/api/me");

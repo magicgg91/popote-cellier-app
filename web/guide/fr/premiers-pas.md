@@ -31,4 +31,4 @@ Popote s'installe comme une application, sans magasin d'applications :
 
 ## Sans réseau
 
-Popote s'ouvre sans réseau. Les recettes déjà ouvertes, le dernier stock affiché et les pages du guide restent lisibles. Un bandeau signale que vous êtes hors ligne : les modifications se font quand le réseau revient.
+Popote s'ouvre sans réseau : la cave, le stock, les recettes et les pages du guide restent lisibles. Un bandeau signale que vous êtes hors ligne. Sortir ou ajouter une bouteille, changer un niveau ou une quantité du stock se fait aussi sans réseau : la modification part au retour du réseau. Voir [Sans réseau](hors-ligne.md).

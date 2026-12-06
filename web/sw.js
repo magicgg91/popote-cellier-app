@@ -1,8 +1,10 @@
-// Service worker : l'application s'ouvre sans réseau et les recettes déjà
-// consultées restent lisibles (exigence « hors ligne » de la phase 1).
+// Service worker : l'application s'ouvre sans réseau, avec la cave, le stock et les
+// recettes gardés sur l'appareil (Réglages › Hors ligne).
 // Le réseau passe toujours en premier : en ligne, on voit la dernière version ;
-// le cache ne sert que si le réseau manque ou tarde trop.
-// Les modifications hors ligne ne sont pas prises en charge : elles échouent et le disent.
+// le cache ne sert que si le réseau manque ou tarde trop. Une réponse tirée du cache
+// porte l'en-tête X-Popote-Offline : la page sait qu'elle montre des données gardées.
+// Les quelques modifications permises sans réseau sont mises en attente par la page
+// (js/offline.js), pas ici : le service worker ne touche qu'aux lectures.
 
 // Empreinte des pages, posée par le serveur : chaque version a ses propres caches,
 // et l'activation efface ceux des versions précédentes.
@@ -13,7 +15,14 @@ const DATA_CACHE = `popote-data-${VERSION}`;
 const PHOTO_CACHE = "popote-photos-v1";
 const CACHES = [SHELL_CACHE, DATA_CACHE, PHOTO_CACHE];
 const NETWORK_TIMEOUT_MS = 4000;
-const MAX_PHOTOS = 400;
+const MAX_PHOTOS = 1500;
+// Photos téléchargées en même temps lors d'une mise à jour des données hors ligne.
+const PHOTO_PARALLEL = 4;
+// Liste complète des recettes (paquet hors ligne, entrée « /api/recipes#all ») : sans
+// réseau, les filtres s'y appliquent. Clé hors de /api/ (le cache ignore ce qui suit « # »).
+const ALL_RECIPES = "/offline/recipes";
+// Date et contenu de la dernière mise à jour des données hors ligne.
+const OFFLINE_META = "/offline-meta";
 
 // Fichiers de l'application, mis en cache à l'installation.
 // Un test vérifie que cette liste couvre tous les fichiers de web/.
@@ -27,6 +36,7 @@ const SHELL = [
   "/guide/fr/index.md",
   "/guide/fr/listo.md",
   "/guide/fr/notifications.md",
+  "/guide/fr/hors-ligne.md",
   "/guide/fr/cave.md",
   "/guide/fr/mode-cuisine.md",
   "/guide/fr/premiers-pas.md",
@@ -40,6 +50,7 @@ const SHELL = [
   "/guide/en/index.md",
   "/guide/en/listo.md",
   "/guide/en/notifications.md",
+  "/guide/en/hors-ligne.md",
   "/guide/en/cave.md",
   "/guide/en/mode-cuisine.md",
   "/guide/en/premiers-pas.md",
@@ -65,6 +76,7 @@ const SHELL = [
   "/js/recipe-ui.js",
   "/js/scanner.js",
   "/js/listo.js",
+  "/js/offline.js",
   "/js/push.js",
   "/js/shopping.js",
   "/js/timers.js",
@@ -85,6 +97,7 @@ const SHELL = [
   "/js/views/import.js",
   "/js/views/login.js",
   "/js/views/notifications.js",
+  "/js/views/offline.js",
   "/js/views/recipe-edit.js",
   "/js/views/pairing.js",
   "/js/views/recipe-stock.js",
@@ -129,6 +142,9 @@ const LAZY = [
   "/guide/fr/images/listo-reglage.webp",
   "/guide/fr/images/notifications.webp",
   "/guide/fr/images/notifications-reglages.webp",
+  "/guide/fr/images/hors-ligne.webp",
+  "/guide/fr/images/hors-ligne-attente.webp",
+  "/guide/fr/images/hors-ligne-reglages.webp",
   "/guide/fr/images/manque.webp",
   "/guide/fr/images/modele-maison.webp",
   "/guide/fr/images/mon-compte.webp",
@@ -159,6 +175,9 @@ const LAZY = [
   "/guide/en/images/listo-reglage.webp",
   "/guide/en/images/notifications.webp",
   "/guide/en/images/notifications-reglages.webp",
+  "/guide/en/images/hors-ligne.webp",
+  "/guide/en/images/hors-ligne-attente.webp",
+  "/guide/en/images/hors-ligne-reglages.webp",
   "/guide/en/images/manque.webp",
   "/guide/en/images/modele-maison.webp",
   "/guide/en/images/mon-compte.webp",
@@ -169,9 +188,10 @@ const LAZY = [
   "/guide/en/images/stock.webp",
 ];
 
-// Lectures de l'API gardées pour la consultation hors ligne.
-// L'accueil change de paramètre chaque jour : on le range sous une seule clé.
-// byPath : rangé sous le chemin seul, sans les paramètres.
+// Lectures de l'API gardées pour la consultation hors ligne, et leur clé dans le cache.
+// key : une seule clé (l'accueil change de paramètre chaque jour).
+// params : seuls ces paramètres comptent dans la clé (le jour, lui, change chaque jour) ;
+// sinon le chemin et tous les paramètres.
 const DATA = [
   { pattern: /^\/api\/me$/ },
   { pattern: /^\/api\/me\/tiles$/ },
@@ -179,10 +199,28 @@ const DATA = [
   { pattern: /^\/api\/recipes\/\d+$/ },
   { pattern: /^\/api\/recipes$/ },
   { pattern: /^\/api\/home$/, key: "/api/home" },
-  // Stock : le dernier foyer affiché, et chaque fiche produit ouverte (le jour change chaque jour).
-  { pattern: /^\/api\/stock$/, key: "/api/stock" },
-  { pattern: /^\/api\/stock\/products\/\d+$/, byPath: true },
+  // Stock et cave : chaque foyer, chaque fiche, chaque emplacement.
+  { pattern: /^\/api\/stock$/, params: ["household"] },
+  { pattern: /^\/api\/stock\/products\/\d+$/, params: [] },
+  { pattern: /^\/api\/cellar$/, params: ["household"] },
+  { pattern: /^\/api\/cellar\/items\/\d+$/, params: [] },
+  { pattern: /^\/api\/cellar\/places\/\d+$/, params: [] },
 ];
+
+// Clé de cache d'une adresse de l'API (null : lecture non gardée).
+function keyFor(url) {
+  const rule = DATA.find((r) => r.pattern.test(url.pathname));
+  if (!rule) return null;
+  if (rule.key) return rule.key;
+  if (rule.params) {
+    const kept = new URLSearchParams();
+    for (const name of rule.params) if (url.searchParams.get(name)) kept.set(name, url.searchParams.get(name));
+    return kept.size ? `${url.pathname}?${kept}` : url.pathname;
+  }
+  // Les recherches ne sont pas gardées une à une : sans réseau, elles se font sur la liste complète.
+  if (url.searchParams.get("q")) return null;
+  return url.pathname + url.search;
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -218,11 +256,17 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(cacheFirst(request, PHOTO_CACHE));
     return;
   }
+  if (url.pathname === "/api/offline") {
+    event.respondWith(saveOffline(event, url));
+    return;
+  }
+  if (url.pathname === "/api/recipes") {
+    event.respondWith(networkFirst(request, DATA_CACHE, keyFor(url), () => filteredRecipes(url)));
+    return;
+  }
   if (url.pathname.startsWith("/api/")) {
-    const rule = DATA.find((r) => r.pattern.test(url.pathname));
-    // Les recherches ne sont pas gardées : seule la liste sans texte cherché l'est.
-    if (!rule || url.searchParams.has("q")) return;
-    event.respondWith(networkFirst(request, DATA_CACHE, rule.key ?? (rule.byPath ? url.pathname : url.pathname + url.search)));
+    const key = keyFor(url);
+    if (key) event.respondWith(networkFirst(request, DATA_CACHE, key));
     return;
   }
   if (url.pathname.startsWith("/auth/")) return;
@@ -233,23 +277,123 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(networkFirst(request, SHELL_CACHE, url.pathname));
 });
 
-// Réseau d'abord ; s'il échoue ou tarde, la copie gardée, si elle existe.
-async function networkFirst(request, cacheName, key) {
+// Réseau d'abord ; s'il échoue ou tarde, la copie gardée, si elle existe (sinon fallback).
+// key null : rien n'est gardé.
+async function networkFirst(request, cacheName, key, fallback = null) {
   const cache = await caches.open(cacheName);
   const network = fetch(request, { cache: "no-cache" }).then(async (response) => {
     // On ne garde que les vraies réponses : ni erreur, ni redirection vers la connexion.
-    if (response.ok && response.type === "basic" && !response.redirected) await cache.put(key, response.clone());
+    if (key && response.ok && response.type === "basic" && !response.redirected) await cache.put(key, response.clone());
     return response;
   });
   network.catch(() => {});
   const timeout = new Promise((resolve) => setTimeout(resolve, NETWORK_TIMEOUT_MS, null));
+  const kept = async () => {
+    const cached = key ? await cache.match(key) : null;
+    if (cached) return cacheName === DATA_CACHE ? marked(cached) : cached;
+    return fallback ? fallback() : null;
+  };
   try {
     const first = await Promise.race([network, timeout]);
     if (first) return first;
-    return (await cache.match(key)) ?? (await network);
+    return (await kept()) ?? (await network);
   } catch {
-    return (await cache.match(key)) ?? Response.error();
+    return (await kept()) ?? Response.error();
   }
+}
+
+// Copie gardée, marquée pour la page : X-Popote-Offline porte la date de la copie.
+function marked(response) {
+  const headers = new Headers(response.headers);
+  headers.set("X-Popote-Offline", response.headers.get("date") || "");
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
+function jsonResponse(data, date = new Date().toUTCString()) {
+  return new Response(JSON.stringify(data), { headers: { "Content-Type": "application/json", date } });
+}
+
+// Forme de comparaison, comme côté serveur : minuscules, sans accents (œ devient oe).
+const fold = (text) => String(text ?? "").toLowerCase().replace(/œ/g, "oe").replace(/æ/g, "ae").normalize("NFKD").replace(/\p{M}/gu, "");
+
+// Sans réseau : les filtres de la liste des recettes, appliqués à la liste complète gardée.
+async function filteredRecipes(url) {
+  const cache = await caches.open(DATA_CACHE);
+  const all = await cache.match(ALL_RECIPES);
+  if (!all) return null;
+  const data = await all.clone().json();
+  const p = url.searchParams;
+  const words = fold(p.get("q")).split(/\s+/).filter(Boolean);
+  const tag = fold(p.get("tag"));
+  let items = data.items.filter((r) =>
+    (!p.get("category") || r.category === p.get("category")) &&
+    (!tag || r.tags.some((x) => fold(x) === tag)) &&
+    (p.get("favorite") !== "true" || r.favorite) &&
+    words.every((w) => r.search.includes(w)));
+  const byTitle = (a, b) => fold(a.title).localeCompare(fold(b.title)) || a.id - b.id;
+  const sort = p.get("sort") || "title";
+  if (sort === "recent") items.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)) || b.id - a.id);
+  else if (sort === "rating") items.sort((a, b) => (a.rating == null) - (b.rating == null) || (b.rating ?? 0) - (a.rating ?? 0) || byTitle(a, b));
+  else items.sort(byTitle);
+  items = items.map(({ search, created_at, ...rest }) => rest);
+  return marked(jsonResponse({ items, total: data.total }, all.headers.get("date") || ""));
+}
+
+// Mise à jour des données hors ligne : le serveur envoie {adresse : réponse} ; chaque
+// entrée est rangée sous sa clé, les fiches disparues sont retirées. photos=1 : les
+// photos sont aussi gardées, en tâche de fond. La page reçoit un résumé.
+async function saveOffline(event, url) {
+  const withPhotos = url.searchParams.get("photos") === "1";
+  url.searchParams.delete("photos");
+  let response;
+  try {
+    response = await fetch(url, { cache: "no-store", credentials: "same-origin" });
+  } catch {
+    return Response.error();
+  }
+  if (!response.ok || response.redirected) return response;
+  const data = await response.json();
+  const date = new Date(data.generated_at).toUTCString();
+  const cache = await caches.open(DATA_CACHE);
+  const keys = new Set();
+  for (const [path, value] of Object.entries(data.entries)) {
+    const key = path === "/api/recipes#all" ? ALL_RECIPES : keyFor(new URL(path, self.location.origin));
+    if (!key) continue;
+    keys.add(key);
+    await cache.put(key, jsonResponse(value, date));
+  }
+  // Fiches supprimées depuis : leur copie s'en va (seulement pour les parties reçues).
+  // Les listes de recettes filtrées, gardées au fil de l'usage, restent.
+  const prefixes = data.parts.map((part) => `/api/${part}`);
+  for (const request of await cache.keys()) {
+    const key = new URL(request.url);
+    const path = key.pathname + key.search;
+    if (key.pathname === "/api/recipes") continue;
+    if (prefixes.some((prefix) => path.startsWith(prefix)) && !keys.has(path)) await cache.delete(request);
+  }
+  const photos = withPhotos ? [...data.photos.thumb.map((id) => `/api/photos/${id}?size=thumb`), ...data.photos.full.map((id) => `/api/photos/${id}`)] : [];
+  const summary = { generated_at: data.generated_at, parts: data.parts, counts: data.counts, entries: keys.size, photos: Math.min(photos.length, MAX_PHOTOS) };
+  await cache.put(OFFLINE_META, jsonResponse(summary));
+  if (photos.length) event.waitUntil(keepPhotos(photos.slice(0, MAX_PHOTOS)));
+  return jsonResponse(summary);
+}
+
+async function keepPhotos(urls) {
+  const cache = await caches.open(PHOTO_CACHE);
+  const queue = [...urls];
+  const worker = async () => {
+    while (queue.length) {
+      const url = queue.shift();
+      if (await cache.match(url)) continue;
+      try {
+        const response = await fetch(url, { credentials: "same-origin" });
+        if (response.ok && response.type === "basic") await cache.put(url, response);
+      } catch {
+        return;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: PHOTO_PARALLEL }, worker));
 }
 
 // Les photos ne changent jamais (nouvel identifiant à chaque envoi) : le cache d'abord.

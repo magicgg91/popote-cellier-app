@@ -71,6 +71,7 @@ export function settingsView({ profile }) {
           linkRow("#/reglages/accueil", "home", t("settings.home"), t("home.edit.hint")),
           linkRow("#/reglages/modules", "layers", t("settings.modules"), used.join(", ")),
           linkRow("#/reglages/notifications", "bell", t("notif.title"), t("notif.settings.hint")),
+          linkRow("#/reglages/hors-ligne", "cloud-off", t("offline.title"), t("offline.hint")),
           linkRow("#/reglages/foyers", "users", t("households.title"), t("households.hint")),
           user.is_admin && linkRow("#/reglages/comptes", "shield", t("admin.title"), t(modules.some((module) => module.id === "cellar" && module.available) ? "admin.hint.house" : "admin.hint")),
         ),

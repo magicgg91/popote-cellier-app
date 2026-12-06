@@ -1,7 +1,8 @@
 // Coquille de l'application : profil, apparence, navigation entre les vues.
 import { ApiError, getProfile, logout, saveModule, saveSettings } from "./api.js";
 import { h, icon, replaceChildren } from "./dom.js";
-import { loadMessages, rememberedLanguage, resolveLanguage, t, translatePage, useLanguage } from "./i18n.js";
+import { getLocale, loadMessages, rememberedLanguage, resolveLanguage, t, tn, translatePage, useLanguage } from "./i18n.js";
+import { offlineStatus, onOfflineChange, startOffline } from "./offline.js";
 import * as timers from "./timers.js";
 import { accountNewView, accountView, accountsView } from "./views/accounts.js";
 import { preparationsView } from "./views/preparations.js";
@@ -15,6 +16,7 @@ import { homeEditView } from "./views/home-edit.js";
 import { importView } from "./views/import.js";
 import { loginView } from "./views/login.js";
 import { notificationSettingsView, notificationsView } from "./views/notifications.js";
+import { offlinePendingView, offlineSettingsView } from "./views/offline.js";
 import { homeView } from "./views/home.js";
 import { householdsView, householdView, memberAccessView, requestAccessView } from "./views/households.js";
 import { recipeEditView } from "./views/recipe-edit.js";
@@ -63,6 +65,8 @@ const ROUTES = [
   { path: /^notifications$/, view: notificationsView, nav: "home", title: "notif.title" },
   { path: /^reglages$/, view: settingsView, nav: "settings" },
   { path: /^reglages\/notifications$/, view: notificationSettingsView, nav: "settings", title: "notif.settings.title" },
+  { path: /^reglages\/hors-ligne$/, view: offlineSettingsView, nav: "settings", title: "offline.title" },
+  { path: /^reglages\/hors-ligne\/attente$/, view: offlinePendingView, nav: "settings", title: "offline.pending.title" },
   { path: /^reglages\/accueil$/, view: homeEditView, nav: "settings", title: "home.edit" },
   { path: /^reglages\/securite$/, redirect: "#/reglages/compte" },
   { path: /^reglages\/compte$/, view: myAccountView, nav: "settings", title: "settings.account" },
@@ -168,13 +172,34 @@ timers.setAlarmHandler((timer) => {
   toast(t("timer.done", { label: timer.label }), { label: t("timer.stop"), onClick: () => timers.stop(timer.id) }, { duration: 30000 });
 });
 
-// --- Hors ligne : un bandeau le signale ; les pages déjà vues viennent du cache.
+// --- Hors ligne : un bandeau le signale, avec la date des données gardées et les
+// modifications en attente du réseau (offline.js).
 const offlineBanner = document.getElementById("offline");
+function keptDate(text) {
+  const date = new Date(text);
+  if (Number.isNaN(date.getTime())) return t("offline.banner.kept");
+  return t("offline.banner.data", { date: new Intl.DateTimeFormat(getLocale(), { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(date) });
+}
 function showConnectivity() {
-  offlineBanner.hidden = navigator.onLine;
+  const status = offlineStatus();
+  const parts = [];
+  if (!status.online) parts.push(t("offline.banner.offline"));
+  if (status.stale !== null && !status.pending) parts.push(keptDate(status.stale));
+  if (status.pending) parts.push(h("a", { href: "#/reglages/hors-ligne/attente" }, tn("offline.banner.pending", status.pending, { n: status.pending })));
+  if (status.conflicts) parts.push(h("a", { href: "#/reglages/hors-ligne/attente" }, tn("offline.banner.conflicts", status.conflicts, { n: status.conflicts })));
+  offlineBanner.hidden = !parts.length;
+  replaceChildren(offlineBanner, parts.length && icon("cloud-off", "icon--sm"), parts.flatMap((part, index) => (index ? [" · ", part] : [part])));
 }
 window.addEventListener("online", showConnectivity);
 window.addEventListener("offline", showConnectivity);
+onOfflineChange(showConnectivity);
+// Modifications parties au retour du réseau : on le dit, et l'écran est relu.
+window.addEventListener("popote:synced", (event) => {
+  const { sent, failed } = event.detail;
+  if (failed) toast(tn("offline.synced.failed", failed, { n: failed }), { label: t("offline.see"), onClick: () => (location.hash = "#/reglages/hors-ligne/attente") });
+  else toast(tn("offline.synced", sent, { n: sent }));
+  if (state.profile) render();
+});
 
 const CACHE_PREFIX = "popote-";
 async function clearCaches() {
@@ -249,6 +274,7 @@ async function signedIn() {
   applyAppearance(state.profile.settings);
   await useLanguage(state.profile.settings.language);
   await rememberUser(state.profile.user.id);
+  startOffline(state.profile.user.id);
   if (location.hash === "#/") render();
   else location.hash = "#/";
 }
@@ -385,6 +411,8 @@ function renderSplit(route, context, token, focusKey) {
 }
 
 function render() {
+  // Bandeau hors ligne : ses textes suivent la langue chargée.
+  showConnectivity();
   const { path, route, params, query } = currentRoute();
   if (route.redirect) {
     location.replace(route.redirect);
@@ -490,6 +518,7 @@ async function start() {
   applyAppearance(state.profile.settings);
   await useLanguage(state.profile.settings.language);
   await rememberUser(state.profile.user.id);
+  startOffline(state.profile.user.id);
   lastPath = currentRoute().path;
   render();
 }

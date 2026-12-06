@@ -31,4 +31,4 @@ Popote installs like an app, without an app store:
 
 ## Offline
 
-Popote opens without a network. Recipes you've already opened, the last stock displayed and the guide pages stay readable. A banner tells you you're offline: changes are made when the network comes back.
+Popote opens without a network: the cellar, the stock, the recipes and the guide pages stay readable. A banner tells you you're offline. Taking out or adding a bottle, changing a level or a stock quantity also works without a network: the change is sent when the network is back. See [Without a network](hors-ligne.md).
