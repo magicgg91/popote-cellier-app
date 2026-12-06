@@ -36,7 +36,7 @@ At the bottom of the draft, choose the number of bottles, their place, size and 
 
 ![A wine entry](images/cave-fiche.webp)
 
-At the top, the photo, the name, the type, the **household rating** in stars, with the number of reviews when there are several (tap it, or “Rate” if there is none yet, to open the Review tab), then the **number of bottles** in the cellar (“2 btl”), with − and + right next to it and the gauge of an opened bottle. The estate, category and country are in the details. In the header, the bookmark marks the wine “To buy again” (see below) and the pencil edits the entry.
+At the top, the photo, the name, the type, the **household rating** in stars, with the number of reviews when there are several (tap it, or “Rate” if there is none yet, to open the Review tab), then the **number of bottles** in the cellar (“2 btl”), with − and + right next to it; on the right, across these two lines, the gauge of an opened bottle. The estate, category and country are in the details. In the header, the bookmark marks the wine “To buy again” (see below) and the pencil edits the entry.
 
 Below, the **Details** card shows all the fields of the entry, in boxes on two columns; each imported field keeps its source. Then tabs:
 
@@ -100,7 +100,7 @@ The description and reference notes (nose, palate, finish) are the producer's or
 
 ![The level of an opened bottle](images/spiritueux-niveau.webp)
 
-Tap the gauge, next to − and + at the top of the entry, or the bottle in “Storage”: the sheet shows when it was opened and its **level**, in quarters (full, ¾, ½, ¼). Tap a level: it is saved and the sheet closes. The gauge also shows in the list and in the racks.
+Tap the gauge, on the right at the top of the entry, or the bottle in “Storage”: the sheet shows when it was opened and its **level**, in quarters (full, ¾, ½, ¼). Tap a level: it is saved and the sheet closes. The gauge also shows in the list and in the racks.
 
 - **Bottle finished**: it leaves the cellar, as drunk; logging the tasting is optional.
 - **Not opened after all** (from the bottle in “Storage”): it becomes a closed bottle again.
