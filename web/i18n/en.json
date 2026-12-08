@@ -1934,8 +1934,6 @@
   "stats.cellar.timeline.year": "In and out by year",
   "stats.cellar.tip": "{when} · in {bought}, out {out}",
   "stats.cellar.timeline.note": "In: bottles bought and received as gifts. Purchase or receipt date, or the date added to the app.",
-  "stats.cellar.regions": "Countries and regions",
-  "stats.cellar.regions.more": "Show all {n} regions",
   "stats.cellar.vintages": "Vintages",
   "stats.cellar.vintage": "Vintage",
   "stats.vintage.older": "≤ {year}",
@@ -2019,5 +2017,9 @@
   "stats.cellar.gifts.one": "{n} gift",
   "stats.cellar.gifts.other": "{n} gifts",
   "stats.cellar.timeline.gifts.one": "Including {n} bottle received as a gift in this period.",
-  "stats.cellar.timeline.gifts.other": "Including {n} bottles received as gifts in this period."
+  "stats.cellar.timeline.gifts.other": "Including {n} bottles received as gifts in this period.",
+  "stats.cellar.countries": "Countries",
+  "stats.cellar.countries.more": "Show all {n} countries",
+  "stats.cellar.no_country.one": "No country: {n} bottle.",
+  "stats.cellar.no_country.other": "No country: {n} bottles."
 }

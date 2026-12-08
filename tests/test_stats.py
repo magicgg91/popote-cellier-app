@@ -84,7 +84,9 @@ def test_cellar_figures(conn, stocked):
     by_key = {c["key"]: c for c in timeline["columns"]}
     assert by_key["2026-09"]["bought"] == 2 and by_key["2026-10"] == {"key": "2026-10", "bought": 1, "out": 1}
     assert (timeline["bought"], timeline["out"]) == (6, 2)
-    assert data["regions"] == [{"name": "Cahors", "count": 1}, {"name": "Champagne", "count": 1}, {"name": "France", "count": 1}, {"name": "Islay", "count": 1}]
+    # Par pays : le rouge et le blanc sont français ; l'effervescent et le whisky n'ont pas de pays.
+    assert data["countries"] == [{"name": "France", "count": 2}]
+    assert data["no_country"] == 2
     assert data["no_vintage"] == 2
     # Millésimes 2001 et 2020 : 20 ans, les plus anciens regroupés en « ≤ 2005 ».
     assert data["vintages"][0] == {"year": 2005, "count": 1, "older": True}
@@ -95,6 +97,18 @@ def test_cellar_figures(conn, stocked):
     assert [b["id"] for b in data["best"]] == [ids["whisky"], ids["red"]]
     assert data["best"][1]["rating"] == 4 and data["best"][1]["ratings"] == 2
     assert data["most_drunk"] == [{**data["most_drunk"][0], "id": ids["red"], "count": 2}]
+
+
+def test_cellar_countries_grouped(conn, stocked):
+    """Un même pays écrit avec ou sans majuscule ne fait qu'une ligne, sous son écriture la plus fréquente."""
+    hid, p, _ = stocked
+    a = p["Alix"]
+    item(conn, hid, a, "Rouge d'Essai", [{}], country="france")
+    item(conn, hid, a, "Rioja d'Essai", [{}, {}, {}], country="Espagne ")
+    item(conn, hid, a, "Ribera d'Essai", [{}], country="espagne")
+    data = stats.cellar_stats(conn, a, None, "12m", None, TODAY)
+    assert data["countries"] == [{"name": "Espagne", "count": 4}, {"name": "France", "count": 3}]
+    assert data["no_country"] == 2
 
 
 def test_cellar_gifts(conn, stocked):
