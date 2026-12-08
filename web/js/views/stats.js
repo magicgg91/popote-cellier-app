@@ -255,6 +255,7 @@ async function cellarTab(query, period, periodChoice, go) {
       (c) => t("stats.cellar.tip", { when: c.label, bought: number(c.values[0], 0), out: number(c.values[1], 0) }),
       [t("stats.table.when"), buy.name, out.name]),
     legend([{ ...buy, count: data.timeline.bought }, { ...out, count: data.timeline.out }]),
+    data.timeline.gifts > 0 && note(tn("stats.cellar.timeline.gifts", data.timeline.gifts, { n: number(data.timeline.gifts, 0) })),
     note(t("stats.cellar.timeline.note")));
 
   const regions = data.regions.length > 0 && card("regions", t("stats.cellar.regions"),
@@ -295,7 +296,9 @@ async function cellarTab(query, period, periodChoice, go) {
     h("div", { class: "stats-tiles" },
       tile(number(data.bottles, 0), tn("stats.cellar.bottles", data.bottles),
         [tn("stats.cellar.refs", data.references, { n: number(data.references, 0) }), data.opened > 0 && tn("stats.cellar.opened", data.opened, { n: data.opened })].filter(Boolean).join(" · ")),
-      tile(euros(data.paid, 0), t("stats.cellar.paid"), data.priced ? tn("stats.cellar.priced", data.priced, { n: number(data.priced, 0) }) : t("stats.price.none.short")),
+      tile(euros(data.paid, 0), t("stats.cellar.paid"),
+        [data.priced ? tn("stats.cellar.priced", data.priced, { n: number(data.priced, 0) }) : t("stats.price.none.short"),
+          data.gifts > 0 && tn("stats.cellar.gifts", data.gifts, { n: number(data.gifts, 0) })].filter(Boolean).join(" · ")),
       tile(number(data.out.total, 0), tn("stats.cellar.out", data.out.total, { period: during }), outParts.join(" · ")),
       tile(ratingValue(data.rating), t("stats.rating.label"), data.ratings ? tn("stats.cellar.ratings", data.ratings, { n: data.ratings }) : t("stats.rating.none"))),
     contents, keeping, timeline, regions, vintages, prices, best, most,

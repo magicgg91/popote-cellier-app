@@ -2,7 +2,7 @@
 
 The cellar keeps track of the bottles in the house: wines, whiskies, rums, gins and other spirits. Like the stock, it belongs to a [household](foyers.md).
 
-An **entry** describes a wine of a given vintage, or a spirit (name, estate or brand, region, grapes, drinking window…). It has one or more **bottles**, each with its place, size, price and purchase date. Another vintage of the same wine is another entry.
+An **entry** describes a wine of a given vintage, or a spirit (name, estate or brand, region, grapes, drinking window…). It has one or more **bottles**, each with its place, size, price and purchase date, or, for a bottle received as a gift, who gave it and when. Another vintage of the same wine is another entry.
 
 ## The list
 
@@ -30,7 +30,7 @@ The + button offers four ways:
 
 Nothing is saved before “Add to the cellar”: check the draft. For a wine, fields taken from a label or a database carry a badge (“Label”, “Open Food Facts”, “GrapeMinds”, “To check”) that disappears as soon as you change the field; for a spirit, only “To check” remains. If the cellar already has an entry with the same name, Popote offers to add the bottles to it rather than create a second one.
 
-At the bottom of the draft, choose the number of bottles, their place, size and price. In a rack, they take the first free slots; move them afterwards if needed.
+At the bottom of the draft, choose the number of bottles, their place, size and origin: **Bought** (price, purchase date and place) or **Gift** (no price; the date received and, if you like, who gave it). In a rack, they take the first free slots; move them afterwards if needed.
 
 ## The entry
 
@@ -68,7 +68,10 @@ In **Storage**, tap ⋮ next to a bottle:
 - **Take out**: drunk, given away or broken. For a bottle drunk, you can log the tasting right away (rating, comment, with whom, date).
 - **Open**: for a bottle opened but not finished (a whisky, a sweet wine); it stays in the cellar, marked “Opened” (see below).
 - **Move**: to another place; for a rack, you then choose the slot.
+- **Bought or gift**: changes the origin of a bottle already in the cellar, bought or a gift, with its price, date and place of purchase, or who gave it. “Apply to the n bottles of this wine” (ticked to start with) does the same for all the bottles of this entry in the cellar.
 - **Remove**: only for a mistake. A bottle drunk or given away is better taken out, to keep its history.
+
+![The “Bought or gift” sheet](images/cave-achat-ou-cadeau.webp)
 
 “Taken out” keeps the bottles that left, with their date; “Put back” undoes a mistaken take-out.
 

@@ -315,9 +315,7 @@ export function bottlesEditor(places, { count = 1, volume = null, limited = fals
       },
     }, volumeText(ml))));
   }
-  const price = h("input", { class: "field", id: "b-price", inputmode: "decimal", autocomplete: "off", placeholder: "0" });
-  const purchasedOn = h("input", { class: "field", id: "b-date", type: "date", value: todayIso(), max: todayIso() });
-  const purchasedAt = h("input", { class: "field", id: "b-where", maxlength: "120", autocomplete: "off" });
+  const purchase = purchaseFields();
   drawPlaces();
   drawVolumes();
   describe();
@@ -330,13 +328,12 @@ export function bottlesEditor(places, { count = 1, volume = null, limited = fals
       ? h("div", { class: "form-row" }, h("p", { class: "label" }, t("cellar.place")), placeChoice, slotsInfo)
       : h("p", { class: "muted small" }, t("cellar.place.none.hint")),
     h("div", { class: "form-row" }, h("p", { class: "label" }, t("cellar.bottle.volume")), volumeChoice),
-    h("div", { class: "grid-2" }, row("b-price", t("cellar.bottle.price"), price), row("b-date", t("cellar.bottle.purchased_on"), purchasedOn)),
-    row("b-where", t("cellar.bottle.purchased_at"), purchasedAt),
+    purchase.node,
   );
 
   async function read() {
-    const amount = parseNumber(price.value);
-    if (Number.isNaN(amount) || amount < 0) return { error: "price_invalid" };
+    const bought = purchase.read();
+    if (bought.error) return bought;
     if (limited && !value.place) return { error: "place_required" };
     const place = places.find((p) => p.id === value.place);
     const slots = place?.kind === "grid" ? await freeSlots(place.id, value.count).catch(() => []) : [];
@@ -345,18 +342,64 @@ export function bottlesEditor(places, { count = 1, volume = null, limited = fals
       slot_row: slots[index]?.[0] ?? null,
       slot_col: slots[index]?.[1] ?? null,
       volume_ml: value.volume,
-      price: amount,
-      purchased_on: purchasedOn.value || null,
-      purchased_at: purchasedAt.value.trim(),
+      ...bought,
     }));
     return { bottles };
   }
   return { node, read };
 }
 
+// Provenance d'une bouteille : achetée (prix, date et lieu d'achat) ou offerte (date de
+// réception, « offerte par » facultatif). read() renvoie les champs de l'API, ou { error }.
+function purchaseFields(initial = null) {
+  let gift = Boolean(initial?.gift);
+  const input = (id, attrs) => h("input", { class: "field", id, autocomplete: "off", ...attrs });
+  const price = input("b-price", { inputmode: "decimal", placeholder: "0", value: initial?.price != null ? String(initial.price).replace(".", ",") : "" });
+  const date = input("b-date", { type: "date", max: todayIso(), value: initial ? initial.purchased_on ?? "" : todayIso() });
+  const where = input("b-where", { maxlength: "120", value: initial?.purchased_at ?? "" });
+  const from = input("b-from", { maxlength: "120", value: initial?.gift_from ?? "" });
+  const row = (id, label, control) => h("div", { class: "form-row" }, h("label", { class: "label", for: id }, label), control);
+  const dateLabel = h("label", { class: "label", for: "b-date" });
+  const priceRow = row("b-price", t("cellar.bottle.price"), price);
+  const dates = h("div", {}, priceRow, h("div", { class: "form-row" }, dateLabel, date));
+  const whereRow = row("b-where", t("cellar.bottle.purchased_at"), where);
+  const fromRow = row("b-from", t("cellar.bottle.gift_from"), from);
+  const choice = h("div", { class: "form-row" });
+  function draw() {
+    const focused = choice.contains(document.activeElement);
+    replaceChildren(choice, h("p", { class: "label" }, t("cellar.bottle.origin")), segmentedChoice(
+      t("cellar.bottle.origin"),
+      ["bought", "gift"].map((id) => ({ id, content: t(`cellar.bottle.origin.${id}`) })),
+      gift ? "gift" : "bought",
+      (id) => {
+        gift = id === "gift";
+        draw();
+      },
+    ));
+    if (focused) choice.querySelector('[aria-checked="true"]')?.focus();
+    priceRow.hidden = gift;
+    whereRow.hidden = gift;
+    fromRow.hidden = !gift;
+    dates.className = gift ? "stack" : "grid-2";
+    dateLabel.textContent = t(gift ? "cellar.bottle.received_on" : "cellar.bottle.purchased_on");
+  }
+  draw();
+  const node = h("div", { class: "stack" }, choice, dates, whereRow, fromRow);
+  function read() {
+    if (gift) return { gift: true, gift_from: from.value.trim(), price: null, purchased_on: date.value || null, purchased_at: "" };
+    const amount = parseNumber(price.value);
+    if (Number.isNaN(amount) || amount < 0) return { error: "price_invalid" };
+    return { gift: false, gift_from: "", price: amount, purchased_on: date.value || null, purchased_at: where.value.trim() };
+  }
+  return { node, read };
+}
+
 function bottleLine(bottle) {
   const where = [placeText(bottle.place), slotText(bottle.slot_row, bottle.slot_col)].filter(Boolean).join(" · ");
-  const extra = [volumeText(bottle.volume_ml), bottle.price != null && t("cellar.bottle.price.value", { price: number(bottle.price, 2) }), bottle.purchased_on && t("cellar.bottle.bought", { date: dayText(bottle.purchased_on) })].filter(Boolean).join(" · ");
+  const origin = bottle.gift
+    ? [bottle.gift_from ? t("cellar.bottle.gift.from", { name: bottle.gift_from }) : t("cellar.bottle.gift"), bottle.purchased_on && t("cellar.bottle.received", { date: dayText(bottle.purchased_on) })]
+    : [bottle.price != null && t("cellar.bottle.price.value", { price: number(bottle.price, 2) }), bottle.purchased_on && t("cellar.bottle.bought", { date: dayText(bottle.purchased_on) })];
+  const extra = [volumeText(bottle.volume_ml), ...origin].filter(Boolean).join(" · ");
   return { where: bottle.place_id ? where : t("cellar.place.none"), extra };
 }
 
@@ -513,6 +556,41 @@ export async function cellarItemView({ params, query, profile, toast }) {
       h("div", { class: "level-pick", role: "radiogroup", "aria-labelledby": "level-label" }, buttons));
   }
 
+  // Achat ou cadeau d'une bouteille en cave ; au choix, pour toutes les bouteilles de ce vin.
+  function purchaseSheet(bottle) {
+    const fields = purchaseFields(bottle);
+    const others = item.bottles.filter((b) => b.id !== bottle.id && b.id > 0 && ["cellar", "opened"].includes(b.status));
+    const all = others.length > 0 && h("input", { type: "checkbox", id: "purchase-all", checked: true });
+    const status = h("div", { class: "form-errors", role: "alert", tabindex: "-1" });
+    const save = h("button", { type: "button", class: "btn btn--primary btn--block" }, t("common.save"));
+    const dialog = sheet(
+      t("cellar.purchase.title"),
+      status,
+      h("div", { class: "stack" },
+        fields.node,
+        all && h("label", { class: "check", for: "purchase-all" }, all, h("span", {}, t("cellar.purchase.all", { n: others.length + 1 }))),
+        save),
+    );
+    save.addEventListener("click", async () => {
+      replaceChildren(status);
+      const values = fields.read();
+      if (values.error) {
+        replaceChildren(status, h("p", {}, t(`cellar.error.${values.error}`)));
+        status.focus();
+        return;
+      }
+      const targets = all?.checked ? [bottle, ...others] : [bottle];
+      save.disabled = true;
+      const next = await act(async () => {
+        let last = null;
+        for (const target of targets) last = await updateCellarBottle(target.id, { ...bottleBody(target), ...values }, todayIso());
+        return last;
+      }, t("common.saved"));
+      save.disabled = false;
+      if (next) dialog.close();
+    });
+  }
+
   function bottleSheet(bottle) {
     const { where, extra } = bottleLine(bottle);
     const opened = bottle.status === "opened";
@@ -535,6 +613,10 @@ export async function cellarItemView({ params, query, profile, toast }) {
           dialog.close();
           moveSheet(bottle);
         } }, t("cellar.move.action")),
+        h("button", { type: "button", class: "btn btn--secondary btn--block", onClick: () => {
+          dialog.close();
+          purchaseSheet(bottle);
+        } }, t("cellar.purchase.title")),
         opened && h("button", { type: "button", class: "btn btn--ghost btn--block", onClick: async () => {
           if (await act(() => restoreCellarBottle(bottle.id, todayIso()), t("cellar.closed.done"))) dialog.close();
         } }, t("cellar.open.undo")),
@@ -1076,6 +1158,8 @@ export function bottleBody(bottle) {
     price: bottle.price ?? null,
     purchased_on: bottle.purchased_on ?? null,
     purchased_at: bottle.purchased_at ?? "",
+    gift: Boolean(bottle.gift),
+    gift_from: bottle.gift_from ?? "",
     barcode: bottle.barcode ?? null,
   };
 }
