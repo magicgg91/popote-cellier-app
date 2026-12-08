@@ -183,6 +183,8 @@ export const listoRetry = () => api("/api/listo/queue/retry", { method: "POST" }
 export const listoCancel = (id) => api(`/api/listo/queue/${id}`, { method: "DELETE" });
 
 // --- Cave : le jour de l'appareil sert aux fenêtres de dégustation et aux dates de sortie.
+export const getCellarStats = (params = {}) => api(withQuery("/api/stats/cellar", params));
+export const getRecipeStats = (params = {}) => api(withQuery("/api/stats/recipes", params));
 export const getCellar = (params = {}) => api(withQuery("/api/cellar", params));
 export const searchCellar = (q, day, limit = 5) => api(withQuery("/api/cellar/search", { q, day, limit }));
 export const getCellarItem = (id, day) => api(withQuery(`/api/cellar/items/${id}`, { day }));
