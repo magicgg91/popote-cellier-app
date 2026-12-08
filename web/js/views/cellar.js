@@ -9,7 +9,7 @@ import {
   attempt, categoryText, itemDot, itemRow, itemTitle, levelGauge, levelText, number, fieldOriginPill, parseNumber, placeText, slotText, sourceLine,
   styleText, typeText, volumeText, windowBadge, windowYears,
 } from "../cellar-ui.js";
-import { segmentedChoice } from "../components.js";
+import { segmentedChoice, statsButton } from "../components.js";
 import { wasQueued } from "../offline.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t, tn } from "../i18n.js";
@@ -19,6 +19,8 @@ import { grapeMindsSheet } from "./cellar-grapeminds.js";
 import { lmdwUpdateSheet } from "./cellar-lmdw.js";
 
 const WINDOW_FILTERS = ["now", "ending", "early", "past"];
+// « ready » (prêtes, sans celles à boire vite) : seulement par l'adresse, depuis les statistiques.
+const LINK_WINDOWS = [...WINDOW_FILTERS, "ready"];
 const FLAVORS = ["sweetness", "acidity", "tannins", "alcohol", "body", "finish"];
 const fold = (text) => String(text ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 const dayText = (iso) => formatDay(iso, { day: "numeric", month: "short", year: "numeric" });
@@ -44,7 +46,7 @@ function householdSheet(data, current, base) {
       data.households.map((item) =>
         h(
           "a",
-          { class: "row row--link", href: `${base}?foyer=${item.id}`, "aria-current": item.id === current.id ? "true" : null, onClick: () => dialog.close() },
+          { class: "row row--link", href: `${base}${base.includes("?") ? "&" : "?"}foyer=${item.id}`, "aria-current": item.id === current.id ? "true" : null, onClick: () => dialog.close() },
           h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, item.name), item.access === "read" && h("span", { class: "muted small" }, t("stock.read_only"))),
           item.id === current.id && icon("check", "accent-text"),
         ),
@@ -95,7 +97,7 @@ export async function cellarView({ query, profile, toast, rerender }) {
   const state = {
     type: presentTypes.includes(askedType) ? askedType : "all",
     color: null,
-    window: WINDOW_FILTERS.includes(askedWindow) ? askedWindow : null,
+    window: LINK_WINDOWS.includes(askedWindow) ? askedWindow : null,
     place: null,
     q: (query.get("q") ?? "").trim(),
     out: false,
@@ -127,7 +129,7 @@ export async function cellarView({ query, profile, toast, rerender }) {
   function drawFilters() {
     const focused = document.activeElement?.dataset?.focusKey;
     const colors = data.colors.filter((color) => items.some((item) => item.color === color && matches(item, { ignore: "color" })));
-    const windows = WINDOW_FILTERS.filter((filter) => items.some((item) => windowOf(item, filter) && matches(item, { ignore: "window" })));
+    const windows = LINK_WINDOWS.filter((filter) => (filter !== "ready" || state.window === "ready") && items.some((item) => windowOf(item, filter) && matches(item, { ignore: "window" })));
     const outCount = items.filter((item) => item.count === 0).length;
     const rebuyCount = items.filter((item) => item.rebuy_at).length;
     const openedCount = items.filter((item) => matches(item, { ignore: "opened" })).reduce((sum, item) => sum + item.opened, 0);
@@ -206,6 +208,7 @@ export async function cellarView({ query, profile, toast, rerender }) {
   return [
     head(
       t("cellar.title"), null, null,
+      statsButton("cave"),
       h("a", { class: "icon-btn", href: `#/cave/emplacements?foyer=${household.id}`, "aria-label": t("cellar.places.title") }, icon("layers")),
     ),
     h(

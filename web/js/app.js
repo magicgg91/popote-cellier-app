@@ -63,6 +63,8 @@ const ROUTES = [
   { path: /^cave\/emplacements\/(\d+)$/, view: cellarPlaceView, nav: "cellar", module: "cellar", wide: true, title: "cellar.places.title" },
   { path: /^cave\/(\d+)$/, view: cellarItemView, nav: "cellar", module: "cellar", wide: true, title: "cellar.title" },
   { path: /^cave\/(\d+)\/modifier$/, view: cellarEditView, nav: "cellar", module: "cellar", title: "cellar.edit" },
+  // Statistiques : l'onglet de la barre suit l'onglet de la page (cave ou recettes).
+  { path: /^statistiques$/, view: (context) => import("./views/stats.js").then(({ statsView }) => statsView(context)), nav: (query) => (query.get("onglet") === "recettes" ? "recipes" : "cellar"), wide: true, title: "stats.title" },
   { path: /^notifications$/, view: notificationsView, nav: "home", title: "notif.title" },
   { path: /^reglages$/, view: settingsView, nav: "settings" },
   { path: /^reglages\/notifications$/, view: notificationSettingsView, nav: "settings", title: "notif.settings.title" },
@@ -447,8 +449,9 @@ function render() {
   navElement.hidden = route.layout === "full" || (route.layout === "bare" && !route.rail);
   navElement.classList.toggle("nav--wide-only", route.layout === "bare");
   appElement.classList.toggle("app--nav", !navElement.hidden);
-  if (!navElement.hidden) renderNav(route.nav);
-  const titleKey = route.title ?? (route.nav ? `nav.${route.nav}` : null);
+  const nav = typeof route.nav === "function" ? route.nav(query) : route.nav;
+  if (!navElement.hidden) renderNav(nav);
+  const titleKey = route.title ?? (nav ? `nav.${nav}` : null);
   document.title = titleKey ? `${t(titleKey)} · ${t("app.name")}` : t("app.name");
 
   if (splitMode) {

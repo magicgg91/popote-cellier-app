@@ -1251,3 +1251,87 @@ a.notif__link:hover .notif__title { text-decoration: underline; }
   background: var(--color-accent-soft); color: var(--color-accent-ink);
 }
 .restore-done__mark .icon { width: 32px; height: 32px; }
+
+/* ---------- Statistiques ----------
+   Couleurs des séries dans un ordre fixe (une par groupe), vérifiées pour les daltonismes
+   courants ; « Autres vins » reste neutre. Le texte garde les encres du thème. */
+.stats {
+  --stats-red: light-dark(#a8324a, #c94a62);
+  --stats-sparkling: #00a3a3;
+  --stats-white: light-dark(#e0a526, #c58a10);
+  --stats-rose: light-dark(#ee7fac, #e26a9c);
+  --stats-spirits: light-dark(#6a4ce2, #9887ef);
+  --stats-other: var(--color-control);
+  --stats-buy: light-dark(#257de0, #338ced);
+  --stats-out: light-dark(#f47230, #e76624);
+}
+.stats-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.stats-tile {
+  background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md);
+  padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; min-width: 0;
+}
+.stats-tile__value { font-size: 26px; font-weight: 700; letter-spacing: -0.5px; line-height: 1.15; }
+.stats-tile__value small { font-size: 15px; font-weight: 600; }
+.stats-tile__label { font-size: var(--text-sm); font-weight: 600; }
+.stats-card {
+  background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md);
+  padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0;
+}
+.stats-card h2 { font-size: 17px; margin: 0; }
+.stats-intro { margin: -6px 0 0; }
+.stats-note { font-size: 12px; color: var(--color-text-2); margin: 0; }
+.stats-bar { display: flex; height: 16px; border-radius: 5px; overflow: hidden; gap: 2px; }
+.stats-bar span { display: block; height: 100%; min-width: 4px; }
+.stats-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; font-size: var(--text-sm); }
+.stats-legend div { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.stats-legend b { margin-left: auto; font-weight: 600; }
+.stats-dot { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.stats-hbars { display: flex; flex-direction: column; gap: 9px; }
+.stats-hbar { display: grid; grid-template-columns: minmax(0, 9em) 1fr auto; align-items: center; gap: 8px; font-size: var(--text-sm); }
+.stats-hbar__name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stats-hbar__track { height: 12px; }
+.stats-hbar__fill { display: block; height: 12px; border-radius: 0 4px 4px 0; background: var(--color-accent); }
+.stats-hbar b { text-align: right; font-weight: 600; min-width: 2ch; }
+.stats-plot { position: relative; padding-top: 34px; touch-action: pan-y; cursor: crosshair; }
+.stats-cols {
+  display: flex; align-items: flex-end; gap: 3px; height: 120px; border-bottom: 1px solid var(--color-border);
+  position: relative;
+}
+.stats-col { position: relative; z-index: 1; flex: 1; display: flex; align-items: flex-end; gap: 2px; height: 100%; min-width: 0; }
+.stats-col i { display: block; flex: 1; border-radius: 3px 3px 0 0; min-width: 0; }
+.stats-col--on { background: var(--color-neutral-soft); border-radius: 4px 4px 0 0; }
+.stats-axis { display: flex; gap: 3px; margin-top: 4px; font-size: 11px; color: var(--color-text-2); }
+.stats-axis span { flex: 1; text-align: center; min-width: 0; white-space: nowrap; overflow: visible; }
+.stats-grid { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--color-border); pointer-events: none; }
+.stats-grid em { position: absolute; right: 0; top: -15px; font-size: 11px; font-style: normal; color: var(--color-text-2); }
+.stats-tip {
+  position: absolute; top: 0; z-index: 5; background: var(--color-inverse-bg); color: var(--color-inverse-text);
+  font-size: 13px; padding: 6px 10px; border-radius: 8px; white-space: nowrap; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  pointer-events: none;
+}
+.stats-table summary { font-size: var(--text-sm); color: var(--color-accent-ink); min-height: var(--tap-min); display: flex; align-items: center; cursor: pointer; }
+.stats-table table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.stats-table th, .stats-table td { padding: 4px 6px; text-align: right; border-bottom: 1px solid var(--color-border); font-weight: 400; }
+.stats-table th:first-child { text-align: left; }
+.stats-table thead th { font-weight: 600; }
+.stats-chip { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.stats-chip--warn { background: var(--color-warn-soft); color: var(--color-warn-ink); }
+.stats-chip--danger { background: var(--color-danger-soft); color: var(--color-danger-ink); }
+.stats-chip--ok { background: var(--color-success-soft); color: var(--color-success-ink); }
+.stats-chip--neutral { background: var(--color-neutral-soft); }
+.stats-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.stats-figures > * { display: flex; flex-direction: column; justify-content: center; min-height: var(--tap-min); color: inherit; text-decoration: none; min-width: 0; }
+.stats-top { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.stats-top li + li { border-top: 1px solid var(--color-border); }
+.stats-top__link { display: flex; align-items: center; gap: 10px; min-height: 48px; color: inherit; text-decoration: none; }
+.stats-rank { width: 22px; text-align: center; font-weight: 700; color: var(--color-text-2); flex: none; }
+.stats-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.stats-main span:first-child { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stats-stars { display: inline-flex; gap: 1px; flex: none; }
+.stats-stars .star, .stats-stars .star .icon { width: 16px; height: 16px; }
+.stats-tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.stats-more { align-self: flex-start; }
+.stats-tags .filter-chip { display: inline-flex; align-items: center; }
+.stats .segmented button { font-size: var(--text-sm); }
+.stats .group .row { min-height: 52px; }
+@media (min-width: 900px) { .stats-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

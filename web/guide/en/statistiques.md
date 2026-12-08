@@ -1,0 +1,48 @@
+# Statistics
+
+The Statistics page sums up the cellar and the recipes: what's in the cellar, what to drink soon, what was bought and drunk, the recipes you cook most and the ones you forget. It changes nothing.
+
+To open it, tap the statistics icon (three bars) at the top of the cellar list or the recipe list. The page has a **Cellar** tab and a **Recipes** tab; a tab only appears if its module is turned on in your settings.
+
+## Choosing the period
+
+Under the tabs, choose **3 months**, **12 months** (the default) or **All time**. The period applies to what happened: purchases, bottles taken out, most drunk bottles, recipes added and cooked. Everything else describes the cellar and the recipe collection as they are today.
+
+The charts show one month per column, or one year per column with "All time". Tap a column to read its details; **Show the numbers**, under each chart, opens the full table.
+
+## The Cellar tab
+
+![The Cellar tab of the statistics](images/statistiques-cave.webp)
+
+At the top: the household (tap it to choose another one if you have several) and the type: all, or only wines, whiskies… Types you have hidden in the cellar are not counted, and you only see what your access to the household allows.
+
+- **Bottles in the cellar**, with the number of wines and spirits and of opened bottles.
+- **Paid for the cellar**: the total purchase price of the bottles in the cellar, for those whose price was entered.
+- **Bottles out** during the period: drunk, given away, broken.
+- **Average rating** from the household's reviews.
+- **What's in the cellar**: red, sparkling, white, rosé, spirits and other wines (sweet, orange, no colour).
+
+![Ageing and purchases by month](images/statistiques-garde.webp)
+
+- **Ageing**: bottles to drink soon, ready to drink, to keep, or past their window, based on each wine's drinking window and the "Drink soon" alert in the cellar settings. Tap a line to open the cellar filtered on those bottles.
+- **Bought and out**: each bottle's purchase date, or else the day it was added to the app.
+- **Countries and regions**: the region, or else the country; **Show all N regions** expands the list.
+- **Vintages**: one column per year; beyond fifteen years, the oldest are grouped together.
+- **Purchase prices**: average, median, the most expensive bottle and the spread by price band. It's the price you paid, not a market value.
+- **Top rated** and **most drunk** during the period: tap a line to open the wine or spirit.
+
+## The Recipes tab
+
+![The Recipes tab of the statistics](images/statistiques-recettes.webp)
+
+Choose **Me** for your own cooking, favourites and ratings, or **Whole family** for everyone's. The recipes themselves are shared by the family.
+
+- **Recipes**: the whole collection, and those added during the period.
+- **Times cooked** during the period, and the number of different recipes.
+- **Favourites**, including those never cooked.
+- **Average rating** of the rated recipes.
+- **Cooked by month** and **most cooked**, with the last time.
+- **Not cooked for a while**: favourites nobody (or you, with "Me") has made for over 6 months, and those never made. A good start for the week's menu.
+- **By category**, **Tags**, **Where the recipes come from** (from a website, typed in, pasted text) and **Preparation time** (preparation, cooking and resting included).
+
+To record that you cooked a recipe, see [Recipes](recettes.md); for the cellar, see [The cellar](cave.md).

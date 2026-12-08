@@ -1,0 +1,48 @@
+# Les statistiques
+
+La page Statistiques fait le point sur la cave et sur les recettes : ce que contient la cave, ce qu'il faut boire bientôt, ce qui a été acheté et bu, les recettes que vous cuisinez le plus et celles que vous oubliez. Elle ne modifie rien.
+
+Pour l'ouvrir, touchez l'icône des statistiques (trois barres) en haut de la liste de la cave ou de la liste des recettes. La page a un onglet **Cave** et un onglet **Recettes** ; un onglet n'apparaît que si son module est activé dans vos réglages.
+
+## Choisir la période
+
+Sous les onglets, choisissez **3 mois**, **12 mois** (au départ) ou **Depuis le début**. La période compte pour ce qui s'est passé : achats, sorties, bouteilles les plus bues, recettes ajoutées et cuisinées. Le reste décrit la cave et la bibliothèque d'aujourd'hui.
+
+Les graphiques montrent un mois par colonne, ou une année par colonne avec « Depuis le début ». Touchez une colonne pour lire son détail ; **Voir les chiffres**, sous chaque graphique, ouvre le tableau complet.
+
+## L'onglet Cave
+
+![L'onglet Cave des statistiques](images/statistiques-cave.webp)
+
+En haut, le foyer (touchez-le pour en choisir un autre si vous en avez plusieurs) et le type : tous, ou seulement les vins, les whiskys… Les types que vous avez masqués dans la cave ne sont pas comptés, et vous ne voyez que ce que votre accès au foyer permet.
+
+- **Bouteilles en cave**, avec le nombre de références et de bouteilles entamées.
+- **Payé pour la cave** : la somme des prix d'achat des bouteilles en cave, pour celles dont le prix a été saisi.
+- **Sorties** sur la période : bues, offertes, cassées.
+- **Note moyenne** des avis du foyer.
+- **Ce que contient la cave** : rouge, effervescent, blanc, rosé, spiritueux et autres vins (doux, orange, sans couleur).
+
+![La garde et les achats par mois](images/statistiques-garde.webp)
+
+- **Garde** : les bouteilles à boire vite, prêtes à boire, à garder ou dont la garde est passée, selon la période de garde de chaque vin et l'alerte « Bientôt passé » des réglages de la cave. Touchez une ligne pour ouvrir la cave filtrée sur ces bouteilles.
+- **Achats et sorties** : la date d'achat de chaque bouteille, sinon le jour où elle a été ajoutée dans l'application.
+- **Pays et régions** : la région, sinon le pays ; **Voir les N régions** déplie la liste.
+- **Millésimes** : une colonne par année ; au-delà de quinze ans, les plus anciens sont regroupés.
+- **Prix d'achat** : moyenne, médiane, la bouteille la plus chère et la répartition par tranche. C'est le prix que vous avez payé, pas une cote.
+- **Les mieux notées** et **les plus bues** sur la période : touchez une ligne pour ouvrir la fiche.
+
+## L'onglet Recettes
+
+![L'onglet Recettes des statistiques](images/statistiques-recettes.webp)
+
+Choisissez **Moi** pour vos cuissons, vos favorites et vos notes, ou **Toute la famille** pour celles de tout le monde. Les recettes elles-mêmes sont communes à la famille.
+
+- **Recettes** : toute la bibliothèque, et celles ajoutées sur la période.
+- **Fois cuisiné** sur la période, et le nombre de recettes différentes.
+- **Favorites**, dont celles jamais cuisinées.
+- **Note moyenne** des recettes notées.
+- **Cuisiné par mois** et **les plus cuisinées**, avec la dernière fois.
+- **Pas cuisinées depuis longtemps** : les favorites que personne (ou vous, avec « Moi ») n'a faites depuis plus de 6 mois, et celles jamais faites. Une bonne idée pour le menu de la semaine.
+- **Par catégorie**, **Étiquettes**, **D'où viennent les recettes** (d'un site, à la main, copier-coller) et **Temps de préparation** (préparation, cuisson et repos compris).
+
+Pour noter une cuisson, voir [Les recettes](recettes.md) ; pour la cave, voir [La cave](cave.md).
