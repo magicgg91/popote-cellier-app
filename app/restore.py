@@ -526,11 +526,11 @@ def _cellar(conn: sqlite3.Connection, data: dict, users: dict) -> None:
                 )
             for b in item.get("bottles", []):
                 conn.execute(
-                    "INSERT INTO cellar_bottles (id, item_id, place_id, slot_row, slot_col, volume_ml, price, purchased_on, purchased_at, barcode, status, opened_on, level, out_on, created_at)"
-                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO cellar_bottles (id, item_id, place_id, slot_row, slot_col, volume_ml, price, purchased_on, purchased_at, gift, gift_from, barcode, status, opened_on, level, out_on, created_at)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     (
                         b["id"], iid, b.get("place_id"), b.get("slot_row"), b.get("slot_col"), b.get("volume_ml"), b.get("price"), b.get("purchased_on"),
-                        b.get("purchased_at") or "", b.get("barcode"), b.get("status") or "cellar", b.get("opened_on"), b.get("level"), b.get("out_on"), _when(b.get("created_at")),
+                        b.get("purchased_at") or "", 1 if b.get("gift") else 0, b.get("gift_from") or "", b.get("barcode"), b.get("status") or "cellar", b.get("opened_on"), b.get("level"), b.get("out_on"), _when(b.get("created_at")),
                     ),
                 )
             for review in item.get("reviews", []):

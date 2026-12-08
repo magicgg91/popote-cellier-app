@@ -440,6 +440,7 @@ def clean_bottle(conn: sqlite3.Connection, household_id: int, access: dict, data
             raise CellarError("slot_invalid")
         row = _int(row, 1, place["rows"], "slot_invalid")
         col = _int(col, 1, place["cols"], "slot_invalid")
+    gift = data.get("gift") is True
     barcode = data.get("barcode") or None
     if barcode is not None and (not str(barcode).isdigit() or len(str(barcode)) not in (8, 12, 13, 14)):
         raise CellarError("barcode_invalid")
@@ -448,9 +449,12 @@ def clean_bottle(conn: sqlite3.Connection, household_id: int, access: dict, data
         "slot_row": row,
         "slot_col": col,
         "volume_ml": _int(data.get("volume_ml"), 1, 30000, "volume_invalid"),
-        "price": _number(data.get("price"), 0, 1_000_000, "price_invalid"),
+        # Offerte : ni prix ni lieu d'achat ; la date est celle de la réception.
+        "price": None if gift else _number(data.get("price"), 0, 1_000_000, "price_invalid"),
         "purchased_on": _date(data.get("purchased_on")),
-        "purchased_at": _text(data.get("purchased_at"), 120, "purchased_at_invalid"),
+        "purchased_at": "" if gift else _text(data.get("purchased_at"), 120, "purchased_at_invalid"),
+        "gift": int(gift),
+        "gift_from": _text(data.get("gift_from"), 120, "gift_from_invalid") if gift else "",
         "barcode": barcode,
     }
 
@@ -612,7 +616,8 @@ def item(conn: sqlite3.Connection, item_id: int, user_id: int, today: date) -> d
     places = {p["id"]: p for p in _places(conn, row["household_id"])}
     result["bottles"] = [
         {
-            **{k: b[k] for k in ("id", "place_id", "slot_row", "slot_col", "volume_ml", "price", "purchased_on", "purchased_at", "barcode", "status", "opened_on", "level", "out_on", "created_at")},
+            **{k: b[k] for k in ("id", "place_id", "slot_row", "slot_col", "volume_ml", "price", "purchased_on", "purchased_at", "gift", "gift_from", "barcode", "status", "opened_on", "level", "out_on", "created_at")},
+            "gift": bool(b["gift"]),
             "place": {"room": places[b["place_id"]]["room"], "name": places[b["place_id"]]["name"]} if b["place_id"] in places else None,
         }
         for b in bottles
@@ -867,8 +872,8 @@ def _insert_bottles(conn: sqlite3.Connection, item_id: int, bottles: list[dict])
     for bottle in bottles:
         _slot_free(conn, bottle)
         cursor = conn.execute(
-            "INSERT INTO cellar_bottles (item_id, place_id, slot_row, slot_col, volume_ml, price, purchased_on, purchased_at, barcode)"
-            " VALUES (:item_id, :place_id, :slot_row, :slot_col, :volume_ml, :price, :purchased_on, :purchased_at, :barcode)",
+            "INSERT INTO cellar_bottles (item_id, place_id, slot_row, slot_col, volume_ml, price, purchased_on, purchased_at, gift, gift_from, barcode)"
+            " VALUES (:item_id, :place_id, :slot_row, :slot_col, :volume_ml, :price, :purchased_on, :purchased_at, :gift, :gift_from, :barcode)",
             {**bottle, "item_id": item_id},
         )
         ids.append(cursor.lastrowid)
@@ -1026,7 +1031,8 @@ def update_bottle(conn: sqlite3.Connection, bottle_id: int, user_id: int, data: 
     with transaction(conn):
         conn.execute(
             "UPDATE cellar_bottles SET place_id = :place_id, slot_row = :slot_row, slot_col = :slot_col, volume_ml = :volume_ml,"
-            " price = :price, purchased_on = :purchased_on, purchased_at = :purchased_at, barcode = :barcode WHERE id = :id",
+            " price = :price, purchased_on = :purchased_on, purchased_at = :purchased_at, gift = :gift, gift_from = :gift_from, barcode = :barcode"
+            " WHERE id = :id",
             {**values, "id": bottle_id},
         )
         _touch(conn, bottle["item_id"])
@@ -1332,7 +1338,7 @@ def export(conn: sqlite3.Connection, user_id: int, family: bool) -> list[dict]:
                 "details": json.loads(row["details"]),
                 "provenance": provenance(conn, row["id"]),
                 "bottles": [
-                    {k: b[k] for k in ("id", "place_id", "slot_row", "slot_col", "volume_ml", "price", "purchased_on", "purchased_at", "barcode", "status", "opened_on", "level", "out_on", "created_at")}
+                    {k: b[k] for k in ("id", "place_id", "slot_row", "slot_col", "volume_ml", "price", "purchased_on", "purchased_at", "gift", "gift_from", "barcode", "status", "opened_on", "level", "out_on", "created_at")}
                     for b in mine
                 ],
                 "reviews": [

@@ -47,8 +47,9 @@ def family_data(client, settings) -> dict:
     item = client.post("/api/cellar/items", json={
         "household_id": hid, "type": "wine", "name": "Clos des Essais", "producer": "Domaine Inventé", "vintage": 2019,
         "details": {"color": "red"}, "photo_id": upload(client, (120, 10, 40)),
-        "bottles": [{"place_id": place, "slot_row": 1, "slot_col": 1, "price": 15}, {"place_id": place, "slot_row": 1, "slot_col": 2}],
+        "bottles": [{"place_id": place, "slot_row": 1, "slot_col": 1, "price": 15}, {"place_id": place, "slot_row": 1, "slot_col": 2, "gift": True, "gift_from": "Paul et Marie"}],
     }, params={"day": "2026-12-05"}).json()
+    assert item["bottles"][1]["gift"] is True
     first = item["bottles"][0]["id"]
     client.post(f"/api/cellar/bottles/{first}/out", json={"status": "drunk", "tasting": {"rating": 4.5, "comment": "Superbe", "guests": ["Élise"]}})
     client.put(f"/api/cellar/items/{item['id']}/review", json={"rating": 4, "comment": "Bon"})

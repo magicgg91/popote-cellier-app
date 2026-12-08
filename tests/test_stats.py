@@ -97,6 +97,21 @@ def test_cellar_figures(conn, stocked):
     assert data["most_drunk"] == [{**data["most_drunk"][0], "id": ids["red"], "count": 2}]
 
 
+def test_cellar_gifts(conn, stocked):
+    hid, p, ids = stocked
+    # Une bouteille offerte : comptée en cave et dans les entrées, pas dans le total payé ni les prix.
+    cellar.add_bottles(conn, ids["bubbles"], p["Alix"], [{"gift": True, "gift_from": "Paul", "price": 50, "purchased_on": "2026-12-03"}])
+    data = stats.cellar_stats(conn, p["Alix"], None, "12m", None, TODAY)
+    assert (data["bottles"], data["paid"], data["priced"], data["gifts"]) == (5, 170, 3, 1)
+    assert data["prices"]["max"] == 95 and data["prices"]["bands"] == [0, 0, 1, 1, 1]
+    by_key = {c["key"]: c for c in data["timeline"]["columns"]}
+    assert by_key["2026-12"]["bought"] == 1
+    assert (data["timeline"]["bought"], data["timeline"]["gifts"]) == (7, 1)
+    # Sur 3 mois, le cadeau reste une entrée ; sans cadeau dans la période, zéro.
+    assert stats.cellar_stats(conn, p["Alix"], None, "3m", None, TODAY)["timeline"]["gifts"] == 1
+    assert stats.cellar_stats(conn, p["Alix"], None, "3m", "whisky", TODAY)["timeline"]["gifts"] == 0
+
+
 def test_cellar_periods_and_types(conn, stocked):
     hid, p, ids = stocked
     short = stats.cellar_stats(conn, p["Alix"], None, "3m", None, TODAY)

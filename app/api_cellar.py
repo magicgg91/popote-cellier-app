@@ -33,6 +33,8 @@ class BottleIn(Strict):
     price: float | None = None
     purchased_on: str | None = Field(default=None, max_length=10)
     purchased_at: str = Field(default="", max_length=500)
+    gift: bool = False
+    gift_from: str = Field(default="", max_length=500)
     barcode: str | None = Field(default=None, max_length=20)
 
 

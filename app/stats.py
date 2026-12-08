@@ -146,11 +146,12 @@ def cellar_stats(
         elif i["type"] == "wine":
             unknown += 1
 
-    # Achats (date d'achat, sinon d'ajout) et sorties par mois ou par année.
+    # Entrées (achats et cadeaux : date d'achat ou de réception, sinon d'ajout) et sorties par mois ou par année.
     bought_on = {b["id"]: b["purchased_on"] or b["created_at"][:10] for _, b in bottles}
     first = min([bought_on[b["id"]] for _, b in bottles] + [b["out_on"] for _, b in bottles if b["out_on"]], default=None)
     unit, keys = _buckets(period, today, first)
-    buys = Counter(_key(bought_on[b["id"]], unit) for _, b in bottles if _in_period(bought_on[b["id"]], start, today))
+    entered = [b for _, b in bottles if _in_period(bought_on[b["id"]], start, today)]
+    buys = Counter(_key(bought_on[b["id"]], unit) for b in entered)
     outs_by = Counter(_key(b["out_on"], unit) for _, b in outs)
 
     # Pays et régions : la région, sinon le pays.
@@ -202,6 +203,8 @@ def cellar_stats(
         "opened": sum(b["status"] == "opened" for _, b in present),
         "paid": round(sum(prices), 2),
         "priced": len(prices),
+        # Bouteilles reçues en cadeau, en cave : hors du total payé et des prix.
+        "gifts": sum(bool(b["gift"]) for _, b in present),
         "out": {"total": len(outs), **{s: out_counts.get(s, 0) for s in cellar.OUT}},
         "rating": round(sum(ratings) / len(ratings) / 2, 1) if ratings else None,
         "ratings": len(ratings),
@@ -213,6 +216,7 @@ def cellar_stats(
             "unit": unit,
             "columns": [{"key": k, "bought": buys.get(k, 0), "out": outs_by.get(k, 0)} for k in keys],
             "bought": sum(buys.values()),
+            "gifts": sum(bool(b["gift"]) for b in entered),
             "out": len(outs),
         },
         "regions": [{"name": name, "count": n} for name, n in regions],
