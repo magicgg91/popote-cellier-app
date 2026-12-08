@@ -49,7 +49,7 @@ See [Households](foyers.md).
 
 ## Administration
 
-For the administrator only: the family's accounts, the **house model** (the server's vision model, which reads labels for everyone) and the export of the whole family's data. See [Family accounts](comptes.md).
+For the administrator only: the family's accounts, the **house model** (the server's vision model, which reads labels for everyone) the export of the whole family's data and restoring it. See [Family accounts](comptes.md).
 
 If the server is linked to an identity provider, the **Sign-in** section of the Settings tab keeps the **client secret** given by the provider: paste it, then “Save”. It is encrypted on the server and never shown again, only its last four characters. While it is missing, the “Sign in with …” button stays hidden.
 

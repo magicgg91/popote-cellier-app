@@ -1,6 +1,6 @@
 # Les comptes de la famille
 
-Cette page concerne l'administrateur : **Réglages › Administration**, en deux onglets. **Comptes** : la liste des comptes et les demandes de compte. **Réglages** : le modèle de la maison, le rangement des préparations des ingrédients et l'export des données de toute la famille.
+Cette page concerne l'administrateur : **Réglages › Administration**, en deux onglets. **Comptes** : la liste des comptes et les demandes de compte. **Réglages** : le modèle de la maison, le rangement des préparations des ingrédients, l'export des données de toute la famille et leur restauration.
 
 ## Créer un compte
 
@@ -55,6 +55,21 @@ La page montre, recette par recette, le nom d'avant barré, le nom d'après et l
 
 ## Exporter les données de la famille
 
-Dans l'onglet **Réglages**, « Exporter les données de la famille » télécharge un fichier ZIP : toutes les recettes et leurs photos, avec les favoris, notes et réglages de chaque compte, en JSON. Pour une sauvegarde complète du serveur, sauvegardez aussi son dossier des données.
+Dans l'onglet **Réglages**, « Exporter les données de la famille » télécharge un fichier ZIP : toutes les recettes et leurs photos, les foyers, le stock et la cave, avec les favoris, notes et réglages de chaque compte, en JSON. Pour une sauvegarde complète du serveur, sauvegardez aussi son dossier des données.
+
+## Restaurer depuis une archive
+
+« Restaurer depuis une archive », sous l'export, remet les données d'un export de la famille : pour changer de serveur, ou pour revenir à une sauvegarde. Seul un export de la famille est accepté (pas un export personnel).
+
+1. **Choisir l'archive** : le fichier est envoyé et lu, rien ne change encore.
+2. **Aperçu** : la date de l'export, qui l'a fait, ce qu'il contient, et ce que devient chaque compte. Les comptes sont rapprochés par identifiant : un compte qui existe ici garde son mot de passe, sa double authentification et ses connexions ; un compte absent est créé sans mot de passe, à lui donner ensuite depuis l'onglet **Comptes**. L'archive ne contient ni mots de passe, ni clés d'API, ni connexion à Listo, ni réglages d'administration : ils restent ceux d'ici.
+3. **Confirmation** : tout ce qui est ici est remplacé (recettes, foyers, stock, cave, favoris, notes, accueil de chacun). « Garder une copie de la base actuelle » est coché d'office ; cochez « J'ai compris… » pour lancer la restauration.
+4. **Fin** : le résumé, les comptes à qui donner un mot de passe, et la copie gardée.
+
+![Aperçu d'une archive](images/restauration-apercu.webp)
+
+![Confirmation de la restauration](images/restauration.webp)
+
+La copie de la base est gardée 30 jours dans le dossier des données (`copies/`). Tant qu'elle existe, elle apparaît sur la même page, sous « Copies d'avant restauration » : la toucher remet les données comme juste avant la restauration (ce qui a été fait depuis est perdu). Les liens entre ingrédients et produits du stock appris au fil des retraits ne sont pas dans l'archive : ils se réapprennent.
 
 > Il reste toujours au moins un administrateur actif qui se connecte par mot de passe, pour le jour où le fournisseur d'identité serait en panne.

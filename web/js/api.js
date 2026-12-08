@@ -72,6 +72,34 @@ export async function uploadPhoto(file) {
   if (!response.ok) throw new ApiError(response.status, data?.detail);
   return data;
 }
+// Restauration (administrateurs) : l'archive est envoyée telle quelle, avec la progression.
+export const getRestore = () => api("/api/admin/restore");
+export function uploadRestore(file, onProgress) {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open("POST", "/api/admin/restore/upload");
+    request.setRequestHeader("Accept", "application/json");
+    request.setRequestHeader("Content-Type", "application/zip");
+    request.upload.addEventListener("progress", (event) => {
+      if (event.lengthComputable) onProgress?.(event.loaded / event.total);
+    });
+    request.addEventListener("load", () => {
+      let data = null;
+      try {
+        data = JSON.parse(request.responseText);
+      } catch {
+        // Réponse vide ou illisible : l'état HTTP suffit.
+      }
+      if (request.status >= 200 && request.status < 300) resolve(data);
+      else reject(new ApiError(request.status, data?.detail));
+    });
+    request.addEventListener("error", () => reject(new ApiError(0, null)));
+    request.send(file);
+  });
+}
+export const discardRestoreUpload = (token) => api(`/api/admin/restore/upload/${encodeURIComponent(token)}`, { method: "DELETE" });
+export const restoreArchive = (token, keepCopy) => api("/api/admin/restore", { method: "POST", body: { token, keep_copy: keepCopy, confirm: true } });
+export const revertRestore = (name) => api(`/api/admin/restore/backups/${encodeURIComponent(name)}/revert`, { method: "POST", body: { confirm: true } });
 export const photoUrl = (id, size = "full") => `/api/photos/${id}${size === "thumb" ? "?size=thumb" : ""}`;
 
 // --- Accueil

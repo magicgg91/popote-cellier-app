@@ -30,4 +30,4 @@ This guide matches the installed version of the app and can also be read offline
 
 ## For the administrator
 
-- [Family accounts](comptes.md): creating accounts, answering requests, allowed features, helping someone out, house model.
+- [Family accounts](comptes.md): creating accounts, answering requests, allowed features, helping someone out, house model, export and restore.
