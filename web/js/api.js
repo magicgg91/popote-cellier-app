@@ -123,6 +123,9 @@ export const deleteStockProduct = (id) => api(`/api/stock/products/${id}`, { met
 export const addStockLot = (id, lot) => api(`/api/stock/products/${id}/lots`, { method: "POST", body: lot });
 export const updateStockLot = (id, lot) => api(`/api/stock/lots/${id}`, { method: "PUT", body: lot });
 export const deleteStockLot = (id) => api(`/api/stock/lots/${id}`, { method: "DELETE" });
+export const addStockEquivalence = (id, value) => api(`/api/stock/products/${id}/equivalences`, { method: "POST", body: value });
+export const updateStockEquivalence = (id, value) => api(`/api/stock/equivalences/${id}`, { method: "PUT", body: value });
+export const deleteStockEquivalence = (id) => api(`/api/stock/equivalences/${id}`, { method: "DELETE" });
 export const getStockLocations = (household) => api(`/api/stock/locations?household=${household}`);
 export const addStockLocation = (household, name) => api("/api/stock/locations", { method: "POST", body: { household_id: household, name } });
 export const renameStockLocation = (id, name) => api(`/api/stock/locations/${id}`, { method: "PATCH", body: { name } });
@@ -134,7 +137,7 @@ export const getRecipeStock = (id, params = {}) => api(withQuery(`/api/stock/rec
 export const getStockSuggestions = (household, day) => api(withQuery("/api/stock/suggestions", { household, day }));
 export const rememberIngredient = (household, ingredient, productId) => api("/api/stock/links", { method: "PUT", body: { household_id: household, ingredient, product_id: productId } });
 export const forgetIngredient = (household, ingredient) => api(withQuery("/api/stock/links", { household, ingredient }), { method: "DELETE" });
-export const deductStock = (household, items) => api("/api/stock/deduct", { method: "POST", body: { household_id: household, items } });
+export const deductStock = (household, items, recipe = null) => api("/api/stock/deduct", { method: "POST", body: { household_id: household, recipe_id: recipe, items } });
 export const createHousehold = (name) => api("/api/households", { method: "POST", body: { name } });
 
 // --- Listo (liaison par compte ; les jetons restent sur le serveur)

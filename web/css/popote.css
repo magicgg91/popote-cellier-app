@@ -891,6 +891,13 @@ select.field { padding-right: 8px; }
 .access-title { display: flex; align-items: center; gap: var(--space-1); }
 .filter-chip--tap { min-height: var(--tap-min); }
 .row__main--col { display: flex; flex-direction: column; }
+.row__icon { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--radius-sm); }
+.row__icon--soft { background: var(--color-accent-soft); color: var(--color-accent-ink); }
+.row--add { color: var(--color-accent-ink); font-weight: 600; min-height: var(--tap); }
+/* Feuille d'une équivalence : « 1 tasse = 120 g » sur une ligne. */
+.equiv-form { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: var(--space-1); }
+.equiv-form__eq { padding-bottom: 12px; font-weight: 600; }
+.equiv-form .field--qty { width: 100%; }
 
 /* ---------- Stock ---------- */
 .filter-chip[aria-checked="true"] { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); font-weight: 600; }
@@ -951,7 +958,6 @@ select.field { padding-right: 8px; }
 .stock-score__value { flex: none; font-size: 2rem; font-weight: 700; color: var(--color-accent-ink); font-variant-numeric: tabular-nums; }
 .household-switch--inline { display: inline-flex; align-items: center; gap: 2px; min-height: var(--tap-min); padding: 0 4px; border: 0; background: none; font-weight: 700; color: var(--color-accent-ink); vertical-align: middle; }
 .pick-row { display: flex; align-items: center; gap: var(--space-1); padding-left: var(--space-2); }
-.pick-row + .pick-row { border-top: 1px solid var(--color-border); }
 .pick-row > .row { flex: 1; min-width: 0; padding-left: 0; }
 .pick-row > .row__main { padding: 12px 0; }
 .pick-box {
@@ -965,6 +971,12 @@ select.field { padding-right: 8px; }
 .deduct-qty { flex: none; display: flex; align-items: center; gap: 6px; padding-right: var(--space-2); }
 .field--qty { width: 5.5rem; text-align: right; }
 .deduct-qty__unit { width: 2.2rem; }
+/* Retrait : équivalence à saisir sous la ligne (« 1 tasse = 120 g », à retenir). */
+:is(.pick-row, .deduct-block) + :is(.pick-row, .deduct-block) { border-top: 1px solid var(--color-border); }
+.deduct-equiv { display: grid; gap: var(--space-1); padding: 0 var(--space-2) var(--space-2) calc(var(--space-2) + var(--tap-min) + var(--space-1)); }
+.deduct-equiv__line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.deduct-equiv__remember { display: flex; align-items: flex-start; gap: var(--space-1); margin-left: calc(-1 * (var(--tap-min) + var(--space-1)) / 2); }
+.deduct-equiv__remember > .row__main--col { display: grid; gap: 2px; padding-top: 10px; font-size: var(--text-sm); }
 
 /* Guide d'utilisation (pages Markdown de web/guide/). */
 .guide { max-width: 40rem; line-height: 1.55; }

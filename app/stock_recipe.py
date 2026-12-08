@@ -15,7 +15,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import date, timedelta
 
-from . import stock, stock_quick, units
+from . import stock, stock_equivalences, stock_quick, units
 from .stock import StockError
 
 EPSILON = 1e-9
@@ -76,8 +76,11 @@ def _guess(products: list[dict], name: str) -> dict | None:
     return None
 
 
-def _evaluate(row, factor: float, products: list[dict], by_id: dict, links: dict) -> dict:
-    """Un ingrédient face au stock : ok, partial (pas assez), missing, untracked (pas suivi)."""
+def _evaluate(row, factor: float, products: list[dict], by_id: dict, links: dict, equivalences: dict | None = None) -> dict:
+    """Un ingrédient face au stock : ok, partial (pas assez), missing, untracked (pas suivi).
+
+    Unité qui ne se convertit pas (« 1 tasse » pour un produit en grammes) : équivalence
+    retenue pour le produit, sinon needed reste None et l'écran demande la quantité."""
     key = ingredient_key(row["name"])
     quantity = round(row["quantity"] * factor, 6) if row["quantity"] else None
     remembered = key in links
@@ -85,7 +88,7 @@ def _evaluate(row, factor: float, products: list[dict], by_id: dict, links: dict
     basic = is_basic(row["name"], row["unit"])
     item = {
         "position": row["position"], "name": row["name"], "note": row["note"], "quantity": quantity, "unit": row["unit"],
-        "remembered": remembered, "basic": basic, "product": None, "needed": None, "missing": None,
+        "remembered": remembered, "basic": basic, "product": None, "needed": None, "missing": None, "equivalence": None,
     }
     if product is None:
         # Sans produit : à acheter s'il a une quantité, sinon pas suivi (sel, poivre…).
@@ -93,6 +96,12 @@ def _evaluate(row, factor: float, products: list[dict], by_id: dict, links: dict
         return item
     item["product"] = product
     needed = stock_quick.convert(quantity, row["unit"], product["unit"]) if quantity else None
+    equivalence = None
+    if needed is None and quantity and equivalences:
+        found = stock_equivalences.apply(quantity, row["unit"], product["unit"], equivalences.get(product["id"], []))
+        if found:
+            needed, equivalence = found
+            item["equivalence"] = {k: equivalence[k] for k in ("id", "unit", "quantity", "to_unit")}
     item["needed"] = needed
     if product["stock"] <= EPSILON:
         item["status"] = "untracked" if basic else "missing"
@@ -100,7 +109,11 @@ def _evaluate(row, factor: float, products: list[dict], by_id: dict, links: dict
         item["status"] = "ok"
     else:
         item["status"] = "partial"
-        item["missing"] = stock_quick.convert(needed - product["stock"], product["unit"], row["unit"])
+        rest = needed - product["stock"]
+        item["missing"] = (
+            stock_equivalences.back(rest, product["unit"], row["unit"], equivalence) if equivalence
+            else stock_quick.convert(rest, product["unit"], row["unit"])
+        )
     return item
 
 
@@ -128,6 +141,7 @@ def suggest(conn: sqlite3.Connection, user_id: int, requested: int | None, today
         for row in conn.execute("SELECT ingredient_key, product_id FROM stock_ingredient_links WHERE household_id = ?", (household_id,))
     }
     soon = {p["id"]: d for p in products if (d := _soon(p, today))}
+    equivalences = stock_equivalences.for_products(conn, list(by_id))
     ingredients: dict[int, list] = {}
     for row in conn.execute(
         "SELECT recipe_id, position, quantity, quantity_max, unit, name, note FROM recipe_ingredients ORDER BY recipe_id, position"
@@ -140,7 +154,7 @@ def suggest(conn: sqlite3.Connection, user_id: int, requested: int | None, today
     ).fetchall()
     ready, almost = [], []
     for recipe in recipes:
-        items = [_evaluate(row, 1, products, by_id, links) for row in ingredients.get(recipe["id"], [])]
+        items = [_evaluate(row, 1, products, by_id, links, equivalences) for row in ingredients.get(recipe["id"], [])]
         found = [i for i in items if i["status"] == "ok" and i["product"]]
         missing = [i["name"] for i in items if i["status"] in ("missing", "partial")]
         if not found or len(missing) > MAX_MISSING:
@@ -185,8 +199,9 @@ def check(conn: sqlite3.Connection, user_id: int, recipe_id: int, requested: int
         for row in conn.execute("SELECT ingredient_key, product_id FROM stock_ingredient_links WHERE household_id = ?", (household_id,))
     }
     factor = servings / recipe["servings"] if recipe["servings"] else 1
+    equivalences = stock_equivalences.for_products(conn, list(by_id))
     items = [
-        _evaluate(row, factor, products, by_id, links)
+        _evaluate(row, factor, products, by_id, links, equivalences)
         for row in conn.execute(
             "SELECT position, quantity, quantity_max, unit, name, note FROM recipe_ingredients WHERE recipe_id = ? ORDER BY position", (recipe_id,)
         )
@@ -222,10 +237,17 @@ def forget(conn: sqlite3.Connection, user_id: int, household_id: int, ingredient
     conn.execute("DELETE FROM stock_ingredient_links WHERE household_id = ? AND ingredient_key = ?", (household_id, ingredient_key(ingredient)))
 
 
-def deduct(conn: sqlite3.Connection, user_id: int, household_id: int, items: list[dict]) -> dict:
+def deduct(conn: sqlite3.Connection, user_id: int, household_id: int, items: list[dict], recipe_id: int | None = None) -> dict:
     """Retire les quantités validées, lot qui périme le plus tôt d'abord ; un lot vidé disparaît.
-    Plus que le stock : tout le stock du produit part."""
+    Plus que le stock : tout le stock du produit part.
+
+    `remember` sur un élément ({unit, quantity}) : l'équivalence saisie est retenue pour le
+    produit (« 1 tasse = 120 g »), avec le titre de la recette."""
     stock.require(conn, household_id, user_id, write=True)
+    title = None
+    if recipe_id is not None:
+        row = conn.execute("SELECT title FROM recipes WHERE id = ?", (recipe_id,)).fetchone()
+        title = row["title"] if row else None
     if not items:
         raise StockError("nothing_to_remove")
     plan = []
@@ -234,10 +256,14 @@ def deduct(conn: sqlite3.Connection, user_id: int, household_id: int, items: lis
         row = conn.execute("SELECT household_id FROM stock_products WHERE id = ?", (product_id,)).fetchone()
         if not row or row["household_id"] != household_id:
             raise StockError("not_found", 404)
-        plan.append((product_id, stock._quantity(item.get("quantity"))))
+        plan.append((product_id, stock._quantity(item.get("quantity")), item.get("remember")))
     removed = 0
+    remembered = 0
     with stock.transaction(conn):
-        for product_id, quantity in plan:
+        for product_id, quantity, remember in plan:
+            if remember:
+                stock_equivalences.save(conn, user_id, product_id, remember.get("unit"), remember.get("quantity"), "deduct", title)
+                remembered += 1
             left = quantity
             for lot in stock._lots(conn, [product_id])[product_id]:
                 if left <= EPSILON:
@@ -250,4 +276,4 @@ def deduct(conn: sqlite3.Connection, user_id: int, household_id: int, items: lis
                 left -= take
             stock.touch(conn, product_id)
             removed += 1
-    return {"removed": removed}
+    return {"removed": removed, "remembered": remembered}

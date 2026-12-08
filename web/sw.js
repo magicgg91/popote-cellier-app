@@ -151,6 +151,7 @@ const LAZY = [
   "/guide/fr/images/recette.webp",
   "/guide/fr/images/reglages.webp",
   "/guide/fr/images/retrait.webp",
+  "/guide/fr/images/equivalences.webp",
   "/guide/fr/images/saisie.webp",
   "/guide/fr/images/stock.webp",
   "/guide/en/images/acces.webp",
@@ -184,6 +185,7 @@ const LAZY = [
   "/guide/en/images/recette.webp",
   "/guide/en/images/reglages.webp",
   "/guide/en/images/retrait.webp",
+  "/guide/en/images/equivalences.webp",
   "/guide/en/images/saisie.webp",
   "/guide/en/images/stock.webp",
 ];

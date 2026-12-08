@@ -21,7 +21,7 @@ This guide matches the installed version of the app and can also be read offline
 
 - [Households](foyers.md): the household that owns the stock, the people who join it and their access.
 - [Stock](stock.md): products, batches and dates, alerts, barcode scanning, quick entry.
-- [Recipes and stock](recettes-et-stock.md): the recipes you can make with the stock, what's missing for a recipe, and removing the ingredients after cooking.
+- [Recipes and stock](recettes-et-stock.md): the recipes you can make with the stock, what's missing for a recipe, removing the ingredients after cooking, and equivalents (“1 cup = 120 g”).
 - [Send to Listo](listo.md): linking your Listo and sending the products to buy again, each to its own list.
 
 ## Cellar
