@@ -26,7 +26,7 @@ At the top: the household (tap it to choose another one if you have several) and
 
 - **Ageing**: bottles to drink soon, ready to drink, to keep, or past their window, based on each wine's drinking window and the "Drink soon" alert in the cellar settings. Tap a line to open the cellar filtered on those bottles.
 - **In and out**: bottles in are those bought and those received as gifts (their number is shown under the chart), by purchase or receipt date, or else the day they were added to the app.
-- **Countries and regions**: the region, or else the country; **Show all N regions** expands the list.
+- **Countries**: bottles in the cellar by country, as given on the wine or spirit's record; **Show all N countries** expands the list. Bottles whose record has no country are counted separately, under the list.
 - **Vintages**: one column per year; beyond fifteen years, the oldest are grouped together.
 - **Purchase prices**: average, median, the most expensive bottle and the spread by price band. It's the price you paid, not a market value; gifts don't count.
 - **Top rated** and **most drunk** during the period: tap a line to open the wine or spirit.

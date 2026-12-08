@@ -258,8 +258,9 @@ async function cellarTab(query, period, periodChoice, go) {
     data.timeline.gifts > 0 && note(tn("stats.cellar.timeline.gifts", data.timeline.gifts, { n: number(data.timeline.gifts, 0) })),
     note(t("stats.cellar.timeline.note")));
 
-  const regions = data.regions.length > 0 && card("regions", t("stats.cellar.regions"),
-    moreList(data.regions, (rows) => hbars(rows), t("stats.cellar.regions.more", { n: data.regions.length })));
+  const countries = (data.countries.length > 0 || data.no_country > 0) && card("countries", t("stats.cellar.countries"),
+    data.countries.length > 0 && moreList(data.countries, (rows) => hbars(rows), t("stats.cellar.countries.more", { n: data.countries.length })),
+    data.no_country > 0 && note(tn("stats.cellar.no_country", data.no_country, { n: number(data.no_country, 0) })));
 
   const vintageColumns = data.vintages.map((v) => ({
     label: v.older ? t("stats.vintage.older", { year: v.year }) : String(v.year),
@@ -301,7 +302,7 @@ async function cellarTab(query, period, periodChoice, go) {
           data.gifts > 0 && tn("stats.cellar.gifts", data.gifts, { n: number(data.gifts, 0) })].filter(Boolean).join(" · ")),
       tile(number(data.out.total, 0), tn("stats.cellar.out", data.out.total, { period: during }), outParts.join(" · ")),
       tile(ratingValue(data.rating), t("stats.rating.label"), data.ratings ? tn("stats.cellar.ratings", data.ratings, { n: data.ratings }) : t("stats.rating.none"))),
-    contents, keeping, timeline, regions, vintages, prices, best, most,
+    contents, keeping, timeline, countries, vintages, prices, best, most,
   ];
 }
 

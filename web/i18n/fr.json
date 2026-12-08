@@ -1934,8 +1934,6 @@
   "stats.cellar.timeline.year": "Entrées et sorties par année",
   "stats.cellar.tip": "{when} · entrées {bought}, sorties {out}",
   "stats.cellar.timeline.note": "Entrées : achats et cadeaux reçus. Date d'achat ou de réception, sinon date d'ajout dans l'appli.",
-  "stats.cellar.regions": "Pays et régions",
-  "stats.cellar.regions.more": "Voir les {n} régions",
   "stats.cellar.vintages": "Millésimes",
   "stats.cellar.vintage": "Millésime",
   "stats.vintage.older": "≤ {year}",
@@ -2019,5 +2017,9 @@
   "stats.cellar.gifts.one": "{n} offerte",
   "stats.cellar.gifts.other": "{n} offertes",
   "stats.cellar.timeline.gifts.one": "Dont {n} bouteille offerte sur la période.",
-  "stats.cellar.timeline.gifts.other": "Dont {n} bouteilles offertes sur la période."
+  "stats.cellar.timeline.gifts.other": "Dont {n} bouteilles offertes sur la période.",
+  "stats.cellar.countries": "Pays",
+  "stats.cellar.countries.more": "Voir les {n} pays",
+  "stats.cellar.no_country.one": "Sans pays : {n} bouteille.",
+  "stats.cellar.no_country.other": "Sans pays : {n} bouteilles."
 }

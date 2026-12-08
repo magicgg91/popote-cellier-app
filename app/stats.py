@@ -154,9 +154,18 @@ def cellar_stats(
     buys = Counter(_key(bought_on[b["id"]], unit) for b in entered)
     outs_by = Counter(_key(b["out_on"], unit) for _, b in outs)
 
-    # Pays et régions : la région, sinon le pays.
-    places = Counter((i["region"] or i["country"]).strip() for i, _ in present if (i["region"] or i["country"]).strip())
-    regions = sorted(places.items(), key=lambda kv: (-kv[1], fold(kv[0])))
+    # Pays de la fiche, sans tenir compte des majuscules ni des accents ; le nom affiché est
+    # l'écriture la plus fréquente. Les fiches sans pays sont comptées à part.
+    spellings: dict[str, Counter] = {}
+    for i, _ in present:
+        name = i["country"].strip()
+        if name:
+            spellings.setdefault(fold(name), Counter())[name] += 1
+    countries = sorted(
+        ((names.most_common(1)[0][0], sum(names.values())) for names in spellings.values()),
+        key=lambda kv: (-kv[1], fold(kv[0])),
+    )
+    no_country = sum(not i["country"].strip() for i, _ in present)
 
     # Millésimes.
     years = Counter(i["vintage"] for i, _ in present if i["vintage"])
@@ -219,7 +228,8 @@ def cellar_stats(
             "gifts": sum(bool(b["gift"]) for b in entered),
             "out": len(outs),
         },
-        "regions": [{"name": name, "count": n} for name, n in regions],
+        "countries": [{"name": name, "count": n} for name, n in countries],
+        "no_country": no_country,
         "vintages": vintages,
         "no_vintage": sum(1 for i, _ in present if not i["vintage"]),
         "prices": {

@@ -26,7 +26,7 @@ En haut, le foyer (touchez-le pour en choisir un autre si vous en avez plusieurs
 
 - **Garde** : les bouteilles à boire vite, prêtes à boire, à garder ou dont la garde est passée, selon la période de garde de chaque vin et l'alerte « Bientôt passé » des réglages de la cave. Touchez une ligne pour ouvrir la cave filtrée sur ces bouteilles.
 - **Entrées et sorties** : les entrées sont les bouteilles achetées et celles reçues en cadeau (leur nombre est indiqué sous le graphique), à la date d'achat ou de réception, sinon le jour où elles ont été ajoutées dans l'application.
-- **Pays et régions** : la région, sinon le pays ; **Voir les N régions** déplie la liste.
+- **Pays** : les bouteilles en cave par pays, celui de la fiche du vin ou du spiritueux ; **Voir les N pays** déplie la liste. Les bouteilles dont la fiche n'indique pas de pays sont comptées à part, sous la liste.
 - **Millésimes** : une colonne par année ; au-delà de quinze ans, les plus anciens sont regroupés.
 - **Prix d'achat** : moyenne, médiane, la bouteille la plus chère et la répartition par tranche. C'est le prix que vous avez payé, pas une cote ; les bouteilles offertes n'y comptent pas.
 - **Les mieux notées** et **les plus bues** sur la période : touchez une ligne pour ouvrir la fiche.
