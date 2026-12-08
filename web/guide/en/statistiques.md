@@ -2,7 +2,7 @@
 
 The Statistics page sums up the cellar and the recipes: what's in the cellar, what to drink soon, what was bought and drunk, the recipes you cook most and the ones you forget. It changes nothing.
 
-To open it, tap the statistics icon (three bars) at the top of the cellar list or the recipe list. The page has a **Cellar** tab and a **Recipes** tab; a tab only appears if its module is turned on in your settings.
+To open it, tap **Stats** in the bottom bar (in the left-hand menu on a tablet or computer). This tab is there as soon as the cellar or the recipes are turned on. The page has a **Cellar** tab and a **Recipes** tab; a tab only appears if its module is turned on in your settings.
 
 ## Choosing the period
 

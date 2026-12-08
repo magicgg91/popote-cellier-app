@@ -2,7 +2,7 @@
 
 La page Statistiques fait le point sur la cave et sur les recettes : ce que contient la cave, ce qu'il faut boire bientôt, ce qui a été acheté et bu, les recettes que vous cuisinez le plus et celles que vous oubliez. Elle ne modifie rien.
 
-Pour l'ouvrir, touchez l'icône des statistiques (trois barres) en haut de la liste de la cave ou de la liste des recettes. La page a un onglet **Cave** et un onglet **Recettes** ; un onglet n'apparaît que si son module est activé dans vos réglages.
+Pour l'ouvrir, touchez **Stats** dans la barre du bas (dans le menu de gauche sur tablette et ordinateur). Cet onglet est présent dès que la cave ou les recettes sont activées. La page a un onglet **Cave** et un onglet **Recettes** ; un onglet n'apparaît que si son module est activé dans vos réglages.
 
 ## Choisir la période
 

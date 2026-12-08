@@ -63,8 +63,7 @@ const ROUTES = [
   { path: /^cave\/emplacements\/(\d+)$/, view: cellarPlaceView, nav: "cellar", module: "cellar", wide: true, title: "cellar.places.title" },
   { path: /^cave\/(\d+)$/, view: cellarItemView, nav: "cellar", module: "cellar", wide: true, title: "cellar.title" },
   { path: /^cave\/(\d+)\/modifier$/, view: cellarEditView, nav: "cellar", module: "cellar", title: "cellar.edit" },
-  // Statistiques : l'onglet de la barre suit l'onglet de la page (cave ou recettes).
-  { path: /^statistiques$/, view: (context) => import("./views/stats.js").then(({ statsView }) => statsView(context)), nav: (query) => (query.get("onglet") === "recettes" ? "recipes" : "cellar"), wide: true, title: "stats.title" },
+  { path: /^statistiques$/, view: (context) => import("./views/stats.js").then(({ statsView }) => statsView(context)), nav: "stats", wide: true, title: "stats.title" },
   { path: /^notifications$/, view: notificationsView, nav: "home", title: "notif.title" },
   { path: /^reglages$/, view: settingsView, nav: "settings" },
   { path: /^reglages\/notifications$/, view: notificationSettingsView, nav: "settings", title: "notif.settings.title" },
@@ -104,6 +103,8 @@ const NAV = [
   { id: "recipes", href: "#/recettes", icon: "book", module: "recipes" },
   { id: "stock", href: "#/stock", icon: "basket", module: "stock" },
   { id: "cellar", href: "#/cave", icon: "wine", module: "cellar" },
+  // Statistiques : visibles dès que la cave ou les recettes sont actives.
+  { id: "stats", href: "#/statistiques", icon: "chart", module: ["cellar", "recipes"] },
   // Sur téléphone, la recherche passe dans l'en-tête de l'accueil (loupe) ; le menu latéral la garde.
   { id: "search", href: "#/chercher", icon: "search", module: "recipes", wideOnly: true },
   { id: "settings", href: "#/reglages", icon: "sliders" },
@@ -311,7 +312,7 @@ function currentRoute() {
 
 // Barre du bas sur téléphone, menu latéral sur tablette et ordinateur (même liste, autre style).
 function renderNav(activeNav) {
-  const items = NAV.filter((item) => !item.module || moduleEnabled(item.module));
+  const items = NAV.filter((item) => !item.module || [item.module].flat().some(moduleEnabled));
   replaceChildren(
     navElement,
     h("span", { class: "nav__brand" }, h("img", { src: "/icons/icon.svg", alt: "", width: "36", height: "36" }), t("app.name")),
@@ -449,9 +450,8 @@ function render() {
   navElement.hidden = route.layout === "full" || (route.layout === "bare" && !route.rail);
   navElement.classList.toggle("nav--wide-only", route.layout === "bare");
   appElement.classList.toggle("app--nav", !navElement.hidden);
-  const nav = typeof route.nav === "function" ? route.nav(query) : route.nav;
-  if (!navElement.hidden) renderNav(nav);
-  const titleKey = route.title ?? (nav ? `nav.${nav}` : null);
+  if (!navElement.hidden) renderNav(route.nav);
+  const titleKey = route.title ?? (route.nav ? `nav.${route.nav}` : null);
   document.title = titleKey ? `${t(titleKey)} · ${t("app.name")}` : t("app.name");
 
   if (splitMode) {

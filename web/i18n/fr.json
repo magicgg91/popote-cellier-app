@@ -2003,5 +2003,6 @@
   "stats.recipes.times.note": "Préparation, cuisson et repos compris.",
   "stats.recipes.no_time.one": "{n} recette sans durée.",
   "stats.recipes.no_time.other": "{n} recettes sans durée.",
-  "cellar.filter.window.ready": "Prêtes à boire"
+  "cellar.filter.window.ready": "Prêtes à boire",
+  "nav.stats": "Stats"
 }
