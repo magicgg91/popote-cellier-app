@@ -37,8 +37,19 @@ Popote rapproche chaque ingrédient d'un produit par son nom (« farine » trouv
 
 ![Le retrait après la cuisson](images/retrait.webp)
 
-- Une case par produit et la quantité à retirer, modifiable. Quand la recette et le stock ne comptent pas dans la même unité (« 1 tasse » de farine pour un stock en grammes), la ligne rappelle ce que dit la recette et demande la quantité dans l'unité du stock. Un ingrédient sans quantité (le sel) reste décoché : cochez-le et indiquez la quantité pour le retirer.
+- Une case par produit et la quantité à retirer, modifiable. Un ingrédient sans quantité (le sel) reste décoché : cochez-le et indiquez la quantité pour le retirer.
+- Quand la recette et le stock ne comptent pas dans la même unité (« 1 tasse » de farine pour un stock en grammes), la ligne rappelle ce que dit la recette et demande ce que vaut « 1 tasse » dans l'unité du stock ; la quantité à retirer se calcule. « Retenir pour… » (coché d'office) garde cette équivalence pour le produit : la fois suivante, la ligne affiche « 1 tasse = 120 g » et la quantité est déjà remplie.
 - Ce qui se passera : « il en restera 1 », le lot à prendre d'abord quand il y en a plusieurs, ou « tout le stock ».
 - Décochez ce que vous n'avez pas pris dans le stock.
 
 Rien n'est retiré avant « Retirer du stock ». Le lot qui périme le plus tôt passe en premier ; un lot vidé disparaît. « Pas maintenant » revient à la recette sans rien changer.
+
+### Équivalences d'un produit
+
+Les équivalences retenues se retrouvent sur la fiche du produit, dans le stock, sous ses lots.
+
+![Les équivalences de la farine](images/equivalences.webp)
+
+- Chacune dit d'où elle vient : retenue au retrait (avec la date et la recette) ou saisie à la main. Touchez-la pour la modifier ou la supprimer.
+- « Ajouter une équivalence » : choisissez l'unité (une tasse, une cuillère, une pièce…) et ce qu'elle vaut dans l'unité du produit.
+- Une équivalence vaut aussi pour les unités de sa famille : « 1 tasse = 120 g » sert pour « ½ tasse », « 1 c. à soupe = 10 g » pour la cuillère à café. Entre grammes et kilos, ou centilitres et litres, il n'en faut pas : Popote convertit seul.

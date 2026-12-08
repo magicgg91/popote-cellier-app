@@ -8,7 +8,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import importer, openfoodfacts, photos, stock, stock_quick, stock_recipe, users
+from . import importer, openfoodfacts, photos, stock, stock_equivalences, stock_quick, stock_recipe, users
 from .auth import current_user_id, module_user, refuse
 from .db import get_db
 from .stock import StockError
@@ -16,6 +16,12 @@ from .stock import StockError
 router = APIRouter(prefix="/api/stock", dependencies=[Depends(module_user("stock"))])
 # Ce qui relie le stock aux recettes demande aussi le module Recettes.
 RECIPES = [Depends(module_user("recipes"))]
+
+
+class EquivalenceIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    unit: str = Field(max_length=20)
+    quantity: float
 
 
 class LotIn(BaseModel):
@@ -133,6 +139,27 @@ def delete_lot(lot_id: int, user_id: int = Depends(current_user_id), conn=Depend
     return stock.product(conn, product_id, user_id, _day(None))
 
 
+# --- Équivalences d'un produit (« 1 tasse = 120 g ») : la fiche du produit est renvoyée.
+
+
+@router.post("/products/{product_id}/equivalences", status_code=201)
+def add_equivalence(product_id: int, body: EquivalenceIn, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    _run(lambda: stock_equivalences.save(conn, user_id, product_id, body.unit, body.quantity))
+    return stock.product(conn, product_id, user_id, _day(None))
+
+
+@router.put("/equivalences/{equivalence_id}")
+def update_equivalence(equivalence_id: int, body: EquivalenceIn, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    product_id = _run(lambda: stock_equivalences.update(conn, user_id, equivalence_id, body.unit, body.quantity))
+    return stock.product(conn, product_id, user_id, _day(None))
+
+
+@router.delete("/equivalences/{equivalence_id}")
+def delete_equivalence(equivalence_id: int, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    product_id = _run(lambda: stock_equivalences.delete(conn, user_id, equivalence_id))
+    return stock.product(conn, product_id, user_id, _day(None))
+
+
 # --- Code-barres : produit déjà en stock, sinon brouillon lu sur Open Food Facts.
 
 
@@ -216,11 +243,14 @@ class DeductItemIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     product_id: int
     quantity: float
+    # Équivalence à retenir pour le produit (« 1 tasse = 120 g »).
+    remember: EquivalenceIn | None = None
 
 
 class DeductIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     household_id: int
+    recipe_id: int | None = None
     items: list[DeductItemIn] = Field(max_length=200)
 
 
@@ -253,7 +283,7 @@ def forget_link(household: int, ingredient: str = Query(max_length=500), user_id
 
 @router.post("/deduct", dependencies=RECIPES)
 def deduct(body: DeductIn, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
-    return _run(lambda: stock_recipe.deduct(conn, user_id, body.household_id, [item.model_dump() for item in body.items]))
+    return _run(lambda: stock_recipe.deduct(conn, user_id, body.household_id, [item.model_dump() for item in body.items], body.recipe_id))
 
 
 # --- Emplacements : chaque réponse renvoie la liste à jour du foyer.

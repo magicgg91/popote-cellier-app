@@ -11,6 +11,7 @@ import { t } from "../i18n.js";
 import { confirmAction } from "../recipe-ui.js";
 import { fold, houseModelFold } from "./connections.js";
 import { preparationsRow } from "./preparations.js";
+import { restoreRow } from "./restore.js";
 import { exportRow, section, settingsHead as head } from "./settings.js";
 
 function statusBox() {
@@ -152,7 +153,7 @@ export async function accountsView({ profile, query, toast }) {
       section(
         "acc-data",
         t("admin.data"),
-        h("div", { class: "group" }, preparationsRow(preparations.count), exportRow("/api/export?scope=family", t("settings.export.family"), t("settings.export.family.hint"))),
+        h("div", { class: "group" }, preparationsRow(preparations.count), exportRow("/api/export?scope=family", t("settings.export.family"), t("settings.export.family.hint")), restoreRow()),
       ),
     );
     return [head(t("admin.title")), adminTabs(current), box];

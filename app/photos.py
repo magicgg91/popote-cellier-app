@@ -37,6 +37,18 @@ def file_path(data_dir: Path, photo_id: str, size: str) -> Path:
 
 def store(conn: sqlite3.Connection, data_dir: Path, content: bytes, user_id: int | None) -> dict:
     """Vérifie l'image, l'enregistre en deux tailles et renvoie sa description."""
+    photo_id = secrets.token_hex(16)
+    width, height = write_files(data_dir, photo_id, content)
+    conn.execute(
+        "INSERT INTO photos (id, width, height, created_by) VALUES (?, ?, ?, ?)",
+        (photo_id, width, height, user_id),
+    )
+    return {"id": photo_id, "width": width, "height": height}
+
+
+def write_files(data_dir: Path, photo_id: str, content: bytes) -> tuple[int, int]:
+    """Vérifie l'image et l'écrit en deux tailles sous cet identifiant ; renvoie la taille `full`.
+    Sert aussi à la restauration d'une archive, qui garde les identifiants."""
     if len(content) > MAX_BYTES:
         raise InvalidImage("Image trop lourde")
     try:
@@ -55,7 +67,6 @@ def store(conn: sqlite3.Connection, data_dir: Path, content: bytes, user_id: int
         background.paste(rgba, mask=rgba.getchannel("A"))
         image = background
 
-    photo_id = secrets.token_hex(16)
     directory(data_dir).mkdir(parents=True, exist_ok=True)
     width, height = image.size
     for size, limit in SIZES.items():
@@ -64,11 +75,7 @@ def store(conn: sqlite3.Connection, data_dir: Path, content: bytes, user_id: int
         copy.save(file_path(data_dir, photo_id, size), "JPEG", quality=82, optimize=True, progressive=True)
         if size == "full":
             width, height = copy.size
-    conn.execute(
-        "INSERT INTO photos (id, width, height, created_by) VALUES (?, ?, ?, ?)",
-        (photo_id, width, height, user_id),
-    )
-    return {"id": photo_id, "width": width, "height": height}
+    return width, height
 
 
 def exists(conn: sqlite3.Connection, photo_id: str) -> bool:

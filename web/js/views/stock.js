@@ -1,7 +1,7 @@
 // Stock du foyer : liste par emplacement avec filtres, fiche produit et ses lots.
 import {
-  ApiError, addQuickStock, addStockLot, createHousehold, createStockProduct, deleteStockLot, deleteStockProduct, getStock, getStockProduct,
-  lookupBarcode, photoUrl, previewQuickStock, updateStockLot, updateStockProduct, uploadPhoto,
+  ApiError, addQuickStock, addStockEquivalence, addStockLot, createHousehold, createStockProduct, deleteStockLot, deleteStockProduct, getStock, getStockProduct,
+  deleteStockEquivalence, lookupBarcode, photoUrl, previewQuickStock, updateStockEquivalence, updateStockLot, updateStockProduct, uploadPhoto,
 } from "../api.js";
 import { field } from "../auth-ui.js";
 import { h, icon, replaceChildren } from "../dom.js";
@@ -548,6 +548,59 @@ function lotSheet({ title, lot, unit, onSave, onDelete }) {
   quantity.input.focus();
 }
 
+// Unités proposées pour une équivalence : celles des recettes (« 1 tasse », « 1 pièce »…).
+const EQUIV_UNITS = ["", "tsp", "tbsp", "cup", "glass", "pinch", "knob", "handful", "clove", "slice", "bunch", "sprig", "leaf", "can", "jar", "sachet", "packet", "cube", "stick", "g", "ml", "oz", "lb", "floz"];
+const oneUnit = (unit) => (unit ? `1 ${t(`unit.${unit}`)}` : t("stock.equiv.piece"));
+
+export function equivalenceText(eq, unit) {
+  return t("stock.equiv.line", { one: oneUnit(eq.unit), quantity: quantityText(eq.quantity, unit) });
+}
+
+// Ajouter ou modifier une équivalence : « 1 [tasse] = [120] g ».
+function equivalenceSheet({ title, eq, unit, taken, onSave, onDelete }) {
+  const status = h("div", { class: "form-errors", role: "alert", tabindex: "-1" });
+  const choices = EQUIV_UNITS.filter((key) => key !== unit && (key === eq?.unit || !taken.includes(key)));
+  const select = h("select", { class: "field", id: "equiv-unit" },
+    choices.map((key) => h("option", { value: key, selected: key === (eq ? eq.unit : choices[0]) }, oneUnit(key))));
+  const amount = h("input", { class: "field field--qty", id: "equiv-qty", inputmode: "decimal", autocomplete: "off", value: eq ? number(eq.quantity) : "" });
+  const save = h("button", { type: "submit", class: "btn btn--primary btn--block" }, t("common.save"));
+  const form = h(
+    "form",
+    { class: "stack", novalidate: true },
+    status,
+    h("div", { class: "equiv-form" },
+      h("div", { class: "form-row" }, h("label", { class: "label", for: "equiv-unit" }, t("stock.equiv.unit")), select),
+      h("span", { class: "equiv-form__eq", "aria-hidden": "true" }, "="),
+      h("div", { class: "form-row" }, h("label", { class: "label", for: "equiv-qty" }, t("stock.equiv.value", { unit: unitText(unit, 2) || t("stock.equiv.pieces") })), amount)),
+    h("p", { class: "muted small" }, t("stock.equiv.help")),
+    save,
+    onDelete && h("button", { type: "button", class: "btn btn--ghost btn--danger-text btn--block", onClick: async () => {
+      if (await onDelete()) dialog.close();
+    } }, t("stock.equiv.delete")),
+  );
+  const dialog = sheet(title, form);
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const value = parseNumber(amount.value);
+    if (!value || value <= 0) {
+      replaceChildren(status, h("p", {}, t("stock.error.quantity_invalid")));
+      status.focus();
+      return;
+    }
+    save.disabled = true;
+    const ok = await onSave({ unit: select.value, quantity: value });
+    save.disabled = false;
+    if (ok) dialog.close();
+  });
+  (eq ? amount : select).focus();
+}
+
+function equivalenceOrigin(eq) {
+  if (eq.source !== "deduct") return t("stock.equiv.manual");
+  const date = dayText(eq.updated_at.slice(0, 10));
+  return eq.recipe_title ? t("stock.equiv.from_recipe", { date, title: eq.recipe_title }) : t("stock.equiv.from_deduct", { date });
+}
+
 function lotText(lot) {
   const parts = [];
   if (lot.use_by) parts.push(t("stock.lot.use_by", { date: dayText(lot.use_by) }));
@@ -591,6 +644,7 @@ export async function stockProductView({ params, query, mode, profile, toast }) 
   const values = { ...product };
   const box = h("div", { class: "stack stack--lg" });
   const lotsBox = h("section", { class: "stack stack--sm", "aria-labelledby": "lots-title" });
+  const equivBox = h("section", { class: "stack stack--sm", "aria-labelledby": "equiv-title" });
   const disabled = !canWrite;
 
   const name = field("p-name", t("stock.name"), { value: values.name, maxlength: "120", autocomplete: "off", required: true, disabled });
@@ -727,9 +781,54 @@ export async function stockProductView({ params, query, mode, profile, toast }) 
     });
   }
 
+  // Équivalences : « 1 tasse = 120 g », pour retirer du stock une quantité donnée dans une autre unité.
+  function drawEquivalences() {
+    if (isNew) return;
+    const list = product.equivalences ?? [];
+    if (!canWrite && list.length === 0) {
+      replaceChildren(equivBox);
+      return;
+    }
+    const edit = (eq) => equivalenceSheet({
+      title: eq ? t("stock.equiv.edit") : t("stock.equiv.add"),
+      eq,
+      unit: product.unit,
+      taken: list.map((item) => item.unit),
+      onSave: async (value) => {
+        const next = await attempt(() => (eq ? updateStockEquivalence(eq.id, value) : addStockEquivalence(product.id, value)), toast);
+        if (next) refresh(next);
+        return Boolean(next);
+      },
+      onDelete: eq && (async () => {
+        const ok = await confirmAction({ title: t("stock.equiv.delete.title", { line: equivalenceText(eq, product.unit) }), confirm: t("stock.equiv.delete"), danger: true });
+        if (!ok) return false;
+        const next = await attempt(() => deleteStockEquivalence(eq.id), toast);
+        if (next) refresh(next);
+        return Boolean(next);
+      }),
+    });
+    replaceChildren(
+      equivBox,
+      h("h2", { class: "section-title", id: "equiv-title" }, t("stock.equiv.title")),
+      h("div", { class: "group" },
+        list.map((eq) => {
+          const content = [
+            h("span", { class: "row__icon row__icon--soft" }, icon("scale")),
+            h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, equivalenceText(eq, product.unit)), h("span", { class: "muted small" }, equivalenceOrigin(eq))),
+          ];
+          return canWrite
+            ? h("button", { type: "button", class: "row row--link row--button", "aria-label": t("stock.equiv.edit.one", { line: equivalenceText(eq, product.unit) }), onClick: () => edit(eq) }, content, icon("pencil", "muted"))
+            : h("div", { class: "row" }, content);
+        }),
+        canWrite && h("button", { type: "button", class: "row row--link row--button row--add", onClick: () => edit(null) }, icon("plus"), h("span", { class: "row__main" }, t("stock.equiv.add")))),
+      h("p", { class: "muted small" }, t("stock.equiv.intro")),
+    );
+  }
+
   function refresh(next) {
     product = next;
     drawLots();
+    drawEquivalences();
   }
 
   async function submit() {
@@ -790,6 +889,7 @@ export async function stockProductView({ params, query, mode, profile, toast }) 
     !canWrite && h("p", { class: "notice", role: "status" }, h("span", {}, h("strong", {}, t("stock.read_only")), " ", t("stock.read_only.text"))),
     !canWrite && readOnly,
     !canWrite && lotsBox,
+    !canWrite && equivBox,
     canWrite && h(
       "div",
       { class: "card stack" },
@@ -808,6 +908,7 @@ export async function stockProductView({ params, query, mode, profile, toast }) 
     canWrite && (isNew
       ? h("section", { class: "card stack", "aria-labelledby": "first-lot" }, h("h2", { class: "card-title", id: "first-lot" }, t("stock.first_lot")), firstQty.node, firstUseBy.node, firstBestBefore.node)
       : lotsBox),
+    canWrite && !isNew && equivBox,
     // Un seul produit vers Listo : la quantité qui manque pour revenir au seuil.
     !isNew && listoAvailable(profile) && listoButton(() => [{ name: product.name, quantity: toRebuy(product) }], { profile, toast }, "btn--secondary"),
     canWrite && h(
@@ -829,6 +930,7 @@ export async function stockProductView({ params, query, mode, profile, toast }) 
       } }, t("stock.delete")),
   );
   drawLots();
+  drawEquivalences();
   // Arrivée depuis le scanner sur un produit déjà en stock : ajouter un lot tout de suite.
   if (!isNew && canWrite && query.get("lot") === "1") {
     setTimeout(() => addLotSheet(), 0);

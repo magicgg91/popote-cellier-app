@@ -1,6 +1,6 @@
 # Family accounts
 
-This page is for the administrator: **Settings › Administration**, in two tabs. **Accounts**: the list of accounts and account requests. **Settings**: the house model, tidying ingredient preparations and the export of the whole family's data.
+This page is for the administrator: **Settings › Administration**, in two tabs. **Accounts**: the list of accounts and account requests. **Settings**: the house model, tidying ingredient preparations, the export of the whole family's data and restoring it.
 
 ## Creating an account
 
@@ -55,6 +55,21 @@ The page shows, recipe by recipe, the old name struck through, the new name and 
 
 ## Exporting the family's data
 
-In the **Settings** tab, “Export the family's data” downloads a ZIP file: all the recipes and their photos, with each account's favourites, notes and settings, as JSON. For a full backup of the server, also back up its data folder.
+In the **Settings** tab, “Export the family's data” downloads a ZIP file: all the recipes and their photos, the households, stock and cellar, with each account's favourites, notes and settings, as JSON. For a full backup of the server, also back up its data folder.
+
+## Restoring from an archive
+
+“Restore from an archive”, below the export, puts back the data of a family export: to move to another server, or to go back to a backup. Only a family export is accepted (not a personal export).
+
+1. **Choose the archive**: the file is uploaded and read; nothing changes yet.
+2. **Preview**: the export's date, who made it, what it contains, and what happens to each account. Accounts are matched by username: an account that exists here keeps its password, two-step verification and connections; a missing account is created without a password, to be given one afterwards from the **Accounts** tab. The archive holds no passwords, API keys, Listo connection or administration settings: those stay as they are here.
+3. **Confirmation**: everything here is replaced (recipes, households, stock, cellar, everyone's favourites, ratings and home screen). “Keep a copy of the current database” is ticked by default; tick “I understand…” to start the restore.
+4. **Done**: the summary, the accounts to give a password to, and the copy kept.
+
+![Previewing an archive](images/restauration-apercu.webp)
+
+![Confirming the restore](images/restauration.webp)
+
+The copy of the database is kept for 30 days in the data folder (`copies/`). While it exists, it shows on the same page under “Copies from before a restore”: tapping it puts the data back as it was just before the restore (anything done since is lost). The links between ingredients and stock products learned from deductions are not in the archive: they are learned again.
 
 > There is always at least one active administrator who signs in with a password, for the day the identity provider is down.

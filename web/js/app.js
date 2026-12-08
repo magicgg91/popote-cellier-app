@@ -6,6 +6,7 @@ import { offlineStatus, onOfflineChange, startOffline } from "./offline.js";
 import * as timers from "./timers.js";
 import { accountNewView, accountView, accountsView } from "./views/accounts.js";
 import { preparationsView } from "./views/preparations.js";
+import { restoreView } from "./views/restore.js";
 import { cellarItemView, cellarSettingsView, cellarView } from "./views/cellar.js";
 import { cellarAddView, cellarEditView } from "./views/cellar-form.js";
 import { cellarPlacesView, cellarPlaceView } from "./views/cellar-places.js";
@@ -89,6 +90,7 @@ const ROUTES = [
   { path: /^reglages\/modele-maison$/, redirect: "#/reglages/comptes?onglet=reglages&modele" },
   { path: /^reglages\/comptes\/nouveau$/, view: accountNewView, nav: "settings", admin: true, title: "accounts.add" },
   { path: /^reglages\/comptes\/preparations$/, view: preparationsView, nav: "settings", admin: true, title: "prep.title" },
+  { path: /^reglages\/comptes\/restauration$/, view: restoreView, nav: "settings", admin: true, title: "restore.title" },
   { path: /^reglages\/comptes\/(\d+)$/, view: accountView, nav: "settings", admin: true, title: "accounts.account" },
   { path: /^bienvenue$/, view: welcomeView, layout: "bare" },
   { path: /^deconnecte$/, view: signedOutView, layout: "bare", public: true },

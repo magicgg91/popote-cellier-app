@@ -49,7 +49,7 @@ Voir [Les foyers](foyers.md).
 
 ## Administration
 
-Pour l'administrateur seulement : les comptes de la famille, le **modèle de la maison** (le modèle de vision du serveur, qui lit les étiquettes pour tous) et l'export des données de toute la famille. Voir [Les comptes de la famille](comptes.md).
+Pour l'administrateur seulement : les comptes de la famille, le **modèle de la maison** (le modèle de vision du serveur, qui lit les étiquettes pour tous) l'export des données de toute la famille et leur restauration. Voir [Les comptes de la famille](comptes.md).
 
 Si le serveur est relié à un fournisseur d'identité, la section **Connexion** de l'onglet Réglages garde le **secret du client** donné par le fournisseur : collez-le, puis « Enregistrer ». Il est chiffré sur le serveur et n'est plus jamais affiché, seulement ses quatre derniers caractères. Tant qu'il manque, le bouton « Se connecter avec … » reste caché.
 

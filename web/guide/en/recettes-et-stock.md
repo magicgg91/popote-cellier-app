@@ -37,8 +37,19 @@ At the end of cooking mode (or at the bottom of “What am I missing?”), “Re
 
 ![Removing after cooking](images/retrait.webp)
 
-- A tick box for each product and the quantity to remove, which you can change. When the recipe and the stock don't count in the same unit (“1 cup” of flour for a stock in grams), the line recalls what the recipe says and asks for the quantity in the stock's unit. An ingredient without a quantity (salt) stays unticked: tick it and enter the quantity to remove it.
+- A tick box for each product and the quantity to remove, which you can change. An ingredient without a quantity (salt) stays unticked: tick it and enter the quantity to remove it.
+- When the recipe and the stock don't count in the same unit (“1 cup” of flour for a stock in grams), the line recalls what the recipe says and asks what “1 cup” equals in the stock's unit; the quantity to remove is worked out. “Remember for…” (ticked by default) keeps this equivalent for the product: next time, the line shows “1 cup = 120 g” and the quantity is already filled in.
 - What will happen: “1 will be left”, the batch to use first when there are several, or “all the stock”.
 - Untick what you didn't take from the stock.
 
 Nothing is removed before “Remove from stock”. The batch that expires soonest goes first; an empty batch disappears. “Not now” goes back to the recipe without changing anything.
+
+### A product's equivalents
+
+Remembered equivalents appear on the product's page, in the stock, below its batches.
+
+![The flour's equivalents](images/equivalences.webp)
+
+- Each one says where it comes from: remembered when taking out stock (with the date and the recipe) or entered by hand. Tap it to edit or delete it.
+- “Add an equivalent”: choose the unit (a cup, a spoon, a piece…) and what it equals in the product's unit.
+- An equivalent also works for the units of its family: “1 cup = 120 g” works for “½ cup”, “1 tbsp = 10 g” for teaspoons. Between grams and kilos, or centilitres and litres, you don't need one: Popote converts on its own.

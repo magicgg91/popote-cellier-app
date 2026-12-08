@@ -200,6 +200,8 @@ export async function recipeDeductView({ params, query, toast }) {
       item,
       checked: item.needed != null || item.quantity != null,
       quantity: item.needed != null ? Math.min(item.needed, item.product.stock) : null,
+      // Unité qui ne se convertit pas : « 1 tasse = … g », retenue d'office pour le produit.
+      equiv: item.needed == null && item.quantity != null ? { per: null, remember: true } : null,
     }));
   const skipped = data.items.filter((item) => item.status !== "untracked" && !(item.product && item.product.stock > 0)).map((item) => item.name);
 
@@ -211,9 +213,19 @@ export async function recipeDeductView({ params, query, toast }) {
     return String(text).trim() && Number.isFinite(value) && value > 0 ? value : null;
   };
 
+  // « 1 tasse », « 1 pièce » : l'unité de la recette pour une équivalence.
+  const oneOf = (unit) => (unit ? recipeAmount(1, unit) : t("stock.equiv.piece"));
+  const equivText = (eq, product) => t("stock.equiv.line", { one: oneOf(eq.unit), quantity: quantityText(eq.quantity, product.unit) });
+
   function hintFor(row) {
     const { product } = row.item;
     if (!row.checked) return t("stock.deduct.unchecked");
+    const known = row.item.equivalence;
+    if (known && row.quantity != null) {
+      const prefix = equivText(known, product);
+      if (row.quantity >= product.stock - 1e-9) return `${prefix} · ${t("stock.deduct.all", { quantity: quantityText(product.stock, product.unit) })}`;
+      return `${prefix} · ${t("stock.deduct.left", { quantity: quantityText(product.stock - row.quantity, product.unit) })}`;
+    }
     if (row.quantity == null) {
       if (row.item.quantity == null || row.item.needed != null) return t("stock.deduct.quantity_needed");
       const amount = recipeAmount(row.item.quantity, row.item.unit);
@@ -259,18 +271,71 @@ export async function recipeDeductView({ params, query, toast }) {
         },
       }, icon("check", "icon--sm"));
       const unit = h("span", { class: "muted small deduct-qty__unit" }, product.unit ? unitText(product.unit, 2) : "");
-      return h("div", { class: `pick-row${row.checked ? "" : " pick-row--off"}` }, box,
+      const line = h("div", { class: `pick-row${row.checked ? "" : " pick-row--off"}` }, box,
         h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, product.name), hint),
         h("span", { class: "deduct-qty" }, input, unit));
+      if (!row.equiv || !row.checked) return line;
+      return h("div", { class: "deduct-block" }, line, equivEditor(row, index, input, hint));
     }));
     drawSubmit();
   }
 
+  // Sous la ligne : « 1 tasse = [120] g » et « Retenir pour la farine ». La quantité à retirer
+  // suit : celle de la recette × l'équivalence ; la taper directement change l'équivalence.
+  function equivEditor(row, index, input, hint) {
+    const { item } = row;
+    const { product } = item;
+    const per = h("input", {
+      class: "field field--qty", id: `deduct-equiv-${index}`, inputmode: "decimal", autocomplete: "off",
+      value: row.equiv.per != null ? String(Math.round(row.equiv.per * 1000) / 1000).replace(".", ",") : "",
+      "aria-label": t("stock.equiv.amount", { one: oneOf(item.unit), name: product.name }),
+    });
+    const note = h("span", { class: "muted small" });
+    const drawNote = () => {
+      note.textContent = row.equiv.per != null
+        ? t("stock.equiv.next", { one: oneOf(item.unit), quantity: quantityText(row.equiv.per, product.unit) })
+        : t("stock.equiv.next.empty");
+    };
+    per.addEventListener("input", () => {
+      row.equiv.per = parse(per.value);
+      row.quantity = row.equiv.per != null ? Math.round(row.equiv.per * item.quantity * 1000) / 1000 : null;
+      input.value = row.quantity != null ? String(row.quantity).replace(".", ",") : "";
+      hint.textContent = hintFor(row);
+      drawNote();
+      drawSubmit();
+    });
+    input.addEventListener("input", () => {
+      row.equiv.per = row.quantity != null ? row.quantity / item.quantity : null;
+      per.value = row.equiv.per != null ? String(Math.round(row.equiv.per * 1000) / 1000).replace(".", ",") : "";
+      drawNote();
+    });
+    drawNote();
+    const remember = h("button", {
+      type: "button", role: "checkbox", class: "pick-box", "aria-checked": String(row.equiv.remember),
+      "aria-labelledby": `deduct-remember-${index}`,
+      onClick: () => {
+        row.equiv.remember = !row.equiv.remember;
+        remember.setAttribute("aria-checked", String(row.equiv.remember));
+      },
+    }, icon("check", "icon--sm"));
+    return h("div", { class: "deduct-equiv" },
+      h("label", { class: "deduct-equiv__line", for: `deduct-equiv-${index}` },
+        h("span", {}, t("stock.equiv.prefix", { one: oneOf(item.unit) })), per,
+        h("span", { class: "muted small deduct-qty__unit" }, product.unit ? unitText(product.unit, 2) : t("stock.equiv.pieces"))),
+      h("div", { class: "deduct-equiv__remember" }, remember,
+        h("span", { class: "row__main--col" },
+          h("span", { id: `deduct-remember-${index}` }, t("stock.equiv.remember", { name: product.name })), note)));
+  }
+
   submit.addEventListener("click", async () => {
-    const items = rows.filter((row) => row.checked).map((row) => ({ product_id: row.item.product.id, quantity: row.quantity }));
+    const items = rows.filter((row) => row.checked).map((row) => ({
+      product_id: row.item.product.id,
+      quantity: row.quantity,
+      ...(row.equiv?.remember && row.equiv.per != null ? { remember: { unit: row.item.unit, quantity: row.equiv.per } } : {}),
+    }));
     submit.disabled = true;
     try {
-      const result = await deductStock(data.household.id, items);
+      const result = await deductStock(data.household.id, items, id);
       toast(t(result.removed > 1 ? "stock.deduct.done.other" : "stock.deduct.done.one", { count: result.removed }));
       location.hash = back;
     } catch (error) {

@@ -192,7 +192,7 @@ export async function listoPanel({ query, state, toast, rerender, onQueue = () =
     h("div", { class: "stack stack--sm" }, url.node, urlProblem, h("div", {}, save)),
     connection,
     (queue.waiting.length > 0 || queue.abandoned.length > 0) && outboxBox(queue, toast, onQueue),
-    h("p", { class: "muted small" }, h("a", { href: "#/aide/listo" }, t("listo.help"))));
+    h("p", { class: "muted small" }, h("a", { class: "link-tap", href: "#/aide/listo" }, t("listo.help"))));
   // returned : la page doit ouvrir le bloc pour montrer le résultat de la connexion.
   return { body, returned };
 }

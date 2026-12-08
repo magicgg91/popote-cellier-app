@@ -417,6 +417,9 @@ def product(conn: sqlite3.Connection, product_id: int, user_id: int, today: date
     name = conn.execute("SELECT name FROM households WHERE id = ?", (household_id,)).fetchone()["name"]
     result["household"] = {"id": household_id, "name": name, "access": access}
     result["provenance"] = provenance(conn, product_id)
+    from . import stock_equivalences  # import tardif : le module s'appuie sur celui-ci
+
+    result["equivalences"] = stock_equivalences.for_products(conn, [product_id])[product_id]
     result["locations"] = locations(conn, household_id)
     result["units"] = list(UNITS)
     result["categories"] = list(CATEGORIES)
@@ -545,6 +548,9 @@ def export(conn: sqlite3.Connection, user_id: int, family: bool) -> list[dict]:
         if not rows and not places:
             continue
         lots = _lots(conn, [row["id"] for row in rows])
+        from . import stock_equivalences  # import tardif : le module s'appuie sur celui-ci
+
+        equivalences = stock_equivalences.for_products(conn, [row["id"] for row in rows])
         result.append({
             "household_id": household_id,
             "locations": places,
@@ -554,6 +560,7 @@ def export(conn: sqlite3.Connection, user_id: int, family: bool) -> list[dict]:
                     "usual": bool(row["usual"]),
                     "provenance": provenance(conn, row["id"]),
                     "lots": [{k: lot[k] for k in ("quantity", "purchased_on", "use_by", "best_before", "created_at")} for lot in lots[row["id"]]],
+                    "equivalences": [{k: eq[k] for k in ("unit", "quantity", "to_unit", "source", "recipe_title", "created_at")} for eq in equivalences[row["id"]]],
                 }
                 for row in rows
             ],

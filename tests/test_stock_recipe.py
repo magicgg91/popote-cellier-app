@@ -99,7 +99,7 @@ def test_deduct_takes_earliest_lots_first(kitchen):
         {"product_id": ids["flour"], "quantity": 0.25},
         {"product_id": ids["cheese"], "quantity": 100},
     ])
-    assert result == {"removed": 3}
+    assert result == {"removed": 3, "remembered": 0}
     lots = lambda pid: [(lot["quantity"], lot["use_by"] or lot["best_before"]) for lot in stock._lots(conn, [pid])[pid]]
     # Lot du 8 décembre vidé (4), puis 1 pris sur celui du 20.
     assert lots(ids["eggs"]) == [(5, "2026-12-20")]
@@ -141,7 +141,7 @@ def test_api_recipe_stock(logged_client):
     assert [item["status"] for item in view["items"]] == ["partial", "missing"]
     assert logged_client.put("/api/stock/links", json={"household_id": hid, "ingredient": "ciboulette"}).status_code == 204
     assert logged_client.get(f"/api/stock/recipe/{rid}").json()["items"][1]["status"] == "untracked"
-    assert logged_client.post("/api/stock/deduct", json={"household_id": hid, "items": [{"product_id": pid, "quantity": 4}]}).json() == {"removed": 1}
+    assert logged_client.post("/api/stock/deduct", json={"household_id": hid, "items": [{"product_id": pid, "quantity": 4}]}).json() == {"removed": 1, "remembered": 0}
     assert logged_client.get(f"/api/stock/products/{pid}").json()["quantity"] == 2
     assert logged_client.get("/api/stock/recipe/999").status_code == 404
 

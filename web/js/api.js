@@ -72,6 +72,34 @@ export async function uploadPhoto(file) {
   if (!response.ok) throw new ApiError(response.status, data?.detail);
   return data;
 }
+// Restauration (administrateurs) : l'archive est envoyée telle quelle, avec la progression.
+export const getRestore = () => api("/api/admin/restore");
+export function uploadRestore(file, onProgress) {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open("POST", "/api/admin/restore/upload");
+    request.setRequestHeader("Accept", "application/json");
+    request.setRequestHeader("Content-Type", "application/zip");
+    request.upload.addEventListener("progress", (event) => {
+      if (event.lengthComputable) onProgress?.(event.loaded / event.total);
+    });
+    request.addEventListener("load", () => {
+      let data = null;
+      try {
+        data = JSON.parse(request.responseText);
+      } catch {
+        // Réponse vide ou illisible : l'état HTTP suffit.
+      }
+      if (request.status >= 200 && request.status < 300) resolve(data);
+      else reject(new ApiError(request.status, data?.detail));
+    });
+    request.addEventListener("error", () => reject(new ApiError(0, null)));
+    request.send(file);
+  });
+}
+export const discardRestoreUpload = (token) => api(`/api/admin/restore/upload/${encodeURIComponent(token)}`, { method: "DELETE" });
+export const restoreArchive = (token, keepCopy) => api("/api/admin/restore", { method: "POST", body: { token, keep_copy: keepCopy, confirm: true } });
+export const revertRestore = (name) => api(`/api/admin/restore/backups/${encodeURIComponent(name)}/revert`, { method: "POST", body: { confirm: true } });
 export const photoUrl = (id, size = "full") => `/api/photos/${id}${size === "thumb" ? "?size=thumb" : ""}`;
 
 // --- Accueil
@@ -123,6 +151,9 @@ export const deleteStockProduct = (id) => api(`/api/stock/products/${id}`, { met
 export const addStockLot = (id, lot) => api(`/api/stock/products/${id}/lots`, { method: "POST", body: lot });
 export const updateStockLot = (id, lot) => api(`/api/stock/lots/${id}`, { method: "PUT", body: lot });
 export const deleteStockLot = (id) => api(`/api/stock/lots/${id}`, { method: "DELETE" });
+export const addStockEquivalence = (id, value) => api(`/api/stock/products/${id}/equivalences`, { method: "POST", body: value });
+export const updateStockEquivalence = (id, value) => api(`/api/stock/equivalences/${id}`, { method: "PUT", body: value });
+export const deleteStockEquivalence = (id) => api(`/api/stock/equivalences/${id}`, { method: "DELETE" });
 export const getStockLocations = (household) => api(`/api/stock/locations?household=${household}`);
 export const addStockLocation = (household, name) => api("/api/stock/locations", { method: "POST", body: { household_id: household, name } });
 export const renameStockLocation = (id, name) => api(`/api/stock/locations/${id}`, { method: "PATCH", body: { name } });
@@ -134,7 +165,7 @@ export const getRecipeStock = (id, params = {}) => api(withQuery(`/api/stock/rec
 export const getStockSuggestions = (household, day) => api(withQuery("/api/stock/suggestions", { household, day }));
 export const rememberIngredient = (household, ingredient, productId) => api("/api/stock/links", { method: "PUT", body: { household_id: household, ingredient, product_id: productId } });
 export const forgetIngredient = (household, ingredient) => api(withQuery("/api/stock/links", { household, ingredient }), { method: "DELETE" });
-export const deductStock = (household, items) => api("/api/stock/deduct", { method: "POST", body: { household_id: household, items } });
+export const deductStock = (household, items, recipe = null) => api("/api/stock/deduct", { method: "POST", body: { household_id: household, recipe_id: recipe, items } });
 export const createHousehold = (name) => api("/api/households", { method: "POST", body: { name } });
 
 // --- Listo (liaison par compte ; les jetons restent sur le serveur)

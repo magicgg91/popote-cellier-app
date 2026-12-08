@@ -21,7 +21,7 @@ Ce guide suit la version installée de l'application et se lit aussi sans résea
 
 - [Les foyers](foyers.md) : le foyer qui possède le stock, les personnes qui y entrent et leurs accès.
 - [Le stock](stock.md) : produits, lots et dates, alertes, scan du code-barres, saisie rapide.
-- [Recettes et stock](recettes-et-stock.md) : les recettes faisables avec le stock, ce qui manque pour une recette, et le retrait des ingrédients après la cuisson.
+- [Recettes et stock](recettes-et-stock.md) : les recettes faisables avec le stock, ce qui manque pour une recette, le retrait des ingrédients après la cuisson et les équivalences (« 1 tasse = 120 g »).
 - [Envoyer à Listo](listo.md) : relier votre Listo et y envoyer les produits à racheter, chacun dans sa liste.
 
 ## Cave
@@ -30,4 +30,4 @@ Ce guide suit la version installée de l'application et se lit aussi sans résea
 
 ## Pour l'administrateur
 
-- [Les comptes de la famille](comptes.md) : créer les comptes, répondre aux demandes, fonctions autorisées, dépanner une personne, modèle de la maison.
+- [Les comptes de la famille](comptes.md) : créer les comptes, répondre aux demandes, fonctions autorisées, dépanner une personne, modèle de la maison, export et restauration.
