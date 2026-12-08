@@ -105,6 +105,30 @@ def test_bottles_and_slots(conn, home):
     assert cells == {(1, 2): first, (2, 3): second}
 
 
+def test_gift_bottles(conn, home):
+    hid, p = home
+    item = wine(conn, hid, p["Alix"], bottles=[
+        # Offerte : le prix et le lieu d'achat envoyés sont ignorés, la date est celle de la réception.
+        {"gift": True, "gift_from": "  Paul et Marie ", "price": 30, "purchased_at": "Cave Martin", "purchased_on": "2026-12-03"},
+        {"price": 9, "purchased_at": "Cave Martin"},
+    ])
+    gift, bought = cellar.item(conn, item, p["Alix"], TODAY)["bottles"]
+    assert (gift["gift"], gift["gift_from"], gift["price"], gift["purchased_at"], gift["purchased_on"]) == (True, "Paul et Marie", None, "", "2026-12-03")
+    assert (bought["gift"], bought["gift_from"], bought["price"]) == (False, "", 9)
+    # « Offerte par » seulement pour un cadeau ; 120 caractères au plus.
+    assert code(lambda: cellar.add_bottles(conn, item, p["Alix"], [{"gift": True, "gift_from": "x" * 121}])) == "gift_from_invalid"
+    cellar.add_bottles(conn, item, p["Alix"], [{"gift_from": "Paul"}])
+    assert cellar.item(conn, item, p["Alix"], TODAY)["bottles"][-1]["gift_from"] == ""
+    # Une bouteille déjà en cave change de provenance, dans les deux sens.
+    cellar.update_bottle(conn, bought["id"], p["Alix"], {"gift": True, "gift_from": "Léa", "purchased_on": "2026-11-20"})
+    cellar.update_bottle(conn, gift["id"], p["Alix"], {"price": 12.5, "purchased_at": "Salon des vins", "purchased_on": "2026-12-03"})
+    after = {b["id"]: b for b in cellar.item(conn, item, p["Alix"], TODAY)["bottles"]}
+    assert (after[bought["id"]]["gift"], after[bought["id"]]["gift_from"], after[bought["id"]]["price"]) == (True, "Léa", None)
+    assert (after[gift["id"]]["gift"], after[gift["id"]]["price"], after[gift["id"]]["purchased_at"]) == (False, 12.5, "Salon des vins")
+    # La lecture seule ne change rien.
+    assert code(lambda: cellar.update_bottle(conn, gift["id"], p["Basile"], {"gift": True})) == "read_only"
+
+
 def test_take_out_with_tasting(conn, home):
     hid, p = home
     place = grid(conn, hid, p["Alix"])

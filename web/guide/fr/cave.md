@@ -2,7 +2,7 @@
 
 La cave suit les bouteilles de la maison : vins, whiskys, rhums, gins et autres spiritueux. Comme le stock, elle appartient à un [foyer](foyers.md).
 
-Une **fiche** décrit un vin d'un millésime donné, ou un spiritueux (nom, domaine ou marque, région, cépages, période de garde…). Elle a une ou plusieurs **bouteilles**, chacune avec son emplacement, sa contenance, son prix et sa date d'achat. Un autre millésime du même vin est une autre fiche.
+Une **fiche** décrit un vin d'un millésime donné, ou un spiritueux (nom, domaine ou marque, région, cépages, période de garde…). Elle a une ou plusieurs **bouteilles**, chacune avec son emplacement, sa contenance, son prix et sa date d'achat, ou, pour une bouteille reçue en cadeau, qui l'a offerte et quand. Un autre millésime du même vin est une autre fiche.
 
 ## La liste
 
@@ -30,7 +30,7 @@ Le bouton + propose quatre façons :
 
 Rien n'est enregistré avant « Ajouter à la cave » : relisez le brouillon. Pour un vin, les champs repris d'une étiquette ou d'une base portent une pastille (« Étiquette », « Open Food Facts », « GrapeMinds », « À vérifier ») qui disparaît dès que vous changez le champ ; pour un spiritueux, seule « À vérifier » reste. Si la cave a déjà une fiche du même nom, Popote propose d'y ajouter les bouteilles plutôt que d'en créer une seconde.
 
-En bas du brouillon, choisissez le nombre de bouteilles, leur emplacement, leur contenance et leur prix. Dans un casier, elles prennent les premières cases libres ; déplacez-les ensuite si besoin.
+En bas du brouillon, choisissez le nombre de bouteilles, leur emplacement, leur contenance et leur provenance : **Achetée** (prix, date et lieu d'achat) ou **Offerte** (pas de prix ; date de réception et, si vous voulez, qui l'a offerte). Dans un casier, elles prennent les premières cases libres ; déplacez-les ensuite si besoin.
 
 ## La fiche
 
@@ -68,7 +68,10 @@ Dans **Rangement**, touchez ⋮ à côté d'une bouteille :
 - **Sortir de la cave** : bue, offerte ou cassée. Pour une bouteille bue, vous pouvez noter la dégustation tout de suite (note, commentaire, avec qui, date).
 - **Entamer** : pour une bouteille ouverte qui n'est pas finie (un whisky, un vin doux) ; elle reste en cave, marquée « Entamée » (voir plus bas).
 - **Déplacer** : vers un autre emplacement ; pour un casier, vous choisissez ensuite la case.
+- **Achat ou cadeau** : change la provenance d'une bouteille déjà en cave, achetée ou offerte, avec son prix, sa date et son lieu d'achat, ou qui l'a offerte. « Appliquer aux n bouteilles de ce vin » (coché au départ) fait la même chose pour toutes les bouteilles en cave de cette fiche.
 - **Retirer** : seulement pour une erreur de saisie. Une bouteille bue ou offerte se sort plutôt, pour garder son historique.
+
+![La feuille « Achat ou cadeau »](images/cave-achat-ou-cadeau.webp)
 
 « Sorties » garde les bouteilles parties, avec leur date ; « Remettre en cave » annule une sortie faite par erreur.
 
