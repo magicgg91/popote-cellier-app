@@ -1,6 +1,5 @@
 // Liste des recettes : recherche, filtres rapides, tri.
 import { listRecipes, searchCellar, searchStock } from "../api.js";
-import { statsButton } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t, tn } from "../i18n.js";
 import { formatMinutes } from "../quantities.js";
@@ -248,7 +247,6 @@ export async function recipesView({ search = false, query, pane = false, profile
       "header",
       { class: "page-head" },
       h("h1", { class: "title page-head__text" }, t("recipes.title"), " ", count),
-      statsButton("recettes"),
       h("a", { class: "icon-btn", href: "#/importer", "aria-label": t("import.title") }, icon("import")),
       h("button", { type: "button", class: "icon-btn", "aria-label": t("recipes.options"), onClick: openOptions }, icon("sliders")),
       pane && h("a", { class: "icon-btn icon-btn--accent", href: "#/recettes/nouvelle", "aria-label": t("recipes.add") }, icon("plus")),

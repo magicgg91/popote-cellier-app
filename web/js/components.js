@@ -60,11 +60,6 @@ function radioGroup(label, className, items, current, onChoose) {
   return { group, buttons };
 }
 
-// Bouton d'en-tête vers les statistiques (cave, recettes), sur l'onglet donné.
-export function statsButton(tab) {
-  return h("a", { class: "icon-btn", href: `#/statistiques?onglet=${tab}`, "aria-label": t("stats.title") }, icon("chart"));
-}
-
 // Choix segmenté générique : items = [{ id, content }].
 export function segmentedChoice(label, items, current, onChoose) {
   return radioGroup(label, "segmented", items, current, onChoose).group;

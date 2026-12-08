@@ -9,7 +9,7 @@ import {
   attempt, categoryText, itemDot, itemRow, itemTitle, levelGauge, levelText, number, fieldOriginPill, parseNumber, placeText, slotText, sourceLine,
   styleText, typeText, volumeText, windowBadge, windowYears,
 } from "../cellar-ui.js";
-import { segmentedChoice, statsButton } from "../components.js";
+import { segmentedChoice } from "../components.js";
 import { wasQueued } from "../offline.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t, tn } from "../i18n.js";
@@ -208,7 +208,6 @@ export async function cellarView({ query, profile, toast, rerender }) {
   return [
     head(
       t("cellar.title"), null, null,
-      statsButton("cave"),
       h("a", { class: "icon-btn", href: `#/cave/emplacements?foyer=${household.id}`, "aria-label": t("cellar.places.title") }, icon("layers")),
     ),
     h(

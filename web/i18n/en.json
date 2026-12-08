@@ -2003,5 +2003,6 @@
   "stats.recipes.times.note": "Preparation, cooking and resting included.",
   "stats.recipes.no_time.one": "{n} recipe without a time.",
   "stats.recipes.no_time.other": "{n} recipes without a time.",
-  "cellar.filter.window.ready": "Ready to drink"
+  "cellar.filter.window.ready": "Ready to drink",
+  "nav.stats": "Stats"
 }

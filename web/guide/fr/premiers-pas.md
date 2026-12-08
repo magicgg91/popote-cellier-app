@@ -15,7 +15,7 @@ Deux écrans vous accueillent : le choix de vos modules (Recettes, Stock, Cave),
 
 ## Se repérer
 
-La barre de navigation (en bas sur le téléphone, sur le côté sur une tablette ou un ordinateur) mène à l'**Accueil**, aux **Recettes**, au **Stock**, à la **Cave** et aux **Réglages**. Sur une tablette ou un ordinateur, elle mène aussi à la **Recherche** (recettes et, avec les modules Stock et Cave, produits et bouteilles) ; sur le téléphone, la recherche s'ouvre par la loupe en haut de l'accueil. Un module que vous avez masqué n'y apparaît pas.
+La barre de navigation (en bas sur le téléphone, sur le côté sur une tablette ou un ordinateur) mène à l'**Accueil**, aux **Recettes**, au **Stock**, à la **Cave**, aux **[Stats](statistiques.md)** et aux **Réglages**. Sur une tablette ou un ordinateur, elle mène aussi à la **Recherche** (recettes et, avec les modules Stock et Cave, produits et bouteilles) ; sur le téléphone, la recherche s'ouvre par la loupe en haut de l'accueil. Un module que vous avez masqué n'y apparaît pas.
 
 L'accueil se compose de tuiles : recette du jour, favorites, récentes, recherche, ajout ou import d'une recette ; avec le module Stock, les produits bientôt périmés, ceux sous le seuil et un raccourci vers le scanner. Vous choisissez lesquelles, dans quel ordre, sur quelle largeur et avec quel contenu (voir [Réglages](reglages.md)).
 

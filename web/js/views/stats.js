@@ -50,11 +50,8 @@ export async function statsView({ profile, query }) {
   );
 
   const body = tab === "cellar" ? await cellarTab(query, period, periodChoice, go) : await recipesTab(query, period, periodChoice, go);
-  const back = tab === "cellar" ? "#/cave" : "#/recettes";
   return [
-    h("header", { class: "page-head" },
-      h("a", { class: "icon-btn icon-btn--flat", href: back, "aria-label": t("common.back") }, icon("chev-l")),
-      h("div", { class: "page-head__text" }, h("h1", { class: "title" }, t("stats.title")))),
+    h("header", { class: "page-head" }, h("h1", { class: "title page-head__text" }, t("stats.title"))),
     tabs.length > 1 && h("nav", { class: "tabs", "aria-label": t("stats.title") },
       tabs.map((id) => h("a", {
         class: "tabs__tab", href: `${BASE}?onglet=${id === "cellar" ? "cave" : "recettes"}&periode=${period}`,

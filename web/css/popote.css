@@ -348,13 +348,14 @@ button { cursor: pointer; }
   bottom: var(--nav-gap);
   width: min(calc(100% - 2 * var(--space-2)), var(--content-max));
   height: var(--nav-h); padding: 6px;
-  display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column;
+  /* Colonnes égales, mais jamais plus étroites que leur libellé (six onglets sur téléphone). */
+  display: grid; grid-auto-columns: minmax(max-content, 1fr); grid-auto-flow: column;
   border-radius: var(--radius-nav); border: 1px solid var(--color-border);
   background: var(--color-glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
   box-shadow: var(--shadow-pop);
 }
 .nav a {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0 4px;
   border-radius: var(--radius-md); color: var(--color-text-2); text-decoration: none; font-size: var(--text-sm); font-weight: 500;
 }
 .nav a[aria-current="page"] { background: var(--color-accent-soft); color: var(--color-accent-ink); font-weight: 600; }
