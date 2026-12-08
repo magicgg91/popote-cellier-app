@@ -426,14 +426,14 @@ a:not([class]), .source-link, .tile__more { color: var(--color-accent-ink); }
 .field {
   width: 100%; min-width: 0; min-height: var(--tap); padding: 0 12px;
   border: 1px solid var(--color-control); border-radius: var(--radius-sm);
-  background: var(--color-surface); font-size: var(--text-base);
+  background: var(--color-surface); color: var(--color-text); font-size: var(--text-base);
 }
 textarea.field { padding: 10px 12px; resize: vertical; line-height: var(--lh-base); }
 select.field { padding-right: 8px; }
 .field[aria-invalid="true"] { border: 2px solid var(--color-danger-ink); }
-.field--group { min-height: 40px; border-style: dashed; font-weight: 600; color: var(--color-accent-ink); }
-.field--chip { width: auto; flex: 1 1 140px; min-height: 36px; border-style: dashed; border-radius: var(--radius-pill); }
-.field--small { width: 88px; min-height: 40px; }
+.field--group { min-height: var(--tap-min); border-style: dashed; font-weight: 600; color: var(--color-accent-ink); }
+.field--chip { width: auto; flex: 1 1 140px; min-height: var(--tap-min); border-style: dashed; border-radius: var(--radius-pill); }
+.field--small { width: 88px; min-height: var(--tap-min); }
 .label { display: block; margin: 0 0 var(--space-0); font-size: var(--text-sm); font-weight: 600; color: var(--color-text-2); }
 .fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .fieldset label .field { margin-top: var(--space-0); }
@@ -474,6 +474,7 @@ select.field { padding-right: 8px; }
   background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); color: var(--color-text-2);
 }
 .search:focus-within { border-color: var(--color-accent); }
+.search:has(.search__input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .search__input::-webkit-search-cancel-button { filter: grayscale(1); }
 .search__input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; font-size: var(--text-base); color: var(--color-text); outline: none; }
 .filter-row { display: flex; gap: var(--space-1); overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--space-2)); padding: 2px var(--space-2); }
@@ -1088,8 +1089,18 @@ button.qty-gauge { cursor: pointer; }
 .qty-step--small button { position: relative; width: 36px; height: 32px; }
 .qty-step--small button:first-child { border-radius: var(--radius-pill) 0 0 var(--radius-pill); }
 .qty-step--small button:last-child { border-radius: 0 var(--radius-pill) var(--radius-pill) 0; }
-.qty-step--small button::before { content: ""; position: absolute; inset: -6px -4px; }
+.qty-step--small button::before { content: ""; position: absolute; inset: -6px -5px; }
 .qty-step--small .icon { width: 18px; height: 18px; }
+/* Zone tactile de 44 px au moins autour des petits contrôles, sans changer leur dessin :
+   un pseudo-élément transparent déborde du bouton. */
+:is(.filter-chip, .stepper__btn, .tag__remove, .btn-small, button.chip, .ingredient-row .icon-btn--flat, .tabs__tab, .link-tap) { position: relative; }
+:is(.switch, .filter-chip, .stepper__btn, .tag__remove, .btn-small, button.chip, .ingredient-row .icon-btn--flat, .tabs__tab, .link-tap)::before {
+  content: ""; position: absolute; top: 50%; left: 50%;
+  width: max(100%, var(--tap-min)); height: max(100%, var(--tap-min)); transform: translate(-50%, -50%);
+}
+/* Champ de date : le focus va aux parties jour, mois, année ; le cadre le montre. */
+input.field[type="date"]:focus-within { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.field::placeholder, .search__input::placeholder { color: var(--color-text-2); opacity: 1; }
 .item-meta .qty-gauge { grid-column: 2; grid-row: 1 / span 2; width: 56px; height: 68px; border-radius: 16px; }
 .item-meta .qty-gauge .level__bottle { width: 20px; height: 42px; border-radius: 6px; }
 /* Note du foyer en étoiles, petite, sous le titre. */
