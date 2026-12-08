@@ -246,10 +246,10 @@ def category_of(value) -> str | None:
 # « 45 minutes », « 12 à 24 heures » (on retient le bas de la fourchette).
 _DURATION = re.compile(
     r"(?<![\d,.])(?:(\d+)\s*(?:à|a|-|–|ou)\s*)?(\d+(?:[.,]\d+)?)\s*"
-    r"(?:(h|heures?)(?:\s*(\d{1,2})|\s+et\s+(demie|quart))?(?:\s*(?:min|minutes?|mn))?|(min|minutes?|mn))(?![a-z])",
+    r"(?:(h|heures?|hrs?|hours?)(?:\s*(\d{1,2})|\s+et\s+(demie|quart))?(?:\s*(?:mins?|minutes?|mn))?|(mins?|minutes?|mn))(?![a-z])",
     re.IGNORECASE,
 )
-_HALF_HOUR = re.compile(r"\b(?:une\s+)?demi-heure\b", re.IGNORECASE)
+_HALF_HOUR = re.compile(r"\b(?:(?:une\s+)?demi-heure|half\s+an\s+hour)\b", re.IGNORECASE)
 
 
 def durations(text: str) -> list[int]:
@@ -426,22 +426,29 @@ def from_url(url: str) -> dict:
 
 # --- Texte collé : analyseur à règles, sans modèle de langage.
 
-_INGREDIENT_HEADERS = {"ingredients", "ingredient", "les ingredients", "liste des ingredients", "il vous faut"}
-_STEP_HEADER = re.compile(r"^(?:etapes?|preparation|instructions?|realisation|deroulement|methode|recette|la recette|etapes? de (?:la )?preparation|preparation de (?:la )?recette)$")
+_INGREDIENT_HEADERS = {"ingredients", "ingredient", "les ingredients", "liste des ingredients", "il vous faut", "you will need", "you'll need"}
+_STEP_HEADER = re.compile(
+    r"^(?:etapes?|preparation|instructions?|realisation|deroulement|methode|recette|la recette|etapes? de (?:la )?preparation|preparation de (?:la )?recette"
+    r"|method|directions?|steps?|how to make it)$"
+)
 _STEP_NUMBER = re.compile(r"^(?:(?:[ée]tape|step)\s*(\d+)\s*[:.)\-–]?\s*|(\d+)\s*[.)\-–]\s+|(\d+)\s*$)", re.IGNORECASE)
 _BULLET = re.compile(r"^[-–•*·▪◦]\s*")
-_SERVINGS = re.compile(r"(?:pour|portions?\s*:?)\s*(\d{1,3})\b|(\d{1,3})\s*(?:personnes?|pers\b\.?|parts?\b|portions?\b|couverts?\b)", re.IGNORECASE)
+_SERVINGS = re.compile(
+    r"(?:pour|portions?\s*:?|serves|servings?\s*:?|makes|yields?\s*:?)\s*(\d{1,3})\b"
+    r"|(\d{1,3})\s*(?:personnes?|pers\b\.?|parts?\b|portions?\b|couverts?\b|servings?\b|people\b|persons?\b)",
+    re.IGNORECASE,
+)
 _TIME_LABELS = {
-    "prep_minutes": r"pr[ée]paration|pr[ée]p\.?",
-    "cook_minutes": r"cuisson",
-    "rest_minutes": r"repos|r[ée]frig[ée]ration|attente",
+    "prep_minutes": r"pr[ée]paration|pr[ée]p(?:\.|\s+time)?",
+    "cook_minutes": r"cuisson|cook(?:ing)?(?:\s+time)?",
+    "rest_minutes": r"repos|r[ée]frig[ée]ration|attente|rest(?:ing)?(?:\s+time)?|chill(?:ing)?(?:\s+time)?",
 }
 
 
 def _labelled_minutes(text: str, label: str) -> int | None:
     """« Préparation : 20 min », « 20 min de préparation »."""
-    duration = r"(\d+(?:[.,]\d+)?\s*(?:h|heures?|min|minutes?|mn)(?:\s*\d{1,2}(?:\s*(?:min|mn))?)?)"
-    for pattern in (rf"(?:{label})\s*(?:[:\-–]|de|du)?\s*{duration}", rf"{duration}\s*(?:de\s+|d['’]\s*)?(?:{label})"):
+    duration = r"(\d+(?:[.,]\d+)?\s*(?:hours?|hrs?|heures?|h|minutes?|mins?|mn)(?:\s*\d{1,2}(?:\s*(?:minutes?|mins?|mn))?)?)"
+    for pattern in (rf"(?:{label})\s*(?:[:\-–]|de|du)?\s*{duration}", rf"{duration}\s*(?:de\s+|d['’]\s*|of\s+)?(?:{label})"):
         match = re.search(pattern, text, re.IGNORECASE)
         if match and (found := durations(match.group(1))):
             return found[0]
@@ -483,7 +490,7 @@ def from_text(text: str) -> dict:
             continue
         if section == "ingredients":
             bare = _BULLET.sub("", line).strip()
-            if bare.endswith(":") or (folded.startswith("pour ") and not re.search(r"\d", bare) and len(bare) <= 60):
+            if bare.endswith(":") or (folded.startswith(("pour ", "for ")) and not re.search(r"\d", bare) and len(bare) <= 60):
                 group = bare.rstrip(" :")
                 continue
             ingredient_lines.append((bare, group))

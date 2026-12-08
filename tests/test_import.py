@@ -214,6 +214,47 @@ def test_reads_pasted_text():
     assert draft["origin"] == {"kind": "text"}
 
 
+ENGLISH = """Test banana bread
+Serves 8
+Prep time: 15 mins
+Cook time: 1 hour 10 minutes
+
+Ingredients
+3 ripe bananas
+2 cups flour
+1 tsp baking soda
+For the topping:
+1 heaped tbsp brown sugar
+
+Method
+1. Preheat the oven to 180 °C.
+2. Mash the bananas, mix and bake for 1 hr.
+"""
+
+
+def test_reads_pasted_english_text():
+    draft = importer.from_text(ENGLISH)
+    assert draft["title"] == "Test banana bread"
+    assert (draft["servings"], draft["prep_minutes"], draft["cook_minutes"]) == (8, 15, 70)
+    assert [(i["group"], i["quantity"], i["unit"], i["name"]) for i in draft["ingredients"]] == [
+        ("", 3, "", "ripe bananas"), ("", 2, "cup", "flour"), ("", 1, "tsp", "baking soda"), ("For the topping", 1, "tbsp", "brown sugar"),
+    ]
+    assert [s["timer_minutes"] for s in draft["steps"]] == [None, 60]
+    assert draft["provenance"]["steps"]["confidence"] == "high"
+
+
+@pytest.mark.parametrize("text, expected", [("Serves 6", 6), ("Servings: 4", 4), ("Makes 12", 12), ("Yield: 2", 2), ("for 4 people", 4)])
+def test_english_servings(text, expected):
+    draft = importer.from_text(f"Test\n{text}\n\nIngredients\n1 egg\n\nMethod\nBeat the egg.\n")
+    assert draft["servings"] == expected
+
+
+def test_english_durations():
+    assert importer.durations("bake for 45 mins") == [45]
+    assert importer.durations("2 hours") == [120]
+    assert importer.durations("rest for half an hour") == [30]
+
+
 def test_pasted_text_without_headers_is_low_confidence():
     draft = importer.from_text("Salade d'essai\n200 g de tomates\n1 oignon\nCouper les tomates et l'oignon en dés.\n")
     assert draft["title"] == "Salade d'essai"

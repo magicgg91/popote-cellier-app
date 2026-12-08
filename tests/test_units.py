@@ -115,3 +115,55 @@ def test_preparation_goes_to_note(line, expected):
 def test_site_style_lines(line, expected):
     item = parse_line(line)
     assert (item["quantity"], item["unit"], item["name"], item["note"]) == expected
+
+
+@pytest.mark.parametrize(
+    "line, expected",
+    [
+        ("1 pinch of salt", (1, None, "pinch", "salt", "")),
+        ("2 cups flour", (2, None, "cup", "flour", "")),
+        ("2 cups (250 g) flour", (2, None, "cup", "flour", "250 g")),
+        ("3 cloves garlic, minced", (3, None, "clove", "garlic", "minced")),
+        ("1 onion finely chopped", (1, None, "", "onion", "finely chopped")),
+        ("1 heaped tbsp sugar", (1, None, "tbsp", "sugar", "heaped")),
+        ("2 to 3 tablespoons olive oil", (2, 3, "tbsp", "olive oil", "")),
+        ("about 200 g butter", (200, None, "g", "butter", "")),
+        ("1 tin of chickpeas, drained", (1, None, "can", "chickpeas", "drained")),
+        ("1 1/2 cups milk", (1.5, None, "cup", "milk", "")),
+        ("8 oz cream cheese", (8, None, "oz", "cream cheese", "")),
+        ("1 lb potatoes", (1, None, "lb", "potatoes", "")),
+        ("2 fl oz milk", (2, None, "floz", "milk", "")),
+        ("500 g minced beef", (500, None, "g", "minced beef", "")),
+        ("4 slices", (4, None, "", "slices", "")),
+        ("4 eggs", (4, None, "", "eggs", "")),
+    ],
+)
+def test_parse_english_line(line, expected):
+    item = parse_line(line)
+    assert (item["quantity"], item["quantity_max"], item["unit"], item["name"], item["note"]) == expected
+
+
+def test_english_units_convert_with_metric():
+    """Onces et livres comptent comme des grammes, fl oz comme des millilitres."""
+    from app.units import UNITS
+
+    assert UNITS["oz"][0] == UNITS["lb"][0] == "mass"
+    assert UNITS["floz"][0] == "volume"
+    assert round(UNITS["lb"][1] / UNITS["oz"][1]) == 16
+
+
+def test_english_unit_labels_round_trip():
+    import json
+    from pathlib import Path
+
+    from app.units import UNITS
+
+    messages = json.loads((Path(__file__).parent.parent / "web" / "i18n" / "en.json").read_text(encoding="utf-8"))
+    for key in UNITS:
+        for suffix in ("", ".other"):
+            assert normalize_unit(messages[f"unit.{key}{suffix}"]) == key, (key, suffix)
+
+
+def test_parse_english_list_groups():
+    items = parse_list("Ingredients\nFor the dough:\n200 g flour\nFor the topping\n1 tbsp brown sugar\n")
+    assert [(i["group"], i["name"]) for i in items] == [("For the dough", "flour"), ("For the topping", "brown sugar")]

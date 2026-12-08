@@ -21,6 +21,10 @@ UNITS: dict[str, tuple[str, float]] = {
     "cl": ("volume", 10),
     "dl": ("volume", 100),
     "l": ("volume", 1000),
+    # Mesures anglo-saxonnes : rangées dans la famille de leur équivalent métrique.
+    "oz": ("mass", 28.3495),
+    "lb": ("mass", 453.592),
+    "floz": ("volume", 29.5735),
     "tsp": ("spoon", 1),
     "tbsp": ("spoon", 3),
     "cup": ("cup", 1),
@@ -47,51 +51,65 @@ UNITS: dict[str, tuple[str, float]] = {
 # sans points ni espaces). Les unités « compte » ne sont reconnues que suivies
 # de « de » : « 2 noix » reste un ingrédient, « 1 noix de beurre » une quantité.
 # Exception : un nom en majuscule juste après (« 3 gousse(s) Ail », écriture
-# de certains sites).
+# de certains sites). Les écritures anglaises sont suivies de « of » (« 1 pinch of salt »)
+# ou directement du nom (« 2 cloves garlic ») : voir _ENGLISH_COUNT.
 _ALIASES: dict[str, list[str]] = {
-    "mg": ["mg", "milligramme", "milligrammes"],
-    "g": ["g", "gr", "grs", "gramme", "grammes"],
-    "kg": ["kg", "kgs", "kilo", "kilos", "kilogramme", "kilogrammes"],
-    "ml": ["ml", "millilitre", "millilitres"],
-    "cl": ["cl", "centilitre", "centilitres"],
-    "dl": ["dl", "decilitre", "decilitres"],
-    "l": ["l", "litre", "litres", "lt"],
+    "mg": ["mg", "milligramme", "milligrammes", "milligram", "milligrams"],
+    "g": ["g", "gr", "grs", "gramme", "grammes", "gram", "grams"],
+    "kg": ["kg", "kgs", "kilo", "kilos", "kilogramme", "kilogrammes", "kilogram", "kilograms"],
+    "ml": ["ml", "millilitre", "millilitres", "milliliter", "milliliters"],
+    "cl": ["cl", "centilitre", "centilitres", "centiliter", "centiliters"],
+    "dl": ["dl", "decilitre", "decilitres", "deciliter", "deciliters"],
+    "l": ["l", "litre", "litres", "lt", "liter", "liters"],
+    "oz": ["oz", "ounce", "ounces", "once", "onces"],
+    "lb": ["lb", "lbs", "pound", "pounds", "livre", "livres"],
+    "floz": ["floz", "fluidounce", "fluidounces"],
     "tsp": [
         "cac", "cc", "cacafe", "cuilleracafe", "cuilleresacafe", "cuillereacafe", "cuilacafe",
-        "cuillacafe", "petitecuillere", "petitescuilleres", "tsp",
+        "cuillacafe", "petitecuillere", "petitescuilleres", "tsp", "tsps", "teaspoon", "teaspoons",
     ],
     "tbsp": [
         "cas", "cs", "casoupe", "cuillerasoupe", "cuilleresasoupe", "cuillereasoupe", "cuilasoupe",
-        "cuillasoupe", "grandecuillere", "grandescuilleres", "tbsp",
+        "cuillasoupe", "grandecuillere", "grandescuilleres", "tbsp", "tbsps", "tbs", "tablespoon", "tablespoons",
     ],
-    "cup": ["tasse", "tasses", "mug", "mugs"],
-    "glass": ["verre", "verres"],
-    "pinch": ["pincee", "pincees"],
-    "dash": ["trait", "traits", "filet", "filets"],
-    "drop": ["goutte", "gouttes"],
-    "knob": ["noix", "noisette"],
-    "handful": ["poignee", "poignees"],
-    "clove": ["gousse", "gousses"],
-    "slice": ["tranche", "tranches"],
-    "bunch": ["botte", "bottes", "bouquet", "bouquets"],
-    "sprig": ["brin", "brins", "branche", "branches"],
-    "leaf": ["feuille", "feuilles"],
-    "can": ["boite", "boites", "conserve", "conserves"],
-    "jar": ["pot", "pots", "bocal", "bocaux"],
+    "cup": ["tasse", "tasses", "mug", "mugs", "cup", "cups"],
+    "glass": ["verre", "verres", "glass", "glasses"],
+    "pinch": ["pincee", "pincees", "pinch", "pinches"],
+    "dash": ["trait", "traits", "filet", "filets", "dash", "dashes", "splash", "splashes"],
+    "drop": ["goutte", "gouttes", "drop", "drops"],
+    "knob": ["noix", "noisette", "knob", "knobs"],
+    "handful": ["poignee", "poignees", "handful", "handfuls"],
+    "clove": ["gousse", "gousses", "clove", "cloves"],
+    "slice": ["tranche", "tranches", "slice", "slices"],
+    "bunch": ["botte", "bottes", "bouquet", "bouquets", "bunch", "bunches"],
+    "sprig": ["brin", "brins", "branche", "branches", "sprig", "sprigs"],
+    "leaf": ["feuille", "feuilles", "leaf", "leaves"],
+    "can": ["boite", "boites", "conserve", "conserves", "can", "cans", "tin", "tins"],
+    "jar": ["pot", "pots", "bocal", "bocaux", "jar", "jars"],
     "sachet": ["sachet", "sachets"],
-    "packet": ["paquet", "paquets"],
+    "packet": ["paquet", "paquets", "packet", "packets", "pack", "packs"],
     "cube": ["cube", "cubes"],
-    "stick": ["baton", "batons"],
+    "stick": ["baton", "batons", "stick", "sticks"],
 }
 ALIASES = {alias: key for key, aliases in _ALIASES.items() for alias in aliases}
+# Unités « compte » écrites en anglais : le nom suit souvent sans « of » (« 2 cloves garlic »).
+# Les écritures partagées avec le français (« cube », « sachet ») gardent la règle française.
+_ENGLISH_COUNT = {
+    "glass", "glasses", "pinch", "pinches", "dash", "dashes", "splash", "splashes", "drop", "drops", "knob", "knobs",
+    "handful", "handfuls", "clove", "cloves", "slice", "slices", "bunch", "bunches", "sprig", "sprigs", "leaf", "leaves",
+    "can", "cans", "tin", "tins", "jar", "jars", "packet", "packets", "pack", "packs", "stick", "sticks",
+}
 
 _UNICODE_FRACTIONS = {"½": "1/2", "⅓": "1/3", "⅔": "2/3", "¼": "1/4", "¾": "3/4", "⅕": "1/5", "⅛": "1/8"}
 _NUMBER = r"\d+(?:[.,]\d+)?(?:\s+\d+/\d+)?|\d+/\d+"
-_QUANTITY = re.compile(rf"^(?P<min>{_NUMBER})(?:\s*(?:-|–|à|a|ou)\s*(?P<max>{_NUMBER}))?(?=\s|[^\d\s/.,]|$)\s*", re.IGNORECASE)
+_QUANTITY = re.compile(rf"^(?P<min>{_NUMBER})(?:\s*(?:-|–|à|a|ou|to|or)\s*(?P<max>{_NUMBER}))?(?=\s|[^\d\s/.,]|$)\s*", re.IGNORECASE)
 _BULLET = re.compile(r"^\s*(?:[-–•*·▪◦]|\d+[.)]\s)\s*")
-_ABOUT = re.compile(r"^(?:env\.?|environ|~)\s*", re.IGNORECASE)
-_OF = re.compile(r"^(?:de\s+|d['’]\s*)", re.IGNORECASE)
-_QUALIFIER = re.compile(r"^((?:bien\s+)?(?:rases?|bomb[ée]es?|pleines?|g[ée]n[ée]reuses?|grosses?|petites?))\s+", re.IGNORECASE)
+_ABOUT = re.compile(r"^(?:env\.?|environ|~|about|approx\.?|approximately|around)\s*", re.IGNORECASE)
+_OF = re.compile(r"^(?:de\s+|d['’]\s*|of\s+)", re.IGNORECASE)
+_QUALIFIER = re.compile(
+    r"^((?:bien\s+)?(?:rases?|bomb[ée]es?|pleines?|g[ée]n[ée]reuses?|grosses?|petites?)|heaped|heaping|level|scant|rounded|generous|large|small)\s+",
+    re.IGNORECASE,
+)
 _HEADERS = {"ingredients", "ingredient", "les ingredients"}
 _PLURAL_MARK = re.compile(r"(?<=\w)\((?:s|x|es)\)", re.IGNORECASE)
 
@@ -129,7 +147,9 @@ def _split_unit(rest: str) -> tuple[str, str]:
             continue
         after = " ".join(words[size:])
         if UNITS[key][0] == "count" and not _OF.match(after) and not after[:1].isupper():
-            continue
+            english = size == 1 and _compact(words[0]) in _ENGLISH_COUNT
+            if not english or not after:
+                continue
         return key, after
     return "", rest
 
@@ -153,15 +173,15 @@ def _split_note(text: str) -> tuple[str, str]:
 # Participes toujours « de préparation » ; les autres (râpé, pelé…) ne comptent qu'avec un
 # des premiers (« oignon pelé et émincé »), car « gruyère râpé » ou « tomates pelées » s'achètent tels quels.
 _PREP = re.compile(
-    r"^(?:emince|cisele|hache|ecrase|presse|battu|fondu|coupe|epluche|lave|egoutte|denoyaute|epepine|"
-    r"effeuille|equeute|emiette|ramolli)(?:e|s|es)?$"
+    r"^(?:(?:emince|cisele|hache|ecrase|presse|battu|fondu|coupe|epluche|lave|egoutte|denoyaute|epepine|"
+    r"effeuille|equeute|emiette|ramolli)(?:e|s|es)?|chopped|diced|minced|crushed|melted|softened|beaten|sifted|drained|deseeded|trimmed)$"
 )
-_PREP_SOFT = re.compile(r"^(?:rape|pele|tranche|concasse|effile|seche)(?:e|s|es)?$")
-_PREP_ADVERBS = {"finement", "grossierement", "tres", "bien", "fraichement"}
+_PREP_SOFT = re.compile(r"^(?:(?:rape|pele|tranche|concasse|effile|seche)(?:e|s|es)?|sliced|grated|peeled|shredded|halved)$")
+_PREP_ADVERBS = {"finement", "grossierement", "tres", "bien", "fraichement", "finely", "roughly", "thinly", "freshly", "and"}
 _CUTS = {"des", "rondelles", "lamelles", "morceaux", "cubes", "tranches", "julienne", "brunoise", "quartiers", "batonnets", "lanieres", "puree"}
 _CUT_SIZES = {"petit", "petits", "petite", "petites", "gros", "grosse", "grosses", "fines", "fins", "fine", "minces", "mince"}
 # « Viande hachée », « bœuf haché » : le produit acheté.
-_MINCED_PRODUCTS = {"viande", "steak", "steaks", "boeuf", "porc", "veau", "agneau", "chair", "poulet", "dinde"}
+_MINCED_PRODUCTS = {"viande", "steak", "steaks", "boeuf", "porc", "veau", "agneau", "chair", "poulet", "dinde", "beef", "pork", "lamb", "veal", "meat", "chicken", "turkey"}
 
 
 def split_preparation(name: str) -> tuple[str, str]:
@@ -178,14 +198,14 @@ def split_preparation(name: str) -> tuple[str, str]:
         elif last in _CUTS and end >= 4 and folded[end - 2] in _CUT_SIZES and folded[end - 3] == "en":
             end, strong = end - 3, True
         elif _PREP.match(last) or last == "pommade":
-            strong, minced = True, minced or last.startswith("hache")
+            strong, minced = True, minced or last.startswith("hache") or last == "minced"
             end -= 1
         elif _PREP_SOFT.match(last) or last in _PREP_ADVERBS or last == "et":
             end -= 1
         else:
             break
     # Ne pas commencer la préparation par « et » ni par un adverbe laissé au nom.
-    while end < len(words) and folded[end] == "et":
+    while end < len(words) and folded[end] in ("et", "and"):
         end += 1
     if not strong or end == 0 or end == len(words) or (minced and folded[0] in _MINCED_PRODUCTS):
         return name, ""
@@ -207,10 +227,16 @@ def parse_line(line: str) -> dict:
             quantity_max = parse_number(match.group("max"))
             if quantity_max <= quantity:
                 quantity_max = None
-        unit, text = _split_unit(text[match.end() :])
+        rest = text[match.end() :]
+        unit, text = _split_unit(rest)
         qualifier = _QUALIFIER.match(text) if unit else None
         if qualifier:
             text = text[qualifier.end() :]
+        elif not unit and (before := _QUALIFIER.match(rest)):
+            # En anglais, le qualificatif précède l'unité : « 1 heaped tbsp sugar ».
+            unit, after = _split_unit(rest[before.end() :])
+            if unit:
+                qualifier, text = before, after
         text = _OF.sub("", text)
     name, note = _split_note(text)
     name, preparation = split_preparation(name)
@@ -231,7 +257,7 @@ def parse_list(text: str) -> list[dict]:
         folded = fold(line).rstrip(" :")
         if folded in _HEADERS:
             continue
-        if line.endswith(":") or (folded.startswith("pour ") and not re.search(r"\d", line) and len(line) <= 60):
+        if line.endswith(":") or (folded.startswith(("pour ", "for ")) and not re.search(r"\d", line) and len(line) <= 60):
             group = line.rstrip(" :")
             continue
         item = parse_line(line)
