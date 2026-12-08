@@ -6,7 +6,7 @@ import { clearDraft, loadDraft, sourceLabel } from "./import.js";
 import { formatMinutes, isKnownUnit, parseQuantity, quantityInput, scaleIngredient, unitLabel } from "../quantities.js";
 import { confirmAction, loadMeta, recipePhoto, sheet } from "../recipe-ui.js";
 
-const UNIT_KEYS = ["g", "kg", "ml", "cl", "dl", "l", "tsp", "tbsp", "cup", "glass", "pinch", "dash", "drop", "knob", "handful", "clove", "slice", "bunch", "sprig", "leaf", "can", "jar", "sachet", "packet", "cube", "stick"];
+const UNIT_KEYS = ["g", "kg", "ml", "cl", "dl", "l", "oz", "lb", "floz", "tsp", "tbsp", "cup", "glass", "pinch", "dash", "drop", "knob", "handful", "clove", "slice", "bunch", "sprig", "leaf", "can", "jar", "sachet", "packet", "cube", "stick"];
 
 const emptyItem = () => ({ qty: "", unit: "", text: "" });
 const emptyStep = () => ({ text: "", photo_id: null, timer_minutes: null });

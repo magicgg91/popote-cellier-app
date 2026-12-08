@@ -10,6 +10,8 @@ Collez l'adresse de la page (Marmiton, 750g, Cuisine AZ et la plupart des sites 
 
 Pour un site qui refuse la lecture automatique, un message ou une recette tapée : collez le texte, puis « Lire le texte ». Les intertitres « Ingrédients » et « Préparation » aident la lecture.
 
+Une recette en anglais se lit aussi : « 2 cups flour », « 1 pinch of salt », « Serves 6 », les intertitres « Ingredients » et « Method ». Les onces (oz), livres (lb) et fl oz comptent comme des grammes et des millilitres pour le stock.
+
 ## La relecture
 
 ![La relecture d'une recette importée](images/import.webp)

@@ -10,6 +10,8 @@ Paste the page's address (Marmiton, 750g, Cuisine AZ and most recipe websites), 
 
 For a website that refuses automatic reading, a message or a typed recipe: paste the text, then “Read the text”. The headings “Ingredients” and “Instructions” help with reading.
 
+Recipes in English or French are both read: “2 cups flour”, “1 pinch of salt”, “Serves 6”, the headings “Ingredients” and “Method”. Ounces (oz), pounds (lb) and fl oz count as grams and millilitres for the stock.
+
 ## Reviewing
 
 ![Reviewing an imported recipe](images/import.webp)
