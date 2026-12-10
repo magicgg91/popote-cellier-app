@@ -15,6 +15,7 @@ import { cellarPlacesView, cellarPlaceView } from "./views/cellar-places.js";
 import { connectionsView } from "./views/connections.js";
 import { cookingView } from "./views/cooking.js";
 import { planningSettingsView, planningView } from "./views/planning.js";
+import { planningShoppingView } from "./views/planning-shopping.js";
 import { guideView } from "./views/guide.js";
 import { homeEditView } from "./views/home-edit.js";
 import { importView } from "./views/import.js";
@@ -56,6 +57,7 @@ const ROUTES = [
   { path: /^recettes\/(\d+)\/variante$/, view: (context) => recipeEditView({ ...context, mode: "variant" }), nav: "recipes", module: "recipes", layout: "bare", rail: true, wide: true, title: "edit.title.variant" },
   // Planning : un onglet de Recettes ; sans le module Recettes, une entrée de la barre.
   { path: /^semaine$/, view: planningView, nav: "planning", module: "planning", wide: true, title: "nav.planning" },
+  { path: /^semaine\/courses$/, view: planningShoppingView, nav: "planning", module: "planning", title: "planning.shopping.title" },
   { path: /^stock$/, view: stockView, nav: "stock", module: "stock" },
   { path: /^stock\/scanner$/, view: stockScanView, nav: "stock", module: "stock", title: "stock.scan.title" },
   { path: /^stock\/saisie$/, view: stockQuickView, nav: "stock", module: "stock", title: "stock.quick.title" },

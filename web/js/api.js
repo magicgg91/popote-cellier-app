@@ -261,6 +261,7 @@ export const testPush = () => api("/api/notifications/test", { method: "POST" })
 
 // --- Planning des repas (commun au foyer)
 export const getPlanning = (params = {}) => api(withQuery("/api/planning", params));
+export const getPlanningShopping = (params = {}) => api(withQuery("/api/planning/shopping", params));
 export const getPlanningIdeas = (day) => api(withQuery("/api/planning/ideas", { day }));
 export const getPlanningSettings = () => api("/api/planning/settings");
 export const savePlanningSettings = (moments) => api("/api/planning/settings", { method: "PUT", body: { moments } });
