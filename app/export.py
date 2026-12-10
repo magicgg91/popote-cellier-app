@@ -9,7 +9,8 @@ exporte, ou de toute la famille pour un export d'administrateur.
 Chaque module fonctionnel ajoute sa section ; un module sans données n'en a pas.
 Les foyers (`households`) : ceux de la personne avec ses accès, ou tous pour la famille ;
 le stock (`stock`) : celui des foyers que la personne voit, ou de tous pour la famille ;
-la cave (`cellar`) : de même, dans la limite des types et emplacements permis.
+la cave (`cellar`) : de même, dans la limite des types et emplacements permis ;
+le planning des repas (`planning`) : celui des foyers de la personne, ou de tous.
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import BinaryIO
 
-from . import __version__, cellar, households, photos, provenance, stock
+from . import __version__, cellar, households, photos, planning, provenance, stock
 
 FORMAT = "popote-cellier-export"
 # 2 : les tuiles de l'accueil ont une largeur (half, full) et un contenu au lieu d'une taille.
@@ -70,6 +71,7 @@ def _users(conn: sqlite3.Connection, user_ids: list[int]) -> list[dict]:
                         "SELECT recipe_id, favorite, rating, comment FROM recipe_user WHERE user_id = ? ORDER BY recipe_id", (uid,)
                     )
                 ],
+                "planning": {"moments": planning.moments(conn, uid)},
                 "cooked": [
                     {"recipe_id": row["recipe_id"], "date": row["cooked_on"]}
                     for row in conn.execute(
@@ -169,6 +171,9 @@ def snapshot(conn: sqlite3.Connection, data_dir: Path, user_id: int, family: boo
             data["stock"] = pantry
         if cave:
             data["cellar"] = cave
+        meals = planning.export(conn, user_id, family)
+        if meals:
+            data["planning"] = meals
         return data
     finally:
         conn.execute("COMMIT")

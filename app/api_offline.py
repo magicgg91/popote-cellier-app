@@ -13,7 +13,7 @@ from datetime import date, datetime, timezone
 from fastapi import APIRouter, Depends, Query, Request
 
 from . import cellar, home, recipes, stock, units, users
-from .api_home import get_tiles
+from .api_home import _day as home_day, get_tiles
 from .api_recipes import recipes_meta
 from .auth import current_user_id, refuse
 from .db import get_db
@@ -116,7 +116,8 @@ def get_offline(
     entries: dict = {
         "/api/me": users.profile(conn, user_id),
         "/api/me/tiles": get_tiles(user_id, conn),
-        "/api/home": home.home(conn, user_id, today),
+        # Même jour que la route de l'accueil (celui de l'appareil, à un jour près du serveur).
+        "/api/home": home.home(conn, user_id, home_day(day)),
     }
     thumbs: set = set()
     full: set = set()

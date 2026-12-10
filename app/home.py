@@ -6,7 +6,7 @@ import random
 import sqlite3
 from datetime import date, timedelta
 
-from . import cellar, stock, stock_recipe, users
+from . import cellar, planning, stock, stock_recipe, users
 
 # Tuiles connues : module dont elles dépendent, contenus possibles, largeur et contenu par défaut.
 # Toutes se règlent en moitié ou en pleine largeur, comme dans Listo ; le contenu
@@ -29,10 +29,11 @@ TILES: dict[str, dict] = {
     "cellar_rebuy": {"module": "cellar", "contents": COUNTS, "default": ("full", "3")},
     "cellar_tastings": {"module": "cellar", "contents": COUNTS, "default": ("full", "3")},
     "add_bottle": {"module": "cellar", "contents": (), "default": ("half", "")},
+    "planning_menu": {"module": "planning", "contents": (), "default": ("full", "")},
 }
 # Tuiles qui demandent un second module actif.
 ALSO = {"stock_recipes": "recipes"}
-DEFAULT_LAYOUT = ["search", "recipe_of_day", "add_recipe", "stock_soon", "stock_below", "stock_recipes", "cellar_now", "cellar_rebuy", "favorites", "recent"]
+DEFAULT_LAYOUT = ["search", "planning_menu", "recipe_of_day", "add_recipe", "stock_soon", "stock_below", "stock_recipes", "cellar_now", "cellar_rebuy", "favorites", "recent"]
 # La recette du jour évite celles tirées ces derniers jours.
 NO_REPEAT_DAYS = 30
 
@@ -217,4 +218,6 @@ def home(conn: sqlite3.Connection, user_id: int, today: date) -> dict:
             data["cellar_rebuy"] = cellar.rebuy(conn, user_id, today, int(tile["content"]))
         elif tile["id"] == "cellar_tastings":
             data["cellar_tastings"] = cellar.recent_tastings(conn, user_id, int(tile["content"]))
+        elif tile["id"] == "planning_menu":
+            data["planning_menu"] = planning.upcoming(conn, user_id, today)
     return {"tiles": tiles, "data": data}
