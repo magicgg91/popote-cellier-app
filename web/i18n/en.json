@@ -2032,8 +2032,6 @@
   "changelog.kind.better": "Improved",
   "changelog.kind.fix": "Fixed",
   "changelog.admin": "Admin",
-  "changelog.version": "version {n}",
-  "changelog.yours": "Your version",
   "changelog.empty": "No updates yet.",
   "nav.planning": "Week",
   "module.planning": "Meal plan",

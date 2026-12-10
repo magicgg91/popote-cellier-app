@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "version": 53,
+      "date": "2026-12-10",
+      "items": [
+        { "kind": "better", "fr": "Quoi de neuf : plus de numéro de version, les changements sont regroupés par jour.", "en": "Changelog: no more version numbers, changes are grouped by day." }
+      ]
+    },
+    {
       "version": 52,
       "date": "2026-12-10",
       "items": [
