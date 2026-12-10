@@ -37,11 +37,11 @@ Ce que ce téléphone garde sans réseau (cave, stock, recettes, photos en optio
 
 ## Modules
 
-Affichez ou masquez Recettes, Stock et Cave. Un module masqué garde toutes ses données, et ce choix ne change rien pour les autres comptes.
+Affichez ou masquez Recettes, Planning, Stock et Cave. Un module masqué garde toutes ses données, et ce choix ne change rien pour les autres comptes.
 
 Seuls les modules que l'administrateur vous autorise apparaissent ici (voir [Les comptes de la famille](comptes.md)).
 
-Sous « Réglages des modules », **Cave** ouvre les réglages de la cave : types affichés, alerte « Bientôt passé », lecture des étiquettes (voir [La cave](cave.md)).
+Sous « Réglages des modules », **Cave** ouvre les réglages de la cave : types affichés, alerte « Bientôt passé », lecture des étiquettes (voir [La cave](cave.md)). **Planning** choisit les repas affichés dans la semaine : petit-déjeuner, midi, goûter, soir (voir [Le planning des repas](planning.md)).
 
 ## Foyers
 

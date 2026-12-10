@@ -86,7 +86,7 @@ def migrate(conn: sqlite3.Connection, directory: Path = MIGRATIONS_DIR) -> list[
 
 
 def _split(sql: str) -> list[str]:
-    """Découpe un script en instructions (sans déclencheurs pour l'instant)."""
+    """Découpe un script en instructions ; un déclencheur (BEGIN … END) reste entier."""
     statements, buffer = [], ""
     for line in sql.splitlines(keepends=True):
         if line.lstrip().startswith("--"):

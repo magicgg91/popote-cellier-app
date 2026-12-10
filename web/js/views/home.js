@@ -12,7 +12,10 @@ import { itemDot, itemTitle, number, typeText, windowBadge } from "../cellar-ui.
 export const TILE_ICONS = {
   search: "search", recipe_of_day: "meal", add_recipe: "plus", import_recipe: "import", favorites: "heart", recent: "history",
   stock_soon: "clock", stock_below: "basket", stock_recipes: "book", scan_product: "barcode", cellar_now: "wine", cellar_rebuy: "wine", cellar_tastings: "star", add_bottle: "bottle",
+  planning_menu: "calendar",
 };
+// Heure (locale) à partir de laquelle un repas du jour est passé : la tuile « Au menu » montre la suite.
+const MEAL_PASSED_AT = { breakfast: 10, lunch: 14, snack: 17, dinner: 24 };
 
 function details(recipe) {
   return [formatMinutes(recipe.total_minutes), t("recipe.servings.count", { n: recipe.servings }), recipe.category && t(`category.${recipe.category}`)].filter(Boolean);
@@ -114,6 +117,33 @@ function recentTile(tile, items) {
       )
     : h("p", { class: "muted small" }, t("home.recent.empty"));
   return sectionTile(tile, t("home.tile.recent"), body);
+}
+
+// « Au menu » : les trois prochains repas du planning du foyer (ce midi, ce soir, demain…).
+function planningMenuTile(tile, data, profile) {
+  const more = h("a", { class: "small tile__more", href: "#/semaine" }, t("home.planning.week"));
+  if (!data.household) return sectionTile(tile, t("home.tile.planning_menu"), h("p", { class: "muted small" }, t("planning.no.household")), more);
+  const today = todayIso();
+  const hour = new Date().getHours();
+  const slots = data.slots.filter((slot) => slot.day !== today || hour < MEAL_PASSED_AT[slot.moment]).slice(0, 3);
+  const withRecipes = profile.modules.some((module) => module.id === "recipes" && module.enabled);
+  const body = h("ul", { class: "mini-list menu-list" }, slots.map((slot) => {
+    const when = t(`home.planning.${slot.day === today ? "today" : "tomorrow"}.${slot.moment}`);
+    const meal = slot.meal;
+    if (!meal) {
+      return h("li", {}, h("a", { class: "mini-row menu-row", href: "#/semaine" },
+        h("span", { class: "menu-row__empty", "aria-hidden": "true" }, icon("plus", "icon--sm")),
+        h("span", { class: "row__main" }, h("span", { class: "muted small" }, when), h("span", { class: "mini-row__title" }, t("home.planning.nothing"))),
+        h("span", { class: "small tile__more" }, t("planning.add.short"))));
+    }
+    const title = meal.recipe ? meal.recipe.title : meal.label;
+    const href = meal.recipe && withRecipes ? `#/recettes/${meal.recipe.id}` : "#/semaine";
+    return h("li", {}, h("a", { class: "mini-row menu-row", href },
+      meal.recipe ? recipePhoto(meal.recipe.photo_id, { className: "mini-row__photo" }) : h("span", { class: "menu-row__free", "aria-hidden": "true" }, icon("meal", "icon--sm")),
+      h("span", { class: "row__main" }, h("span", { class: "muted small" }, when), h("span", { class: "mini-row__title" }, title)),
+      meal.cooked_on && h("span", { class: "plan-done" }, icon("check", "icon--sm"), t("planning.cooked"))));
+  }));
+  return sectionTile(tile, t("home.tile.planning_menu"), body, more);
 }
 
 // Tuiles du stock : produits du foyer affiché, bientôt périmés ou sous le seuil.
@@ -319,6 +349,8 @@ export async function homeView({ profile }) {
         return cellarTastingsTile(tile, data.data.cellar_tastings);
       case "add_bottle":
         return h("a", { class: tileClass(tile, "tile--action"), href: "#/cave/ajouter" }, icon("bottle", "icon--lg"), h("span", { class: "tile__action-label" }, t("cellar.add")));
+      case "planning_menu":
+        return planningMenuTile(tile, data.data.planning_menu, profile);
       case "scan_product":
         return h("a", { class: tileClass(tile, "tile--action"), href: "#/stock/scanner" }, icon("barcode", "icon--lg"), h("span", { class: "tile__action-label" }, t("stock.scan.title")));
       default:

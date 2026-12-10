@@ -9,4 +9,4 @@ Depuis une recette, « Mode cuisine » affiche les étapes en grand, une à une,
 - **Minuteurs** : une étape qui en prévoit un affiche « Lancer ». Plusieurs minuteurs peuvent tourner en même temps ; ils restent visibles d'une étape à l'autre, et sonnent et vibrent à la fin.
 - **Écran allumé** : tant que le mode cuisine est ouvert, l'écran ne se met pas en veille (si le navigateur le permet ; « Écran allumé » s'affiche alors).
 
-À la fin, « J'ai cuisiné cette recette » note la date du jour. Avec le module Stock, « Retirer les ingrédients du stock » propose de déduire ce que vous avez utilisé (voir [Recettes et stock](recettes-et-stock.md)).
+À la fin, « J'ai cuisiné cette recette » note la date du jour ; si cette recette était prévue ce jour-là dans le [planning](planning.md), le repas est marqué cuisiné. Avec le module Stock, « Retirer les ingrédients du stock » propose de déduire ce que vous avez utilisé (voir [Recettes et stock](recettes-et-stock.md)).

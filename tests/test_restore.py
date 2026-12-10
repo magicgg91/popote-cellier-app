@@ -57,6 +57,12 @@ def family_data(client, settings) -> dict:
     # Dominique entre dans le foyer : stock en lecture, cave limitée au casier.
     accepted = client.post(f"/api/households/{hid}/requests/{other}/accept", json={"access": {"stock": "read", "cellar": "read", "cellar_types": ["wine"], "cellar_places": [place]}})
     assert accepted.status_code == 200
+
+    # Planning : une recette cuisinée, un repas libre, des moments choisis.
+    meal = client.post("/api/planning/meals", json={"household_id": hid, "day": "2026-12-09", "moment": "dinner", "recipe_id": made["soup"]["id"], "servings": 3}).json()
+    client.post(f"/api/planning/meals/{meal['id']}/cooked", json={"day": "2026-12-09"})
+    client.post("/api/planning/meals", json={"household_id": hid, "day": "2026-12-12", "moment": "lunch", "label": "Pique-nique"})
+    client.put("/api/planning/settings", json={"moments": ["breakfast", "lunch", "dinner"]})
     return {**made, "household": hid, "other": other, "place": place, "item": item["id"]}
 
 
@@ -101,6 +107,7 @@ def test_round_trip(logged_client, settings, tmp_path):
     made = family_data(logged_client, settings)
     content = export_bytes(logged_client)
     before, _ = archive(logged_client.get("/api/export?scope=family"))
+    assert [(m["day"], m["cooked_on"], m["label"]) for m in before["planning"][0]["meals"]] == [("2026-12-09", "2026-12-09", ""), ("2026-12-12", None, "Pique-nique")]
 
     # Ailleurs : une installation neuve où seule Camille existe.
     other_settings, other = new_install(tmp_path, "ailleurs")

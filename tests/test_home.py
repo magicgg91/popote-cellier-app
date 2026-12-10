@@ -35,7 +35,9 @@ def test_home_without_recipes(logged_client):
         "recipe_of_day": None, "favorites": {"items": [], "total": 0}, "recent": [],
         "stock_soon": empty_stock, "stock_below": empty_stock, "cellar_now": empty_stock, "cellar_rebuy": empty_stock,
         "stock_recipes": {**empty_stock, "ready": 0},
+        "planning_menu": {"household": None, "several": False, "slots": data["data"]["planning_menu"]["slots"]},
     }
+    assert all(slot["meal"] is None for slot in data["data"]["planning_menu"]["slots"])
 
 
 def test_save_and_reset_layout(logged_client):
@@ -69,6 +71,7 @@ def test_tiles_of_disabled_module_are_hidden_but_kept(logged_client):
     logged_client.put("/api/me/modules/recipes", json={"enabled": False})
     logged_client.put("/api/me/modules/stock", json={"enabled": False})
     logged_client.put("/api/me/modules/cellar", json={"enabled": False})
+    logged_client.put("/api/me/modules/planning", json={"enabled": False})
     assert logged_client.get("/api/me/tiles").json() == {"tiles": [], "catalog": [], "default": home.DEFAULT_LAYOUT}
     logged_client.put("/api/me/tiles", json={"tiles": []})
     logged_client.put("/api/me/modules/recipes", json={"enabled": True})

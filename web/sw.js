@@ -45,6 +45,7 @@ const SHELL = [
   "/guide/fr/recettes.md",
   "/guide/fr/reglages.md",
   "/guide/fr/statistiques.md",
+  "/guide/fr/planning.md",
   "/guide/fr/stock.md",
   "/guide/en/comptes.md",
   "/guide/en/foyers.md",
@@ -60,6 +61,7 @@ const SHELL = [
   "/guide/en/recettes.md",
   "/guide/en/reglages.md",
   "/guide/en/statistiques.md",
+  "/guide/en/planning.md",
   "/guide/en/stock.md",
   "/i18n/fr.json",
   "/i18n/en.json",
@@ -107,6 +109,7 @@ const SHELL = [
   "/js/views/offline.js",
   "/js/views/recipe-edit.js",
   "/js/views/pairing.js",
+  "/js/views/planning.js",
   "/js/views/recipe-stock.js",
   "/js/views/recipes-stock.js",
   "/js/views/recipe.js",
@@ -165,6 +168,9 @@ const LAZY = [
   "/guide/fr/images/statistiques-cave.webp",
   "/guide/fr/images/statistiques-garde.webp",
   "/guide/fr/images/statistiques-recettes.webp",
+  "/guide/fr/images/planning-semaine.webp",
+  "/guide/fr/images/planning-ajouter.webp",
+  "/guide/fr/images/planning-repas.webp",
   "/guide/fr/images/saisie.webp",
   "/guide/fr/images/stock.webp",
   "/guide/fr/images/quoi-de-neuf.webp",
@@ -207,6 +213,9 @@ const LAZY = [
   "/guide/en/images/statistiques-cave.webp",
   "/guide/en/images/statistiques-garde.webp",
   "/guide/en/images/statistiques-recettes.webp",
+  "/guide/en/images/planning-semaine.webp",
+  "/guide/en/images/planning-ajouter.webp",
+  "/guide/en/images/planning-repas.webp",
   "/guide/en/images/saisie.webp",
   "/guide/en/images/stock.webp",
   "/guide/en/images/quoi-de-neuf.webp",
@@ -230,6 +239,8 @@ const DATA = [
   { pattern: /^\/api\/cellar$/, params: ["household"] },
   { pattern: /^\/api\/cellar\/items\/\d+$/, params: [] },
   { pattern: /^\/api\/cellar\/places\/\d+$/, params: [] },
+  // Planning : chaque semaine consultée, par foyer.
+  { pattern: /^\/api\/planning$/, params: ["household", "start"] },
 ];
 
 // Clé de cache d'une adresse de l'API (null : lecture non gardée).

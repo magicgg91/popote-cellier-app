@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from . import photos, provenance, recipes, units
+from . import photos, planning, provenance, recipes, units
 from .auth import current_user_id, module_user
 from .db import get_db
 
@@ -208,7 +208,9 @@ def update_personal(recipe_id: int, change: PersonalIn, user_id: int = Depends(c
 @router.post("/recipes/{recipe_id}/cooked", status_code=201)
 def add_cooked(recipe_id: int, body: CookedIn, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
     _require(conn, recipe_id)
-    recipes.add_cooked(conn, user_id, recipe_id, body.date)
+    entry = recipes.add_cooked(conn, user_id, recipe_id, body.date)
+    # Le repas prévu ce jour-là avec cette recette est marqué cuisiné (si le planning est actif).
+    planning.recipe_cooked(conn, user_id, recipe_id, body.date, entry)
     return recipes.personal(conn, user_id, recipe_id)
 
 

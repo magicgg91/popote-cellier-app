@@ -39,7 +39,7 @@ PHOTO_FILE = re.compile(r"^photos/([0-9a-f]{32})\.jpg$")
 
 # Tables vidées, enfants d'abord (les clés étrangères sont actives).
 REPLACED = (
-    "notifications", "daily_recipe", "recipe_cooked", "recipe_user", "recipe_families", "recipe_provenance",
+    "meal_plan", "planning_user", "notifications", "daily_recipe", "recipe_cooked", "recipe_user", "recipe_families", "recipe_provenance",
     "recipe_tags", "recipe_steps", "recipe_ingredients",
     "stock_equivalences", "stock_ingredient_links", "stock_provenance", "stock_lots", "stock_products", "stock_locations", "stock_user",
     "cellar_tastings", "cellar_reviews", "cellar_provenance", "cellar_bottles", "cellar_items",
@@ -115,7 +115,7 @@ def read(path: Path) -> dict:
         raise RestoreError("version_unsupported")
     if data.get("scope") != "family":
         raise RestoreError("not_family")
-    for key in ("users", "recipes", "households", "photos", "stock", "cellar"):
+    for key in ("users", "recipes", "households", "photos", "stock", "cellar", "planning"):
         if not isinstance(data.get(key, []), list):
             raise RestoreError("archive_invalid")
     return data
@@ -314,6 +314,7 @@ def restore(conn: sqlite3.Connection, data_dir: Path, path: Path, user_id: int, 
         _households(conn, data, users)
         _stock(conn, data)
         _cellar(conn, data, users)
+        _planning(conn, data, users)
         conn.execute("COMMIT")
     except (sqlite3.IntegrityError, KeyError, TypeError, ValueError, AttributeError) as error:
         # Archive incohérente (modifiée à la main, abîmée) : rien n'a changé.
@@ -431,6 +432,9 @@ def _people(conn: sqlite3.Connection, data: dict, users: dict, version: int) -> 
                     "INSERT INTO recipe_user (user_id, recipe_id, favorite, rating, comment) VALUES (?, ?, ?, ?, ?)",
                     (uid, mark["recipe_id"], int(bool(mark.get("favorite"))), _rating(mark.get("rating")), mark.get("comment") or ""),
                 )
+        moments = (user.get("planning") or {}).get("moments")
+        if moments:
+            conn.execute("INSERT INTO planning_user (user_id, moments) VALUES (?, ?)", (uid, ",".join(moments)))
         for cooked in user.get("cooked", []):
             if cooked.get("recipe_id") in recipes:
                 conn.execute("INSERT INTO recipe_cooked (user_id, recipe_id, cooked_on) VALUES (?, ?, ?)", (uid, cooked["recipe_id"], cooked["date"]))
@@ -560,3 +564,25 @@ def _cellar(conn: sqlite3.Connection, data: dict, users: dict) -> None:
         for place_id in allowed:
             if place_id in places:
                 conn.execute("INSERT OR IGNORE INTO household_cellar_places (household_id, user_id, place_id) VALUES (?, ?, ?)", (hid, uid, place_id))
+
+
+def _planning(conn: sqlite3.Connection, data: dict, users: dict) -> None:
+    """Planning des repas ; le lien vers l'historique « cuisinée le » n'est pas gardé."""
+    homes = {row[0] for row in conn.execute("SELECT id FROM households")}
+    recipes = {row[0] for row in conn.execute("SELECT id FROM recipes")}
+    for home in data.get("planning", []):
+        if home.get("household_id") not in homes:
+            continue
+        for meal in home.get("meals", []):
+            recipe_id = meal.get("recipe_id") if meal.get("recipe_id") in recipes else None
+            label = meal.get("label") or ""
+            if recipe_id is None and not label:
+                continue
+            conn.execute(
+                "INSERT OR IGNORE INTO meal_plan (household_id, day, moment, recipe_id, label, servings, cooked_on, created_by, created_at)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    home["household_id"], meal["day"], meal["moment"], recipe_id, label, meal.get("servings"),
+                    meal.get("cooked_on"), users.get(meal.get("created_by")), _when(meal.get("created_at")),
+                ),
+            )

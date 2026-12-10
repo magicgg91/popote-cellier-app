@@ -258,3 +258,15 @@ export const saveNotificationSettings = (body) => api("/api/notifications/settin
 export const addPushDevice = (subscription) => api("/api/notifications/devices", { method: "POST", body: subscription });
 export const removePushDevice = (endpoint) => api("/api/notifications/devices/remove", { method: "POST", body: { endpoint } });
 export const testPush = () => api("/api/notifications/test", { method: "POST" });
+
+// --- Planning des repas (commun au foyer)
+export const getPlanning = (params = {}) => api(withQuery("/api/planning", params));
+export const getPlanningIdeas = (day) => api(withQuery("/api/planning/ideas", { day }));
+export const getPlanningSettings = () => api("/api/planning/settings");
+export const savePlanningSettings = (moments) => api("/api/planning/settings", { method: "PUT", body: { moments } });
+export const addMeal = (body) => api("/api/planning/meals", { method: "POST", body });
+export const updateMeal = (id, changes) => api(`/api/planning/meals/${id}`, { method: "PATCH", body: changes });
+export const moveMeal = (id, day, moment) => api(`/api/planning/meals/${id}/move`, { method: "POST", body: { day, moment } });
+export const deleteMeal = (id) => api(`/api/planning/meals/${id}`, { method: "DELETE" });
+export const markMealCooked = (id, day) => api(`/api/planning/meals/${id}/cooked`, { method: "POST", body: { day } });
+export const unmarkMealCooked = (id) => api(`/api/planning/meals/${id}/cooked`, { method: "DELETE" });

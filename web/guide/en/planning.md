@@ -1,0 +1,51 @@
+# Meal planning
+
+The meal plan says what you're eating this week: a recipe or a free meal (“Leftovers”, “Restaurant”…) for each lunch and dinner. It is shared by the household: everyone sees and edits the same week.
+
+To open it, tap **Recipes** in the bottom bar, then the **Week** tab. If you don't use recipes, a **Week** entry takes its place in the bar. The meal plan is a separate module: you can hide it in Settings › Modules (see [Settings](reglages.md)).
+
+## The week
+
+![The week on the phone](images/planning-semaine.webp)
+
+At the top, the week shown and the household. The arrows go to the previous or next week; “Back to this week” returns to today. If you belong to several households, tap the household's name to choose another one: the app remembers it.
+
+The days of the week that have already gone by are folded into one line (“Monday to Wednesday, 1 meal, 1 cooked”): tap it to see them again. Then come today, tomorrow and the following days, one meal per line. A meal that has been cooked shows **Cooked**.
+
+## Adding a meal
+
+![Adding a meal](images/planning-ajouter.webp)
+
+Tap **Add a meal** in an empty slot, then choose:
+
+- **A recipe**: search for it by name, or pick one of the ideas. **With my stock** (with the Stock module) suggests the recipes you can make with what's at home, and says what's missing. **Favourites not made for a while** reminds you of favourites you haven't made for three weeks or more. Then choose the number of people and tap “Add”.
+- **Free meal**: a meal without a recipe. Type what's planned or tap an idea (Leftovers, Restaurant, Homemade pizza, At friends', Picnic, TV dinner). A free meal counts neither for shopping nor for the stock.
+
+You can also plan a meal from a recipe's page: **Plan this meal** suggests the first free slot, and you can choose another day or another meal. If the slot is already taken, the app tells you.
+
+## A planned meal
+
+![A planned meal](images/planning-repas.webp)
+
+Tap a meal to open it. It shows when it's planned and by whom.
+
+- **For how many?**: the − and + buttons change the number of people, saved straight away.
+- **Open the recipe**, **Start cooking mode** and **What's missing** (with the Stock module) open the recipe for that number of people.
+- **Edit**, for a free meal, changes what's planned.
+- **Move** offers the next fourteen days and each day's meals. If the slot you choose is taken, the two meals swap places.
+- **Mark as cooked** records the date in the recipe, like “I cooked this recipe”; “Not cooked yet” undoes it. And when you record a recipe as cooked (“I cooked this recipe”, at the end of [cooking mode](mode-cuisine.md) for instance), the meal planned that day with that recipe is marked automatically.
+- **Remove from the plan** takes the meal off; “Undo”, in the message that follows, puts it back.
+
+If a recipe is deleted, its meal stays in the plan under its title, like a free meal.
+
+## On a computer
+
+On a large screen, the week is shown as a grid: one column per day, one row per meal. Drag a meal to another slot to move it; if the slot is taken, the two meals swap places.
+
+## The “On the menu” tile
+
+On the home screen, the **On the menu** tile shows the next meals: tonight, tomorrow lunch, tomorrow dinner… Tap a meal to open it, or “Add” in an empty slot. It is part of the default home screen; if you have already arranged your home screen, add it in Settings › Home.
+
+## Choosing the meals shown
+
+In Settings › Modules, under “Module settings”, **Meal plan** chooses the meals shown: breakfast, lunch, afternoon snack and dinner. At first, only lunch and dinner are shown. Keep at least one. This setting only affects you: a meal planned by someone else at a time you've hidden stays visible.

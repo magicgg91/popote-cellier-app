@@ -53,10 +53,10 @@ def test_admin_grants_modules(admin, monkeypatch):
     created = admin.post("/api/admin/accounts", json={"username": "dominique"}).json()
     dominique, temporary = created["account"]["id"], created["temporary_password"]
     listed = next(a for a in admin.get("/api/admin/accounts").json()["accounts"] if a["id"] == dominique)
-    assert listed["modules"] == {"recipes": True, "stock": True, "cellar": True}
+    assert listed["modules"] == {"recipes": True, "stock": True, "cellar": True, "planning": True}
     response = admin.put(f"/api/admin/accounts/{dominique}/modules/stock", json={"allowed": False})
     assert response.status_code == 200
-    assert next(a for a in response.json()["accounts"] if a["id"] == dominique)["modules"] == {"recipes": True, "stock": False, "cellar": True}
+    assert next(a for a in response.json()["accounts"] if a["id"] == dominique)["modules"] == {"recipes": True, "stock": False, "cellar": True, "planning": True}
     assert admin.put(f"/api/admin/accounts/{dominique}/modules/garden", json={"allowed": True}).json()["detail"]["code"] == "module_unavailable"
     assert admin.put(f"/api/admin/accounts/{dominique}/modules/garage", json={"allowed": True}).status_code == 404
     assert admin.put("/api/admin/accounts/999/modules/stock", json={"allowed": True}).status_code == 404
