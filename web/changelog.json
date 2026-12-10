@@ -1,6 +1,15 @@
 {
   "entries": [
     {
+      "version": 52,
+      "date": "2026-12-10",
+      "items": [
+        { "kind": "new", "fr": "Planning des repas : les repas de la semaine, communs au foyer, dans l'onglet Semaine des recettes.", "en": "Meal plan: the week's meals, shared by the household, in the Week tab of Recipes." },
+        { "kind": "new", "fr": "Idées avec le stock et favorites oubliées ; un repas cuisiné se marque tout seul.", "en": "Ideas from the stock and forgotten favourites; a cooked meal is marked automatically." },
+        { "kind": "new", "fr": "Tuile « Au menu » pour l'accueil, à ajouter dans Réglages › Accueil.", "en": "“On the menu” tile for Home, to add in Settings › Home." }
+      ]
+    },
+    {
       "version": 51,
       "date": "2026-12-10",
       "items": [
