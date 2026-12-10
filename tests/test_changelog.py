@@ -166,8 +166,6 @@ def test_api_admin_lines_hidden_from_family(client, settings, monkeypatch):
     data = client.get("/api/changelog").json()
     assert [e["version"] for e in data["entries"]] == [12, 7]
     assert all(not item.get("admin") for e in data["entries"] for item in e["items"])
-    assert client.get("/api/changelog/next").status_code == 403
-    assert client.post("/api/changelog/next").status_code == 403
 
 
 def test_broken_changelog_stops_the_server(monkeypatch, tmp_path):

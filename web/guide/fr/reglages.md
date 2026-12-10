@@ -67,6 +67,6 @@ Après chaque mise à jour, un bandeau en haut de l'**Accueil** dit que Popote a
 
 Tant que les nouveautés n'ont pas été lues, une pastille s'affiche sur l'onglet Réglages et sur la ligne **À propos**. **Réglages › À propos › Quoi de neuf** donne une section par mise à jour, la plus récente en tête, avec sa date ; chaque changement porte une étiquette **Nouveau**, **Amélioré** ou **Corrigé**, et « Votre version » marque celle qui est en service. Ouvrir la page éteint la pastille.
 
-![Réglages › À propos › Quoi de neuf, vu par l'administrateur](images/quoi-de-neuf.webp)
+![Réglages › À propos › Quoi de neuf](images/quoi-de-neuf.webp)
 
-L'administrateur voit aussi les changements qui ne concernent que lui (étiquette **Admin**) et, en tête, la **Prochaine version** : ce qu'apportera la mise à jour pas encore installée, lu sur GitHub au plus une fois par heure ; « Vérifier maintenant » relit tout de suite. Rien n'est jamais installé tout seul. La variable `POPOTE_UPDATE_CHECK=off` coupe cette lecture comme la vérification des mises à jour.
+L'administrateur voit aussi les changements qui ne concernent que lui (étiquette **Admin**). Pour savoir si une nouvelle version est sortie, c'est la page **À propos** (voir plus haut).

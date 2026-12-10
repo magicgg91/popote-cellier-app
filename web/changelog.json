@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "version": 50,
+      "date": "2026-12-10",
+      "items": [
+        { "kind": "better", "admin": true, "fr": "Quoi de neuf : le bloc « Prochaine version » est retiré ; les mises à jour se vérifient dans À propos.", "en": "Changelog: the “Next version” block is gone; check for updates in About." }
+      ]
+    },
+    {
       "version": 49,
       "date": "2026-12-10",
       "items": [

@@ -67,6 +67,6 @@ After each update, a banner at the top of **Home** says Popote has been updated:
 
 Until the changes have been read, a dot shows on the Settings tab and on the **About** row. **Settings › About › Changelog** has one section per update, newest first, with its date; each change carries a **New**, **Improved** or **Fixed** label, and “Your version” marks the one running. Opening the page clears the dot.
 
-![Settings › About › Changelog, as seen by the administrator](images/quoi-de-neuf.webp)
+![Settings › About › Changelog](images/quoi-de-neuf.webp)
 
-The administrator also sees the changes that only concern them (**Admin** label) and, at the top, the **Next version**: what the update not yet installed will bring, read from GitHub at most once an hour; “Check now” reads it again straight away. Nothing is ever installed automatically. The variable `POPOTE_UPDATE_CHECK=off` turns this off, along with the update check.
+The administrator also sees the changes that only concern them (**Admin** label). To find out whether a new version is out, use the **About** page (see above).

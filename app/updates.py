@@ -9,7 +9,6 @@ vérification.
 
 from __future__ import annotations
 
-import json
 import logging
 import os
 import re
@@ -18,7 +17,7 @@ from datetime import datetime, timedelta, timezone
 
 import httpx
 
-from . import __version__, changelog
+from . import __version__
 
 log = logging.getLogger("popote")
 
@@ -30,12 +29,6 @@ TIMEOUT = 5.0
 # Une réponse sert 6 heures ; « Vérifier » la redemande, au plus une fois par minute.
 MAX_AGE = timedelta(hours=6)
 MIN_INTERVAL = timedelta(minutes=1)
-# Prochaine version (admin) : réponse gardée une heure ; journal distant de 512 Kio au plus.
-NEXT_MAX_AGE = timedelta(hours=1)
-NEXT_MAX_BYTES = 512 * 1024
-NEXT_MAX_ENTRIES = 10
-# Workflow qui publie l'image : son dernier passage réussi sur main est la prochaine version.
-IMAGE_WORKFLOW = "docker.yml"
 
 _SHA = re.compile(r"^[0-9a-f]{7,40}$")
 _REPO = re.compile(r"^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$")
@@ -43,7 +36,6 @@ _REPO = re.compile(r"^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$")
 transport: httpx.BaseTransport | None = None
 _lock = threading.Lock()
 _cache: dict = {}
-_next_cache: dict = {}
 
 
 def now() -> datetime:
@@ -128,85 +120,7 @@ def check(enabled: bool, force: bool = False, env: dict[str, str] | None = None)
         return {**result, "checked_at": _iso(moment)}
 
 
-def _get(client: httpx.Client, url: str, accept: str = "application/vnd.github+json") -> bytes | None:
-    """Corps d'une réponse 200, au plus NEXT_MAX_BYTES ; None sinon."""
-    with client.stream("GET", url, headers={"Accept": accept}) as response:
-        if response.status_code != 200:
-            log.info("Prochaine version : GitHub répond %s", response.status_code)
-            return None
-        body = b""
-        for chunk in response.iter_bytes():
-            body += chunk
-            if len(body) > NEXT_MAX_BYTES:
-                log.info("Prochaine version : réponse trop grande")
-                return None
-        return body
-
-
-def _ask_next(repo: str, sha: str, installed: int) -> dict:
-    """Entrées du journal de la dernière image publiée, plus récentes que la version installée."""
-    headers = {"User-Agent": f"PopoteCellier/{__version__}"}
-    try:
-        with httpx.Client(timeout=TIMEOUT, follow_redirects=False, transport=transport, headers=headers) as client:
-            runs = _get(client, f"{API}/repos/{repo}/actions/workflows/{IMAGE_WORKFLOW}/runs?branch={BRANCH}&status=success&event=push&per_page=1")
-            if runs is None:
-                return {"status": "unknown"}
-            found = json.loads(runs).get("workflow_runs") or []
-            head = str(found[0].get("head_sha") or "").lower() if found else ""
-            if not _SHA.match(head):
-                return {"status": "unknown"}
-            if head == sha:
-                return {"status": "none", "entries": []}
-            compared = _get(client, f"{API}/repos/{repo}/compare/{sha}...{head}")
-            if compared is None:
-                return {"status": "unknown"}
-            data = json.loads(compared)
-            if data.get("status") != "ahead" or not int(data.get("ahead_by") or 0):
-                return {"status": "none", "entries": []}
-            raw = _get(client, f"{API}/repos/{repo}/contents/web/changelog.json?ref={head}", "application/vnd.github.raw")
-            if raw is None:
-                return {"status": "unknown"}
-    except (httpx.HTTPError, ValueError, TypeError, AttributeError) as error:
-        log.info("Prochaine version : vérification impossible : %s", error)
-        return {"status": "unknown"}
-    try:
-        entries = changelog.clean_changelog(json.loads(raw))
-    except ValueError as error:
-        # Journal distant abîmé : rien à montrer, sans erreur.
-        log.info("Prochaine version : journal refusé : %s", error)
-        return {"status": "none", "entries": []}
-    newer = [entry for entry in entries if entry["version"] > installed][:NEXT_MAX_ENTRIES]
-    return {"status": "available" if newer else "none", "entries": newer}
-
-
-def next_release(enabled: bool, force: bool = False, env: dict[str, str] | None = None) -> dict:
-    """Admin : ce qu'apporte la prochaine version (available, none, unknown, disabled ou dev).
-
-    Même garde que check : réponse gardée NEXT_MAX_AGE, « Vérifier maintenant »
-    au plus une fois par MIN_INTERVAL ; une panne donne « unknown », sans nouvel essai.
-    """
-    if not enabled:
-        return {"status": "disabled", "entries": []}
-    sha, repo = commit(env), source(env)
-    if not sha:
-        return {"status": "dev", "entries": []}
-    installed = changelog.latest(changelog.installed())
-    key = (repo, sha, installed)
-    with _lock:
-        cached = _next_cache.get(key)
-        moment = now()
-        if cached:
-            age = moment - cached["at"]
-            if age < (MIN_INTERVAL if force else NEXT_MAX_AGE):
-                return {"entries": [], **cached["result"], "checked_at": _iso(cached["at"])}
-        result = _ask_next(repo, sha, installed)
-        _next_cache.clear()
-        _next_cache[key] = {"at": moment, "result": result}
-        return {"entries": [], **result, "checked_at": _iso(moment)}
-
-
 def forget() -> None:
-    """Vide les réponses gardées (tests)."""
+    """Vide la réponse gardée (tests)."""
     with _lock:
         _cache.clear()
-        _next_cache.clear()

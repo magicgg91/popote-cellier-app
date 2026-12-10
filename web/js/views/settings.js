@@ -224,7 +224,7 @@ export function modulesView({ profile, changeModule }) {
 const outside = { target: "_blank", rel: "noopener noreferrer" };
 
 // « il y a 18 min », dans la langue de l'interface.
-export function since(iso) {
+function since(iso) {
   const minutes = Math.round((Date.now() - Date.parse(iso)) / 60000);
   if (!(minutes >= 1)) return t("about.update.now");
   const format = new Intl.RelativeTimeFormat(getLocale(), { numeric: "auto", style: "short" });
