@@ -65,7 +65,7 @@ Après chaque mise à jour, un bandeau en haut de l'**Accueil** dit que Popote a
 
 ![Le bandeau de l'Accueil après une mise à jour](images/quoi-de-neuf-accueil.webp)
 
-Tant que les nouveautés n'ont pas été lues, une pastille s'affiche sur l'onglet Réglages et sur la ligne **À propos**. **Réglages › À propos › Quoi de neuf** donne une section par mise à jour, la plus récente en tête, avec sa date ; chaque changement porte une étiquette **Nouveau**, **Amélioré** ou **Corrigé**, et « Votre version » marque celle qui est en service. Ouvrir la page éteint la pastille.
+Tant que les nouveautés n'ont pas été lues, une pastille s'affiche sur l'onglet Réglages et sur la ligne **À propos**. **Réglages › À propos › Quoi de neuf** regroupe les changements par jour de mise à jour, le plus récent en tête ; chaque changement porte une étiquette **Nouveau**, **Amélioré** ou **Corrigé**. Ouvrir la page éteint la pastille.
 
 ![Réglages › À propos › Quoi de neuf](images/quoi-de-neuf.webp)
 

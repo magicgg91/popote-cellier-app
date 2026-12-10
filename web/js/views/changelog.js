@@ -1,4 +1,4 @@
-// Réglages › À propos › Quoi de neuf : une section par mise à jour, la plus récente en haut.
+// Réglages › À propos › Quoi de neuf : une section par jour de mise à jour, le plus récent en haut.
 import { getChangelog } from "../api.js";
 import { rememberChangelog } from "../changelog.js";
 import { h, icon } from "../dom.js";
@@ -27,18 +27,24 @@ function day(iso) {
   return new Intl.DateTimeFormat(getLocale(), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`));
 }
 
-function release(entry, installed) {
+// Une section par jour : les mises à jour d'un même jour sont regroupées, sans numéro.
+function byDay(entries) {
+  const days = [];
+  for (const entry of entries) {
+    const last = days[days.length - 1];
+    if (last && last.date === entry.date) last.items.push(...entry.items);
+    else days.push({ date: entry.date, items: [...entry.items] });
+  }
+  return days;
+}
+
+function release(group) {
+  const id = `release-${group.date}`;
   return h(
     "section",
-    { class: "release", "aria-labelledby": `release-${entry.version}` },
-    h(
-      "div",
-      { class: "release__head" },
-      h("h2", { id: `release-${entry.version}` }, day(entry.date)),
-      h("span", { class: "muted small" }, t("changelog.version", { n: entry.version })),
-      entry.version === installed && h("span", { class: "badge badge--success" }, t("changelog.yours")),
-    ),
-    h("ul", { class: "group release__items" }, entry.items.map(line)),
+    { class: "release", "aria-labelledby": id },
+    h("div", { class: "release__head" }, h("h2", { id }, day(group.date))),
+    h("ul", { class: "group release__items" }, group.items.map(line)),
   );
 }
 
@@ -52,7 +58,7 @@ export async function changelogView({ profile }) {
       "div",
       { class: "stack" },
       data.entries.length
-        ? data.entries.map((entry) => release(entry, data.installed))
+        ? byDay(data.entries).map(release)
         : h("p", { class: "muted" }, t("changelog.empty")),
     ),
   ];

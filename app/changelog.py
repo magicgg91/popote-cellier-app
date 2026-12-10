@@ -1,7 +1,8 @@
 """« Quoi de neuf » : journal des mises à jour livré avec l'application.
 
 web/changelog.json est écrit à la main à chaque PR, la plus récente entrée en tête ;
-`version` est le numéro de la PR. Le fichier est contrôlé strictement par
+`version` est le numéro de la PR : un repère interne (ce qui a été lu), jamais
+affiché ; l'écran regroupe les entrées par jour. Le fichier est contrôlé strictement par
 clean_changelog : un journal abîmé arrête le démarrage du serveur (erreur de
 développement, attrapée par les tests). Chaque compte garde deux numéros :
 la dernière entrée vue dans la page et la dernière dont il a fermé le bandeau.

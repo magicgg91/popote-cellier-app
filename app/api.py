@@ -58,10 +58,10 @@ class ChangelogMark(BaseModel):
 
 @router.get("/changelog")
 def changelog_entries(user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
-    """Réglages › À propos › Quoi de neuf : le journal de cette version, sans les lignes admin pour les autres."""
+    """Réglages › À propos › Quoi de neuf : le journal installé, sans les lignes admin pour les autres."""
     admin = bool(accounts.get(conn, user_id)["is_admin"])
     entries = changelog.installed()
-    return {"entries": changelog.entries_for(entries, admin), "installed": changelog.latest(entries), **changelog.state(conn, user_id, admin)}
+    return {"entries": changelog.entries_for(entries, admin), **changelog.state(conn, user_id, admin)}
 
 
 @router.post("/me/changelog")
