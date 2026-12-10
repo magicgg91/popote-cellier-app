@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "version": 51,
+      "date": "2026-12-10",
+      "items": [
+        { "kind": "better", "admin": true, "fr": "README du projet à jour : cave, Listo, statistiques, restauration et accès réseau du serveur.", "en": "Project README brought up to date: cellar, Listo, statistics, restore and the server's network access." }
+      ]
+    },
+    {
       "version": 50,
       "date": "2026-12-10",
       "items": [

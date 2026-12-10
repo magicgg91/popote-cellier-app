@@ -1,10 +1,14 @@
 # Popote & Cellier
 
-Application web auto-hébergée pour la cuisine et la maison : recettes, garde-manger et cave (vins et spiritueux). Pensée pour le téléphone, installable comme application (PWA), en français.
+Application web auto-hébergée pour la cuisine et la maison : recettes, stock du garde-manger et cave à vins et spiritueux. Pensée pour le téléphone, installable comme application (PWA), en français et en anglais (au choix de chaque compte). Un seul conteneur Docker, une base SQLite.
 
-> Cette version contient le socle (comptes, connexion par mot de passe ou fournisseur OIDC, modules, préférences), les recettes (saisie, import par lien ou copier-coller, export), l'accueil à tuiles, le mode cuisine, les foyers et le stock. La cave arrive ensuite.
+- **Recettes** : saisie, import par lien ou copier-coller, mode cuisine pas à pas avec minuteurs, vins de la cave qui vont avec.
+- **Stock** : produits, lots et dates par foyer, scan du code-barres (Open Food Facts), saisie rapide, recettes faisables avec ce qu'il y a, ingrédients retirés après la cuisson.
+- **Cave** : vins et spiritueux, ajout par photo de l'étiquette, code-barres ou fiche de La Maison du Whisky, période de garde, bouteilles entamées, casiers, dégustations, vins à racheter, fiches complétées par GrapeMinds.
+- **Autour** : accueil à tuiles, notifications et résumé du jour sur le téléphone, consultation et modifications sans réseau, statistiques de la cave et des recettes, envoi des courses vers Listo, « Quoi de neuf » après chaque mise à jour.
+- **Famille** : comptes par personne (mot de passe, double authentification, fournisseur OIDC en option), foyers partagés avec des accès réglés par personne, modules activables par compte, export et restauration.
 
-Le [guide d'utilisation](web/guide/fr/index.md) est servi par l'application (Réglages › Aide) et se lit aussi ici.
+Le [guide d'utilisation](web/guide/fr/index.md) ([en anglais](web/guide/en/index.md)) est servi par l'application (Réglages › Aide) et se lit aussi ici.
 
 ## Installation (Docker Compose)
 
@@ -153,24 +157,68 @@ Chaque foyer a son stock (onglet Stock). Avec plusieurs foyers, on choisit celui
 
 Pour Open Food Facts, le serveur doit pouvoir joindre `world.openfoodfacts.org` et `images.openfoodfacts.org` ; seul le code-barres est envoyé. Sans réseau, on complète la fiche à la main. Sur les navigateurs sans lecteur de codes-barres intégré (iPhone, ordinateur), la lecture passe par [barcode-detector](https://github.com/Sec-ant/barcode-detector), servi par l'application elle-même (`web/vendor/`).
 
+## Cave
+
+La cave appartient elle aussi à un foyer (onglet Cave). Une fiche décrit un vin d'un millésime donné, ou un spiritueux ; elle a une ou plusieurs bouteilles, chacune avec son emplacement (casier ou non), sa contenance et sa provenance (achetée, avec prix et lieu d'achat, ou offerte). Détails : [La cave](web/guide/fr/cave.md).
+
+- **Ajouter** : photo de l'étiquette, code-barres (Open Food Facts), adresse d'une fiche de La Maison du Whisky pour un spiritueux, ou saisie à la main. Rien n'est enregistré avant la relecture du brouillon, et chaque champ repris garde sa source.
+- **Lire les étiquettes** : par le **modèle de la maison**, un modèle de vision d'Ollama sur votre réseau (réglé par l'administrateur dans Réglages › Modèle de la maison, ou par `POPOTE_OLLAMA_URL`), et/ou par le service d'IA de chacun, avec sa propre clé (Anthropic, OpenAI, Mistral, Google Gemini ou OpenRouter, dans Réglages › Connexions). Chacun choisit qui lit ses photos ; « Seulement à la maison » les garde sur le serveur.
+- **GrapeMinds** : complète un vin (région, cépages, accords, période de garde estimée…) avec la clé de chacun ; un vin trouvé est gardé pour tout le foyer.
+- **Suivi** : période de garde (trop tôt, à boire, bientôt passé, passé), bouteilles entamées et leur niveau, sorties (bue, offerte, cassée) avec « Annuler », dégustations et notes du foyer, liste « À racheter » commune au foyer.
+- **Accès** : le propriétaire du foyer règle pour chacun la cave (aucun, lire, modifier), les types de bouteilles et, s'il le faut, les emplacements visibles.
+
+**Accords** : sur une recette, « À boire avec » propose les bouteilles du foyer qui conviennent au plat (accords GrapeMinds ou saisis, sinon la couleur) ; sur la fiche d'un vin, l'onglet « Recettes » propose les recettes qui vont avec. Voir [Les recettes](web/guide/fr/recettes.md).
+
+## Listo
+
+Chaque compte peut relier son [Listo](web/guide/fr/listo.md) (Réglages › Connexions) et y envoyer les produits à racheter, chacun dans la liste de courses choisie, depuis le stock, la fiche d'un produit, « Que me manque-t-il ? » ou une recette. La connexion se fait par OAuth : Popote ne voit que les listes cochées dans Listo. Un envoi qui échoue parce que Listo ne répond pas est gardé et renvoyé plus tard.
+
+## Statistiques et nouveautés
+
+- **Statistiques** (onglet Stats) : la cave (bouteilles, payé, sorties, garde, entrées et sorties, pays…) et les recettes (cuisinées, favorites…), sur 3 mois, 12 mois ou depuis le début, avec le tableau des chiffres sous chaque graphique. Voir [Les statistiques](web/guide/fr/statistiques.md).
+- **Quoi de neuf** : après chaque mise à jour, un bandeau sur l'accueil mène à Réglages › À propos › Quoi de neuf, la liste des nouveautés en phrases courtes. Elle vient de [`web/changelog.json`](web/changelog.json), écrit à la main à chaque PR.
+- **Mises à jour** : Réglages › À propos dit si une nouvelle image est publiée (API publique de GitHub, au plus toutes les 6 heures ; `POPOTE_UPDATE_CHECK=off` pour couper). Rien n'est jamais installé tout seul.
+
 ## Guide d'utilisation
 
-Les pages du guide sont des fichiers Markdown de `web/guide/fr/`, affichés par l'application (Réglages › Aide, route `#/aide`) et disponibles hors ligne ; leurs captures, en WebP, ne sont gardées qu'à la première lecture. L'application n'en lit qu'un sous-ensemble : titres, paragraphes, listes, encadrés (`>`), images seules sur leur ligne, liens vers une autre page (`stock.md`), un écran (`#/stock`) ou une adresse https, gras et code.
+Les pages du guide sont des fichiers Markdown de `web/guide/fr/` et `web/guide/en/` (selon la langue du compte), affichés par l'application (Réglages › Aide, route `#/aide`) et disponibles hors ligne ; leurs captures, en WebP, ne sont gardées qu'à la première lecture. L'application n'en lit qu'un sous-ensemble : titres, paragraphes, listes, encadrés (`>`), images seules sur leur ligne, liens vers une autre page (`stock.md`), un écran (`#/stock`) ou une adresse https, gras et code.
 
 ## Sauvegarde
 
 Tout l'état de l'application est dans le dossier `data/` (base SQLite et dossier `photos/`) : sauvegardez-le.
 
-**Export** : Réglages, « Mes données », télécharge une archive ZIP lisible sans l'application :
+**Export** : une archive ZIP lisible sans l'application :
 
-- `export.json` : toutes les recettes (ingrédients, étapes, étiquettes, provenance des champs importés), les photos utilisées, et les données personnelles (favoris, notes sur 5, commentaires, historique « cuisinée le », réglages, accueil) ;
-- `photos/` : chaque photo en pleine taille, nommée par son identifiant, celui que citent les recettes.
+- `export.json` : les recettes (ingrédients, étapes, étiquettes, provenance des champs importés), les foyers, le stock et la cave, et les données personnelles (favoris, notes, commentaires, historique « cuisinée le », réglages, accueil) ;
+- `photos/` : chaque photo en pleine taille, nommée par son identifiant, celui que cite `export.json`.
 
-« Exporter mes données » donne les données personnelles de son compte ; « Exporter les données de la famille », réservé aux administrateurs, celles de tous les comptes. Le champ `version` du fichier indique son format. L'export complète la sauvegarde du dossier `data/` sans la remplacer.
+« Exporter mes données » (Réglages › Mon compte) donne les données de son compte ; « Exporter les données de la famille », réservé aux administrateurs, celles de tous les comptes. Le champ `version` du fichier indique son format. L'archive ne contient ni mot de passe, ni clé d'API, ni connexion à Listo.
+
+**Restauration** : un administrateur peut remettre un export de la famille, pour changer de serveur ou revenir en arrière (Administration › Réglages, « Restaurer depuis une archive »). Un aperçu montre ce que contient l'archive et ce que devient chaque compte (rapprochés par identifiant ; les absents sont créés sans mot de passe) avant toute modification ; une copie de la base actuelle est gardée 30 jours, avec un retour en arrière. Voir [Les comptes de la famille](web/guide/fr/comptes.md).
+
+L'export et la restauration complètent la sauvegarde du dossier `data/` sans la remplacer.
+
+## Accès réseau du serveur
+
+Derrière un pare-feu sortant, le serveur n'a besoin que de ce que vous utilisez :
+
+| Pour | Hôtes |
+| --- | --- |
+| Importer une recette par lien | les sites des recettes et de leurs images |
+| Fiches produit et code-barres | `world.openfoodfacts.org`, `images.openfoodfacts.org` |
+| Spiritueux de La Maison du Whisky | `www.whisky.fr` et l'hôte de ses photos |
+| GrapeMinds | `api.grapeminds.eu` |
+| Lecture des étiquettes par le service d'IA de chacun | `api.anthropic.com`, `api.openai.com`, `api.mistral.ai`, `generativelanguage.googleapis.com`, `openrouter.ai` |
+| Modèle de la maison | votre serveur Ollama |
+| Listo | l'adresse du Listo de chaque compte |
+| Notifications sur le téléphone | les services Web Push des navigateurs (Google, Apple, Mozilla, Microsoft) |
+| Vérification des mises à jour | `api.github.com` |
+
+Seul ce qui est nécessaire part : le code-barres pour Open Food Facts, le domaine et le nom du vin pour GrapeMinds, la photo de l'étiquette pour le service d'IA choisi.
 
 ## Développement
 
-Voir [`CLAUDE.md`](CLAUDE.md) pour la pile, l'arborescence et les conventions.
+Voir [`CLAUDE.md`](CLAUDE.md) pour la pile, l'arborescence et les conventions. Chaque PR ajoute en tête de [`web/changelog.json`](web/changelog.json) une entrée portant son numéro (vérifié par le workflow `Tests`).
 
 ```bash
 python3.12 -m venv .venv && . .venv/bin/activate
