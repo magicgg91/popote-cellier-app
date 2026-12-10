@@ -33,10 +33,32 @@ Tap a meal to open it. It shows when it's planned and by whom.
 - **Open the recipe**, **Start cooking mode** and **What's missing** (with the Stock module) open the recipe for that number of people.
 - **Edit**, for a free meal, changes what's planned.
 - **Move** offers the next fourteen days and each day's meals. If the slot you choose is taken, the two meals swap places.
-- **Mark as cooked** records the date in the recipe, like “I cooked this recipe”; “Not cooked yet” undoes it. And when you record a recipe as cooked (“I cooked this recipe”, at the end of [cooking mode](mode-cuisine.md) for instance), the meal planned that day with that recipe is marked automatically.
+- **Mark as cooked** records the date in the recipe, like “I cooked this recipe”; “Not cooked yet” undoes it. With the Stock module, the message that follows offers **Take out of stock**: it opens the recipe's usual stock removal, which you review before confirming. Nothing is taken out on its own. And when you record a recipe as cooked (“I cooked this recipe”, at the end of [cooking mode](mode-cuisine.md) for instance), the meal planned that day with that recipe is marked automatically.
 - **Remove from the plan** takes the meal off; “Undo”, in the message that follows, puts it back.
 
 If a recipe is deleted, its meal stays in the plan under its title, like a free meal.
+
+## Shopping for the week
+
+![Shopping for the week](images/planning-courses.webp)
+
+When meals with a recipe are still to come this week, the **Shopping for the week** entry appears at the top of the week, with the number of ingredients to buy. Tap it to open the **Shopping** screen.
+
+The ingredients of all the upcoming meals are added up there, for each meal's number of people. With the Stock module, they are compared with the household's stock meal by meal, in order: what one meal uses is no longer there for the next ones.
+
+- **To buy**, ticked from the start: what's missing, with the quantity, what's in stock and the first meal that runs short (“from Friday 11 dinner”).
+- **Just enough**, unticked: the stock is enough, but less than the product's threshold, or nothing, will be left.
+- **In stock**: what's enough; “Show the others” unfolds the list.
+
+Salt, pepper and the ingredients you marked “not tracked” are set aside. Tick or untick, then **Send to Listo** or **Copy** the list. Nothing is reserved or taken out of the stock: the screen only plans. A product whose date falls before the meal is still counted.
+
+![One ingredient, meal by meal](images/planning-courses-ingredient.webp)
+
+Tap an ingredient to see what each meal uses and what's left after it, then what to buy and by when. **Change product** picks another product from the stock; the app remembers it for this household, as in “What's missing”.
+
+**Meals counted** lists the meals taken into account: from today's next meal to Sunday, without free meals or meals already cooked. Untick a meal (eating out, buying there), then “Update the list”.
+
+Without the Stock module, or if you can't see the household's stock, the screen gives the raw list of ingredients, with the recipes that need them: untick what is already at home.
 
 ## On a computer
 

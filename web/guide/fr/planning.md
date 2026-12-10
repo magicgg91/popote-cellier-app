@@ -33,10 +33,32 @@ Touchez un repas pour l'ouvrir. On y voit quand il est prévu et par qui.
 - **Ouvrir la recette**, **Passer en mode cuisine** et **Ce qui manque** (avec le module Stock) ouvrent la recette pour ce nombre de personnes.
 - **Modifier**, pour un repas libre, change ce qui est prévu.
 - **Déplacer** propose les quatorze jours suivants et les repas de chaque jour. Si la case choisie est prise, les deux repas échangent leur place.
-- **Marquer comme cuisiné** note la date dans la recette, comme « J'ai cuisiné cette recette » ; « Ce n'est pas encore cuisiné » annule. À l'inverse, quand vous notez une recette cuisinée (« J'ai cuisiné cette recette », à la fin du [mode cuisine](mode-cuisine.md) par exemple), le repas prévu ce jour-là avec cette recette se marque tout seul.
+- **Marquer comme cuisiné** note la date dans la recette, comme « J'ai cuisiné cette recette » ; « Ce n'est pas encore cuisiné » annule. Avec le module Stock, le message qui suit propose **Retirer du stock** : il ouvre le retrait habituel de la recette, que vous relisez avant de valider. Rien n'est retiré tout seul. À l'inverse, quand vous notez une recette cuisinée (« J'ai cuisiné cette recette », à la fin du [mode cuisine](mode-cuisine.md) par exemple), le repas prévu ce jour-là avec cette recette se marque tout seul.
 - **Retirer du planning** enlève le repas ; « Annuler », dans le message qui suit, le remet.
 
 Si une recette est supprimée, son repas reste dans le planning sous son titre, comme un repas libre.
+
+## Les courses de la semaine
+
+![Les courses de la semaine](images/planning-courses.webp)
+
+Quand des repas avec une recette restent à venir dans la semaine, l'entrée **Courses de la semaine** apparaît en haut de la semaine, avec le nombre d'ingrédients à acheter. Touchez-la pour ouvrir l'écran **Courses**.
+
+Les ingrédients de tous les repas à venir y sont additionnés, pour le nombre de personnes de chaque repas. Avec le module Stock, ils sont comparés au stock du foyer repas par repas, dans l'ordre : ce que prend un repas n'est plus là pour les suivants.
+
+- **À acheter**, coché d'office : ce qui manque, avec la quantité, ce qu'il y a en stock et le premier repas qui en manque (« dès vendredi soir »).
+- **Juste assez**, décoché : le stock suffit, mais il restera moins que le seuil du produit, ou plus rien.
+- **En stock** : ce qui suffit ; « Voir les autres » déplie la liste.
+
+Le sel, le poivre et les ingrédients que vous avez dits « pas suivis » sont à part. Cochez ou décochez, puis **Envoyer à Listo** ou **Copier** la liste. Rien n'est réservé ni retiré du stock : l'écran prévoit seulement. Un produit dont la date limite tombe avant le repas reste compté.
+
+![Un ingrédient repas par repas](images/planning-courses-ingredient.webp)
+
+Touchez un ingrédient pour voir ce que chaque repas en prend et ce qu'il reste après, puis ce qu'il faut acheter et avant quand. **Changer de produit** choisit un autre produit du stock ; l'application s'en souvient pour ce foyer, comme dans « Ce qui manque ».
+
+**Repas comptés** liste les repas pris en compte : à partir du prochain repas d'aujourd'hui jusqu'à dimanche, sans les repas libres ni ceux déjà cuisinés. Décochez un repas (on mange ailleurs, on achètera sur place), puis « Mettre à jour la liste ».
+
+Sans le module Stock, ou si vous ne voyez pas le stock du foyer, l'écran donne la liste brute des ingrédients, avec les recettes qui les demandent : décochez ce qui est déjà à la maison.
 
 ## Sur ordinateur
 

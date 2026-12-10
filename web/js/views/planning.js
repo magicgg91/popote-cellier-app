@@ -3,7 +3,7 @@
 // depuis une recette, réglage des moments montrés. Le code ne suppose aucun autre module :
 // recettes, stock et mode cuisine ne sont proposés que s'ils sont actifs.
 import {
-  addMeal, ApiError, deleteMeal, getPlanning, getPlanningIdeas, getPlanningSettings, listRecipes,
+  addMeal, ApiError, deleteMeal, getPlanning, getPlanningIdeas, getPlanningSettings, getPlanningShopping, listRecipes,
   markMealCooked, moveMeal, savePlanningSettings, unmarkMealCooked, updateMeal,
 } from "../api.js";
 import { segmentedChoice } from "../components.js";
@@ -11,10 +11,17 @@ import { h, icon, replaceChildren } from "../dom.js";
 import { t, tn } from "../i18n.js";
 import { formatDay, recipePhoto, sheet, todayIso } from "../recipe-ui.js";
 import { settingsHead } from "./settings.js";
+import { shoppingHref, shoppingParams, shoppingSummary } from "./planning-shopping.js";
 
 export const MOMENTS = ["breakfast", "lunch", "snack", "dinner"];
 // Heure (locale) à partir de laquelle un moment de la journée est passé (tuile d'accueil).
 const PASSED_AT = { breakfast: 10, lunch: 14, snack: 17, dinner: 24 };
+
+// Premier moment pas encore passé aujourd'hui, à l'heure de l'appareil.
+export function currentMoment() {
+  const hour = new Date().getHours();
+  return MOMENTS.find((moment) => hour < PASSED_AT[moment]) ?? "dinner";
+}
 const FREE_IDEAS = ["leftovers", "restaurant", "pizza", "friends", "picnic", "tv"];
 const WIDE = matchMedia("(min-width: 900px)");
 
@@ -361,7 +368,12 @@ export function mealSheet(meal, { today, profile, toast, onDone, household, mome
         const done = await attempt(() => (meal.cooked_on ? unmarkMealCooked(meal.id) : markMealCooked(meal.id, day)), toast);
         if (!done) return;
         close();
-        toast(t(done.cooked_on ? "planning.cooked.noted" : "planning.cooked.undone"));
+        // Recette cuisinée, avec le stock : proposer le retrait, jamais le faire seul.
+        const deduct = done.cooked_on && withRecipes && enabled(profile, "stock") && {
+          label: t("planning.cooked.deduct"),
+          onClick: () => (location.hash = `#/recettes/${meal.recipe.id}/retrait?personnes=${servings}`),
+        };
+        toast(done.cooked_on ? (deduct ? t("planning.cooked.noted.recipe", { title: meal.recipe.title }) : t("planning.cooked.noted")) : t("planning.cooked.undone"), deduct || undefined, deduct ? { duration: 10000 } : undefined);
         onDone?.(done);
       },
     }),
@@ -575,7 +587,7 @@ function weekTitle(start, today) {
   return t("planning.week.of", { date: formatDay(start, { day: "numeric", month: "long" }) });
 }
 
-function weekRange(start) {
+export function weekRange(start) {
   const end = addDays(start, 6);
   const sameMonth = start.slice(0, 7) === end.slice(0, 7);
   const from = formatDay(start, sameMonth ? { day: "numeric" } : { day: "numeric", month: "long" });
@@ -609,6 +621,28 @@ export async function planningView({ profile, query, toast, onLeave }) {
       toast(errorText(error));
     }
     draw();
+    loadShopping();
+  }
+
+  // Courses de la semaine : une entrée tant qu'il reste des repas avec une recette à venir.
+  let shopping = null;
+  async function loadShopping() {
+    if (!withRecipes || !data.household || addDays(start, 6) < today) return;
+    try {
+      shopping = await getPlanningShopping(shoppingParams(start, data.household.id));
+    } catch {
+      shopping = null;
+    }
+    draw();
+  }
+
+  function shoppingEntry() {
+    if (!shopping?.meals.length) return null;
+    return h("div", { class: "group" }, h("a", { class: "row row--link", href: shoppingHref(start, data.household.id), "data-focus-key": "shopping" },
+      h("span", { class: "plan-slot__free plan-slot__thumb", "aria-hidden": "true" }, icon("basket")),
+      h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, t("planning.shopping.entry.title")),
+        h("span", { class: "muted small" }, shoppingSummary(shopping))),
+      icon("chev-r", "muted")));
   }
 
   const ctx = () => ({ today, profile, toast, household: data.household?.id, moments: data.moments, onDone: (_, options) => (options?.quiet ? null : reload()) });
@@ -760,6 +794,7 @@ export async function planningView({ profile, query, toast, onLeave }) {
           h("span", { class: "muted small" }, data.households.length < 2 ? `${weekRange(start)} · ${data.household.name}` : weekRange(start))),
         h("button", { type: "button", class: "icon-btn icon-btn--flat", "aria-label": t("planning.week.next.label"), onClick: () => go({ debut: addDays(start, 7) }) }, icon("chev-r"))),
       householdButton(),
+      shoppingEntry(),
       start !== mondayOf(today) && h("p", { class: "center" }, h("a", { class: "small link-tap", href: `#/semaine${data.household ? `?foyer=${data.household.id}` : ""}` }, t("planning.week.back"))),
       WIDE.matches ? grid() : list(),
     );
@@ -771,6 +806,7 @@ export async function planningView({ profile, query, toast, onLeave }) {
   WIDE.addEventListener("change", redraw);
   onLeave(() => WIDE.removeEventListener("change", redraw));
   draw();
+  loadShopping();
   return [
     h("header", { class: "page-head" }, h("h1", { class: "title page-head__text" }, t(withRecipes ? "recipes.title" : "nav.planning"))),
     withRecipes && recipeTabs("week"),

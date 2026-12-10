@@ -35,7 +35,7 @@ def ingredient_key(name: str) -> str:
 
 def _products(conn: sqlite3.Connection, household_id: int) -> list[dict]:
     rows = conn.execute(
-        "SELECT p.id, p.name, p.unit, l.name AS location FROM stock_products p"
+        "SELECT p.id, p.name, p.unit, p.threshold, l.name AS location FROM stock_products p"
         " LEFT JOIN stock_locations l ON l.id = p.location_id WHERE p.household_id = ? ORDER BY p.name COLLATE NOCASE, p.id",
         (household_id,),
     ).fetchall()

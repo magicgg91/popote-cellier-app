@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "version": 54,
+      "date": "2026-12-10",
+      "items": [
+        { "kind": "new", "fr": "Courses de la semaine : les ingrédients des repas à venir, comparés au stock repas par repas, à envoyer à Listo ou à copier.", "en": "Shopping for the week: the upcoming meals' ingredients, compared with the stock meal by meal, to send to Listo or copy." },
+        { "kind": "better", "fr": "Après « Marquer comme cuisiné », un message propose de retirer la recette du stock.", "en": "After “Mark as cooked”, a message offers to take the recipe out of the stock." }
+      ]
+    },
+    {
       "version": 53,
       "date": "2026-12-10",
       "items": [

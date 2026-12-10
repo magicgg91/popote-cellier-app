@@ -8,7 +8,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import planning
+from . import planning, planning_shopping
 from .auth import current_user_id, module_user, refuse
 from .db import get_db
 from .planning import PlanningError
@@ -73,6 +73,20 @@ def week(household: int | None = None, start: str | None = DAY, day: str | None 
     """La semaine qui contient `start` (par défaut celle d'aujourd'hui, `day`)."""
     today = _date(day)
     return _run(lambda: planning.week(conn, user_id, household, _date(start) if start else today, today))
+
+
+@router.get("/shopping")
+def shopping(household: int | None = None, start: str | None = DAY, day: str | None = DAY,
+             from_moment: Moment | None = None, skip: str | None = Query(default=None, max_length=500),
+             user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    """Courses de la semaine qui contient `start` : repas à venir, à partir de `from_moment`
+    aujourd'hui, sauf les repas `skip` (identifiants séparés par des virgules)."""
+    today = _date(day)
+    try:
+        skipped = [int(part) for part in skip.split(",") if part.strip()] if skip else []
+    except ValueError:
+        refuse("skip_invalid", 422)
+    return _run(lambda: planning_shopping.shopping(conn, user_id, household, _date(start) if start else today, today, from_moment, skipped))
 
 
 @router.get("/ideas")
