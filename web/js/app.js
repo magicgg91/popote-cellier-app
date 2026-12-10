@@ -1,5 +1,6 @@
 // Coquille de l'application : profil, apparence, navigation entre les vues.
 import { ApiError, getProfile, logout, saveModule, saveSettings } from "./api.js";
+import { sendPendingChangelog } from "./changelog.js";
 import { h, icon, replaceChildren } from "./dom.js";
 import { getLocale, loadMessages, rememberedLanguage, resolveLanguage, t, tn, translatePage, useLanguage } from "./i18n.js";
 import { offlineStatus, onOfflineChange, startOffline } from "./offline.js";
@@ -9,6 +10,7 @@ import { preparationsView } from "./views/preparations.js";
 import { restoreView } from "./views/restore.js";
 import { cellarItemView, cellarSettingsView, cellarView } from "./views/cellar.js";
 import { cellarAddView, cellarEditView } from "./views/cellar-form.js";
+import { changelogView } from "./views/changelog.js";
 import { cellarPlacesView, cellarPlaceView } from "./views/cellar-places.js";
 import { connectionsView } from "./views/connections.js";
 import { cookingView } from "./views/cooking.js";
@@ -78,6 +80,7 @@ const ROUTES = [
   { path: /^reglages\/modules$/, view: modulesView, nav: "settings", title: "settings.modules" },
   { path: /^reglages\/modules\/cave$/, view: cellarSettingsView, nav: "settings", module: "cellar", title: "module.cellar" },
   { path: /^reglages\/apropos$/, view: aboutView, nav: "settings", title: "about.title" },
+  { path: /^reglages\/apropos\/nouveautes$/, view: changelogView, nav: "settings", title: "changelog.title" },
   { path: /^reglages\/connexions$/, view: connectionsView, nav: "settings", title: "connections.title" },
   { path: /^reglages\/listo$/, redirect: "#/reglages/connexions?listo" },
   { path: /^reglages\/lecture-etiquettes$/, redirect: "#/reglages/modules/cave" },
@@ -280,6 +283,7 @@ async function signedIn() {
   await useLanguage(state.profile.settings.language);
   await rememberUser(state.profile.user.id);
   startOffline(state.profile.user.id);
+  sendPendingChangelog(state.profile);
   if (location.hash === "#/") render();
   else location.hash = "#/";
 }
@@ -524,6 +528,7 @@ async function start() {
   await useLanguage(state.profile.settings.language);
   await rememberUser(state.profile.user.id);
   startOffline(state.profile.user.id);
+  sendPendingChangelog(state.profile);
   lastPath = currentRoute().path;
   render();
 }

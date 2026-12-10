@@ -1,0 +1,429 @@
+{
+  "entries": [
+    {
+      "version": 49,
+      "date": "2026-12-10",
+      "items": [
+        { "kind": "new", "fr": "« Quoi de neuf » : après chaque mise à jour, un bandeau sur l'accueil mène à la liste des nouveautés.", "en": "Changelog: after each update, a banner on Home leads to the list of changes." },
+        { "kind": "new", "admin": true, "fr": "Réglages › À propos › Quoi de neuf montre ce qu'apportera la prochaine version, avant de mettre à jour.", "en": "Settings › About › Changelog shows what the next version brings, before you update." }
+      ]
+    },
+    {
+      "version": 48,
+      "date": "2026-12-08",
+      "items": [
+        { "kind": "better", "fr": "Statistiques de la cave : les bouteilles sont comptées par pays plutôt que par région.", "en": "Cellar stats: bottles are counted by country rather than by region." },
+        { "kind": "better", "fr": "Les bouteilles dont la fiche n'indique pas de pays sont comptées à part.", "en": "Bottles with no country on their record are counted separately." }
+      ]
+    },
+    {
+      "version": 47,
+      "date": "2026-12-08",
+      "items": [
+        { "kind": "new", "fr": "Une bouteille peut être offerte : pas de prix, mais « Offerte par » et la date de réception.", "en": "A bottle can be a gift: no price, but \"Given by\" and the date received." },
+        { "kind": "new", "fr": "« Achat ou cadeau » change la provenance d'une bouteille déjà en cave.", "en": "\"Bought or gift\" changes where a bottle already in the cellar came from." },
+        { "kind": "better", "fr": "Statistiques : les bouteilles offertes ne comptent pas dans le total payé, mais dans les entrées.", "en": "Stats: gifted bottles don't count towards the amount paid, but do count as bottles in." }
+      ]
+    },
+    {
+      "version": 46,
+      "date": "2026-12-08",
+      "items": [
+        { "kind": "new", "fr": "Les statistiques ont leur onglet « Stats » dans la barre du bas.", "en": "Stats now have their own \"Stats\" tab in the bottom bar." },
+        { "kind": "better", "fr": "Sur téléphone, la barre du bas garde des libellés lisibles avec six onglets.", "en": "On a phone, the bottom bar keeps readable labels with six tabs." }
+      ]
+    },
+    {
+      "version": 45,
+      "date": "2026-12-08",
+      "items": [
+        { "kind": "new", "fr": "Page Statistiques, avec un onglet Cave et un onglet Recettes, sur la période de son choix.", "en": "Stats page, with a Cellar tab and a Recipes tab, over the period of your choice." },
+        { "kind": "new", "fr": "Cave : composition, garde, achats et sorties, prix, les mieux notées et les plus bues.", "en": "Cellar: make-up, ageing, purchases and bottles drunk, prices, top-rated and most drunk." },
+        { "kind": "new", "fr": "Recettes : les plus cuisinées, les favorites oubliées, catégories et provenance, pour soi ou toute la famille.", "en": "Recipes: most cooked, forgotten favourites, categories and sources, for you or the whole family." }
+      ]
+    },
+    {
+      "version": 44,
+      "date": "2026-12-08",
+      "items": [
+        { "kind": "better", "fr": "Accessibilité : boutons plus faciles à toucher, repère visible au clavier, textes plus lisibles.", "en": "Accessibility: easier-to-tap buttons, visible keyboard focus and more readable text." },
+        { "kind": "new", "fr": "Retrait après cuisson : une équivalence comme « 1 tasse = 120 g » est retenue pour le produit.", "en": "Using up after cooking: an equivalence such as \"1 cup = 120 g\" is remembered for the product." },
+        { "kind": "new", "admin": true, "fr": "Restaurer toutes les données depuis une archive d'export, avec une copie de sécurité gardée 30 jours.", "en": "Restore all data from an export archive, with a safety copy kept for 30 days." }
+      ]
+    },
+    {
+      "version": 43,
+      "date": "2026-12-08",
+      "items": [
+        { "kind": "new", "fr": "Import : les recettes en anglais sont comprises (unités, portions, temps, intertitres).", "en": "Import: recipes written in English are understood (units, servings, times, headings)." },
+        { "kind": "new", "fr": "Nouvelles unités oz, lb et fl oz, converties en grammes et millilitres.", "en": "New oz, lb and fl oz units, converted to grams and millilitres." }
+      ]
+    },
+    {
+      "version": 42,
+      "date": "2026-12-06",
+      "items": [
+        { "kind": "new", "fr": "Hors ligne : la cave, le stock et toutes les recettes restent consultables sans réseau.", "en": "Offline: the cellar, the stock and all recipes stay available without a connection." },
+        { "kind": "new", "fr": "Sans réseau, on peut sortir ou ajouter une bouteille et changer une quantité : tout part au retour du réseau.", "en": "Offline, you can take out or add a bottle and change a quantity: it all syncs once you're back online." },
+        { "kind": "new", "fr": "Réglages › Hors ligne : ce que l'appareil garde, et les modifications en attente.", "en": "Settings › Offline: what the device keeps, and changes waiting to be sent." }
+      ]
+    },
+    {
+      "version": 41,
+      "date": "2026-12-06",
+      "items": [
+        { "kind": "new", "fr": "Notifications : une cloche sur l'Accueil signale produits sous le seuil, dates proches et vins à boire.", "en": "Notifications: a bell on Home flags products below threshold, near dates and wines to drink." },
+        { "kind": "new", "fr": "Un résumé du jour peut arriver sur le téléphone, à l'heure choisie.", "en": "A daily summary can arrive on your phone at the time you choose." },
+        { "kind": "new", "fr": "Réglages › Notifications : choisir les alertes reçues et envoyer un essai.", "en": "Settings › Notifications: pick which alerts you get and send a test." }
+      ]
+    },
+    {
+      "version": 40,
+      "date": "2026-12-06",
+      "items": [
+        { "kind": "better", "fr": "La jauge de la bouteille entamée est plus grande, sur deux lignes à droite.", "en": "The opened-bottle gauge is bigger, spanning two lines on the right." }
+      ]
+    },
+    {
+      "version": 39,
+      "date": "2026-12-06",
+      "items": [
+        { "kind": "better", "fr": "Haut de la fiche d'une bouteille sans répétitions : le type seul au-dessus de la note.", "en": "Top of the bottle page without repetition: just the type above the rating." },
+        { "kind": "better", "fr": "Le nombre d'avis s'affiche quand la note est une moyenne, et la jauge rejoint la ligne de la quantité.", "en": "The number of reviews shows when the rating is an average, and the gauge joins the quantity line." }
+      ]
+    },
+    {
+      "version": 38,
+      "date": "2026-12-05",
+      "items": [
+        { "kind": "better", "fr": "Toucher la note d'une bouteille ouvre l'onglet Avis.", "en": "Tapping a bottle's rating opens the Reviews tab." },
+        { "kind": "better", "fr": "Fiche d'une bouteille plus compacte sur téléphone.", "en": "More compact bottle page on a phone." },
+        { "kind": "better", "fr": "Sur ordinateur, la fiche d'une bouteille s'affiche sur deux colonnes.", "en": "On a computer, the bottle page uses two columns." }
+      ]
+    },
+    {
+      "version": 37,
+      "date": "2026-12-05",
+      "items": [
+        { "kind": "better", "fr": "Choisir le niveau d'une bouteille entamée ferme aussitôt sa feuille.", "en": "Choosing an opened bottle's level now closes its panel straight away." },
+        { "kind": "better", "fr": "Fiche d'une bouteille : onglets Description et Notes séparés, dans un nouvel ordre.", "en": "Bottle page: separate Description and Notes tabs, in a new order." }
+      ]
+    },
+    {
+      "version": 36,
+      "date": "2026-12-05",
+      "items": [
+        { "kind": "better", "fr": "Fiche d'une bouteille repensée : note du foyer en étoiles et quantité sur une ligne, en haut.", "en": "Bottle page redesigned: household star rating and quantity on one line at the top." },
+        { "kind": "better", "fr": "Les détails en cases sur deux colonnes, puis des onglets Rangement, Notes, Avis et Recettes.", "en": "Details in two columns, then Storage, Notes, Reviews and Recipes tabs." },
+        { "kind": "better", "fr": "« À racheter » devient un signet dans l'en-tête de la fiche.", "en": "\"To rebuy\" becomes a bookmark in the page header." }
+      ]
+    },
+    {
+      "version": 35,
+      "date": "2026-12-05",
+      "items": [
+        { "kind": "better", "fr": "Fiche d'une bouteille : tous les détails réunis dans un seul bloc « Détails », ouvert d'office.", "en": "Bottle page: all details gathered in a single \"Details\" block, open by default." }
+      ]
+    },
+    {
+      "version": 34,
+      "date": "2026-12-05",
+      "items": [
+        { "kind": "better", "fr": "Fiche d'une bouteille : quantité en haut, et « − » ou « + » sort ou ajoute une bouteille aussitôt.", "en": "Bottle page: quantity at the top, and \"−\" or \"+\" removes or adds a bottle straight away." },
+        { "kind": "better", "fr": "Les autres informations de la fiche sont rangées en blocs repliables.", "en": "The rest of the bottle page is arranged in folding blocks." },
+        { "kind": "better", "fr": "Le bouton de la bouteille entamée ouvre directement son niveau.", "en": "The opened-bottle button goes straight to its level." }
+      ]
+    },
+    {
+      "version": 33,
+      "date": "2026-12-05",
+      "items": [
+        { "kind": "new", "fr": "Cave : liste « À racheter », commune au foyer et jamais envoyée à Listo.", "en": "Cellar: a \"To rebuy\" list, shared by the household and never sent to Listo." },
+        { "kind": "new", "fr": "Les vins à racheter sont groupés par lieu d'achat ou producteur, et la liste se copie.", "en": "Wines to rebuy are grouped by where you bought them or by producer, and the list can be copied." },
+        { "kind": "new", "fr": "Nouvelle tuile d'accueil « À racheter ».", "en": "New \"To rebuy\" Home tile." }
+      ]
+    },
+    {
+      "version": 32,
+      "date": "2026-12-05",
+      "items": [
+        { "kind": "new", "fr": "Un envoi à Listo qui échoue est gardé et repart tout seul dès que Listo répond.", "en": "A Listo send that fails is kept and goes out on its own as soon as Listo answers." },
+        { "kind": "better", "fr": "Après un scan, le nom Open Food Facts est proposé dans la langue du compte.", "en": "After a scan, the Open Food Facts name is offered in your account's language." },
+        { "kind": "new", "admin": true, "fr": "Administration › Réglages : sortir « émincé », « en rondelles »… du nom des ingrédients déjà enregistrés.", "en": "Administration › Settings: move \"sliced\", \"chopped\"… out of saved ingredient names." }
+      ]
+    },
+    {
+      "version": 31,
+      "date": "2026-12-05",
+      "items": [
+        { "kind": "new", "fr": "Accords recette ↔ vin : la recette propose des bouteilles de la cave, et le vin des recettes.", "en": "Recipe ↔ wine pairing: a recipe suggests bottles from the cellar, and a wine suggests recipes." },
+        { "kind": "new", "fr": "Les familles de plat d'une recette se corrigent pour affiner les accords.", "en": "A recipe's dish types can be corrected to fine-tune the pairings." },
+        { "kind": "new", "fr": "Filtre « Avec mon stock » : les recettes faisables avec ce qu'on a, ou à 1 ou 2 ingrédients près.", "en": "\"With my stock\" filter: recipes you can make with what you have, or with 1 or 2 items missing." },
+        { "kind": "new", "fr": "Tuile « Avec mon stock » ; les recettes qui utilisent un produit bientôt périmé passent devant.", "en": "\"With my stock\" tile; recipes using a product that expires soon come first." }
+      ]
+    },
+    {
+      "version": 30,
+      "date": "2026-12-05",
+      "items": [
+        { "kind": "better", "admin": true, "fr": "Sécurité de l'installation : une clé maîtresse à part, et tous les autres secrets gardés chiffrés.", "en": "Installation security: a separate master key, with every other secret kept encrypted." },
+        { "kind": "new", "admin": true, "fr": "Le secret de connexion du fournisseur d'identité se saisit dans Administration › Réglages.", "en": "The identity provider's sign-in secret is entered in Administration › Settings." }
+      ]
+    },
+    {
+      "version": 29,
+      "date": "2026-12-05",
+      "items": [
+        { "kind": "better", "fr": "Les réglages de la cave passent dans Réglages › Modules › Cave.", "en": "Cellar settings move to Settings › Modules › Cellar." },
+        { "kind": "better", "fr": "Lecture des étiquettes : un simple interrupteur, et le choix du lecteur seulement s'il y en a deux.", "en": "Label reading: a simple switch, with a choice of reader only when there are two." },
+        { "kind": "fix", "fr": "Le formulaire d'un spiritueux n'affiche plus « whisky.fr » à côté de chaque champ.", "en": "The spirit form no longer shows \"whisky.fr\" next to every field." }
+      ]
+    },
+    {
+      "version": 28,
+      "date": "2026-12-05",
+      "items": [
+        { "kind": "new", "fr": "La Maison du Whisky : description et notes de dégustation reprises, et fiche mise à jour en un geste.", "en": "La Maison du Whisky: description and tasting notes are imported, and a bottle updates in one tap." },
+        { "kind": "better", "fr": "Fiche d'un spiritueux : la source n'apparaît plus qu'une fois, en bas de la fiche.", "en": "Spirit page: the source now appears only once, at the bottom." },
+        { "kind": "fix", "fr": "Les étoiles pour noter un vin ou un spiritueux donnent bien la note touchée.", "en": "The rating stars for a wine or spirit now give the rating you tapped." }
+      ]
+    },
+    {
+      "version": 27,
+      "date": "2026-12-05",
+      "items": [
+        { "kind": "new", "fr": "Spiritueux : fiches propres au whisky, au rhum et au gin, avec notes de dégustation de référence.", "en": "Spirits: dedicated details for whisky, rum and gin, with reference tasting notes." },
+        { "kind": "new", "fr": "Le niveau d'une bouteille entamée se suit par quarts, avec une jauge et un filtre « Entamées ».", "en": "Track an opened bottle's level in quarters, with a gauge and an \"Opened\" filter." },
+        { "kind": "new", "fr": "Ajouter un spiritueux en collant l'adresse de sa fiche La Maison du Whisky.", "en": "Add a spirit by pasting the address of its La Maison du Whisky page." }
+      ]
+    },
+    {
+      "version": 26,
+      "date": "2026-12-05",
+      "items": [
+        { "kind": "better", "fr": "Fiche recette : note, commentaire et « J'ai cuisiné » réunis dans une seule carte, rien qu'à soi.", "en": "Recipe page: rating, comment and \"I cooked this\" gathered in one personal card." },
+        { "kind": "better", "fr": "Le lien vers la recette d'origine passe en bas de la fiche.", "en": "The link to the original recipe moves to the bottom of the page." }
+      ]
+    },
+    {
+      "version": 25,
+      "date": "2026-12-05",
+      "items": [
+        { "kind": "better", "fr": "Fiche recette resserrée : sur téléphone, les premiers ingrédients se voient sans défiler.", "en": "Tighter recipe page: on a phone, the first ingredients show without scrolling." },
+        { "kind": "better", "fr": "Textes d'aide réduits à l'essentiel ; les détails sont dans le guide.", "en": "Help text cut down to the essentials; the details are in the guide." },
+        { "kind": "better", "fr": "Listo se replie dans Réglages › Connexions, comme les autres services.", "en": "Listo folds away in Settings › Connections, like the other services." },
+        { "kind": "better", "admin": true, "fr": "Administration › Réglages : le modèle de la maison dans un bloc repliable.", "en": "Administration › Settings: the household model now sits in a folding block." }
+      ]
+    },
+    {
+      "version": 24,
+      "date": "2026-12-05",
+      "items": [
+        { "kind": "new", "fr": "Chacun relie son service d'IA (ChatGPT, Claude, Mistral, Gemini…) pour lire les étiquettes.", "en": "Everyone can link their own AI service (ChatGPT, Claude, Mistral, Gemini…) to read labels." },
+        { "kind": "better", "fr": "Lecture des étiquettes : chacun choisit dans les réglages de la cave qui lit ses photos.", "en": "Label reading: everyone chooses in the cellar settings who reads their photos." },
+        { "kind": "new", "admin": true, "fr": "Le modèle de la maison se règle dans Administration, désormais en deux onglets : Comptes et Réglages.", "en": "The household model is set in Administration, now split into two tabs: Accounts and Settings." },
+        { "kind": "new", "fr": "Nouvelle couleur d'accent Graphite ; l'apparence a sa propre page dans Mon compte.", "en": "New Graphite accent colour; Appearance gets its own page in My account." }
+      ]
+    },
+    {
+      "version": 23,
+      "date": "2026-12-05",
+      "items": [
+        { "kind": "better", "fr": "Plus de place à l'écran : bandeau du haut et barre de menu plus près des bords.", "en": "More room on screen: the top banner and menu bar sit closer to the edges." },
+        { "kind": "better", "fr": "Style plus sobre comme dans Listo : coins moins arrondis, en-têtes de même hauteur partout.", "en": "A calmer style as in Listo: softer corners and headers of the same height everywhere." },
+        { "kind": "better", "fr": "Réglages › Connexions : chaque service se replie et donne son état en une ligne.", "en": "Settings › Connections: each service folds away and shows its status in one line." }
+      ]
+    },
+    {
+      "version": 22,
+      "date": "2026-12-05",
+      "items": [
+        { "kind": "new", "fr": "La Cave arrive : vins et spiritueux par foyer, avec emplacements, casiers, avis et dégustations.", "en": "The Cellar arrives: wines and spirits per household, with locations, racks, reviews and tastings." },
+        { "kind": "new", "fr": "Ajouter une bouteille par photo de l'étiquette, code-barres ou à la main, avec relecture avant d'enregistrer.", "en": "Add a bottle from a label photo, a barcode or by hand, reviewed before saving." },
+        { "kind": "new", "fr": "GrapeMinds complète la fiche d'un vin, avec sa clé personnelle dans Réglages › Connexions.", "en": "GrapeMinds fills in a wine's details, using your own key in Settings › Connections." },
+        { "kind": "new", "fr": "Tuiles « À boire » et « Dernières dégustations » ; la Cave prend sa place dans la barre du bas.", "en": "\"Ready to drink\" and \"Latest tastings\" tiles; the Cellar gets its spot in the bottom bar." }
+      ]
+    },
+    {
+      "version": 21,
+      "date": "2026-12-05",
+      "items": [
+        { "kind": "fix", "fr": "Sur iPhone, la connexion à Listo depuis l'application installée revient bien dans Popote.", "en": "On iPhone, connecting Listo from the installed app now comes back to Popote." },
+        { "kind": "fix", "fr": "Retrait après cuisson : si les unités diffèrent, la quantité est demandée dans l'unité du stock.", "en": "Using up after cooking: when units differ, you're asked for the amount in the stock's unit." },
+        { "kind": "fix", "fr": "Guide Listo : la confirmation se fait par mot de passe ou par le fournisseur d'identité, selon le compte.", "en": "Listo guide: confirmation uses a password or the identity provider, depending on the account." }
+      ]
+    },
+    {
+      "version": 20,
+      "date": "2026-12-04",
+      "items": [
+        { "kind": "better", "fr": "Tuiles de l'accueil : la largeur et le contenu (photo, nombre d'éléments) se règlent séparément.", "en": "Home tiles: width and content (photo, number of items) are set separately." },
+        { "kind": "new", "fr": "À propos : la version en service et la vérification des mises à jour.", "en": "About: the running version and a check for updates." },
+        { "kind": "fix", "fr": "La taille de la tuile Recherche se règle enfin.", "en": "The Search tile's size can now be changed." }
+      ]
+    },
+    {
+      "version": 19,
+      "date": "2026-12-04",
+      "items": [
+        { "kind": "better", "fr": "Réglages › Accueil : chaque tuile s'ouvre pour régler sa taille, et un interrupteur l'affiche ou la masque.", "en": "Settings › Home: tap a tile to set its size, and use its switch to show or hide it." },
+        { "kind": "new", "fr": "Un aperçu de l'accueil en haut de la page ; les tuiles masquées restent sous « Autres tuiles ».", "en": "A preview of Home at the top of the page; hidden tiles wait under \"Other tiles\"." }
+      ]
+    },
+    {
+      "version": 18,
+      "date": "2026-12-04",
+      "items": [
+        { "kind": "better", "fr": "Réglages réorganisés comme dans Listo : Mon compte, Général, Aide et À propos.", "en": "Settings reorganised as in Listo: My account, General, Help and About." },
+        { "kind": "new", "admin": true, "fr": "L'administrateur choisit les modules que chaque compte peut utiliser.", "en": "The administrator chooses which modules each account can use." },
+        { "kind": "new", "fr": "L'application et son guide d'utilisation (Réglages › Aide) existent en anglais.", "en": "The app and its user guide (Settings › Help) are now available in English." }
+      ]
+    },
+    {
+      "version": 17,
+      "date": "2026-12-04",
+      "items": [
+        { "kind": "better", "fr": "Envoi à Listo : fenêtre plus compacte, et le nom du produit se modifie avant l'envoi.", "en": "Send to Listo: a more compact window, and you can rename a product before sending." },
+        { "kind": "better", "fr": "Le nom choisi et la liste sont retenus pour la fois suivante.", "en": "The chosen name and list are remembered for next time." },
+        { "kind": "better", "fr": "Import : « 1 oignon émincé » donne l'ingrédient « oignon », avec la précision « émincé ».", "en": "Import: \"1 sliced onion\" becomes the ingredient \"onion\", with \"sliced\" as the preparation." }
+      ]
+    },
+    {
+      "version": 16,
+      "date": "2026-12-04",
+      "items": [
+        { "kind": "new", "fr": "« Envoyer à Listo » : les courses partent dans vos listes Listo, chaque produit dans la liste choisie.", "en": "\"Send to Listo\": shopping goes to your Listo lists, each product to the list you choose." },
+        { "kind": "new", "fr": "Accueil : tuiles « Bientôt périmés », « Sous le seuil » et « Scanner un produit ».", "en": "Home: \"Expiring soon\", \"Below threshold\" and \"Scan a product\" tiles." },
+        { "kind": "new", "fr": "Copier la liste de courses depuis une recette ou les filtres « Sous le seuil » et « Habituels ».", "en": "Copy the shopping list from a recipe or from the \"Below threshold\" and \"Regulars\" filters." },
+        { "kind": "better", "fr": "La recherche trouve aussi les produits du stock, avant les recettes.", "en": "Search now finds stock products too, before recipes." }
+      ]
+    },
+    {
+      "version": 15,
+      "date": "2026-12-04",
+      "items": [
+        { "kind": "new", "fr": "Foyers : chacun crée ou rejoint un foyer ; le propriétaire règle qui voit ou modifie le stock et la cave.", "en": "Households: create or join one; the owner decides who can see or change the stock and the cellar." },
+        { "kind": "new", "fr": "Stock : produits et lots datés par emplacement, avec alertes « Bientôt périmés » et « Sous le seuil ».", "en": "Stock: products and dated batches by location, with \"Expiring soon\" and \"Below threshold\" alerts." },
+        { "kind": "new", "fr": "Ajout par scan du code-barres, avec fiche préremplie par Open Food Facts, ou par saisie rapide.", "en": "Add items by scanning the barcode, pre-filled from Open Food Facts, or by quick entry." },
+        { "kind": "new", "fr": "« Que me manque-t-il ? » compare une recette au stock ; le retrait après cuisson met le stock à jour.", "en": "\"What am I missing?\" checks a recipe against the stock; using up after cooking updates the stock." }
+      ]
+    },
+    {
+      "version": 14,
+      "date": "2026-12-04",
+      "items": [
+        { "kind": "fix", "fr": "Après une mise à jour, la page ne se recharge plus en boucle.", "en": "After an update, the page no longer reloads endlessly." },
+        { "kind": "better", "admin": true, "fr": "Une erreur de configuration est expliquée clairement dans le journal du serveur.", "en": "A configuration error is now clearly explained in the server log." }
+      ]
+    },
+    {
+      "version": 13,
+      "date": "2026-12-04",
+      "items": [
+        { "kind": "better", "fr": "La couleur d'accent teinte tout l'écran : fond, surfaces et barre du navigateur.", "en": "The accent colour now tints the whole screen: background, surfaces and browser bar." },
+        { "kind": "better", "fr": "Plus de zoom involontaire en touchant deux fois l'écran ; le zoom à deux doigts reste possible.", "en": "No more accidental zoom on double tap; pinch-to-zoom still works." }
+      ]
+    },
+    {
+      "version": 12,
+      "date": "2026-12-04",
+      "items": [
+        { "kind": "new", "admin": true, "fr": "Comptes avec mot de passe, créés par l'administrateur ; le fournisseur d'identité devient facultatif.", "en": "Password accounts, created by the administrator; the identity provider becomes optional." },
+        { "kind": "new", "fr": "Double authentification facultative pour chacun, avec des codes de secours.", "en": "Optional two-factor authentication for everyone, with backup codes." },
+        { "kind": "better", "admin": true, "fr": "Réglages de l'installation renommés et simplifiés : plus aucune clé à fournir.", "en": "Installation settings renamed and simplified: no keys to provide any more." }
+      ]
+    },
+    {
+      "version": 11,
+      "date": "2026-12-04",
+      "items": [
+        { "kind": "better", "admin": true, "fr": "Les explications d'installation valent pour tout fournisseur d'identité.", "en": "The setup instructions now work with any identity provider." }
+      ]
+    },
+    {
+      "version": 10,
+      "date": "2026-12-04",
+      "items": [
+        { "kind": "better", "admin": true, "fr": "Installation simplifiée : un seul fichier de configuration suffit.", "en": "Simpler installation: a single configuration file is enough." }
+      ]
+    },
+    {
+      "version": 9,
+      "date": "2026-12-04",
+      "items": [
+        { "kind": "new", "fr": "Exporter ses données : une archive avec les recettes et leurs photos (Réglages › Mes données).", "en": "Export your data: an archive with the recipes and their photos (Settings › My data)." },
+        { "kind": "new", "admin": true, "fr": "L'administrateur peut exporter les données de toute la famille.", "en": "The administrator can export the whole family's data." }
+      ]
+    },
+    {
+      "version": 8,
+      "date": "2026-12-04",
+      "items": [
+        { "kind": "new", "fr": "Importer une recette depuis le lien d'une page ou un texte copié-collé.", "en": "Import a recipe from a web page link or from pasted text." },
+        { "kind": "new", "fr": "Une recette importée se relit avant d'être enregistrée : les points douteux sont signalés.", "en": "An imported recipe is reviewed before saving: anything uncertain is flagged." },
+        { "kind": "new", "fr": "Sur Android, partager une page vers l'application lance l'import.", "en": "On Android, sharing a page to the app starts the import." }
+      ]
+    },
+    {
+      "version": 7,
+      "date": "2026-12-04",
+      "items": [
+        { "kind": "new", "fr": "Mise en page pour tablette et ordinateur, avec un menu sur le côté.", "en": "Layout for tablet and computer, with a side menu." },
+        { "kind": "new", "fr": "Sur ordinateur, la liste des recettes reste à gauche et la fiche s'ouvre à droite.", "en": "On a computer, the recipe list stays on the left and the recipe opens on the right." },
+        { "kind": "better", "fr": "Sur une tablette en paysage, le mode cuisine montre l'étape et les ingrédients côte à côte.", "en": "On a tablet in landscape, cooking mode shows the step and the ingredients side by side." },
+        { "kind": "better", "fr": "L'accueil se personnalise désormais dans Réglages › Accueil.", "en": "Home is now customised in Settings › Home." }
+      ]
+    },
+    {
+      "version": 6,
+      "date": "2026-12-04",
+      "items": [
+        { "kind": "better", "fr": "Cave à vin et cave à spiritueux deviennent un seul module « Cave », encore à venir.", "en": "Wine cellar and spirits cellar become a single \"Cellar\" module, still to come." }
+      ]
+    },
+    {
+      "version": 5,
+      "date": "2026-12-04",
+      "items": [
+        { "kind": "new", "fr": "Mode cuisine : une étape à la fois en grand, avec ses ingrédients à cocher.", "en": "Cooking mode: one large step at a time, with its ingredients to tick off." },
+        { "kind": "new", "fr": "Les minuteurs continuent d'une page à l'autre et sonnent à zéro ; l'écran reste allumé.", "en": "Timers keep running from page to page and ring at zero; the screen stays on." },
+        { "kind": "new", "fr": "L'application s'installe sur le téléphone, et les recettes déjà ouvertes restent lisibles hors ligne.", "en": "The app can be installed on your phone, and recipes you've opened stay readable offline." }
+      ]
+    },
+    {
+      "version": 4,
+      "date": "2026-12-04",
+      "items": [
+        { "kind": "new", "fr": "Accueil à tuiles : recherche, recette du jour, favorites, récentes et ajout rapide.", "en": "Tile-based Home: search, recipe of the day, favourites, recent recipes and a quick add." },
+        { "kind": "new", "fr": "La recette du jour est la même pour toute la famille et ne revient pas avant 30 jours.", "en": "The recipe of the day is the same for the whole family and won't come back for 30 days." },
+        { "kind": "new", "fr": "L'accueil se personnalise : déplacer, redimensionner, ajouter ou retirer des tuiles.", "en": "Customise Home: move, resize, add or remove tiles." }
+      ]
+    },
+    {
+      "version": 3,
+      "date": "2026-12-04",
+      "items": [
+        { "kind": "new", "fr": "Recettes : ingrédients par groupes, étapes avec photo et minuteur.", "en": "Recipes: ingredients in groups, steps with a photo and a timer." },
+        { "kind": "new", "fr": "« Pour combien ? » recalcule les quantités ; la version adaptée peut devenir une variante.", "en": "\"How many?\" rescales the quantities; the adjusted version can be saved as a variant." },
+        { "kind": "new", "fr": "Chacun a ses favorites, sa note, son commentaire et ses dates « cuisinée le ».", "en": "Everyone has their own favourites, rating, comment and \"cooked on\" dates." },
+        { "kind": "new", "fr": "Recherche dans les titres, ingrédients et étiquettes, avec filtres et tris.", "en": "Search titles, ingredients and tags, with filters and sorting." }
+      ]
+    },
+    {
+      "version": 2,
+      "date": "2026-12-04",
+      "items": [
+        { "kind": "new", "fr": "Chacun se connecte avec son propre compte, par le fournisseur d'identité de la maison.", "en": "Everyone signs in with their own account, through the household's identity provider." },
+        { "kind": "new", "fr": "Thème clair, sombre ou automatique, et une couleur d'accent au choix pour chacun.", "en": "Light, dark or automatic theme, and an accent colour of your choice." },
+        { "kind": "new", "fr": "Chacun active les modules qu'il utilise ; deux étapes d'accueil guident la première connexion.", "en": "Everyone turns on the modules they use; a two-step welcome guides your first sign-in." }
+      ]
+    },
+    {
+      "version": 1,
+      "date": "2026-12-04",
+      "items": [
+        { "kind": "new", "fr": "Première version de Popote & Cellier.", "en": "First version of Popote & Cellier." }
+      ]
+    }
+  ]
+}

@@ -60,6 +60,7 @@ docker build -t popote-cellier .
 - **Validation** : aucune action à effet de bord sur des données (déduction, envoi vers un service tiers) sans confirmation de l'utilisateur.
 - **Modules** : chaque module fonctionnel peut être désactivé par utilisateur ; le code d'un module ne suppose jamais qu'un autre est actif.
 - **Guide d'utilisation** : toute fonction visible nouvelle ou changée met à jour sa page dans `web/guide/fr/` (et le sommaire `index.md`). Captures en WebP, sur des données inventées, 780 px de large au plus.
+- **Quoi de neuf** : chaque PR ajoute en tête de `web/changelog.json` une entrée dont `version` est son numéro de PR, avec des lignes courtes en français et en anglais, sans rien d'interne (`admin: true` pour une ligne réservée à l'administrateur). Le workflow `Tests` vérifie que la première entrée porte le numéro de la PR.
 - **Tests** : toute fonction ou route nouvelle a ses tests ; `python -m pytest` passe avant chaque PR.
 - **Langue du code** : noms en anglais, commentaires, messages de commit et PR en français.
 

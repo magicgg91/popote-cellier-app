@@ -1,11 +1,12 @@
 """Version de l'image et vérification d'une mise à jour (Réglages › À propos)."""
 
+import json
 from datetime import timedelta
 
 import httpx
 import pytest
 
-from app import __version__, updates
+from app import __version__, changelog, updates
 
 SHA = "91bf53c0d6e2a4b8c1f0e9d8c7b6a5f4e3d2c1b0"
 ENV = {"POPOTE_COMMIT": SHA, "POPOTE_SOURCE": "exemple/popote"}
@@ -118,3 +119,122 @@ def test_setting_off(tmp_path):
 
     assert make_settings(tmp_path).update_check is True
     assert make_settings(tmp_path, POPOTE_UPDATE_CHECK="off").update_check is False
+
+
+# --- Prochaine version (admin) : journal de la dernière image publiée.
+
+NEXT = "a" * 40
+
+
+def remote_entries(*versions):
+    return {"entries": [{"version": v, "date": "2026-12-20", "items": [{"kind": "new", "fr": f"Nouveauté {v}.", "en": f"New {v}."}]} for v in versions]}
+
+
+def next_github(monkeypatch, head=NEXT, compare="ahead", remote=None, status=200, raw=None):
+    """Faux GitHub pour la prochaine version : dernier passage de l'image, comparaison, journal."""
+    calls = []
+
+    def handler(request):
+        url = str(request.url)
+        calls.append(url)
+        if status != 200:
+            return httpx.Response(status, headers={"Location": "https://ailleurs.example/"})
+        if "/actions/workflows/docker.yml/runs" in url:
+            return httpx.Response(200, json={"workflow_runs": [{"head_sha": head}]})
+        if "/compare/" in url:
+            return httpx.Response(200, json={"status": compare, "ahead_by": 2 if compare == "ahead" else 0})
+        if "/contents/web/changelog.json" in url:
+            assert request.headers["Accept"] == "application/vnd.github.raw"
+            return httpx.Response(200, content=raw if raw is not None else json.dumps(remote or remote_entries(51, 50, 49)).encode())
+        return httpx.Response(404)
+
+    monkeypatch.setattr(updates, "transport", httpx.MockTransport(handler))
+    return calls
+
+
+@pytest.fixture
+def installed_49(monkeypatch):
+    monkeypatch.setattr(changelog, "installed", lambda: changelog.clean_changelog(remote_entries(49, 48)))
+
+
+def test_next_release_available(monkeypatch, installed_49):
+    calls = next_github(monkeypatch)
+    result = updates.next_release(True, env=ENV)
+    assert result["status"] == "available" and result["checked_at"]
+    assert [e["version"] for e in result["entries"]] == [51, 50]
+    assert calls[0].startswith("https://api.github.com/repos/exemple/popote/actions/workflows/docker.yml/runs?branch=main&status=success")
+    assert calls[1] == f"https://api.github.com/repos/exemple/popote/compare/{SHA}...{NEXT}"
+    assert calls[2] == f"https://api.github.com/repos/exemple/popote/contents/web/changelog.json?ref={NEXT}"
+
+
+def test_next_release_at_most_ten(monkeypatch, installed_49):
+    next_github(monkeypatch, remote=remote_entries(*range(70, 49, -1)))
+    assert [e["version"] for e in updates.next_release(True, env=ENV)["entries"]] == list(range(70, 60, -1))
+
+
+def test_next_release_nothing_new(monkeypatch, installed_49):
+    calls = next_github(monkeypatch, head=SHA)
+    assert updates.next_release(True, env=ENV) | {"checked_at": ""} == {"status": "none", "entries": [], "checked_at": ""}
+    assert len(calls) == 1
+    updates.forget()
+    next_github(monkeypatch, compare="behind")
+    assert updates.next_release(True, env=ENV)["status"] == "none"
+
+
+def test_next_release_broken_remote_changelog(monkeypatch, installed_49):
+    next_github(monkeypatch, raw=b'{"entries": [{"version": 50, "date": "2026-12-20", "items": [{"kind": "new", "fr": "<img>", "en": "x"}]}]}')
+    assert updates.next_release(True, env=ENV)["status"] == "none"
+    updates.forget()
+    next_github(monkeypatch, raw=b"pas du json")
+    assert updates.next_release(True, env=ENV) | {"checked_at": ""} == {"status": "none", "entries": [], "checked_at": ""}
+
+
+def test_next_release_too_big_or_redirected(monkeypatch, installed_49):
+    next_github(monkeypatch, raw=b" " * (updates.NEXT_MAX_BYTES + 1))
+    assert updates.next_release(True, env=ENV)["status"] == "unknown"
+    updates.forget()
+    calls = next_github(monkeypatch, status=302)
+    assert updates.next_release(True, env=ENV)["status"] == "unknown"
+    assert len(calls) == 1
+
+
+def test_next_release_disabled_dev_and_down(monkeypatch, installed_49):
+    calls = next_github(monkeypatch)
+    assert updates.next_release(False, env=ENV)["status"] == "disabled"
+    assert updates.next_release(True, env={})["status"] == "dev"
+    assert calls == []
+
+    def down(request):
+        raise httpx.ConnectError("injoignable")
+
+    monkeypatch.setattr(updates, "transport", httpx.MockTransport(down))
+    assert updates.next_release(True, env=ENV)["status"] == "unknown"
+
+
+def test_next_release_kept_an_hour(monkeypatch, installed_49):
+    calls = next_github(monkeypatch)
+    start = updates.now()
+    monkeypatch.setattr(updates, "now", lambda: start)
+    updates.next_release(True, env=ENV)
+    assert len(calls) == 3
+    updates.next_release(True, env=ENV)
+    # « Vérifier maintenant » dans la minute : réponse gardée.
+    updates.next_release(True, force=True, env=ENV)
+    assert len(calls) == 3
+    monkeypatch.setattr(updates, "now", lambda: start + timedelta(minutes=2))
+    updates.next_release(True, force=True, env=ENV)
+    assert len(calls) == 6
+    monkeypatch.setattr(updates, "now", lambda: start + timedelta(minutes=50))
+    updates.next_release(True, env=ENV)
+    assert len(calls) == 6
+    monkeypatch.setattr(updates, "now", lambda: start + timedelta(minutes=63))
+    updates.next_release(True, env=ENV)
+    assert len(calls) == 9
+
+
+def test_api_next_release_admin(logged_client, monkeypatch, installed_49):
+    monkeypatch.setenv("POPOTE_COMMIT", SHA)
+    monkeypatch.setenv("POPOTE_SOURCE", "exemple/popote")
+    next_github(monkeypatch)
+    assert [e["version"] for e in logged_client.get("/api/changelog/next").json()["entries"]] == [51, 50]
+    assert logged_client.post("/api/changelog/next").json()["status"] == "available"

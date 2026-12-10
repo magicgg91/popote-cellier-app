@@ -14,7 +14,7 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import __version__, api, api_account, api_admin, api_cellar, api_export, api_home, api_households, api_import, api_listo, api_notifications, api_offline, api_recipes, api_restore, api_stats, api_stock, auth, keys, listo, notifications, photos, vision
+from . import __version__, api, api_account, api_admin, api_cellar, api_export, api_home, api_households, api_import, api_listo, api_notifications, api_offline, api_recipes, api_restore, api_stats, api_stock, auth, changelog, keys, listo, notifications, photos, vision
 from .config import Settings
 from .db import connect, get_db, migrate
 from .limiter import Limiter
@@ -172,6 +172,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.sealer = sealer
     app.state.limiter = Limiter()
     app.state.build = web_version()
+    # Journal « Quoi de neuf » : un fichier abîmé est une erreur de développement, le serveur ne démarre pas.
+    try:
+        changelog.installed()
+    except changelog.ChangelogError as error:
+        raise SystemExit(f"web/changelog.json refusé : {error}") from None
 
     @app.middleware("http")
     async def same_origin_only(request: Request, call_next):

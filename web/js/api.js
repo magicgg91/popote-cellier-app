@@ -134,6 +134,10 @@ export const adminAccept = (id, body) => api(`/api/admin/requests/${id}/accept`,
 export const adminRefuse = (id) => api(`/api/admin/requests/${id}/refuse`, { method: "POST" });
 export const adminGrantModule = (id, module, allowed) => api(`/api/admin/accounts/${id}/modules/${module}`, { method: "PUT", body: { allowed } });
 export const getAbout = () => api("/api/about");
+export const getChangelog = () => api("/api/changelog");
+export const markChangelog = (change) => api("/api/me/changelog", { method: "POST", body: change });
+export const getChangelogNext = () => api("/api/changelog/next");
+export const checkChangelogNext = () => api("/api/changelog/next", { method: "POST" });
 export const getUpdate = () => api("/api/about/update");
 export const checkUpdate = () => api("/api/about/update", { method: "POST" });
 

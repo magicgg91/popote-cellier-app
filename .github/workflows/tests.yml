@@ -20,3 +20,6 @@ jobs:
           cache-dependency-path: requirements*.txt
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest
+        env:
+          # Sur une PR : la première entrée de web/changelog.json doit porter ce numéro.
+          POPOTE_PR_NUMBER: ${{ github.event.pull_request.number }}

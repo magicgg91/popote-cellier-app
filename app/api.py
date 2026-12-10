@@ -5,9 +5,10 @@ from __future__ import annotations
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
-from . import updates, users
+from . import accounts, changelog, updates, users
+from .api_admin import admin_id
 from .auth import current_user_id
 from .db import get_db
 
@@ -48,6 +49,39 @@ def update_state(request: Request, user_id: int = Depends(current_user_id)) -> d
 def update_check_now(request: Request, user_id: int = Depends(current_user_id)) -> dict:
     """« Vérifier » : redemande à GitHub (au plus une fois par minute)."""
     return updates.check(request.app.state.settings.update_check, force=True)
+
+
+class ChangelogMark(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    seen: StrictInt | None = Field(default=None, ge=0)
+    dismissed: StrictInt | None = Field(default=None, ge=0)
+
+
+@router.get("/changelog")
+def changelog_entries(user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    """Réglages › À propos › Quoi de neuf : le journal de cette version, sans les lignes admin pour les autres."""
+    admin = bool(accounts.get(conn, user_id)["is_admin"])
+    entries = changelog.installed()
+    return {"entries": changelog.entries_for(entries, admin), "installed": changelog.latest(entries), **changelog.state(conn, user_id, admin)}
+
+
+@router.post("/me/changelog")
+def changelog_mark(body: ChangelogMark, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    """Page ouverte (seen) ou bandeau fermé (dismissed) ; vaut pour tous les appareils du compte."""
+    changelog.mark(conn, user_id, seen=body.seen, dismissed=body.dismissed)
+    return changelog.state(conn, user_id, bool(accounts.get(conn, user_id)["is_admin"]))
+
+
+@router.get("/changelog/next")
+def changelog_next(request: Request, _: int = Depends(admin_id)) -> dict:
+    """Admin : ce qu'apporte la prochaine version publiée (réponse gardée une heure)."""
+    return updates.next_release(request.app.state.settings.update_check)
+
+
+@router.post("/changelog/next")
+def changelog_next_now(request: Request, _: int = Depends(admin_id)) -> dict:
+    """« Vérifier maintenant » : au plus une fois par minute."""
+    return updates.next_release(request.app.state.settings.update_check, force=True)
 
 
 @router.patch("/me/settings")

@@ -58,3 +58,15 @@ Le serveur chiffre ses secrets (sessions, secret du fournisseur, clés d'API, do
 ## Aide et À propos
 
 **Aide** ouvre ce guide. **À propos** donne la version en service (un lien vers son code), et dit si une mise à jour est disponible : la vérification se fait toute seule, au plus toutes les six heures, et le bouton à côté la refait tout de suite. Pour mettre à jour, récupérez la nouvelle image et relancez le conteneur. La page mène aussi au projet sur GitHub, et donne la licence et la source des données des produits scannés (Open Food Facts).
+
+## Quoi de neuf
+
+Après chaque mise à jour, un bandeau en haut de l'**Accueil** dit que Popote a été mis à jour : « Voir les nouveautés » ouvre la liste, la croix le ferme jusqu'à la prochaine mise à jour. Le bandeau ne revient pas sur un compte qui vient d'être créé.
+
+![Le bandeau de l'Accueil après une mise à jour](images/quoi-de-neuf-accueil.webp)
+
+Tant que les nouveautés n'ont pas été lues, une pastille s'affiche sur l'onglet Réglages et sur la ligne **À propos**. **Réglages › À propos › Quoi de neuf** donne une section par mise à jour, la plus récente en tête, avec sa date ; chaque changement porte une étiquette **Nouveau**, **Amélioré** ou **Corrigé**, et « Votre version » marque celle qui est en service. Ouvrir la page éteint la pastille.
+
+![Réglages › À propos › Quoi de neuf, vu par l'administrateur](images/quoi-de-neuf.webp)
+
+L'administrateur voit aussi les changements qui ne concernent que lui (étiquette **Admin**) et, en tête, la **Prochaine version** : ce qu'apportera la mise à jour pas encore installée, lu sur GitHub au plus une fois par heure ; « Vérifier maintenant » relit tout de suite. Rien n'est jamais installé tout seul. La variable `POPOTE_UPDATE_CHECK=off` coupe cette lecture comme la vérification des mises à jour.

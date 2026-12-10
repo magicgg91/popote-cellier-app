@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import sqlite3
 
+from . import changelog
+
 # Modules fonctionnels. `available` passe à True quand le module est livré.
 MODULES: dict[str, bool] = {
     "recipes": True,
@@ -108,6 +110,8 @@ def profile(conn: sqlite3.Connection, user_id: int) -> dict:
             "onboarded": bool(user["onboarded"]),
         },
         "modules": modules(conn, user_id),
+        # « Quoi de neuf » : numéro le plus récent pour ce compte, vu et bandeau fermé.
+        "changelog": changelog.state(conn, user_id, bool(user["is_admin"])),
         # Liaison avec Listo : son état seulement (off : pas d'adresse ; none, connected, lost).
         "listo": {"status": listo_status(conn, user_id)},
     }
