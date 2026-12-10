@@ -1,5 +1,6 @@
 // Accueil : tuiles choisies par chaque personne.
 import { getHome, listoQueue, notificationCount } from "../api.js";
+import { changelogNews, rememberChangelog } from "../changelog.js";
 import { h, icon } from "../dom.js";
 import { getLocale, t, tn } from "../i18n.js";
 import { listoAvailable } from "../listo.js";
@@ -254,6 +255,38 @@ function listoBanner(queue) {
   return h("a", { class: "notice notice--warn home-banner", href: "#/reglages/connexions?listo" }, icon("clock"), h("span", { class: "spacer" }, text), icon("chev-r"));
 }
 
+// Bandeau « Popote a été mis à jour » : tout en haut, sans prendre le focus ; le ✕ le ferme pour ce numéro.
+function newsBanner(profile) {
+  if (!changelogNews(profile.changelog).banner) return null;
+  const latest = profile.changelog.latest;
+  const banner = h(
+    "div",
+    { class: "news-banner" },
+    icon("sparkle"),
+    // Tout le texte est le lien : une cible tactile assez grande.
+    h(
+      "a",
+      { class: "news-banner__text", href: "#/reglages/apropos/nouveautes" },
+      h("span", { class: "news-banner__title" }, t("changelog.banner.title")),
+      h("span", { class: "news-banner__link" }, t("changelog.banner.link")),
+    ),
+    h(
+      "button",
+      {
+        type: "button",
+        class: "icon-btn icon-btn--flat",
+        "aria-label": t("changelog.banner.close"),
+        onClick: () => {
+          banner.remove();
+          rememberChangelog(profile, { dismissed: latest });
+        },
+      },
+      icon("close"),
+    ),
+  );
+  return banner;
+}
+
 export async function homeView({ profile }) {
   const [data, , queue] = await Promise.all([
     getHome(todayIso()), loadMeta(), listoAvailable(profile) ? listoQueue().catch(() => null) : null,
@@ -293,6 +326,7 @@ export async function homeView({ profile }) {
     }
   });
   return [
+    newsBanner(profile),
     h(
       "header",
       { class: "page-head" },

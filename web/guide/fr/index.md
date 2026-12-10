@@ -7,7 +7,7 @@ Ce guide suit la version installée de l'application et se lit aussi sans résea
 ## Pour commencer
 
 - [Premiers pas](premiers-pas.md) : se connecter, se repérer, installer l'application sur le téléphone, s'en servir hors ligne.
-- [Réglages](reglages.md) : mon compte (sécurité, apparence, langue, connexions, export de mes données), accueil, modules, à propos.
+- [Réglages](reglages.md) : mon compte (sécurité, apparence, langue, connexions, export de mes données), accueil, modules, à propos, quoi de neuf.
 - [Les notifications](notifications.md) : la cloche de l'accueil, ce qui est signalé, le résumé du jour sur le téléphone.
 - [Les statistiques](statistiques.md) : la cave et les recettes en chiffres, sur 3 mois, 12 mois ou depuis le début.
 - [Sans réseau](hors-ligne.md) : ce qui reste consultable, les modifications notées sur le téléphone et envoyées au retour du réseau, Réglages › Hors ligne.

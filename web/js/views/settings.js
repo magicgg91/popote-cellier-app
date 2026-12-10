@@ -1,9 +1,13 @@
 // Réglages, sur le modèle de Listo : carte du compte, Général, Informations ;
 // puis Mon compte, Modules et À propos.
 import { checkUpdate, getAbout, getAccount, getUpdate } from "../api.js";
+import { changelogNews } from "../changelog.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { getLocale, t } from "../i18n.js";
 import { accentPicker, moduleSwitch, MODULE_ICONS, segmentedChoice, THEMES, themePicker } from "../components.js";
+
+// Pastille « nouveautés à lire » : décorative, le texte voisin le dit.
+export const newDot = () => h("span", { class: "dot-new", "aria-hidden": "true" });
 
 export function linkRow(href, iconName, title, hint, extra = null) {
   return h(
@@ -56,6 +60,7 @@ function identity(user, sub, { link = false } = {}) {
 export function settingsView({ profile }) {
   const { user, modules } = profile;
   const used = modules.filter((module) => module.allowed).map((module) => t(`module.${module.id}`));
+  const unread = changelogNews(profile.changelog).badge;
   return [
     h("header", { class: "page-head" }, h("h1", { class: "title page-head__text" }, t("settings.title"))),
     h(
@@ -83,7 +88,7 @@ export function settingsView({ profile }) {
           "div",
           { class: "group" },
           linkRow("#/aide", "help", t("help.title"), t("help.guide.hint")),
-          linkRow("#/reglages/apropos", "info", t("about.title"), null),
+          linkRow("#/reglages/apropos", "info", t("about.title"), unread && t("changelog.unread"), unread && newDot()),
         ),
       ),
     ),
@@ -219,7 +224,7 @@ export function modulesView({ profile, changeModule }) {
 const outside = { target: "_blank", rel: "noopener noreferrer" };
 
 // « il y a 18 min », dans la langue de l'interface.
-function since(iso) {
+export function since(iso) {
   const minutes = Math.round((Date.now() - Date.parse(iso)) / 60000);
   if (!(minutes >= 1)) return t("about.update.now");
   const format = new Intl.RelativeTimeFormat(getLocale(), { numeric: "auto", style: "short" });
@@ -230,8 +235,9 @@ function since(iso) {
 
 // Réglages › À propos, sur le modèle de Listo : version (le commit de l'image), état de la mise à jour,
 // liens vers l'auteur et le projet, licence et crédits.
-export async function aboutView() {
+export async function aboutView({ profile }) {
   const about = await getAbout();
+  const unread = changelogNews(profile.changelog).badge;
   const state = h("span", { class: "about-update", "aria-live": "polite" });
 
   function showUpdate(update, checking = false) {
@@ -287,6 +293,7 @@ export async function aboutView() {
         "div",
         { class: "group" },
         h("div", { class: "row about-version" }, h("span", { class: "row__main row__title" }, t("about.version.prefix"), version), state),
+        linkRow("#/reglages/apropos/nouveautes", "sparkle", t("changelog.title"), t(unread ? "changelog.unread" : "changelog.hint"), unread && newDot()),
         h(
           "div",
           { class: "row about-links" },

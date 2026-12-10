@@ -29,6 +29,7 @@ const OFFLINE_META = "/offline-meta";
 const SHELL = [
   "/",
   "/manifest.webmanifest",
+  "/changelog.json",
   "/css/popote.css",
   "/guide/fr/comptes.md",
   "/guide/fr/foyers.md",
@@ -68,6 +69,7 @@ const SHELL = [
   "/icons/icon-maskable-512.png",
   "/icons/apple-touch-icon.png",
   "/js/api.js",
+  "/js/changelog.js",
   "/js/app.js",
   "/js/auth-ui.js",
   "/js/cellar-ui.js",
@@ -91,6 +93,7 @@ const SHELL = [
   "/js/views/cellar-lmdw.js",
   "/js/views/cellar-places.js",
   "/js/views/cellar.js",
+  "/js/views/changelog.js",
   "/js/views/connections.js",
   "/js/views/cooking.js",
   "/js/views/guide.js",
@@ -164,6 +167,8 @@ const LAZY = [
   "/guide/fr/images/statistiques-recettes.webp",
   "/guide/fr/images/saisie.webp",
   "/guide/fr/images/stock.webp",
+  "/guide/fr/images/quoi-de-neuf.webp",
+  "/guide/fr/images/quoi-de-neuf-accueil.webp",
   "/guide/en/images/acces.webp",
   "/guide/en/images/accords.webp",
   "/guide/en/images/avec-mon-stock.webp",
@@ -204,6 +209,8 @@ const LAZY = [
   "/guide/en/images/statistiques-recettes.webp",
   "/guide/en/images/saisie.webp",
   "/guide/en/images/stock.webp",
+  "/guide/en/images/quoi-de-neuf.webp",
+  "/guide/en/images/quoi-de-neuf-accueil.webp",
 ];
 
 // Lectures de l'API gardées pour la consultation hors ligne, et leur clé dans le cache.

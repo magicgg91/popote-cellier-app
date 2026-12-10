@@ -58,3 +58,15 @@ The server encrypts its secrets (sessions, provider secret, API keys, two-factor
 ## Help and About
 
 **Help** opens this guide. **About** gives the version running (a link to its code) and says whether an update is available: the check happens on its own, at most every six hours, and the button next to it runs it again straight away. To update, pull the new image and restart the container. The page also links to the project on GitHub, and gives the licence and the source of scanned product data (Open Food Facts).
+
+## Changelog
+
+After each update, a banner at the top of **Home** says Popote has been updated: “See what's new” opens the list, the cross closes it until the next update. A newly created account does not get the banner.
+
+![The Home banner after an update](images/quoi-de-neuf-accueil.webp)
+
+Until the changes have been read, a dot shows on the Settings tab and on the **About** row. **Settings › About › Changelog** has one section per update, newest first, with its date; each change carries a **New**, **Improved** or **Fixed** label, and “Your version” marks the one running. Opening the page clears the dot.
+
+![Settings › About › Changelog, as seen by the administrator](images/quoi-de-neuf.webp)
+
+The administrator also sees the changes that only concern them (**Admin** label) and, at the top, the **Next version**: what the update not yet installed will bring, read from GitHub at most once an hour; “Check now” reads it again straight away. Nothing is ever installed automatically. The variable `POPOTE_UPDATE_CHECK=off` turns this off, along with the update check.

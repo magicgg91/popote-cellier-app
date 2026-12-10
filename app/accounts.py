@@ -18,7 +18,7 @@ import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 
-from . import passwords
+from . import changelog, passwords
 
 USERNAME = re.compile(r"^[a-z0-9._-]{2,50}$")
 NAME_MAX = 80
@@ -90,6 +90,7 @@ def _insert(
         (username, display_name, int(is_admin), password_hash, int(must_change), oidc_sub, int(oidc_only)),
     )
     conn.execute("INSERT INTO user_settings (user_id) VALUES (?)", (cur.lastrowid,))
+    changelog.welcome(conn, cur.lastrowid)
     return cur.lastrowid
 
 
