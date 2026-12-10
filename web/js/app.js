@@ -14,6 +14,7 @@ import { changelogView } from "./views/changelog.js";
 import { cellarPlacesView, cellarPlaceView } from "./views/cellar-places.js";
 import { connectionsView } from "./views/connections.js";
 import { cookingView } from "./views/cooking.js";
+import { planningSettingsView, planningView } from "./views/planning.js";
 import { guideView } from "./views/guide.js";
 import { homeEditView } from "./views/home-edit.js";
 import { importView } from "./views/import.js";
@@ -53,6 +54,8 @@ const ROUTES = [
   { path: /^recettes\/(\d+)\/retrait$/, view: recipeDeductView, nav: "recipes", module: "stock", title: "stock.deduct.title" },
   { path: /^recettes\/(\d+)\/modifier$/, view: (context) => recipeEditView({ ...context, mode: "edit" }), nav: "recipes", module: "recipes", layout: "bare", rail: true, wide: true, title: "edit.title.edit" },
   { path: /^recettes\/(\d+)\/variante$/, view: (context) => recipeEditView({ ...context, mode: "variant" }), nav: "recipes", module: "recipes", layout: "bare", rail: true, wide: true, title: "edit.title.variant" },
+  // Planning : un onglet de Recettes ; sans le module Recettes, une entrée de la barre.
+  { path: /^semaine$/, view: planningView, nav: "planning", module: "planning", wide: true, title: "nav.planning" },
   { path: /^stock$/, view: stockView, nav: "stock", module: "stock" },
   { path: /^stock\/scanner$/, view: stockScanView, nav: "stock", module: "stock", title: "stock.scan.title" },
   { path: /^stock\/saisie$/, view: stockQuickView, nav: "stock", module: "stock", title: "stock.quick.title" },
@@ -79,6 +82,7 @@ const ROUTES = [
   { path: /^reglages\/compte\/double-authentification$/, view: totpView, nav: "settings", title: "security.totp" },
   { path: /^reglages\/modules$/, view: modulesView, nav: "settings", title: "settings.modules" },
   { path: /^reglages\/modules\/cave$/, view: cellarSettingsView, nav: "settings", module: "cellar", title: "module.cellar" },
+  { path: /^reglages\/modules\/planning$/, view: planningSettingsView, nav: "settings", module: "planning", title: "module.planning" },
   { path: /^reglages\/apropos$/, view: aboutView, nav: "settings", title: "about.title" },
   { path: /^reglages\/apropos\/nouveautes$/, view: changelogView, nav: "settings", title: "changelog.title" },
   { path: /^reglages\/connexions$/, view: connectionsView, nav: "settings", title: "connections.title" },
@@ -104,6 +108,8 @@ const ROUTES = [
 const NAV = [
   { id: "home", href: "#/", icon: "home" },
   { id: "recipes", href: "#/recettes", icon: "book", module: "recipes" },
+  // La semaine est un onglet de Recettes ; sans ce module, elle a sa place dans la barre.
+  { id: "planning", href: "#/semaine", icon: "calendar", module: "planning", unless: "recipes" },
   { id: "stock", href: "#/stock", icon: "basket", module: "stock" },
   { id: "cellar", href: "#/cave", icon: "wine", module: "cellar" },
   // Statistiques : visibles dès que la cave ou les recettes sont actives.
@@ -316,7 +322,8 @@ function currentRoute() {
 
 // Barre du bas sur téléphone, menu latéral sur tablette et ordinateur (même liste, autre style).
 function renderNav(activeNav) {
-  const items = NAV.filter((item) => !item.module || [item.module].flat().some(moduleEnabled));
+  const items = NAV.filter((item) => (!item.module || [item.module].flat().some(moduleEnabled)) && !(item.unless && moduleEnabled(item.unless)));
+  if (activeNav === "planning" && moduleEnabled("recipes")) activeNav = "recipes";
   replaceChildren(
     navElement,
     h("span", { class: "nav__brand" }, h("img", { src: "/icons/icon.svg", alt: "", width: "36", height: "36" }), t("app.name")),

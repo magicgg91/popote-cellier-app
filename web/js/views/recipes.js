@@ -238,6 +238,9 @@ export async function recipesView({ search = false, query, pane = false, profile
     );
   }
 
+  const planningTabs = profile.modules.some((module) => module.id === "planning" && module.enabled)
+    ? (await import("./planning.js")).recipeTabs("recipes")
+    : null;
   drawChips();
   await refresh();
   if (search) requestAnimationFrame(() => searchInput.focus());
@@ -251,6 +254,8 @@ export async function recipesView({ search = false, query, pane = false, profile
       h("button", { type: "button", class: "icon-btn", "aria-label": t("recipes.options"), onClick: openOptions }, icon("sliders")),
       pane && h("a", { class: "icon-btn icon-btn--accent", href: "#/recettes/nouvelle", "aria-label": t("recipes.add") }, icon("plus")),
     ),
+    // Onglet « Semaine » avec le planning (pas dans la recherche globale).
+    !search && planningTabs,
     h("div", { class: "stack stack--sm list-head" }, h("label", { class: "search" }, icon("search", "icon--sm"), searchInput), chipsRow),
     results,
     !pane && h("a", { class: "fab", href: "#/recettes/nouvelle", "aria-label": t("recipes.add") }, icon("plus")),

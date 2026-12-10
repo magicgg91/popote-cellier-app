@@ -129,6 +129,11 @@ export async function recipeView({ params, profile, toast, pane = false }) {
   if (cellarEnabled) {
     import("./pairing.js").then(({ recipeWinesCard }) => replaceChildren(winesBox, recipeWinesCard(id, { toast }))).catch(() => {});
   }
+  // « Prévoir ce repas » : avec le planning (son code n'est chargé qu'au clic).
+  const planButton = profile.modules.some((module) => module.id === "planning" && module.enabled) && h("button", {
+    type: "button", class: "btn btn--secondary btn--block",
+    onClick: () => import("./planning.js").then(({ planRecipeSheet }) => planRecipeSheet(recipe, { toast, servings })),
+  }, icon("calendar"), t("planning.plan"));
   const missingLink = stockEnabled && recipe.ingredients.length > 0 && h("a", { class: "btn btn--secondary btn--block", href: `#/recettes/${id}/stock` }, icon("basket"), t("stock.recipe.short"));
   // Sans le module Stock : la liste de courses de tous les ingrédients, sans comparaison.
   const shoppingButton = !stockEnabled && recipe.ingredients.length > 0 && h("button", { type: "button", class: "btn btn--secondary btn--block", onClick: () => openShopping() }, icon("basket"), t("shopping.title"));
@@ -296,7 +301,7 @@ export async function recipeView({ params, profile, toast, pane = false }) {
         h("p", { class: "muted small" }, subtitle.join(" · ")),
       ),
       times.length > 0 && h("p", { class: "recipe-meta" }, times),
-      h("div", { class: "recipe-actions" }, (recipe.steps.length > 0 || recipe.ingredients.length > 0) && cookLink, missingLink, shoppingButton),
+      h("div", { class: "recipe-actions" }, (recipe.steps.length > 0 || recipe.ingredients.length > 0) && cookLink, planButton, missingLink, shoppingButton),
       h(
         "div",
         { class: "recipe-columns" },

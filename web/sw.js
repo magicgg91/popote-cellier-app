@@ -107,6 +107,7 @@ const SHELL = [
   "/js/views/offline.js",
   "/js/views/recipe-edit.js",
   "/js/views/pairing.js",
+  "/js/views/planning.js",
   "/js/views/recipe-stock.js",
   "/js/views/recipes-stock.js",
   "/js/views/recipe.js",
@@ -230,6 +231,8 @@ const DATA = [
   { pattern: /^\/api\/cellar$/, params: ["household"] },
   { pattern: /^\/api\/cellar\/items\/\d+$/, params: [] },
   { pattern: /^\/api\/cellar\/places\/\d+$/, params: [] },
+  // Planning : chaque semaine consultée, par foyer.
+  { pattern: /^\/api\/planning$/, params: ["household", "start"] },
 ];
 
 // Clé de cache d'une adresse de l'API (null : lecture non gardée).
