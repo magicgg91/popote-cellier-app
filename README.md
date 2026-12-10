@@ -3,7 +3,7 @@
 Application web auto-hébergée pour la cuisine et la maison : recettes, stock du garde-manger et cave à vins et spiritueux. Pensée pour le téléphone, installable comme application (PWA), en français et en anglais (au choix de chaque compte). Un seul conteneur Docker, une base SQLite.
 
 - **Recettes** : saisie, import par lien ou copier-coller, mode cuisine pas à pas avec minuteurs, vins de la cave qui vont avec.
-- **Planning** : les repas de la semaine, communs au foyer, avec des idées tirées du stock et des favorites oubliées.
+- **Planning** : les repas de la semaine, communs au foyer, avec des idées tirées du stock et des favorites oubliées, et les courses de la semaine comparées au stock repas par repas.
 - **Stock** : produits, lots et dates par foyer, scan du code-barres (Open Food Facts), saisie rapide, recettes faisables avec ce qu'il y a, ingrédients retirés après la cuisson.
 - **Cave** : vins et spiritueux, ajout par photo de l'étiquette, code-barres ou fiche de La Maison du Whisky, période de garde, bouteilles entamées, casiers, dégustations, vins à racheter, fiches complétées par GrapeMinds.
 - **Autour** : accueil à tuiles, notifications et résumé du jour sur le téléphone, consultation et modifications sans réseau, statistiques de la cave et des recettes, envoi des courses vers Listo, « Quoi de neuf » après chaque mise à jour.
