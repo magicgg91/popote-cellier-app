@@ -8,7 +8,6 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
 from . import accounts, changelog, updates, users
-from .api_admin import admin_id
 from .auth import current_user_id
 from .db import get_db
 
@@ -70,18 +69,6 @@ def changelog_mark(body: ChangelogMark, user_id: int = Depends(current_user_id),
     """Page ouverte (seen) ou bandeau fermé (dismissed) ; vaut pour tous les appareils du compte."""
     changelog.mark(conn, user_id, seen=body.seen, dismissed=body.dismissed)
     return changelog.state(conn, user_id, bool(accounts.get(conn, user_id)["is_admin"]))
-
-
-@router.get("/changelog/next")
-def changelog_next(request: Request, _: int = Depends(admin_id)) -> dict:
-    """Admin : ce qu'apporte la prochaine version publiée (réponse gardée une heure)."""
-    return updates.next_release(request.app.state.settings.update_check)
-
-
-@router.post("/changelog/next")
-def changelog_next_now(request: Request, _: int = Depends(admin_id)) -> dict:
-    """« Vérifier maintenant » : au plus une fois par minute."""
-    return updates.next_release(request.app.state.settings.update_check, force=True)
 
 
 @router.patch("/me/settings")

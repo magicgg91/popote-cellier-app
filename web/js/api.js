@@ -136,8 +136,6 @@ export const adminGrantModule = (id, module, allowed) => api(`/api/admin/account
 export const getAbout = () => api("/api/about");
 export const getChangelog = () => api("/api/changelog");
 export const markChangelog = (change) => api("/api/me/changelog", { method: "POST", body: change });
-export const getChangelogNext = () => api("/api/changelog/next");
-export const checkChangelogNext = () => api("/api/changelog/next", { method: "POST" });
 export const getUpdate = () => api("/api/about/update");
 export const checkUpdate = () => api("/api/about/update", { method: "POST" });
 

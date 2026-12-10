@@ -2034,11 +2034,5 @@
   "changelog.admin": "Admin",
   "changelog.version": "version {n}",
   "changelog.yours": "Votre version",
-  "changelog.empty": "Aucune mise à jour pour l'instant.",
-  "changelog.next.title": "Prochaine version",
-  "changelog.next.hint": "Ce qu'apportera la mise à jour, pas encore installée",
-  "changelog.next.none": "Rien de nouveau pour l'instant.",
-  "changelog.next.unknown": "Vérification indisponible.",
-  "changelog.next.check": "Vérifier maintenant",
-  "changelog.next.checking": "Vérification…"
+  "changelog.empty": "Aucune mise à jour pour l'instant."
 }

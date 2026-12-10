@@ -2034,11 +2034,5 @@
   "changelog.admin": "Admin",
   "changelog.version": "version {n}",
   "changelog.yours": "Your version",
-  "changelog.empty": "No updates yet.",
-  "changelog.next.title": "Next version",
-  "changelog.next.hint": "What the update will bring, not installed yet",
-  "changelog.next.none": "Nothing new for now.",
-  "changelog.next.unknown": "Check unavailable.",
-  "changelog.next.check": "Check now",
-  "changelog.next.checking": "Checking…"
+  "changelog.empty": "No updates yet."
 }
