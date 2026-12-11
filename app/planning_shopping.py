@@ -15,6 +15,10 @@ réservé ni retiré ; un lot dont la date limite tombe avant le repas reste com
 Les aliments de base (sel, poivre…) et les ingrédients « pas suivis » sont à part.
 
 Sans le stock : la liste brute des ingrédients, additionnés quand l'unité le permet.
+
+Repas partagés (module actif) : les recettes que le foyer apporte comptent comme des repas
+de la semaine (au soir à partir de 17 h, sinon au midi) ; les courses d'un repas partagé
+font le même calcul avec ses seules recettes.
 """
 
 from __future__ import annotations
@@ -22,6 +26,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import date, timedelta
 
+from . import meals as shared_meals
 from . import planning, stock, stock_equivalences, stock_recipe, units
 from .stock_recipe import EPSILON
 
@@ -38,20 +43,24 @@ def _merge_unit(unit: str, other: str) -> float | None:
     return None
 
 
-def _counted_meals(conn: sqlite3.Connection, household_id: int, start: date, today: date, from_moment: str | None) -> tuple[list[dict], int]:
-    """Repas à venir de la semaine avec une recette, et le nombre de repas libres à venir."""
+def _counted_meals(conn: sqlite3.Connection, household_id: int, start: date, today: date, from_moment: str | None,
+                   shared: bool = False) -> tuple[list[dict], int]:
+    """Repas à venir de la semaine avec une recette (et les recettes apportées à des repas
+    partagés si `shared`), et le nombre de repas libres à venir."""
     first = planning.monday(start)
     last = first + timedelta(days=6)
     if last < today:
         return [], 0
     order = {m: n for n, m in enumerate(planning.MOMENTS)}
     floor = order.get(from_moment, 0)
-    upcoming = [
-        meal for meal in planning.meals(conn, household_id, max(first, today), last)
-        if not meal["cooked_on"] and not (meal["day"] == today.isoformat() and order[meal["moment"]] < floor)
-    ]
+    later = lambda meal: not (meal["day"] == today.isoformat() and order[meal["moment"]] < floor)  # noqa: E731
+    upcoming = [meal for meal in planning.meals(conn, household_id, max(first, today), last) if not meal["cooked_on"] and later(meal)]
     with_recipe = [meal for meal in upcoming if meal["recipe"] is not None]
-    return with_recipe, len(upcoming) - len(with_recipe)
+    free = len(upcoming) - len(with_recipe)
+    if shared:
+        brought = [meal for meal in shared_meals.our_recipes(conn, household_id, max(first, today), last) if later(meal)]
+        with_recipe = sorted(with_recipe + brought, key=lambda meal: (meal["day"], order[meal["moment"]]))
+    return with_recipe, free
 
 
 def _ingredients(conn: sqlite3.Connection, recipe_ids: list[int]) -> dict[int, list]:
@@ -111,19 +120,45 @@ def shopping(conn: sqlite3.Connection, user_id: int, requested: int | None, star
     }
     if household_id is None or not planning.enabled(conn, user_id, "recipes"):
         return result
-    meals, free = _counted_meals(conn, household_id, start, today, from_moment)
+    meals, free = _counted_meals(conn, household_id, start, today, from_moment, planning.enabled(conn, user_id, "meals"))
     result["free"] = free
-    result["meals"] = [
-        {"id": m["id"], "day": m["day"], "moment": m["moment"], "recipe_id": m["recipe"]["id"], "title": m["recipe"]["title"],
-         "servings": m["servings"] or m["recipe"]["servings"], "counted": m["id"] not in skip}
-        for m in meals
-    ]
-    counted = [m for m in meals if m["id"] not in skip]
+    result["meals"] = [_listed(m, m["id"] not in skip) for m in meals]
+    return {**result, **_items(conn, user_id, household_id, [m for m in meals if m["id"] not in skip])}
+
+
+def _listed(meal: dict, counted: bool) -> dict:
+    return {
+        "id": meal["id"], "day": meal["day"], "moment": meal["moment"], "recipe_id": meal["recipe"]["id"], "title": meal["recipe"]["title"],
+        "servings": meal["servings"] or meal["recipe"]["servings"], "counted": counted, "shared": meal.get("shared"),
+    }
+
+
+def _items(conn: sqlite3.Connection, user_id: int, household_id: int, counted: list[dict]) -> dict:
+    """Les ingrédients des repas comptés, face au stock du foyer si possible."""
     rows = _ingredients(conn, sorted({m["recipe"]["id"] for m in counted}))
     access = stock.level(conn, household_id, user_id) if planning.enabled(conn, user_id, "stock") else "none"
     if access == "none":
-        return {**result, **_raw(counted, rows)}
-    return {**result, **_with_stock(conn, household_id, access, counted, rows)}
+        return _raw(counted, rows)
+    return _with_stock(conn, household_id, access, counted, rows)
+
+
+def for_shared_meal(conn: sqlite3.Connection, user_id: int, meal_id: int) -> dict:
+    """Courses d'un repas partagé : les recettes que nous y apportons (hôtes : le foyer qui
+    organise ; compte invité : son foyer affiché dans le planning), même calcul que la semaine."""
+    who = shared_meals.role(conn, meal_id, user_id)
+    row = conn.execute("SELECT id, title, day, time, household_id FROM shared_meals WHERE id = ?", (meal_id,)).fetchone()
+    household_id = row["household_id"] if who == "host" else planning.current_household(conn, user_id)
+    mine = planning.my_households(conn, user_id)
+    result = {
+        "meal": {"id": row["id"], "title": row["title"], "day": row["day"], "moment": shared_meals.moment_of(row["time"])},
+        "household": next((h for h in mine if h["id"] == household_id), None),
+        "stock": False, "meals": [], "free": 0, "items": [], "untracked": [],
+    }
+    if household_id is None or not planning.enabled(conn, user_id, "recipes"):
+        return result
+    brought = shared_meals.our_recipes(conn, household_id, None, None, meal_id=meal_id)
+    result["meals"] = [_listed(m, True) for m in brought]
+    return {**result, **_items(conn, user_id, household_id, brought)}
 
 
 def _raw(meals: list[dict], rows: dict[int, list]) -> dict:

@@ -640,6 +640,12 @@ def item(conn: sqlite3.Connection, item_id: int, user_id: int, today: date) -> d
     result["household"] = {"id": row["household_id"], "name": name, "access": access["cellar"]}
     result["places_list"] = _places(conn, row["household_id"], access)
     result["created_at"] = row["created_at"]
+    # Repère des repas partagés (module actif) : la bouteille est prévue pour un repas.
+    # Rien n'est réservé : elle reste dans la cave jusqu'à sa sortie, faite à la main.
+    from . import meals, users
+
+    planned = any(m["id"] == "meals" and m["enabled"] for m in users.modules(conn, user_id))
+    result["meals"] = meals.for_item(conn, user_id, item_id, today) if planned else []
     return result
 
 

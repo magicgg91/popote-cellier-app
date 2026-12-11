@@ -17,7 +17,7 @@ from .units import UNITS
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 # Icônes reprises du sprite de l'application.
-ICONS = ("book", "bottle", "pot", "minus", "plus", "ext-link", "users", "check", "copy", "pencil")
+ICONS = ("book", "bottle", "pot", "minus", "plus", "ext-link", "users", "check", "copy", "pencil", "basket")
 UP = {"mg": ("g", 1000), "g": ("kg", 1000), "ml": ("l", 1000), "cl": ("l", 100), "dl": ("l", 10), "tsp": ("tbsp", 3)}
 DOWN = {"kg": "g", "l": "cl", "dl": "cl", "cl": "ml", "tbsp": "tsp"}
 FRACTIONS = ((0, ""), (1 / 8, "1/8"), (1 / 4, "1/4"), (1 / 3, "1/3"), (1 / 2, "1/2"), (2 / 3, "2/3"), (3 / 4, "3/4"), (1, ""))
@@ -339,6 +339,166 @@ def _who_comes(t: Texts, view: dict) -> str:
     )
 
 
+# --- Qui apporte quoi
+
+
+def need_name(t: Texts, need: dict | None) -> str:
+    if need is None:
+        return t("meals.need.other")
+    return need["label"] if need["kind"] == "custom" else t(f"meals.need.kind.{need['kind']}")
+
+
+def _plural(t: Texts, key: str, n: int, **params) -> str:
+    return t(f"{key}.{'one' if t.one(n) else 'other'}", n=n, **params)
+
+
+def missing_text(t: Texts, missing: list[dict]) -> str:
+    """« Il manque encore : 1 dessert, 1 boisson. »"""
+    parts = [
+        t("meals.need.missing.custom", label=m["label"], n=m["n"]) if m["kind"] == "custom" else _plural(t, f"meals.need.missing.{m['kind']}", m["n"])
+        for m in missing
+    ]
+    return t("meals.need.missing", list=", ".join(parts)) if parts else ""
+
+
+def counter_text(t: Texts, need: dict) -> str:
+    """« 1 / 2 », « 3 / 2 · 1 en plus » ; seul le compteur dit le dépassement."""
+    if not need["wanted"]:
+        return ""
+    text = f"{need['count']} / {need['wanted']}"
+    return text + " · " + t("meals.need.extra", n=need["extra"]) if need["extra"] else text
+
+
+def contribution_title(t: Texts, c: dict) -> str:
+    if c.get("bottles") and c["bottles"] > 1:
+        return f'{c["text"]} · {_plural(t, "meals.contrib.bottles", c["bottles"])}'
+    return c["text"]
+
+
+def contribution_details(t: Texts, c: dict) -> str:
+    """« Paul · pour 10 », « Les hôtes », « Léa et Tom · acheté », « un invité »."""
+    parts = []
+    if c["by_hosts"]:
+        parts.append(t("meals.contrib.hosts"))
+    elif c["who"] is not None:
+        parts.append(c["who"] or t("meals.contrib.someone"))
+    if c["origin"] != "any":
+        parts.append(t(f"meals.origin.short.{c['origin']}"))
+    if c["people"]:
+        parts.append(t("meals.contrib.for", n=c["people"]))
+    return " · ".join(parts)
+
+
+def _contribution_row(t: Texts, c: dict, personal_url: str | None) -> str:
+    icon_name = "bottle" if c.get("bottles") else "basket" if c["origin"] == "bought" else "pot"
+    link = (
+        f'<a class="small" href="{escape(c["recipe_url"])}" rel="noopener noreferrer nofollow" target="_blank">'
+        f'{escape(t("meals.contrib.recipe"))}</a>'
+        if c["recipe_url"].startswith(("https://", "http://")) else ""
+    )
+    actions = ""
+    if personal_url and c["mine"]:
+        actions = (
+            f'<span class="bring-actions"><a class="btn btn--ghost btn--compact" href="{escape(personal_url)}?apport={c["id"]}#apport">'
+            f'{escape(t("public.meal.edit"))}</a>'
+            f'<form method="post" action="{escape(personal_url)}"><input type="hidden" name="id" value="{c["id"]}">'
+            f'<button class="btn btn--ghost btn--compact" name="action" value="contribution_delete">{escape(t("meals.contrib.remove"))}</button></form></span>'
+        )
+    details = contribution_details(t, c)
+    return (
+        f'<li class="row">{icon(icon_name, "muted")}<span class="row__main row__main--col">'
+        f'<span class="row__title">{escape(contribution_title(t, c))}</span>'
+        + (f'<span class="small muted">{escape(details)}</span>' if details else "")
+        + link + f"{actions}</span></li>"
+    )
+
+
+def _who_brings(t: Texts, view: dict, personal_url: str | None = None) -> str:
+    """Par type, le compteur et les apports ; « Autre » à la fin ; puis ce qui manque."""
+    by_need: dict = {}
+    for c in view["contributions"]:
+        by_need.setdefault(c["need_id"], []).append(c)
+    groups = []
+    for need in view["needs"]:
+        items = by_need.pop(need["id"], [])
+        if not items and not need["wanted"]:
+            continue
+        groups.append((need_name(t, need), counter_text(t, need), "ok" if need["wanted"] and not need["missing"] and not need["extra"]
+                       else "extra" if need["extra"] else "short" if need["missing"] else "", items))
+    others = [c for items in by_need.values() for c in items]
+    if others:
+        groups.append((need_name(t, None), "", "", others))
+    if not groups:
+        return ""
+    body = ""
+    for name, counter, state, items in groups:
+        mark = icon("check", "icon--sm") if state == "ok" else ""
+        body += (
+            f'<li class="bring-group"><p class="bring-group__head"><b>{escape(name)}</b>'
+            + (f'<span class="bring-count bring-count--{state}">{escape(counter)}{mark}</span>' if counter else "")
+            + "</p>"
+            + (f'<ul class="pub-list">{"".join(_contribution_row(t, c, personal_url) for c in items)}</ul>' if items else "")
+            + "</li>"
+        )
+    missing = missing_text(t, view["missing"])
+    return (
+        f'<section class="pub__block"><h2 class="section-title">{escape(t("meals.contrib.section"))}</h2>'
+        f'<ul class="group pub-list">{body}</ul>'
+        + (f'<p class="small bring-missing">{escape(missing)}</p>' if missing else "")
+        + "</section>"
+    )
+
+
+def _need_choice(t: Texts, need: dict | None, chosen: str) -> str:
+    value = "other" if need is None else str(need["id"])
+    hint = ""
+    if need is not None and need["wanted"]:
+        hint = (f' · {t("meals.need.left", n=need["missing"])}' if need["missing"]
+                else f' · ✓ {need["count"]} / {need["wanted"]}')
+    return (
+        f'<label class="pub-choice pub-choice--chip"><input type="radio" name="need_id" value="{value}" required'
+        f'{" checked" if chosen == value else ""}><span>{icon("check", "icon--sm")}{escape(need_name(t, need) + hint)}</span></label>'
+    )
+
+
+def _contribution_form(t: Texts, view: dict, values: dict, error: str, editing: int | None, personal_url: str) -> str:
+    chosen = str(values.get("need_id") or "")
+    chips = "".join(_need_choice(t, n, chosen) for n in view["needs"]) + _need_choice(t, None, chosen)
+    full = any(n["wanted"] and not n["missing"] for n in view["needs"])
+    origin = values.get("origin") or "any"
+    origins = "".join(
+        f'<label class="pub-choice"><input type="radio" name="origin" value="{o}"{" checked" if origin == o else ""}>'
+        f'<span>{escape(t(f"meals.origin.{o}"))}</span></label>'
+        for o in ("made", "bought", "any")
+    )
+    alert = f'<p class="pub-alert" role="alert">{escape(error)}</p>' if error else ""
+    hidden = f'<input type="hidden" name="id" value="{editing}">' if editing else ""
+    people = values.get("people") or ""
+    form = (
+        f'<form method="post" action="{escape(personal_url)}" class="pub-form" autocomplete="off">{alert}{hidden}'
+        f'<fieldset class="fieldset"><legend class="label">{escape(t("meals.contrib.what"))}</legend><div class="pub-chips">{chips}</div></fieldset>'
+        + (f'<p class="muted small">{escape(t("meals.need.full.note"))}</p>' if full else "")
+        + f'<label><span class="label">{escape(t("meals.contrib.text"))}</span>'
+        f'<input class="field" name="text" maxlength="80" required value="{escape(values.get("text", ""))}" placeholder="{escape(t("meals.contrib.text.example"))}"></label>'
+        f'<fieldset class="fieldset"><legend class="label">{escape(t("meals.contrib.origin"))}</legend><div class="pub-choices">{origins}</div></fieldset>'
+        f'<label><span class="label">{escape(t("meals.contrib.people"))}</span>'
+        f'<input class="field field--small" type="number" name="people" min="1" max="100" inputmode="numeric" value="{escape(str(people))}"></label>'
+        f'<label><span class="label">{escape(t("meals.contrib.url"))}</span>'
+        f'<input class="field" type="url" name="recipe_url" maxlength="500" placeholder="https://…" value="{escape(values.get("recipe_url", ""))}"></label>'
+        f'<button class="btn btn--primary btn--block" name="action" value="{"contribution_save" if editing else "contribution_add"}">'
+        f'{escape(t("meals.contrib.save" if editing else "meals.contrib.add"))}</button>'
+        + (f'<a class="btn btn--ghost btn--block" href="{escape(personal_url)}">{escape(t("common.cancel"))}</a>' if editing else "")
+        + "</form>"
+    )
+    title = t("meals.contrib.edit.title" if editing else "meals.contrib.title")
+    opened = " open" if editing or error or values else ""
+    return (
+        f'<details class="card pub__block pub-bring" id="apport"{opened}>'
+        f'<summary class="btn btn--primary btn--block">{icon("plus")}<span>{escape(t("meals.contrib.open"))}</span></summary>'
+        f'<h2 class="section-title">{escape(title)}</h2>{form}</details>'
+    )
+
+
 def _response_form(t: Texts, view: dict, values: dict, error: str, editing: bool) -> str:
     status = values.get("status", "")
     choices = "".join(
@@ -374,14 +534,20 @@ def meal_invite(t: Texts, view: dict, url: str, values: dict | None = None, erro
     body = _meal_head(t, view)
     if not view["cancelled"]:
         body += _response_form(t, view, values or {}, error, editing=False)
+    body += _who_brings(t, view)
     if view["responses"]:
         body += _who_comes(t, view)
     meta = _open_graph(view["title"], meal_when(t, view["day"], view["time"]), None, url)
     return _document(t, view["title"], body, meta, brand=("users", t("public.meal.brand")), referrer="same-origin")
 
 
-def meal_mine(t: Texts, view: dict, response, personal_url: str, editing: bool, values: dict | None = None, error: str = "") -> str:
-    """Page d'une personne qui a répondu : sa réponse (ou le formulaire pour la changer), son lien."""
+def meal_mine(
+    t: Texts, view: dict, response, personal_url: str, editing: bool, values: dict | None = None, error: str = "",
+    contribution: dict | None = None, bring: dict | None = None, bring_error: str = "",
+) -> str:
+    """Page d'une personne qui a répondu : sa réponse (ou le formulaire pour la changer), son lien,
+    qui apporte quoi et ses propres apports. `contribution` : l'apport en cours de modification ;
+    `bring` : les valeurs du formulaire d'apport renvoyé avec une erreur."""
     body = _meal_head(t, view)
     if editing:
         current = values or {"name": response["name"], "status": response["status"], "people": response["people"], "note": response["note"]}
@@ -399,6 +565,14 @@ def meal_mine(t: Texts, view: dict, response, personal_url: str, editing: bool, 
             f'{icon("copy")}<span>{escape(t("public.meal.link"))}</span></a>'
             "</div></section>"
         )
+    body += _who_brings(t, view, personal_url)
+    if not view["cancelled"] and not editing:
+        current = bring if bring is not None else (
+            {k: contribution[k] or "" for k in ("need_id", "text", "people", "origin", "recipe_url")} if contribution else {}
+        )
+        if contribution and not current.get("need_id"):
+            current["need_id"] = "other"
+        body += _contribution_form(t, view, current, bring_error, contribution["id"] if contribution else None, personal_url)
     if view["responses"]:
         body += _who_comes(t, view)
     return _document(t, view["title"], body, brand=("users", t("public.meal.brand")), script="/js/public-invite.js", referrer="same-origin")

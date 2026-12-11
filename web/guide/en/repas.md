@@ -18,6 +18,9 @@ The **Shared meals** module lives in the **Meals** tab of Recipes. Without the R
 - **a note for the guests** (“Fancy dress!”);
 - **From**: the only name shown to guests without an account. It's prefilled with your name; write for example “Camille and Sacha”.
 - **Show answers to the guests**: on, each guest sees the others' first names and answers. Off, they only see the number of people coming.
+- **What's needed**: how many aperitifs, starters, main courses, desserts and drinks, with − and +. Add your own type (“Bread”, “Ice”) under the list. Leave at 0 what doesn't count: the type stays available, without a counter.
+
+![What's needed: a counter per type](images/repas-besoins.webp)
 
 The meal belongs to the household: everyone in the household sees it, edits it and sees the answers.
 
@@ -39,6 +42,37 @@ Once sent, their phone remembers: reopening the invitation shows their answer, w
 
 For the hosts, each answer shows the first name, the number of people and the guest's note (read by the hosts only). The bin removes an answer, for a duplicate or misuse.
 
+## Who brings what
+
+![Who brings what, for the hosts](images/repas-apports.webp)
+
+Under the invitation, **Who brings what** groups what's being brought by type, with its counter: “1 / 2” while some are still needed, “2 / 2” ticked when it's covered, “3 / 2 · 1 extra” beyond that. The counter never blocks anything: anyone can bring one more dessert, and no item is singled out. The **Still needed** line sums up what's left, and the Meals tab repeats it under the meal.
+
+Each item says who's bringing it (hosts always see the first name; guests only if answers are shown), whether it's homemade or bought, and for how many people. A link to a recipe opens in a new tab.
+
+### I'll bring
+
+![The “I'm bringing” sheet](images/repas-japporte.webp)
+
+**I'll bring…** opens a sheet: choose the type (each type says if some are still needed), describe what you're bringing, then, if you like, homemade or bought, for how many and a link to your recipe. If the type is already covered, the sheet says so and lists what's planned: you can still bring some.
+
+An invited account answers the invitation first, then says what it's bringing. Everyone edits or removes their own items with the pencil; hosts can edit every item.
+
+Two shortcuts, depending on your modules:
+
+- **A recipe from the book**: it counts in your shopping, for the number of people chosen. **Shopping for the meal**, under the list, opens the shopping screen limited to the recipes you're bringing; they're also added to **Shopping for the week**, and the meal shows in the planning week.
+- **A bottle from the cellar**: the bottle's page says “Planned for …”. Nothing is reserved or taken out: after the meal, the meal screen and the bottle's page offer to take it out.
+
+Guests never see your recipes or your cellar: only the item's text.
+
+### For guests
+
+![The invitation page: I'm bringing something](images/repas-invitation-apport.webp)
+
+On the invitation page, guests see the same list and, once their answer is sent, **I'm bringing something**: type, what they're bringing, homemade or bought, for how many and a link to their recipe. Under their items, **Change** and **Remove**.
+
+Hosts are told in the bell (**Responses and contributions**) when answers or items come in; invited accounts get a reminder the day before.
+
 ## Edit, cancel, delete
 
 The pencil at the top of the meal opens the form:
@@ -49,4 +83,6 @@ The pencil at the top of the meal opens the form:
 
 ## After the meal
 
-Seven days after the meal, it is **archived** in “Past meals”: the invitation link and the personal links close, and the first names and notes of guests without an account are erased. Only the numbers remain.
+The next day, the meal screen lists the planned bottles, still in the cellar: tap one to open its page and take it out if it was drunk.
+
+Seven days after the meal, it is **archived** in “Past meals”: the invitation link and the personal links close, and the first names and notes of guests without an account are erased. Only the numbers and what was brought remain.

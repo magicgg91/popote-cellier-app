@@ -4,7 +4,7 @@ Application web auto-hébergée pour la cuisine et la maison : recettes, stock d
 
 - **Recettes** : saisie, import par lien ou copier-coller, mode cuisine pas à pas avec minuteurs, vins de la cave qui vont avec.
 - **Planning** : les repas de la semaine, communs au foyer, avec des idées tirées du stock et des favorites oubliées, et les courses de la semaine comparées au stock repas par repas.
-- **Repas partagés** : un repas, un seul lien d'invitation envoyé par message, des réponses sans compte (prénom, oui / peut-être / non, combien de personnes), les comptes d'autres foyers invités par leur nom.
+- **Repas partagés** : un repas, un seul lien d'invitation envoyé par message, des réponses sans compte (prénom, oui / peut-être / non, combien de personnes), les comptes d'autres foyers invités par leur nom, et qui apporte quoi, compté par type (une recette du livre compte dans les courses, une bouteille de la cave est repérée sur sa fiche).
 - **Stock** : produits, lots et dates par foyer, scan du code-barres (Open Food Facts), saisie rapide, recettes faisables avec ce qu'il y a, ingrédients retirés après la cuisson.
 - **Cave** : vins et spiritueux, ajout par photo de l'étiquette, code-barres ou fiche de La Maison du Whisky, période de garde, bouteilles entamées, casiers, dégustations, vins à racheter, fiches complétées par GrapeMinds.
 - **Autour** : accueil à tuiles, notifications et résumé du jour sur le téléphone, consultation et modifications sans réseau, statistiques de la cave et des recettes, envoi des courses vers Listo, recettes et bouteilles partagées par un lien public ouvert sans compte, « Quoi de neuf » après chaque mise à jour.

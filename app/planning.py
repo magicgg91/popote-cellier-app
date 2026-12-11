@@ -17,6 +17,7 @@ from contextlib import contextmanager
 from datetime import date, timedelta
 
 from . import households, recipes, stock_recipe, users
+from . import meals as shared_meals
 
 MOMENTS = ("breakfast", "lunch", "snack", "dinner")
 DEFAULT_MOMENTS = ("lunch", "dinner")
@@ -172,6 +173,8 @@ def week(conn: sqlite3.Connection, user_id: int, requested: int | None, start: d
         "moments": moments(conn, user_id),
         "recipes": recipes_allowed(conn, user_id),
         "meals": meals(conn, household_id, first, last) if household_id else [],
+        # Repas partagés de la semaine (module actif) : au soir à partir de 17 h, sinon au midi.
+        "shared": shared_meals.in_week(conn, user_id, household_id, first, last) if household_id and enabled(conn, user_id, "meals") else [],
     }
 
 

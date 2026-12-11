@@ -1,6 +1,16 @@
 {
   "entries": [
     {
+      "version": 57,
+      "date": "2026-12-11",
+      "items": [
+        { "kind": "new", "fr": "Repas partagés : « Ce qu'il faut » fixe combien d'apéritifs, de plats, de desserts ou de boissons, avec un compteur qui ne bloque jamais.", "en": "Shared meals: “What's needed” sets how many aperitifs, mains, desserts or drinks, with a counter that never blocks anyone." },
+        { "kind": "new", "fr": "Qui apporte quoi : chacun dit ce qu'il apporte, dans l'appli ou depuis l'invitation sans compte, et voit ce qui manque encore.", "en": "Who brings what: everyone says what they're bringing, in the app or from the invitation without an account, and sees what's still needed." },
+        { "kind": "new", "fr": "Apporter une recette du livre l'ajoute aux courses ; une bouteille de la cave est repérée sur sa fiche, puis proposée à la sortie après le repas.", "en": "Bringing a recipe from the book adds it to your shopping; a bottle from the cellar is marked on its page, then offered for taking out after the meal." },
+        { "kind": "new", "fr": "Notifications : les nouvelles réponses et les apports pour les hôtes, un rappel la veille pour les comptes invités.", "en": "Notifications: new answers and items for the hosts, a reminder the day before for invited accounts." }
+      ]
+    },
+    {
       "version": 56,
       "date": "2026-12-11",
       "items": [

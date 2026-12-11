@@ -23,6 +23,8 @@ Everyone chooses for themselves in Settings › Notifications, under “Let me k
 - **Use-by dates** (Stock): a batch reaches its use-by date in 2 days or less, or is past it. Best-before dates are not reported.
 - **Wines to drink soon** (Cellar): the end of the drinking window is near, per the “Drink soon” alert in the cellar settings, or it has passed. Types hidden in the cellar are not reported.
 - **Bottles open for a long time** (Cellar, off at first): a wine open for 5 days, a spirit for a year.
+- **Responses and contributions** (Shared meals): new answers or new items for a meal you're hosting, since your last visit to its screen.
+- **Reminder the day before a meal** (Shared meals): a meal your account is invited to is tomorrow.
 - **Listo sends waiting** (with Listo linked): Listo hasn't responded for more than an hour, or a send was given up.
 
 With several households, each notification names the household it's about.

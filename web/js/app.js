@@ -15,7 +15,7 @@ import { cellarPlacesView, cellarPlaceView } from "./views/cellar-places.js";
 import { connectionsView } from "./views/connections.js";
 import { cookingView } from "./views/cooking.js";
 import { planningSettingsView, planningView } from "./views/planning.js";
-import { planningShoppingView } from "./views/planning-shopping.js";
+import { mealShoppingView, planningShoppingView } from "./views/planning-shopping.js";
 import { publicLinksView } from "./views/public-links.js";
 import { guideView } from "./views/guide.js";
 import { homeEditView } from "./views/home-edit.js";
@@ -64,6 +64,7 @@ const ROUTES = [
   { path: /^repas$/, view: mealsView, nav: "meals", module: "meals", title: "meals.title" },
   { path: /^repas\/nouveau$/, view: (context) => mealEditView({ ...context, mode: "new" }), nav: "meals", module: "meals", title: "meals.new" },
   { path: /^repas\/(\d+)$/, view: mealView, nav: "meals", module: "meals", title: "meals.title" },
+  { path: /^repas\/(\d+)\/courses$/, view: mealShoppingView, nav: "meals", module: "meals", title: "meals.shopping.title" },
   { path: /^repas\/(\d+)\/modifier$/, view: (context) => mealEditView({ ...context, mode: "edit" }), nav: "meals", module: "meals", title: "meals.edit" },
   { path: /^stock$/, view: stockView, nav: "stock", module: "stock" },
   { path: /^stock\/scanner$/, view: stockScanView, nav: "stock", module: "stock", title: "stock.scan.title" },

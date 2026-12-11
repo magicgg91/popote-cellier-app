@@ -70,6 +70,9 @@ def family_data(client, settings) -> dict:
     token = link["url"].split("/p/")[1]
     answered = client.post(f"/p/{token}", data={"name": "Inès", "status": "yes", "people": "2", "note": "Avec un dessert"}, follow_redirects=False)
     assert answered.status_code == 303
+    dessert = shared["needs"][3]["id"]
+    client.post(f"/api/meals/{shared['id']}/contributions", json={"need_id": dessert, "text": "Soupe", "recipe_id": made["soup"]["id"], "servings": 8})
+    client.post(answered.headers["location"], data={"action": "contribution_add", "need_id": str(dessert), "text": "Tiramisu", "origin": "made"})
     return {**made, "household": hid, "other": other, "place": place, "item": item["id"]}
 
 
@@ -118,6 +121,8 @@ def test_round_trip(logged_client, settings, tmp_path):
     shared = before["shared_meals"][0]
     assert (shared["title"], shared["host_name"]) == ("Repas d'essai", "Camille")
     assert [(r["name"], r["status"], r["people"], r["note"]) for r in shared["responses"]] == [("Inès", "yes", 2, "Avec un dessert")]
+    assert [(c["text"], c["need"], c["response"], c["by_hosts"], c["servings"]) for c in shared["contributions"]] == [
+        ("Soupe", 3, None, True, 8), ("Tiramisu", 3, 0, False, None)]
 
     # Ailleurs : une installation neuve où seule Camille existe.
     other_settings, other = new_install(tmp_path, "ailleurs")

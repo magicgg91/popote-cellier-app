@@ -182,8 +182,12 @@ def test_read_and_old_read_hidden(conn, home):
 def test_settings(conn, home):
     hid, p = home
     found = notifications.settings(conn, p["Basile"])
-    assert found["kinds"] == {"stock_low": True, "use_by": True, "cellar_drink": True, "cellar_opened": False, "listo_waiting": True}
-    assert found["available"] == {"stock_low": True, "use_by": True, "cellar_drink": True, "cellar_opened": True, "listo_waiting": False}
+    assert found["kinds"] == {
+        "stock_low": True, "use_by": True, "cellar_drink": True, "cellar_opened": False, "listo_waiting": True, "meal_news": True, "meal_reminder": True,
+    }
+    assert found["available"] == {
+        "stock_low": True, "use_by": True, "cellar_drink": True, "cellar_opened": True, "listo_waiting": False, "meal_news": True, "meal_reminder": True,
+    }
     assert (found["digest_hour"], found["timezone"], found["devices"]) == (8, "", 0)
     changed = notifications.update_settings(conn, p["Basile"], {"use_by": False}, 19, "America/Montreal")
     assert (changed["kinds"]["use_by"], changed["digest_hour"], changed["timezone"]) == (False, 19, "America/Montreal")

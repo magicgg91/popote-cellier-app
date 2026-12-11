@@ -1511,3 +1511,38 @@ a.stepper__btn[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
 .share-check .icon { flex: none; margin-top: 2px; }
 .icon-btn[hidden] { display: none; }
 .row a.row__link { color: inherit; text-decoration: none; min-height: var(--tap-min); justify-content: center; }
+/* Qui apporte quoi : un bloc par type, son compteur (jamais bloquant), puis les apports.
+   Aucun apport n'est mis en évidence : seul le compteur dit qu'il y en a en plus. */
+.bring-group { padding: var(--space-1) var(--space-2); border-bottom: 1px solid var(--color-border); display: flex; flex-direction: column; gap: 2px; }
+.bring-group:last-child { border-bottom: 0; }
+.bring-group__head { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 32px; }
+.bring-count { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; font-size: var(--text-sm); color: var(--color-text-2); white-space: nowrap; }
+.bring-count--ok { color: var(--color-success-ink); }
+.bring-count--short, .bring-count--extra { color: var(--color-warn-ink); }
+.bring-group .row { padding: 6px 0; min-height: 44px; align-items: flex-start; }
+.bring-group .row > .icon { margin-top: 2px; }
+.bring-group .row-actions { flex: none; }
+.bring-missing { color: var(--color-warn-ink); font-weight: 600; }
+.pub-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.pub-form .pub-choice--chip { border-radius: 999px; padding: 8px 14px; }
+.pub-bring > summary { list-style: none; }
+.pub-bring > summary::-webkit-details-marker { display: none; }
+.pub-bring[open] > summary { display: none; }
+.pub-bring:not([open]) { background: none; box-shadow: none; padding: 0; }
+/* Feuille « J'apporte » : le raccourci choisi (recette, bouteille), l'ajout d'un type libre. */
+.bring-pick { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-1) var(--space-2); }
+.bring-pick .row { padding: 0; }
+.bring-pick .form-row { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; }
+.need-add { display: flex; gap: 8px; }
+.need-add .field { flex: 1; }
+.need-add .btn { flex: none; }
+/* Semaine : un repas partagé (reçu ou invité) mène à son écran. */
+.week-grid__cell { flex-direction: column; gap: 6px; }
+.week-cell--shared { min-height: 0; text-decoration: none; background: var(--color-accent-soft); box-shadow: none; }
+.week-cell--shared .icon { width: 16px; height: 16px; vertical-align: -3px; }
+.cellar-meal { min-height: var(--tap-min); padding: 4px 12px; text-decoration: none; }
+/* Page d'invitation : « Modifier » et « Retirer » sous mon apport. */
+.bring-actions { display: flex; gap: 4px; margin: 2px 0 0 -12px; }
+.bring-actions form { margin: 0; }
+.pub-bring .pub-form { display: flex; flex-direction: column; margin-top: 8px; }
+.pub-bring .pub-form > .muted { margin: -8px 0 0; }

@@ -284,6 +284,11 @@ export const removeMealGuest = (id, userId, day) => api(withQuery(`/api/meals/${
 export const answerMeal = (id, answer, day) => api(withQuery(`/api/meals/${id}/response`, { day }), { method: "PUT", body: answer });
 export const withdrawMealAnswer = (id, day) => api(withQuery(`/api/meals/${id}/response`, { day }), { method: "DELETE" });
 export const removeMealResponse = (id, responseId, day) => api(withQuery(`/api/meals/${id}/responses/${responseId}`, { day }), { method: "DELETE" });
+export const addMealContribution = (id, values, day) => api(withQuery(`/api/meals/${id}/contributions`, { day }), { method: "POST", body: values });
+export const updateMealContribution = (id, contributionId, values, day) =>
+  api(withQuery(`/api/meals/${id}/contributions/${contributionId}`, { day }), { method: "PATCH", body: values });
+export const removeMealContribution = (id, contributionId, day) => api(withQuery(`/api/meals/${id}/contributions/${contributionId}`, { day }), { method: "DELETE" });
+export const getMealShopping = (id) => api(`/api/meals/${id}/shopping`);
 
 // Liens publics : partager une recette, une bouteille ou une invitation par un lien, sans compte.
 export const findLink = (kind, objectId) => api(`/api/links/find?kind=${kind}&object_id=${objectId}`);

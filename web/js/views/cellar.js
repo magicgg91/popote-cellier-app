@@ -1114,6 +1114,9 @@ export async function cellarItemView({ params, query, profile, toast }) {
             h("div", { class: "row-actions row-actions--wrap" }, windowBadge(item.window), windowYears(item) && h("span", { class: "muted small" }, windowYears(item))),
             itemMeta(canWrite),
             item.rebuy_at && h("p", {}, h("span", { class: "chip chip--accent" }, icon("bookmark", "icon--xs"), t("cellar.rebuy.on"))),
+            // Repère : prévue pour un repas partagé (aucune réservation, rien n'est retiré seul).
+            (item.meals ?? []).map((meal) => h("p", {}, h("a", { class: "chip chip--accent cellar-meal", href: `#/repas/${meal.id}` }, icon("users", "icon--xs"),
+              tn(meal.past ? "cellar.meal.past" : "cellar.meal.planned", meal.bottles ?? 1, { n: meal.bottles ?? 1, title: meal.title })))),
           ),
         )),
         detailsCard(canWrite),
