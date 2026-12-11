@@ -648,8 +648,27 @@ export async function planningView({ profile, query, toast, onLeave }) {
 
   const ctx = () => ({ today, profile, toast, household: data.household?.id, moments: data.moments, onDone: (_, options) => (options?.quiet ? null : reload()) });
   const mealAt = (day, moment) => data.meals.find((meal) => meal.day === day && meal.moment === moment);
+  // Repas partagés de la semaine (reçus ou où l'on est invité) : un lien vers le repas.
+  const sharedAt = (day, moment) => (data.shared ?? []).filter((meal) => meal.day === day && meal.moment === moment);
+  const sharedDetails = (meal) => t(meal.role === "host" ? "planning.shared.host" : "planning.shared.guest");
+
+  function sharedSlot(meal, moment) {
+    return h("a", {
+      class: "plan-slot", href: `#/repas/${meal.id}`, "data-focus-key": `shared:${meal.id}`,
+    }, h("span", { class: "plan-slot__when" }, t(`planning.moment.${moment}`)),
+    h("span", { class: "plan-slot__free plan-slot__thumb", "aria-hidden": "true" }, icon("users")),
+    h("span", { class: "plan-slot__main" }, h("span", { class: "plan-slot__title" }, meal.title), h("span", { class: "muted small" }, sharedDetails(meal))),
+    icon("chev-r", "muted"));
+  }
 
   function slot(day, moment) {
+    const shared = sharedAt(day, moment).map((meal) => sharedSlot(meal, moment));
+    const planned = plannedSlot(day, moment, shared.length > 0);
+    return [planned, shared];
+  }
+
+  // Un repas partagé occupe la case : on n'y propose plus d'ajouter un repas.
+  function plannedSlot(day, moment, taken) {
     const meal = mealAt(day, moment);
     const label = h("span", { class: "plan-slot__when" }, t(`planning.moment.${moment}`));
     if (meal) {
@@ -661,6 +680,7 @@ export async function planningView({ profile, query, toast, onLeave }) {
       h("span", { class: "plan-slot__main" }, h("span", { class: "plan-slot__title" }, mealTitle(meal)), h("span", { class: "muted small" }, mealDetails(meal, profile))),
       meal.cooked_on && doneBadge());
     }
+    if (taken) return null;
     if (day < today) return h("div", { class: "plan-slot plan-slot--past" }, label, h("span", { class: "muted small" }, t("planning.nothing")));
     return h("button", {
       type: "button", class: "plan-slot plan-slot--add", "data-focus-key": `slot:${day}:${moment}`,
@@ -672,7 +692,7 @@ export async function planningView({ profile, query, toast, onLeave }) {
   function daySection(day) {
     return h("section", { class: "plan-day", "aria-labelledby": `plan-${day}` },
       h("h2", { class: "plan-day__head", id: `plan-${day}` }, dayHeading(day, today)),
-      h("div", { class: "group" }, momentsOf(day, data.moments, data.meals).map((moment) => slot(day, moment))));
+      h("div", { class: "group" }, momentsOf(day, data.moments, [...data.meals, ...(data.shared ?? [])]).map((moment) => slot(day, moment))));
   }
 
   // Jours passés de la semaine en cours : repliés sur une ligne.
@@ -702,7 +722,7 @@ export async function planningView({ profile, query, toast, onLeave }) {
   // Ordinateur : une grille jours × moments ; un repas se glisse vers une autre case
   // (les deux repas échangent leur place si elle est prise).
   function grid() {
-    const moments = MOMENTS.filter((moment) => data.moments.includes(moment) || data.meals.some((meal) => meal.moment === moment));
+    const moments = MOMENTS.filter((moment) => data.moments.includes(moment) || [...data.meals, ...(data.shared ?? [])].some((meal) => meal.moment === moment));
     let dragged = null;
     const cell = (day, moment) => {
       const meal = mealAt(day, moment);
@@ -751,6 +771,14 @@ export async function planningView({ profile, query, toast, onLeave }) {
       });
       return node;
     };
+    // Un repas partagé prend la case vide ; à côté d'un repas prévu, il s'ajoute dessous.
+    const sharedCells = (day, moment) => {
+      const shared = sharedAt(day, moment).map((meal) => h("a", {
+        class: `week-cell week-cell--shared${day < today ? " week-cell--past" : ""}`, href: `#/repas/${meal.id}`, "data-focus-key": `shared-cell:${meal.id}`,
+      }, h("span", { class: "week-cell__title" }, icon("users", "icon--sm"), " ", meal.title), h("span", { class: "muted small" }, sharedDetails(meal))));
+      if (shared.length && !mealAt(day, moment)) return shared;
+      return [cell(day, moment), shared];
+    };
     return h("div", { class: "week-grid", role: "grid", "aria-label": weekTitle(start, today) },
       h("div", { role: "row", class: "week-grid__row" },
         h("span", { role: "columnheader", class: "week-grid__corner" }),
@@ -758,7 +786,7 @@ export async function planningView({ profile, query, toast, onLeave }) {
           capital(formatDay(day, { weekday: "short" })), " ", formatDay(day, { day: "numeric" })))),
       moments.map((moment) => h("div", { role: "row", class: "week-grid__row" },
         h("span", { role: "rowheader", class: "week-grid__when" }, t(`planning.moment.${moment}`)),
-        data.days.map((day) => h("div", { role: "gridcell", class: "week-grid__cell" }, cell(day, moment))))),
+        data.days.map((day) => h("div", { role: "gridcell", class: "week-grid__cell" }, sharedCells(day, moment))))),
       h("p", { class: "muted small week-grid__hint" }, t("planning.drag.hint")));
   }
 

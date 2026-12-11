@@ -1,7 +1,8 @@
 // Courses de la semaine : les ingrédients des repas à venir, face au stock du foyer si le
 // module Stock est actif et que la personne y a accès, sinon la liste brute à décocher.
+// Le même écran sert aux courses d'un repas partagé (les recettes que nous y apportons).
 // Rien n'est retiré du stock : on prévoit seulement.
-import { ApiError, forgetIngredient, getPlanningShopping, rememberIngredient } from "../api.js";
+import { ApiError, forgetIngredient, getMealShopping, getPlanningShopping, rememberIngredient } from "../api.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t, tn } from "../i18n.js";
 import { scaleIngredient } from "../quantities.js";
@@ -63,7 +64,7 @@ export function shoppingParams(start, household, skip) {
 export async function planningShoppingView({ query, profile, toast, rerender }) {
   const today = todayIso();
   const start = mondayOf(/^\d{4}-\d{2}-\d{2}$/.test(query.get("debut") ?? "") ? query.get("debut") : today);
-  const skip = (query.get("sauf") ?? "").split(",").map(Number).filter((n) => Number.isInteger(n) && n > 0);
+  const skip = (query.get("sauf") ?? "").split(",").map(Number).filter((n) => Number.isInteger(n) && n !== 0);
   const [data] = await Promise.all([getPlanningShopping(shoppingParams(start, query.get("foyer"), skip)), loadMeta()]);
   const back = `#/semaine?${new URLSearchParams({ debut: start, ...(data.household ? { foyer: data.household.id } : {}) })}`;
   const subtitle = data.household ? `${weekRange(start)} · ${data.household.name}` : weekRange(start);
@@ -72,14 +73,9 @@ export async function planningShoppingView({ query, profile, toast, rerender }) 
     return [title, h("div", { class: "card empty" }, icon("calendar", "icon--lg"), h("p", {}, t("planning.shopping.empty")),
       h("a", { class: "btn btn--secondary", href: back }, t("planning.shopping.back")))];
   }
-  const canWrite = data.stock && data.access === "write";
   const counted = data.meals.filter((meal) => meal.counted);
-  const buy = data.items.filter((item) => item.status === "buy");
-  const low = data.items.filter((item) => item.status === "low");
-  const ok = data.items.filter((item) => item.status === "ok");
-  // Cochés d'office : ce qu'il faut acheter (toute la liste sans le stock).
-  const picked = new Set(buy.map((item) => item.key));
-  let showAll = false;
+  // Les recettes apportées à un repas partagé disent pour quel repas.
+  const mealHint = (meal) => [cap(whenText(meal.day, meal.moment, today)), tn("planning.people", meal.servings, { n: meal.servings }), meal.shared && t("planning.shared.for", { title: meal.shared.title })].filter(Boolean).join(" · ");
 
   // --- Repas comptés
   function mealsSheet() {
@@ -96,8 +92,7 @@ export async function planningShoppingView({ query, profile, toast, rerender }) 
         },
       }, icon("check", "icon--sm"));
       return h("div", { class: `pick-row${on ? "" : " pick-row--off"}` }, box,
-        h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, meal.title),
-          h("span", { class: "muted small" }, `${cap(whenText(meal.day, meal.moment, today))} · ${tn("planning.people", meal.servings, { n: meal.servings })}`)));
+        h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, meal.title), h("span", { class: "muted small" }, mealHint(meal))));
     }));
     draw();
     const dialog = sheet(
@@ -125,6 +120,36 @@ export async function planningShoppingView({ query, profile, toast, rerender }) 
       h("span", { class: "row__title" }, tn("planning.shopping.counted", counted.length, { n: counted.length })),
       h("span", { class: "muted small" }, data.free ? `${mealsRange()} · ${t("planning.shopping.free")}` : mealsRange())),
     icon("chev-r", "muted"));
+  return [title, shoppingContent(data, { profile, toast, rerender, today, mealsRow })];
+}
+
+// Courses d'un repas partagé : les recettes du livre que nous y apportons.
+export async function mealShoppingView({ params, profile, toast, rerender }) {
+  const today = todayIso();
+  const [data] = await Promise.all([getMealShopping(params[0]), loadMeta()]);
+  const back = `#/repas/${data.meal.id}`;
+  const subtitle = [data.meal.title, data.household?.name].filter(Boolean).join(" · ");
+  const title = head(back, subtitle, t("meals.shopping.title"));
+  if (!data.household || !data.meals.length) {
+    return [title, h("div", { class: "card empty" }, icon("basket", "icon--lg"), h("p", {}, t("meals.shopping.empty")),
+      h("a", { class: "btn btn--secondary", href: back }, t("meals.shopping.back")))];
+  }
+  const mealsRow = h("div", { class: "row" }, icon("book", "muted"),
+    h("span", { class: "row__main row__main--col" },
+      h("span", { class: "row__title" }, data.meals.map((meal) => meal.title).join(", ")),
+      h("span", { class: "muted small" }, [cap(whenText(data.meal.day, data.meal.moment, today)), ...data.meals.map((meal) => tn("planning.people", meal.servings, { n: meal.servings }))].join(" · "))));
+  return [title, shoppingContent(data, { profile, toast, rerender, today, mealsRow })];
+}
+
+// La liste elle-même : à acheter, juste, en stock (ou la liste brute), et les actions.
+function shoppingContent(data, { profile, toast, rerender, today, mealsRow }) {
+  const canWrite = data.stock && data.access === "write";
+  const buy = data.items.filter((item) => item.status === "buy");
+  const low = data.items.filter((item) => item.status === "low");
+  const ok = data.items.filter((item) => item.status === "ok");
+  // Cochés d'office : ce qu'il faut acheter (toute la liste sans le stock).
+  const picked = new Set(buy.map((item) => item.key));
+  let showAll = false;
 
   // --- Choisir le produit d'un ingrédient (comme « Que me manque-t-il ? »)
   function chooseProduct(item) {
@@ -239,8 +264,9 @@ export async function planningShoppingView({ query, profile, toast, rerender }) 
   const pickedNote = h("p", { class: "muted small center" });
 
   function section(id, label, rows) {
-    return rows.length > 0 && h("section", { class: "stack stack--sm", "aria-labelledby": id },
-      h("h2", { class: "section-title", id }, label), h("div", { class: "group" }, rows));
+    const shown = rows.filter(Boolean);
+    return shown.length > 0 && h("section", { class: "stack stack--sm", "aria-labelledby": id },
+      h("h2", { class: "section-title", id }, label), h("div", { class: "group" }, shown));
   }
 
   function draw() {
@@ -280,5 +306,5 @@ export async function planningShoppingView({ query, profile, toast, rerender }) 
     if (focused) [...content.querySelectorAll("[aria-label]")].find((node) => node.getAttribute("aria-label") === focused)?.focus();
   }
   draw();
-  return [title, content];
+  return content;
 }

@@ -399,17 +399,17 @@ def _contribution_row(t: Texts, c: dict, personal_url: str | None) -> str:
     actions = ""
     if personal_url and c["mine"]:
         actions = (
-            f'<span class="row-actions"><a class="btn btn--ghost" href="{escape(personal_url)}?apport={c["id"]}#apport">'
+            f'<span class="bring-actions"><a class="btn btn--ghost btn--compact" href="{escape(personal_url)}?apport={c["id"]}#apport">'
             f'{escape(t("public.meal.edit"))}</a>'
             f'<form method="post" action="{escape(personal_url)}"><input type="hidden" name="id" value="{c["id"]}">'
-            f'<button class="btn btn--ghost" name="action" value="contribution_delete">{escape(t("meals.contrib.remove"))}</button></form></span>'
+            f'<button class="btn btn--ghost btn--compact" name="action" value="contribution_delete">{escape(t("meals.contrib.remove"))}</button></form></span>'
         )
     details = contribution_details(t, c)
     return (
         f'<li class="row">{icon(icon_name, "muted")}<span class="row__main row__main--col">'
         f'<span class="row__title">{escape(contribution_title(t, c))}</span>'
         + (f'<span class="small muted">{escape(details)}</span>' if details else "")
-        + link + f"</span>{actions}</li>"
+        + link + f"{actions}</span></li>"
     )
 
 

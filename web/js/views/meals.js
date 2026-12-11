@@ -22,6 +22,7 @@ import { getLocale, t, tn } from "../i18n.js";
 import { confirmAction, sheet, todayIso } from "../recipe-ui.js";
 import { recipeTabs } from "../recipe-tabs.js";
 import { shareControls } from "../share.js";
+import { bringSection, missingList, needsEditor } from "./meal-bring.js";
 
 const STATUSES = ["yes", "maybe", "no"];
 const PEOPLE_MAX = 20;
@@ -89,7 +90,11 @@ function mealRow(meal) {
     state = h("span", { class: mine ? "muted small" : "small accent-text strong" },
       t("meals.list.invited", { name: meal.host_name }), " · ",
       mine ? (mine.status === "no" ? t("meals.list.mine.no") : t(`meals.list.mine.${mine.status}`, { n: mine.people })) : t("meals.list.answer"));
-  } else state = h("span", { class: "muted small" }, countsText(meal.counts));
+  } else {
+    // Les hôtes voient ce qui manque encore, tant que le repas est à venir.
+    const missing = !meal.past && meal.missing?.length ? t("meals.list.missing", { list: missingList(meal.missing) }) : "";
+    state = h("span", { class: "muted small" }, [countsText(meal.counts), missing].filter(Boolean).join(" · "));
+  }
   return h("a", { class: "row row--link meal-row", href: `#/repas/${meal.id}`, "data-focus-key": `meal:${meal.id}` },
     h("span", { class: `meal-date${meal.past ? " meal-date--past" : ""}`, "aria-hidden": "true" },
       h("span", { class: "meal-date__day" }, String(date.getDate())), h("span", { class: "meal-date__month" }, month)),
@@ -159,6 +164,7 @@ export async function mealEditView({ profile, params, mode, toast }) {
     },
   });
   const save = h("button", { type: "submit", class: "btn btn--primary btn--block btn--lg" }, t(editing ? "common.save" : "meals.create"));
+  const needs = needsEditor(meal?.needs);
 
   async function cancelOrRestore() {
     const cancelling = !meal.cancelled;
@@ -200,6 +206,10 @@ export async function mealEditView({ profile, params, mode, toast }) {
         h("span", { class: "row__title", id: "meal-show-label" }, t("meals.field.show")),
         h("span", { class: "muted small", id: "meal-show-help" }, t("meals.field.show.help"))),
       showSwitch)),
+    h("section", { class: "stack stack--sm", "aria-labelledby": "meal-needs-title" },
+      h("h2", { class: "section-title", id: "meal-needs-title" }, t("meals.needs.title")),
+      h("p", { class: "muted small" }, t("meals.needs.help")),
+      needs.element),
     save,
     editing && h("button", { type: "button", class: "btn btn--secondary btn--block", onClick: cancelOrRestore }, t(meal.cancelled ? "meals.restore" : "meals.cancel")),
     editing && h("button", { type: "button", class: "btn btn--ghost btn--danger-text btn--block", onClick: remove }, icon("trash"), t("meals.delete")),
@@ -219,7 +229,7 @@ export async function mealEditView({ profile, params, mode, toast }) {
     }
     const body = {
       title: title.value.trim(), day: day.value, time: time.value, place: place.value.trim(),
-      note: note.value.trim(), host_name: host.value.trim(), show_responses: showResponses,
+      note: note.value.trim(), host_name: host.value.trim(), show_responses: showResponses, needs: needs.value(),
     };
     save.disabled = true;
     try {
@@ -431,7 +441,8 @@ export async function mealView({ profile, params, toast }) {
 
   function draw() {
     const focused = document.activeElement?.dataset?.focusKey;
-    replaceChildren(content, banners(), noteCard(), inviteCard(), answerSection(), responsesSection(), guestsSection());
+    replaceChildren(content, banners(), noteCard(), inviteCard(), answerSection(),
+      bringSection({ meal, profile, today, toast, reload }), responsesSection(), guestsSection());
     if (focused) content.querySelector(`[data-focus-key="${CSS.escape(focused)}"]`)?.focus();
   }
   draw();
