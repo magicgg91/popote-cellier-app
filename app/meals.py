@@ -12,6 +12,16 @@ Règles (étude « partage et repas partagés », RG-R) :
   (oui par défaut) ; les mots ne sont lus que par les hôtes ;
 - 7 jours après le repas, il est archivé : le lien se ferme et les prénoms et mots des
   invités sans compte sont effacés.
+
+Qui apporte quoi (RG-R12 à R16, R18) :
+- « ce qu'il faut » : des types avec un nombre voulu (0 : pas de compteur) ;
+- un apport a un type (ou « Autre »), un texte, pour combien, fait maison / acheté /
+  peu importe, un lien de recette facultatif ; les comptes ont deux raccourcis, une recette
+  du livre et une bouteille de la cave (simple repère, rien n'est réservé ni retiré) ;
+- les compteurs ne bloquent jamais : un type complet reste choisissable ;
+- les invités voient toujours ce qui est apporté ; le « qui » seulement si l'organisateur
+  le permet ; les apports des hôtes sont signés « Les hôtes » ;
+- à l'archivage, les textes des apports restent, sans le prénom (« un invité »).
 """
 
 from __future__ import annotations
@@ -21,6 +31,7 @@ import secrets
 import sqlite3
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta, timezone
+from urllib.parse import urlsplit
 
 ARCHIVE_DAYS = 7
 STATUSES = ("yes", "maybe", "no")
@@ -32,6 +43,18 @@ NAME_MAX = 40
 WORD_MAX = 280
 PEOPLE_MAX = 20
 RESPONSES_MAX = 100
+NEED_KINDS = ("aperitif", "starter", "main", "dessert", "drinks")
+NEEDS_MAX = 12
+NEED_LABEL_MAX = 40
+WANTED_MAX = 20
+ORIGINS = ("made", "bought", "any")
+CONTRIBUTION_MAX = 80
+URL_MAX = 500
+FOR_MAX = 100
+BOTTLES_MAX = 24
+CONTRIBUTIONS_MAX = 100
+# Heure à partir de laquelle le repas est un dîner dans le planning.
+EVENING = "17:00"
 TIME_PATTERN = re.compile(r"^([01][0-9]|2[0-3]):[0-5][0-9]$")
 TOKEN_PATTERN = re.compile(r"^[A-Za-z0-9_-]{22,64}$")
 
@@ -232,6 +255,7 @@ def _summary(conn: sqlite3.Connection, row, user_id: int, current: date) -> dict
         "archived": row["archived_at"] is not None,
         "past": row["day"] < current.isoformat(),
         "counts": _counts(conn, row["id"]),
+        "missing": missing(needs(conn, row["id"])),
         "my_response": None,
     }
     if not host:
@@ -307,6 +331,16 @@ def detail(conn: sqlite3.Connection, meal_id: int, user_id: int, current: date) 
             "SELECT id, name, status, people, note FROM shared_meal_responses WHERE meal_id = ? AND user_id = ?", (meal_id, user_id)
         ).fetchone()
         out["my_response"] = dict(mine) if mine else None
+    out["needs"] = needs(conn, meal_id)
+    out["missing"] = missing(out["needs"])
+    viewer = {"host": host, "user_id": user_id, "response_id": out["my_response"]["id"] if not host and out["my_response"] else None}
+    out["contributions"] = contributions(conn, row, viewer)
+    if host:
+        conn.execute(
+            "INSERT INTO shared_meal_seen (meal_id, user_id, seen_at) VALUES (?, ?, ?)"
+            " ON CONFLICT (meal_id, user_id) DO UPDATE SET seen_at = excluded.seen_at",
+            (meal_id, user_id, _now()),
+        )
     return out
 
 
@@ -320,6 +354,7 @@ def create(conn: sqlite3.Connection, user_id: int, household_id: int, fields: di
         display = conn.execute("SELECT display_name FROM users WHERE id = ?", (user_id,)).fetchone()
         fields = {**fields, "host_name": (display["display_name"] if display else "")[:HOST_MAX]}
     values = _clean({"title": "", "day": "", **fields})
+    wanted = clean_needs(fields["needs"]) if fields.get("needs") is not None else [{"kind": k, "label": "", "wanted": 0} for k in NEED_KINDS]
     cursor = conn.execute(
         "INSERT INTO shared_meals (household_id, title, day, time, place, note, host_name, show_responses, created_by)"
         " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -328,13 +363,16 @@ def create(conn: sqlite3.Connection, user_id: int, household_id: int, fields: di
             values.get("note", ""), values["host_name"], values.get("show_responses", 1), user_id,
         ),
     )
+    _save_needs(conn, cursor.lastrowid, wanted)
     return detail(conn, cursor.lastrowid, user_id, current)
 
 
 def update(conn: sqlite3.Connection, meal_id: int, user_id: int, changes: dict, current: date) -> dict:
     row = _host(conn, meal_id, user_id)
     _open(row)
-    values = _clean({k: v for k, v in changes.items() if k != "cancelled"})
+    values = _clean({k: v for k, v in changes.items() if k not in ("cancelled", "needs")})
+    if changes.get("needs") is not None:
+        _save_needs(conn, meal_id, clean_needs(changes["needs"]))
     if "cancelled" in changes:
         values["cancelled_at"] = (row["cancelled_at"] or _now()) if changes["cancelled"] else None
     if ("day" in values and values["day"] != row["day"]) or ("time" in values and values["time"] != row["time"]):
@@ -433,6 +471,396 @@ def remove_response(conn: sqlite3.Connection, meal_id: int, user_id: int, respon
     return detail(conn, meal_id, user_id, current)
 
 
+# --- Ce qu'il faut
+
+
+def clean_needs(items) -> list[dict]:
+    """Types du repas : ceux de départ (une fois chacun) et des types libres, nombre voulu 0 à 20."""
+    if not isinstance(items, list) or len(items) > NEEDS_MAX:
+        raise MealError("needs_invalid")
+    out, kinds = [], set()
+    for item in items:
+        if not isinstance(item, dict):
+            raise MealError("needs_invalid")
+        kind = item.get("kind") or "custom"
+        if kind not in (*NEED_KINDS, "custom"):
+            raise MealError("needs_invalid")
+        label = _text(item.get("label"), NEED_LABEL_MAX, "need_invalid", required=kind == "custom") if kind == "custom" else ""
+        key = kind if kind != "custom" else "custom:" + label.casefold()
+        if key in kinds:
+            raise MealError("need_invalid")
+        kinds.add(key)
+        try:
+            number = int(item.get("wanted") or 0)
+        except (TypeError, ValueError):
+            raise MealError("needs_invalid") from None
+        if not 0 <= number <= WANTED_MAX:
+            raise MealError("needs_invalid")
+        need_id = item.get("id")
+        out.append({"id": need_id if isinstance(need_id, int) else None, "kind": kind, "label": label, "wanted": number})
+    return out
+
+
+def _save_needs(conn: sqlite3.Connection, meal_id: int, items: list[dict]) -> None:
+    """Remplace les types du repas ; un type retiré laisse ses apports dans « Autre »."""
+    existing = {r["id"] for r in conn.execute("SELECT id FROM shared_meal_needs WHERE meal_id = ?", (meal_id,))}
+    kept = set()
+    for position, item in enumerate(items):
+        if item.get("id") in existing and item["id"] not in kept:
+            conn.execute(
+                "UPDATE shared_meal_needs SET kind = ?, label = ?, wanted = ?, position = ? WHERE id = ?",
+                (item["kind"], item["label"], item["wanted"], position, item["id"]),
+            )
+            kept.add(item["id"])
+        else:
+            conn.execute(
+                "INSERT INTO shared_meal_needs (meal_id, kind, label, wanted, position) VALUES (?, ?, ?, ?, ?)",
+                (meal_id, item["kind"], item["label"], item["wanted"], position),
+            )
+    for need_id in existing - kept:
+        conn.execute("DELETE FROM shared_meal_needs WHERE id = ?", (need_id,))
+
+
+def needs(conn: sqlite3.Connection, meal_id: int) -> list[dict]:
+    """Chaque type, son nombre d'apports et ce qui manque ou dépasse (jamais bloquant)."""
+    rows = conn.execute(
+        "SELECT n.id, n.kind, n.label, n.wanted, COUNT(c.id) AS count FROM shared_meal_needs n"
+        " LEFT JOIN shared_meal_contributions c ON c.need_id = n.id"
+        " WHERE n.meal_id = ? GROUP BY n.id ORDER BY n.position, n.id",
+        (meal_id,),
+    ).fetchall()
+    return [
+        {
+            "id": r["id"], "kind": r["kind"], "label": r["label"], "wanted": r["wanted"], "count": r["count"],
+            "missing": max(r["wanted"] - r["count"], 0) if r["wanted"] else 0,
+            "extra": max(r["count"] - r["wanted"], 0) if r["wanted"] else 0,
+        }
+        for r in rows
+    ]
+
+
+def missing(found: list[dict]) -> list[dict]:
+    """« Il manque encore : 1 dessert, 1 boisson »."""
+    return [{"kind": n["kind"], "label": n["label"], "n": n["missing"]} for n in found if n["missing"]]
+
+
+# --- Qui apporte quoi
+
+
+def contributions(conn: sqlite3.Connection, meal, viewer: dict) -> list[dict]:
+    """Apports du repas pour qui lit : `viewer` = {host, user_id, response_id}.
+
+    Ce qui est apporté est toujours montré ; le prénom seulement aux hôtes, ou à tous si
+    l'organisateur le permet. Le livre et la cave ne sont montrés qu'à qui a fait l'apport."""
+    rows = conn.execute(
+        "SELECT c.*, r.name AS who, r.user_id AS author_account, rec.title AS recipe_title, i.name AS item_name, i.vintage AS item_vintage"
+        " FROM shared_meal_contributions c"
+        " LEFT JOIN shared_meal_responses r ON r.id = c.response_id"
+        " LEFT JOIN recipes rec ON rec.id = c.recipe_id"
+        " LEFT JOIN cellar_items i ON i.id = c.cellar_item"
+        " WHERE c.meal_id = ? ORDER BY c.created_at, c.id",
+        (meal["id"],),
+    ).fetchall()
+    host = viewer.get("host", False)
+    names = host or bool(meal["show_responses"])
+    out = []
+    for r in rows:
+        if r["by_hosts"]:
+            mine = host
+        elif viewer.get("response_id") is not None:
+            mine = r["response_id"] == viewer["response_id"]
+        else:
+            mine = False
+        ours = mine and (host or r["author_account"] is not None)
+        out.append({
+            "id": r["id"],
+            "need_id": r["need_id"],
+            "text": r["text"],
+            "people": r["people"],
+            "origin": r["origin"],
+            "recipe_url": r["recipe_url"],
+            "by_hosts": bool(r["by_hosts"]),
+            "who": (r["who"] or "") if not r["by_hosts"] and (names or mine) else None,
+            "mine": mine,
+            "editable": host or mine,
+            "bottles": r["bottles"],
+            "recipe": {"id": r["recipe_id"], "title": r["recipe_title"], "servings": r["servings"]} if ours and r["recipe_id"] else None,
+            "bottle": {"item_id": r["cellar_item"], "name": r["item_name"], "vintage": r["item_vintage"], "count": r["bottles"]}
+            if ours and r["cellar_item"] else None,
+        })
+    return out
+
+
+def _url(value) -> str:
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    parts = urlsplit(text)
+    if len(text) > URL_MAX or parts.scheme not in ("http", "https") or not parts.netloc or any(c.isspace() for c in text):
+        raise MealError("url_invalid")
+    return text
+
+
+def _need(conn: sqlite3.Connection, meal_id: int, value) -> int | None:
+    if value in (None, "", "other"):
+        return None
+    try:
+        need_id = int(value)
+    except (TypeError, ValueError):
+        raise MealError("need_invalid") from None
+    if not conn.execute("SELECT 1 FROM shared_meal_needs WHERE id = ? AND meal_id = ?", (need_id, meal_id)).fetchone():
+        raise MealError("need_invalid")
+    return need_id
+
+
+def _count(value, high: int, code: str) -> int | None:
+    if value in (None, ""):
+        return None
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        raise MealError(code) from None
+    if not 1 <= number <= high:
+        raise MealError(code)
+    return number
+
+
+def clean_contribution(conn: sqlite3.Connection, meal_id: int, values: dict) -> dict:
+    """Champs communs d'un apport, depuis l'appli ou le lien personnel."""
+    origin = values.get("origin") or "any"
+    if origin not in ORIGINS:
+        raise MealError("origin_invalid")
+    return {
+        "need_id": _need(conn, meal_id, values.get("need_id")),
+        "text": _text(values.get("text"), CONTRIBUTION_MAX, "text_invalid", required=True),
+        "people": _count(values.get("people"), FOR_MAX, "for_invalid"),
+        "origin": origin,
+        "recipe_url": _url(values.get("recipe_url")),
+    }
+
+
+def _writable(row) -> None:
+    _open(row)
+    if row["cancelled_at"]:
+        raise MealError("meal_cancelled", 409)
+
+
+def _contribution_room(conn: sqlite3.Connection, meal_id: int) -> None:
+    if conn.execute("SELECT COUNT(*) FROM shared_meal_contributions WHERE meal_id = ?", (meal_id,)).fetchone()[0] >= CONTRIBUTIONS_MAX:
+        raise MealError("contributions_full", 409)
+
+
+def _shortcuts(conn: sqlite3.Connection, user_id: int, values: dict) -> dict:
+    """Raccourcis d'un compte : recette du livre (module Recettes) ou bouteille de la cave
+    (module Cave, fiche qu'il voit). La bouteille n'est qu'un repère : rien ne bouge en cave."""
+    from . import cellar, users
+
+    out = {"recipe_id": None, "servings": None, "cellar_item": None, "bottles": None}
+    recipe_id = values.get("recipe_id")
+    if recipe_id not in (None, ""):
+        if not users.module_allowed(conn, user_id, "recipes"):
+            raise MealError("module_forbidden", 403)
+        if not isinstance(recipe_id, int) or not conn.execute("SELECT 1 FROM recipes WHERE id = ?", (recipe_id,)).fetchone():
+            raise MealError("recipe_not_found", 404)
+        out["recipe_id"] = recipe_id
+        out["servings"] = _count(values.get("servings"), FOR_MAX, "servings_invalid")
+    item_id = values.get("cellar_item")
+    if item_id not in (None, ""):
+        if out["recipe_id"] is not None:
+            raise MealError("shortcut_invalid")
+        if not users.module_allowed(conn, user_id, "cellar"):
+            raise MealError("module_forbidden", 403)
+        if not isinstance(item_id, int):
+            raise MealError("bottle_not_found", 404)
+        try:
+            cellar._item_access(conn, item_id, user_id)
+        except cellar.CellarError:
+            raise MealError("bottle_not_found", 404) from None
+        out["cellar_item"] = item_id
+        out["bottles"] = _count(values.get("bottles"), BOTTLES_MAX, "bottles_invalid") or 1
+    return out
+
+
+def _contribution(conn: sqlite3.Connection, meal_id: int, contribution_id: int):
+    row = conn.execute("SELECT * FROM shared_meal_contributions WHERE id = ? AND meal_id = ?", (contribution_id, meal_id)).fetchone()
+    if row is None:
+        raise MealError("not_found", 404)
+    return row
+
+
+def _my_response(conn: sqlite3.Connection, meal_id: int, user_id: int):
+    return conn.execute("SELECT id FROM shared_meal_responses WHERE meal_id = ? AND user_id = ?", (meal_id, user_id)).fetchone()
+
+
+def _can_edit(conn: sqlite3.Connection, meal_id: int, user_id: int, row) -> None:
+    """Les hôtes corrigent tout ; un compte invité, ses propres apports."""
+    if is_host(conn, meal_id, user_id):
+        return
+    mine = _my_response(conn, meal_id, user_id)
+    if row["by_hosts"] or mine is None or row["response_id"] != mine["id"]:
+        raise MealError("not_found", 404)
+
+
+def add_contribution(conn: sqlite3.Connection, meal_id: int, user_id: int, values: dict, current: date) -> dict:
+    """Apport depuis l'appli : des hôtes (« Les hôtes »), ou d'un compte invité qui a répondu."""
+    meal = _row(conn, meal_id)
+    who = role(conn, meal_id, user_id)
+    _writable(meal)
+    response_id = None
+    if who == "guest":
+        mine = _my_response(conn, meal_id, user_id)
+        if mine is None:
+            raise MealError("answer_first", 409)
+        response_id = mine["id"]
+    fields = {**clean_contribution(conn, meal_id, values), **_shortcuts(conn, user_id, values)}
+    _contribution_room(conn, meal_id)
+    conn.execute(
+        "INSERT INTO shared_meal_contributions (meal_id, need_id, response_id, by_hosts, text, people, origin, recipe_url,"
+        " recipe_id, servings, cellar_item, bottles, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            meal_id, fields["need_id"], response_id, 1 if who == "host" else 0, fields["text"], fields["people"], fields["origin"],
+            fields["recipe_url"], fields["recipe_id"], fields["servings"], fields["cellar_item"], fields["bottles"], user_id,
+        ),
+    )
+    return detail(conn, meal_id, user_id, current)
+
+
+def _write_contribution(conn: sqlite3.Connection, contribution_id: int, fields: dict) -> None:
+    assignments = ", ".join(f"{key} = ?" for key in fields)
+    conn.execute(
+        f"UPDATE shared_meal_contributions SET {assignments}, updated_at = ? WHERE id = ?",
+        (*fields.values(), _now(), contribution_id),
+    )
+
+
+def update_contribution(conn: sqlite3.Connection, meal_id: int, user_id: int, contribution_id: int, values: dict, current: date) -> dict:
+    meal = _row(conn, meal_id)
+    role(conn, meal_id, user_id)
+    row = _contribution(conn, meal_id, contribution_id)
+    _can_edit(conn, meal_id, user_id, row)
+    _writable(meal)
+    fields = clean_contribution(conn, meal_id, values)
+    if row["recipe_id"] is not None and "servings" in values:
+        fields["servings"] = _count(values.get("servings"), FOR_MAX, "servings_invalid")
+    if row["cellar_item"] is not None and "bottles" in values:
+        fields["bottles"] = _count(values.get("bottles"), BOTTLES_MAX, "bottles_invalid") or 1
+    _write_contribution(conn, contribution_id, fields)
+    return detail(conn, meal_id, user_id, current)
+
+
+def remove_contribution(conn: sqlite3.Connection, meal_id: int, user_id: int, contribution_id: int, current: date) -> dict:
+    """Retirer un apport : le sien, ou n'importe lequel pour les hôtes (doublon, abus)."""
+    role(conn, meal_id, user_id)
+    row = _contribution(conn, meal_id, contribution_id)
+    _can_edit(conn, meal_id, user_id, row)
+    conn.execute("DELETE FROM shared_meal_contributions WHERE id = ?", (contribution_id,))
+    return detail(conn, meal_id, user_id, current)
+
+
+# --- Apports par le lien personnel (sans compte)
+
+
+def add_public_contribution(conn: sqlite3.Connection, meal, response, values: dict) -> None:
+    _writable(meal)
+    fields = clean_contribution(conn, meal["id"], values)
+    _contribution_room(conn, meal["id"])
+    conn.execute(
+        "INSERT INTO shared_meal_contributions (meal_id, need_id, response_id, text, people, origin, recipe_url) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (meal["id"], fields["need_id"], response["id"], fields["text"], fields["people"], fields["origin"], fields["recipe_url"]),
+    )
+
+
+def public_contribution(conn: sqlite3.Connection, response, contribution_id) -> dict | None:
+    """Un apport de cette réponse, ou None."""
+    try:
+        number = int(contribution_id)
+    except (TypeError, ValueError):
+        return None
+    row = conn.execute(
+        "SELECT * FROM shared_meal_contributions WHERE id = ? AND response_id = ?", (number, response["id"])
+    ).fetchone()
+    return dict(row) if row else None
+
+
+def update_public_contribution(conn: sqlite3.Connection, meal, response, contribution_id, values: dict) -> None:
+    row = public_contribution(conn, response, contribution_id)
+    if row is None:
+        raise MealError("not_found", 404)
+    _writable(meal)
+    _write_contribution(conn, row["id"], clean_contribution(conn, meal["id"], values))
+
+
+def delete_public_contribution(conn: sqlite3.Connection, response, contribution_id) -> None:
+    row = public_contribution(conn, response, contribution_id)
+    if row is not None:
+        conn.execute("DELETE FROM shared_meal_contributions WHERE id = ?", (row["id"],))
+
+
+# --- Planning et courses
+
+
+def moment_of(time: str) -> str:
+    """Dans le planning : au soir à partir de 17 h (ou sans heure), sinon au midi."""
+    return "dinner" if not time or time >= EVENING else "lunch"
+
+
+def in_week(conn: sqlite3.Connection, user_id: int, household_id: int, first: date, last: date) -> list[dict]:
+    """Repas partagés de la période : organisés par le foyer affiché, ou où je suis invité."""
+    rows = conn.execute(
+        "SELECT DISTINCT s.id, s.title, s.day, s.time, s.household_id FROM shared_meals s"
+        " LEFT JOIN shared_meal_guests g ON g.meal_id = s.id AND g.user_id = ?"
+        " WHERE s.cancelled_at IS NULL AND s.day BETWEEN ? AND ? AND (s.household_id = ? OR g.user_id IS NOT NULL)"
+        " ORDER BY s.day, s.time, s.id",
+        (user_id, first.isoformat(), last.isoformat(), household_id),
+    ).fetchall()
+    return [
+        {"id": r["id"], "title": r["title"], "day": r["day"], "time": r["time"], "moment": moment_of(r["time"]),
+         "role": "host" if r["household_id"] == household_id else "guest"}
+        for r in rows
+    ]
+
+
+def our_recipes(conn: sqlite3.Connection, household_id: int, first: date, last: date, meal_id: int | None = None) -> list[dict]:
+    """Recettes que le foyer apporte à des repas partagés de la période (ou à un repas),
+    sous la forme des repas du planning, pour le calcul des courses."""
+    where = "c.meal_id = ?" if meal_id is not None else "s.day BETWEEN ? AND ?"
+    params = (meal_id,) if meal_id is not None else (first.isoformat(), last.isoformat())
+    rows = conn.execute(
+        "SELECT c.id, c.servings, c.recipe_id, s.id AS meal_id, s.title AS meal_title, s.day, s.time,"
+        " rec.title AS recipe_title, rec.servings AS recipe_servings, rec.photo_id AS recipe_photo"
+        " FROM shared_meal_contributions c JOIN shared_meals s ON s.id = c.meal_id JOIN recipes rec ON rec.id = c.recipe_id"
+        " LEFT JOIN shared_meal_responses r ON r.id = c.response_id"
+        f" WHERE {where} AND s.cancelled_at IS NULL AND s.archived_at IS NULL"
+        " AND ((c.by_hosts = 1 AND s.household_id = ?)"
+        "  OR (c.by_hosts = 0 AND r.user_id IN (SELECT user_id FROM household_members WHERE household_id = ?)))"
+        " ORDER BY s.day, s.time, c.id",
+        (*params, household_id, household_id),
+    ).fetchall()
+    return [
+        {
+            "id": -r["id"], "contribution_id": r["id"], "day": r["day"], "moment": moment_of(r["time"]),
+            "recipe": {"id": r["recipe_id"], "title": r["recipe_title"], "photo_id": r["recipe_photo"], "servings": r["recipe_servings"]},
+            "servings": r["servings"], "cooked_on": None, "shared": {"id": r["meal_id"], "title": r["meal_title"]},
+        }
+        for r in rows
+    ]
+
+
+def for_item(conn: sqlite3.Connection, user_id: int, item_id: int, current: date) -> list[dict]:
+    """Repère sur une fiche de la cave : les repas à venir (ou d'il y a moins de 7 jours)
+    où cette bouteille est prévue, parmi ceux que je vois."""
+    rows = conn.execute(
+        "SELECT DISTINCT s.id, s.title, s.day, c.bottles FROM shared_meal_contributions c JOIN shared_meals s ON s.id = c.meal_id"
+        " LEFT JOIN household_members m ON m.household_id = s.household_id AND m.user_id = ?"
+        " LEFT JOIN shared_meal_responses r ON r.id = c.response_id"
+        " WHERE c.cellar_item = ? AND s.cancelled_at IS NULL AND s.archived_at IS NULL"
+        " AND ((c.by_hosts = 1 AND m.user_id IS NOT NULL) OR r.user_id = ?)"
+        " ORDER BY s.day, s.id",
+        (user_id, item_id, user_id),
+    ).fetchall()
+    return [{"id": r["id"], "title": r["title"], "day": r["day"], "bottles": r["bottles"], "past": r["day"] < current.isoformat()} for r in rows]
+
+
 # --- Page d'invitation (sans compte)
 
 
@@ -442,14 +870,16 @@ def open_meal(conn: sqlite3.Connection, meal_id: int):
     return row if row is not None and row["archived_at"] is None else None
 
 
-def public_view(conn: sqlite3.Connection, row) -> dict:
-    """Ce que voit un invité sans compte : jamais un nom de compte, jamais les mots des autres."""
+def public_view(conn: sqlite3.Connection, row, response_id: int | None = None) -> dict:
+    """Ce que voit un invité sans compte : jamais un nom de compte, jamais les mots des autres,
+    ni le livre ni la cave. `response_id` : sa réponse, pour reconnaître ses apports."""
     responses = []
     if row["show_responses"]:
         responses = [
             {"name": r["name"], "status": r["status"], "people": r["people"]}
             for r in _responses(conn, row["id"], host=False)
         ]
+    found = needs(conn, row["id"])
     return {
         "title": row["title"],
         "day": row["day"],
@@ -462,6 +892,12 @@ def public_view(conn: sqlite3.Connection, row) -> dict:
         "show_responses": bool(row["show_responses"]),
         "counts": _counts(conn, row["id"]),
         "responses": responses,
+        "needs": found,
+        "missing": missing(found),
+        "contributions": [
+            {k: c[k] for k in ("id", "need_id", "text", "people", "origin", "recipe_url", "by_hosts", "who", "mine", "bottles")}
+            for c in contributions(conn, row, {"host": False, "user_id": None, "response_id": response_id})
+        ],
     }
 
 
@@ -508,7 +944,7 @@ def title(conn: sqlite3.Connection, meal_id: int) -> str:
 
 
 def export(conn: sqlite3.Connection, user_id: int, family: bool) -> list[dict]:
-    """Repas de mes foyers, ou de tous pour la famille, avec comptes invités et réponses.
+    """Repas de mes foyers, ou de tous pour la famille, avec comptes invités, réponses et apports.
     Les liens (invitation, liens personnels) n'en font pas partie."""
     if family:
         rows = conn.execute("SELECT * FROM shared_meals ORDER BY day, id").fetchall()
@@ -525,10 +961,21 @@ def export(conn: sqlite3.Connection, user_id: int, family: bool) -> list[dict]:
         )}
         meal["show_responses"] = bool(meal["show_responses"])
         meal["guests"] = [r["user_id"] for r in conn.execute("SELECT user_id FROM shared_meal_guests WHERE meal_id = ? ORDER BY user_id", (row["id"],))]
-        meal["responses"] = [
-            dict(r) for r in conn.execute(
-                "SELECT user_id, name, status, people, note, created_at FROM shared_meal_responses WHERE meal_id = ? ORDER BY id", (row["id"],)
-            )
+        answers = conn.execute(
+            "SELECT id, user_id, name, status, people, note, created_at FROM shared_meal_responses WHERE meal_id = ? ORDER BY id", (row["id"],)
+        ).fetchall()
+        meal["responses"] = [{k: r[k] for k in r.keys() if k != "id"} for r in answers]
+        wanted = conn.execute("SELECT id, kind, label, wanted FROM shared_meal_needs WHERE meal_id = ? ORDER BY position, id", (row["id"],)).fetchall()
+        meal["needs"] = [{k: r[k] for k in ("kind", "label", "wanted")} for r in wanted]
+        # Apports : leur type et leur réponse, par leur rang dans les listes ci-dessus.
+        need_index = {r["id"]: n for n, r in enumerate(wanted)}
+        answer_index = {r["id"]: n for n, r in enumerate(answers)}
+        meal["contributions"] = [
+            {
+                "need": need_index.get(c["need_id"]), "response": answer_index.get(c["response_id"]), "by_hosts": bool(c["by_hosts"]),
+                **{k: c[k] for k in ("text", "people", "origin", "recipe_url", "recipe_id", "servings", "cellar_item", "bottles", "created_by", "created_at")},
+            }
+            for c in conn.execute("SELECT * FROM shared_meal_contributions WHERE meal_id = ? ORDER BY id", (row["id"],))
         ]
         result.append(meal)
     return result

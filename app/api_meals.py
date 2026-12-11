@@ -1,4 +1,4 @@
-"""API des repas partagés : mes repas, un repas, ses comptes invités et les réponses."""
+"""API des repas partagés : mes repas, un repas, ses comptes invités, les réponses et qui apporte quoi."""
 
 from __future__ import annotations
 
@@ -21,6 +21,13 @@ class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class NeedIn(Strict):
+    id: int | None = None
+    kind: Literal["aperitif", "starter", "main", "dessert", "drinks", "custom"]
+    label: str = Field(default="", max_length=meals.NEED_LABEL_MAX)
+    wanted: int = Field(default=0, ge=0, le=meals.WANTED_MAX)
+
+
 class MealIn(Strict):
     household_id: int
     title: str = Field(max_length=meals.TITLE_MAX)
@@ -30,6 +37,7 @@ class MealIn(Strict):
     note: str = Field(default="", max_length=meals.NOTE_MAX)
     host_name: str = Field(default="", max_length=meals.HOST_MAX)
     show_responses: bool = True
+    needs: list[NeedIn] | None = Field(default=None, max_length=meals.NEEDS_MAX)
 
 
 class MealChange(Strict):
@@ -41,6 +49,7 @@ class MealChange(Strict):
     host_name: str | None = Field(default=None, max_length=meals.HOST_MAX)
     show_responses: bool | None = None
     cancelled: bool | None = None
+    needs: list[NeedIn] | None = Field(default=None, max_length=meals.NEEDS_MAX)
 
 
 class GuestIn(Strict):
@@ -52,6 +61,19 @@ class AnswerIn(Strict):
     status: Literal["yes", "maybe", "no"]
     people: int = Field(default=1, ge=1, le=meals.PEOPLE_MAX)
     note: str = Field(default="", max_length=meals.WORD_MAX)
+
+
+class ContributionIn(Strict):
+    need_id: int | None = None
+    text: str = Field(max_length=meals.CONTRIBUTION_MAX)
+    people: int | None = Field(default=None, ge=1, le=meals.FOR_MAX)
+    origin: Literal["made", "bought", "any"] = "any"
+    recipe_url: str = Field(default="", max_length=meals.URL_MAX)
+    # Raccourcis : une recette du livre (portions), une bouteille de la cave (nombre).
+    recipe_id: int | None = None
+    servings: int | None = Field(default=None, ge=1, le=meals.FOR_MAX)
+    cellar_item: int | None = None
+    bottles: int | None = Field(default=None, ge=1, le=meals.BOTTLES_MAX)
 
 
 def _run(action):
@@ -79,6 +101,8 @@ def my_meals(day: str | None = DAY, user_id: int = Depends(current_user_id), con
 @router.post("", status_code=201)
 def create_meal(body: MealIn, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
     fields = body.model_dump(exclude={"household_id"})
+    if body.needs is None:
+        fields.pop("needs")
     return _run(lambda: meals.create(conn, user_id, body.household_id, fields, _date(day)))
 
 
@@ -89,7 +113,8 @@ def get_meal(meal_id: int, day: str | None = DAY, user_id: int = Depends(current
 
 @router.patch("/{meal_id}")
 def update_meal(meal_id: int, body: MealChange, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
-    changes = {key: getattr(body, key) for key in body.model_fields_set if getattr(body, key) is not None}
+    dumped = body.model_dump()
+    changes = {key: dumped[key] for key in body.model_fields_set if dumped[key] is not None}
     return _run(lambda: meals.update(conn, meal_id, user_id, changes, _date(day)))
 
 
@@ -127,3 +152,24 @@ def withdraw(meal_id: int, day: str | None = DAY, user_id: int = Depends(current
 @router.delete("/{meal_id}/responses/{response_id}")
 def remove_response(meal_id: int, response_id: int, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
     return _run(lambda: meals.remove_response(conn, meal_id, user_id, response_id, _date(day)))
+
+
+@router.post("/{meal_id}/contributions", status_code=201)
+def add_contribution(meal_id: int, body: ContributionIn, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    return _run(lambda: meals.add_contribution(conn, meal_id, user_id, body.model_dump(), _date(day)))
+
+
+@router.patch("/{meal_id}/contributions/{contribution_id}")
+def update_contribution(meal_id: int, contribution_id: int, body: ContributionIn, day: str | None = DAY,
+                        user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    values = body.model_dump(exclude={"recipe_id", "cellar_item"}, exclude_unset=False)
+    if "servings" not in body.model_fields_set:
+        values.pop("servings")
+    if "bottles" not in body.model_fields_set:
+        values.pop("bottles")
+    return _run(lambda: meals.update_contribution(conn, meal_id, user_id, contribution_id, values, _date(day)))
+
+
+@router.delete("/{meal_id}/contributions/{contribution_id}")
+def remove_contribution(meal_id: int, contribution_id: int, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    return _run(lambda: meals.remove_contribution(conn, meal_id, user_id, contribution_id, _date(day)))

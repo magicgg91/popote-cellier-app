@@ -40,7 +40,7 @@ PHOTO_FILE = re.compile(r"^photos/([0-9a-f]{32})\.jpg$")
 
 # Tables vidées, enfants d'abord (les clés étrangères sont actives).
 REPLACED = (
-    "public_links", "shared_meal_responses", "shared_meal_guests", "shared_meals", "meal_plan", "planning_user", "notifications", "daily_recipe", "recipe_cooked", "recipe_user", "recipe_families", "recipe_provenance",
+    "public_links", "shared_meal_seen", "shared_meal_contributions", "shared_meal_needs", "shared_meal_responses", "shared_meal_guests", "shared_meals", "meal_plan", "planning_user", "notifications", "daily_recipe", "recipe_cooked", "recipe_user", "recipe_families", "recipe_provenance",
     "recipe_tags", "recipe_steps", "recipe_ingredients",
     "stock_equivalences", "stock_ingredient_links", "stock_provenance", "stock_lots", "stock_products", "stock_locations", "stock_user",
     "cellar_tastings", "cellar_reviews", "cellar_provenance", "cellar_bottles", "cellar_items",
@@ -610,11 +610,13 @@ def _shared_meals(conn: sqlite3.Connection, data: dict, users: dict) -> None:
         for guest in meal.get("guests", []):
             if users.get(guest):
                 conn.execute("INSERT OR IGNORE INTO shared_meal_guests (meal_id, user_id) VALUES (?, ?)", (meal_id, users[guest]))
+        answers = []
         for answer in meal.get("responses", []):
             account = answer.get("user_id")
             if account is not None and not users.get(account):
+                answers.append(None)
                 continue
-            conn.execute(
+            cursor = conn.execute(
                 "INSERT OR IGNORE INTO shared_meal_responses (meal_id, user_id, name, status, people, note, created_at)"
                 " VALUES (?, ?, ?, ?, ?, ?, ?)",
                 (
@@ -622,3 +624,35 @@ def _shared_meals(conn: sqlite3.Connection, data: dict, users: dict) -> None:
                     answer["status"], answer.get("people") or 1, answer.get("note") or "", _when(answer.get("created_at")),
                 ),
             )
+            answers.append(cursor.lastrowid if cursor.rowcount else None)
+        _meal_contributions(conn, meal_id, meal, answers, users)
+
+
+def _meal_contributions(conn: sqlite3.Connection, meal_id: int, meal: dict, answers: list, users: dict) -> None:
+    """Ce qu'il faut et les apports d'un repas ; une recette ou une fiche de cave disparue
+    laisse l'apport sans raccourci."""
+    needs = []
+    for position, need in enumerate(meal.get("needs", [])):
+        cursor = conn.execute(
+            "INSERT INTO shared_meal_needs (meal_id, kind, label, wanted, position) VALUES (?, ?, ?, ?, ?)",
+            (meal_id, need["kind"], need.get("label") or "", need.get("wanted") or 0, position),
+        )
+        needs.append(cursor.lastrowid)
+    exists = lambda table, value: value is not None and conn.execute(f"SELECT 1 FROM {table} WHERE id = ?", (value,)).fetchone() is not None
+    for item in meal.get("contributions", []):
+        response = answers[item["response"]] if isinstance(item.get("response"), int) and 0 <= item["response"] < len(answers) else None
+        if not item.get("by_hosts") and response is None:
+            continue
+        need = needs[item["need"]] if isinstance(item.get("need"), int) and 0 <= item["need"] < len(needs) else None
+        recipe = item.get("recipe_id") if exists("recipes", item.get("recipe_id")) else None
+        bottle = item.get("cellar_item") if exists("cellar_items", item.get("cellar_item")) else None
+        conn.execute(
+            "INSERT INTO shared_meal_contributions (meal_id, need_id, response_id, by_hosts, text, people, origin, recipe_url,"
+            " recipe_id, servings, cellar_item, bottles, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                meal_id, need, None if item.get("by_hosts") else response, 1 if item.get("by_hosts") else 0, item["text"],
+                item.get("people"), item.get("origin") or "any", item.get("recipe_url") or "", recipe,
+                item.get("servings") if recipe else None, bottle, item.get("bottles") if bottle else None,
+                users.get(item.get("created_by")), _when(item.get("created_at")),
+            ),
+        )

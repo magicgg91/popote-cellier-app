@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Literal
 from urllib.parse import parse_qs
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -197,11 +197,11 @@ def _forget(request: Request, response: Response, token: str) -> None:
 def _meal_page(request: Request, conn, row, t, token: str) -> HTMLResponse:
     """Invitation : le formulaire, ou la réponse que ce téléphone a déjà envoyée."""
     meal = meals.open_meal(conn, row["object_id"])
-    view = meals.public_view(conn, meal)
     agent = request.headers.get("user-agent", "").lower()
     if not any(bot in agent for bot in PREVIEW_BOTS):
         public_links.count_open(conn, row["id"])
     mine = meals.response_by_token(conn, meal["id"], request.cookies.get(INVITE_COOKIE, ""))
+    view = meals.public_view(conn, meal, mine["id"] if mine is not None else None)
     if mine is not None:
         html = public_page.meal_mine(t, view, mine, _personal_url(request, token, mine["token"]), editing=False)
     else:
@@ -255,8 +255,9 @@ async def answer_invitation(token: str, request: Request, conn=Depends(get_db)) 
 
 
 @public_router.get("/{token}/r/{response_token}", response_class=HTMLResponse, include_in_schema=False)
-def my_answer(token: str, response_token: str, request: Request, modifier: str | None = None, conn=Depends(get_db)) -> Response:
-    """Lien personnel : la réponse, à changer depuis n'importe quel appareil."""
+def my_answer(token: str, response_token: str, request: Request, modifier: str | None = None,
+              apport: str | None = Query(default=None, max_length=12), conn=Depends(get_db)) -> Response:
+    """Lien personnel : la réponse et ses apports, à changer depuis n'importe quel appareil."""
     if _throttled(request):
         return _gone(request, conn, 429)
     found = _meal_link(request, conn, token)
@@ -264,9 +265,10 @@ def my_answer(token: str, response_token: str, request: Request, modifier: str |
     if not mine:
         return _gone(request, conn)
     row, meal, t = found
-    view = meals.public_view(conn, meal)
+    view = meals.public_view(conn, meal, mine["id"])
     editing = modifier is not None and not view["cancelled"]
-    html = public_page.meal_mine(t, view, mine, _personal_url(request, token, response_token), editing=editing)
+    contribution = meals.public_contribution(conn, mine, apport) if apport else None
+    html = public_page.meal_mine(t, view, mine, _personal_url(request, token, response_token), editing=editing, contribution=contribution)
     page = HTMLResponse(html, headers=MEAL_HEADERS)
     _remember(request, page, token, response_token)
     return page
@@ -285,7 +287,10 @@ async def change_answer(token: str, response_token: str, request: Request, conn=
     values = await _form(request)
     if values is None:
         return _gone(request, conn, 413)
-    if values.get("action") == "delete":
+    action = values.get("action")
+    if action in ("contribution_add", "contribution_save", "contribution_delete"):
+        return _bring(request, conn, token, response_token, meal, mine, t, action, values)
+    if action == "delete":
         meals.delete_public_response(conn, mine["id"])
         redirect = RedirectResponse(f"/p/{token}", status_code=303, headers=MEAL_HEADERS)
         _forget(request, redirect, token)
@@ -295,7 +300,29 @@ async def change_answer(token: str, response_token: str, request: Request, conn=
             raise MealError("meal_cancelled", 409)
         meals.update_public_response(conn, mine["id"], values)
     except MealError as error:
-        view = meals.public_view(conn, meal)
+        view = meals.public_view(conn, meal, mine["id"])
         html = public_page.meal_mine(t, view, mine, _personal_url(request, token, response_token), editing=True, values=values, error=_error(t, error))
         return HTMLResponse(html, status_code=422, headers=MEAL_HEADERS)
     return RedirectResponse(f"/p/{token}/r/{response_token}", status_code=303, headers=MEAL_HEADERS)
+
+
+def _bring(request: Request, conn, token: str, response_token: str, meal, mine, t, action: str, values: dict) -> Response:
+    """Ajouter, changer ou retirer un de ses apports, par le lien personnel."""
+    back = RedirectResponse(f"/p/{token}/r/{response_token}#apport", status_code=303, headers=MEAL_HEADERS)
+    if action == "contribution_delete":
+        meals.delete_public_contribution(conn, mine, values.get("id"))
+        return back
+    try:
+        if action == "contribution_save":
+            meals.update_public_contribution(conn, meal, mine, values.get("id"), values)
+        else:
+            meals.add_public_contribution(conn, meal, mine, values)
+    except MealError as error:
+        view = meals.public_view(conn, meal, mine["id"])
+        contribution = meals.public_contribution(conn, mine, values.get("id")) if action == "contribution_save" else None
+        html = public_page.meal_mine(
+            t, view, mine, _personal_url(request, token, response_token), editing=False,
+            contribution=contribution, bring=values, bring_error=_error(t, error),
+        )
+        return HTMLResponse(html, status_code=422, headers=MEAL_HEADERS)
+    return back
