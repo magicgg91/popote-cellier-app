@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "version": 58,
+      "date": "2026-12-11",
+      "items": [
+        { "kind": "fix", "fr": "Sur iPhone, les champs de date et d'heure (repas, stock, cave) tiennent dans leur colonne et ont la même hauteur que les autres.", "en": "On iPhone, date and time fields (meals, stock, cellar) fit their column and match the height of other fields." }
+      ]
+    },
+    {
       "version": 57,
       "date": "2026-12-11",
       "items": [
