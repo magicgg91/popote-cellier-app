@@ -2566,5 +2566,20 @@
   "cellar.meal.planned.other": "{n} prévues pour {title}",
   "cellar.meal.past.one": "Prévue pour {title} (passé)\u00a0: à sortir\u00a0?",
   "cellar.meal.past.other": "{n} prévues pour {title} (passé)\u00a0: à sortir\u00a0?",
-  "common.choose": "Choisir"
+  "common.choose": "Choisir",
+  "home.tile.shopping": "Courses",
+  "home.shopping.to_buy": "à acheter",
+  "home.shopping.open": "{name}\u00a0: {n} à acheter. Ouvrir dans Listo",
+  "home.shopping.nothing": "Rien à acheter",
+  "home.shopping.lost": "Listo à reconnecter",
+  "home.shopping.unreachable": "Listo ne répond pas",
+  "home.shopping.missing": "Liste introuvable\u00a0: choisissez-en une autre",
+  "home.shopping.none": "Aucune liste de courses dans Listo",
+  "home.shopping.list": "Liste",
+  "home.shopping.default": "Liste des derniers envois",
+  "home.shopping.default.now": "En ce moment\u00a0: {name}",
+  "home.shopping.count": "{n} à acheter",
+  "home.shopping.unknown": "Liste introuvable",
+  "home.shopping.lists_error": "Listo ne répond pas\u00a0: la liste se choisira plus tard.",
+  "home.shopping.help": "Seules vos listes de courses Listo sont proposées. Le nombre est lu à chaque ouverture de l'accueil."
 }

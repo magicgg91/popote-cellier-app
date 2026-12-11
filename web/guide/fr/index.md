@@ -26,7 +26,7 @@ Ce guide suit la version installée de l'application et se lit aussi sans résea
 - [Les foyers](foyers.md) : le foyer qui possède le stock, les personnes qui y entrent et leurs accès.
 - [Le stock](stock.md) : produits, lots et dates, alertes, scan du code-barres, saisie rapide.
 - [Recettes et stock](recettes-et-stock.md) : les recettes faisables avec le stock, ce qui manque pour une recette, le retrait des ingrédients après la cuisson et les équivalences (« 1 tasse = 120 g »).
-- [Envoyer à Listo](listo.md) : relier votre Listo et y envoyer les produits à racheter, chacun dans sa liste.
+- [Envoyer à Listo](listo.md) : relier votre Listo, y envoyer les produits à racheter, chacun dans sa liste, et suivre une liste depuis l'accueil.
 
 ## Cave
 

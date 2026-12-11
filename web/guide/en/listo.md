@@ -48,6 +48,18 @@ If Listo doesn't answer as soon as the window opens, your lists can't be shown: 
 
 While a sending is waiting, the home page says so (to you only). Settings › My account › Connections › Listo shows the sendings on hold: “Cancel”, or “Try again now”. A sending that could not go within 7 days is given up and shown in the same place until you hide it. Disconnecting Listo cancels the sendings on hold.
 
+## The “Shopping” tile on the home screen
+
+Once Listo is connected, Settings › Home offers the “Shopping” tile (under “Other tiles”). It shows how many items are left to buy in a Listo shopping list, read each time the home screen opens. Tapping the tile opens the list in Listo.
+
+- **Half width**: the number and the list's name.
+- **Full width**: the number on the left, the first three items on the right.
+- **The list**: tap the tile in Settings › Home. By default it's the list your latest sends went to; you can choose another one. To follow several lists, add one tile per list (up to three).
+
+![“Shopping” tiles on the home screen](images/listo-tuile.webp)
+
+If Listo isn't answering, the tile shows “—”; if the connection was cut, it leads to the settings to reconnect Listo.
+
 ## Ending the connection
 
 - In Popote: Settings › My account › Connections › Listo › “Disconnect Listo”.

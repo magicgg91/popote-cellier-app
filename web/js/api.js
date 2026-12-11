@@ -178,6 +178,8 @@ export const disconnectListo = () => api("/api/listo/disconnect", { method: "POS
 export const resumeListo = () => api("/api/listo/resume", { method: "POST" });
 export const listoLists = (names) => api("/api/listo/lists", { method: "POST", body: { names } });
 // queue : si Listo ne répond pas, le serveur garde l'envoi, qui repartira tout seul.
+export const listoShoppingLists = () => api("/api/listo/shopping-lists");
+export const listoTile = (list) => api(`/api/listo/tile?list=${encodeURIComponent(list || "")}`);
 export const listoSend = (items, queue = false) => api("/api/listo/send", { method: "POST", body: { items, queue } });
 export const listoQueue = () => api("/api/listo/queue");
 export const listoEnqueue = (items) => api("/api/listo/queue", { method: "POST", body: { items } });

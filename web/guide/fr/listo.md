@@ -48,6 +48,18 @@ Si Listo ne répond pas dès l'ouverture de la fenêtre, vos listes ne peuvent p
 
 Tant qu'un envoi attend, l'accueil le signale (à vous seulement). Réglages › Mon compte › Connexions › Listo montre les envois en attente : « Annuler », ou « Réessayer maintenant ». Un envoi qui n'a pas pu partir en 7 jours est abandonné et signalé au même endroit, jusqu'à ce que vous le masquiez. Déconnecter Listo annule les envois en attente.
 
+## La tuile « Courses » de l'accueil
+
+Une fois Listo connecté, Réglages › Accueil propose la tuile « Courses » (sous « Autres tuiles »). Elle donne le nombre d'articles à acheter dans une liste de courses Listo, lu à chaque ouverture de l'accueil. Toucher la tuile ouvre la liste dans Listo.
+
+- **En moitié** : le nombre et le nom de la liste.
+- **En pleine largeur** : le nombre à gauche, les trois premiers articles à droite.
+- **La liste** : touchez la tuile dans Réglages › Accueil. Par défaut, c'est la liste où sont partis vos derniers envois ; vous pouvez en choisir une autre. Pour suivre plusieurs listes, ajoutez une tuile par liste (trois au plus).
+
+![Tuiles « Courses » sur l'accueil](images/listo-tuile.webp)
+
+Si Listo ne répond pas, la tuile affiche « — » ; si la connexion a été coupée, elle mène aux réglages pour reconnecter Listo.
+
 ## Couper la connexion
 
 - Dans Popote : Réglages › Mon compte › Connexions › Listo › « Déconnecter Listo ».

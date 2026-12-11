@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "version": 60,
+      "date": "2026-12-11",
+      "items": [
+        { "kind": "new", "fr": "Accueil : tuile « Courses » avec le nombre d'articles à acheter dans une liste Listo ; une tuile par liste, jusqu'à trois. En pleine largeur, les trois premiers articles à côté. Toucher la tuile ouvre la liste dans Listo.", "en": "Home: a “Shopping” tile with the number of items to buy in a Listo list; one tile per list, up to three. Full width, the first three items sit alongside. Tapping the tile opens the list in Listo." }
+      ]
+    },
+    {
       "version": 59,
       "date": "2026-12-11",
       "items": [
