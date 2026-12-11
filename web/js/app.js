@@ -31,6 +31,7 @@ import { recipeView } from "./views/recipe.js";
 import { recipesView } from "./views/recipes.js";
 import { passwordView, totpView } from "./views/security.js";
 import { aboutView, appearanceView, modulesView, myAccountView, settingsView } from "./views/settings.js";
+import { mealEditView, mealView, mealsView } from "./views/meals.js";
 import { signedOutView } from "./views/signed-out.js";
 import { listoElsewhereView } from "./views/listo-settings.js";
 import { stockProductView, stockQuickView, stockScanView, stockView } from "./views/stock.js";
@@ -59,6 +60,11 @@ const ROUTES = [
   // Planning : un onglet de Recettes ; sans le module Recettes, une entrée de la barre.
   { path: /^semaine$/, view: planningView, nav: "planning", module: "planning", wide: true, title: "nav.planning" },
   { path: /^semaine\/courses$/, view: planningShoppingView, nav: "planning", module: "planning", title: "planning.shopping.title" },
+  // Repas partagés : un onglet de Recettes ; sans le module Recettes, une entrée de la barre.
+  { path: /^repas$/, view: mealsView, nav: "meals", module: "meals", title: "meals.title" },
+  { path: /^repas\/nouveau$/, view: (context) => mealEditView({ ...context, mode: "new" }), nav: "meals", module: "meals", title: "meals.new" },
+  { path: /^repas\/(\d+)$/, view: mealView, nav: "meals", module: "meals", title: "meals.title" },
+  { path: /^repas\/(\d+)\/modifier$/, view: (context) => mealEditView({ ...context, mode: "edit" }), nav: "meals", module: "meals", title: "meals.edit" },
   { path: /^stock$/, view: stockView, nav: "stock", module: "stock" },
   { path: /^stock\/scanner$/, view: stockScanView, nav: "stock", module: "stock", title: "stock.scan.title" },
   { path: /^stock\/saisie$/, view: stockQuickView, nav: "stock", module: "stock", title: "stock.quick.title" },
@@ -114,6 +120,7 @@ const NAV = [
   { id: "recipes", href: "#/recettes", icon: "book", module: "recipes" },
   // La semaine est un onglet de Recettes ; sans ce module, elle a sa place dans la barre.
   { id: "planning", href: "#/semaine", icon: "calendar", module: "planning", unless: "recipes" },
+  { id: "meals", href: "#/repas", icon: "users", module: "meals", unless: "recipes" },
   { id: "stock", href: "#/stock", icon: "basket", module: "stock" },
   { id: "cellar", href: "#/cave", icon: "wine", module: "cellar" },
   // Statistiques : visibles dès que la cave ou les recettes sont actives.
@@ -327,7 +334,7 @@ function currentRoute() {
 // Barre du bas sur téléphone, menu latéral sur tablette et ordinateur (même liste, autre style).
 function renderNav(activeNav) {
   const items = NAV.filter((item) => (!item.module || [item.module].flat().some(moduleEnabled)) && !(item.unless && moduleEnabled(item.unless)));
-  if (activeNav === "planning" && moduleEnabled("recipes")) activeNav = "recipes";
+  if (["planning", "meals"].includes(activeNav) && moduleEnabled("recipes")) activeNav = "recipes";
   replaceChildren(
     navElement,
     h("span", { class: "nav__brand" }, h("img", { src: "/icons/icon.svg", alt: "", width: "36", height: "36" }), t("app.name")),

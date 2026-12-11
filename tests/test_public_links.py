@@ -131,7 +131,8 @@ def test_remove_a_link(logged_client):
 def test_unknown_and_malformed_tokens(logged_client):
     assert logged_client.get("/p/AAAAAAAAAAAAAAAAAAAAAA").status_code == 404
     assert logged_client.get("/p/court").status_code == 404
-    assert logged_client.post("/api/links", json={"kind": "meal", "object_id": 1}).status_code == 422
+    assert logged_client.post("/api/links", json={"kind": "dessert", "object_id": 1}).status_code == 422
+    assert logged_client.post("/api/links", json={"kind": "meal", "object_id": 999}).status_code == 404
     assert logged_client.post("/api/links", json={"kind": "recipe", "object_id": 999}).status_code == 404
 
 

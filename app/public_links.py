@@ -1,4 +1,5 @@
-"""Liens publics : une recette ou une bouteille ouverte, en lecture seule, à qui a le lien.
+"""Liens publics : une recette ou une bouteille ouverte, en lecture seule, à qui a le lien ;
+ou l'invitation à un repas partagé, où l'on répond sans compte (voir meals.py).
 
 Règles :
 - un jeton aléatoire (128 bits) par objet ; partager de nouveau redonne le même lien ;
@@ -19,9 +20,9 @@ import re
 import secrets
 import sqlite3
 
-from . import cellar, recipes, users
+from . import cellar, meals, recipes, users
 
-KINDS = {"recipe": "recipes", "bottle": "cellar"}
+KINDS = {"recipe": "recipes", "bottle": "cellar", "meal": "meals"}
 SETTING = "public_links"
 TOKEN_PATTERN = re.compile(r"^[A-Za-z0-9_-]{22,64}$")
 # Sources dont le contenu ne peut pas être republié sur une page publique.
@@ -66,6 +67,9 @@ def can_see(conn: sqlite3.Connection, user_id: int, kind: str, object_id: int) -
         return False
     if kind == "recipe":
         return recipes.exists(conn, object_id)
+    if kind == "meal":
+        # Les hôtes d'un repas pas encore archivé.
+        return meals.open_meal(conn, object_id) is not None and meals.is_host(conn, object_id, user_id)
     try:
         cellar._item_access(conn, object_id, user_id)
     except cellar.CellarError:
@@ -81,6 +85,8 @@ def _check(conn: sqlite3.Connection, user_id: int, kind: str, object_id: int) ->
 
 
 def _title(conn: sqlite3.Connection, kind: str, object_id: int) -> str:
+    if kind == "meal":
+        return meals.title(conn, object_id)
     table = "recipes" if kind == "recipe" else "cellar_items"
     column = "title" if kind == "recipe" else "name"
     row = conn.execute(f"SELECT {column} AS title FROM {table} WHERE id = ?", (object_id,)).fetchone()
@@ -213,6 +219,8 @@ def bottle_view(conn: sqlite3.Connection, item_id: int) -> dict:
 
 
 def photo_of(conn: sqlite3.Connection, row) -> str | None:
+    if row["kind"] == "meal":
+        return None
     view = recipe_view(conn, row["object_id"]) if row["kind"] == "recipe" else bottle_view(conn, row["object_id"])
     return view["photo_id"]
 

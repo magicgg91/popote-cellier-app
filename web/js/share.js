@@ -1,4 +1,4 @@
-// Partager une recette ou une bouteille : un lien public, ouvert sans compte.
+// Partager une recette, une bouteille ou une invitation à un repas : un lien public, ouvert sans compte.
 // Toucher « Partager » ouvre le menu de partage du téléphone (messageries, Copier…), avec un
 // message pré-rédigé. La première fois seulement, une feuille dit ce qui sera montré et demande
 // confirmation (créer un lien public est une action à valider). Sans menu de partage
@@ -8,17 +8,18 @@ import { h, icon, replaceChildren } from "./dom.js";
 import { t, tn } from "./i18n.js";
 import { confirmAction, formatDay, sheet } from "./recipe-ui.js";
 
-// kind : « recipe » ou « bottle ». Renvoie le bouton de l'en-tête et la ligne d'état du lien
-// (« Lien public actif · ouvert 3 fois · Retirer »), cachés tant qu'ils ne servent pas.
-export function shareControls({ kind, objectId, title, toast, flat = false }) {
+// kind : « recipe », « bottle » ou « meal ». Renvoie le bouton (de l'en-tête, ou un grand bouton
+// libellé avec « label ») et la ligne d'état du lien (« Lien public actif · ouvert 3 fois ·
+// Retirer »), cachés tant qu'ils ne servent pas.
+export function shareControls({ kind, objectId, title, toast, flat = false, label = "" }) {
   let state = { enabled: false, link: null };
   const button = h("button", {
     type: "button",
-    class: flat ? "icon-btn icon-btn--flat" : "icon-btn icon-btn--glass",
-    "aria-label": t("share.button"),
+    class: label ? "btn btn--primary btn--block btn--lg" : flat ? "icon-btn icon-btn--flat" : "icon-btn icon-btn--glass",
+    "aria-label": label ? null : t("share.button"),
     "data-focus-key": "share",
     onClick: () => (state.link ? send(state.link) : confirmFirst()),
-  }, icon("send"));
+  }, icon("send"), label || null);
   const status = h("div", { class: "share-status" });
 
   function draw() {
@@ -85,7 +86,7 @@ export function shareControls({ kind, objectId, title, toast, flat = false }) {
         h("div", { class: "card stack stack--sm" },
           h("p", { class: "share-check" }, icon("check", "accent-text"), h("span", {}, t(`share.shown.${kind}`))),
           h("p", { class: "share-check muted" }, icon("lock"), h("span", {}, t(`share.never.${kind}`)))),
-        h("p", { class: "muted small" }, t("share.follow")),
+        h("p", { class: "muted small" }, t(kind === "meal" ? "share.follow.meal" : "share.follow")),
         go),
     );
     go.addEventListener("click", async () => {

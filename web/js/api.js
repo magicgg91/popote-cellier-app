@@ -272,7 +272,20 @@ export const deleteMeal = (id) => api(`/api/planning/meals/${id}`, { method: "DE
 export const markMealCooked = (id, day) => api(`/api/planning/meals/${id}/cooked`, { method: "POST", body: { day } });
 export const unmarkMealCooked = (id) => api(`/api/planning/meals/${id}/cooked`, { method: "DELETE" });
 
-// Liens publics : partager une recette ou une bouteille par un lien, sans compte.
+// --- Repas partagés : inviter, même sans compte, et voir qui vient. « day » : le jour de l'appareil.
+export const getSharedMeals = (day) => api(withQuery("/api/meals", { day }));
+export const getSharedMeal = (id, day) => api(withQuery(`/api/meals/${id}`, { day }));
+export const createSharedMeal = (body, day) => api(withQuery("/api/meals", { day }), { method: "POST", body });
+export const updateSharedMeal = (id, changes, day) => api(withQuery(`/api/meals/${id}`, { day }), { method: "PATCH", body: changes });
+export const deleteSharedMeal = (id) => api(`/api/meals/${id}`, { method: "DELETE" });
+export const getMealAccounts = (id) => api(`/api/meals/${id}/accounts`);
+export const addMealGuest = (id, userId, day) => api(withQuery(`/api/meals/${id}/guests`, { day }), { method: "POST", body: { user_id: userId } });
+export const removeMealGuest = (id, userId, day) => api(withQuery(`/api/meals/${id}/guests/${userId}`, { day }), { method: "DELETE" });
+export const answerMeal = (id, answer, day) => api(withQuery(`/api/meals/${id}/response`, { day }), { method: "PUT", body: answer });
+export const withdrawMealAnswer = (id, day) => api(withQuery(`/api/meals/${id}/response`, { day }), { method: "DELETE" });
+export const removeMealResponse = (id, responseId, day) => api(withQuery(`/api/meals/${id}/responses/${responseId}`, { day }), { method: "DELETE" });
+
+// Liens publics : partager une recette, une bouteille ou une invitation par un lien, sans compte.
 export const findLink = (kind, objectId) => api(`/api/links/find?kind=${kind}&object_id=${objectId}`);
 export const createLink = (kind, objectId) => api("/api/links", { method: "POST", body: { kind, object_id: objectId } });
 export const deleteLink = (id) => api(`/api/links/${id}`, { method: "DELETE" });

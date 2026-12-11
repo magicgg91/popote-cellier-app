@@ -12,6 +12,7 @@ MODULES: dict[str, bool] = {
     "stock": True,
     "cellar": True,
     "planning": True,
+    "meals": True,
 }
 THEMES = ("light", "dark", "auto")
 ACCENTS = ("terracotta", "olive", "blue", "plum", "fir", "graphite")

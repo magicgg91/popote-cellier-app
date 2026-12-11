@@ -19,6 +19,7 @@ Ce guide suit la version installée de l'application et se lit aussi sans résea
 - [Importer une recette](importer.md) : depuis un lien ou un texte copié.
 - [Le mode cuisine](mode-cuisine.md) : les étapes une à une, les minuteurs, l'écran qui reste allumé.
 - [Le planning des repas](planning.md) : les repas de la semaine, communs au foyer, les idées avec le stock, déplacer un repas, les courses de la semaine, la tuile « Au menu ».
+- [Les repas partagés](repas.md) : inviter par un seul lien, même sans compte, voir qui vient, les comptes d'autres foyers, annuler, l'archivage après le repas.
 
 ## Stock
 

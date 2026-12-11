@@ -17,7 +17,7 @@ from .units import UNITS
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 # Icônes reprises du sprite de l'application.
-ICONS = ("book", "bottle", "pot", "minus", "plus", "ext-link")
+ICONS = ("book", "bottle", "pot", "minus", "plus", "ext-link", "users", "check", "copy", "pencil")
 UP = {"mg": ("g", 1000), "g": ("kg", 1000), "ml": ("l", 1000), "cl": ("l", 100), "dl": ("l", 10), "tsp": ("tbsp", 3)}
 DOWN = {"kg": "g", "l": "cl", "dl": "cl", "cl": "ml", "tbsp": "tsp"}
 FRACTIONS = ((0, ""), (1 / 8, "1/8"), (1 / 4, "1/4"), (1 / 3, "1/3"), (1 / 2, "1/2"), (2 / 3, "2/3"), (3 / 4, "3/4"), (1, ""))
@@ -158,17 +158,23 @@ def icon(name: str, extra: str = "") -> str:
     return f'<svg class="icon {extra}" aria-hidden="true"><use href="#i-{name}"/></svg>'
 
 
-def _document(t: Texts, title: str, body: str, meta: str = "") -> str:
+def _document(
+    t: Texts, title: str, body: str, meta: str = "", brand: tuple[str, str] | None = None, script: str = "", referrer: str = "no-referrer"
+) -> str:
+    """Page publique complète. « referrer » : « same-origin » pour une page à formulaire, que le
+    navigateur posterait sinon avec « Origin: null »."""
+    brand_icon, brand_text = brand or ("book", t("public.brand"))
     return (
         f'<!doctype html><html lang="{t.language}" data-theme="auto" data-accent="terracotta"><head>'
         '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
-        '<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">'
+        f'<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="{referrer}">'
         '<meta name="theme-color" content="#F7F3EE" media="(prefers-color-scheme: light)">'
         '<meta name="theme-color" content="#16110E" media="(prefers-color-scheme: dark)">'
         f"<title>{escape(title)}</title>{meta}"
         '<link rel="icon" href="/icons/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/css/popote.css">'
-        f'</head><body class="pub-body">{sprite()}<main class="pub">'
-        f'<p class="pub__brand">{icon("book", "icon--sm")}<span>{escape(t("public.brand"))}</span></p>{body}</main></body></html>'
+        + (f'<script src="{escape(script)}" defer></script>' if script else "")
+        + f'</head><body class="pub-body">{sprite()}<main class="pub">'
+        f'<p class="pub__brand">{icon(brand_icon, "icon--sm")}<span>{escape(brand_text)}</span></p>{body}</main></body></html>'
     )
 
 
@@ -273,3 +279,126 @@ def bottle(t: Texts, view: dict, url: str, photo_url: str | None, absolute_photo
     )
     meta = _open_graph(name, " · ".join(p for p in (kind, view["producer"]) if p), absolute_photo, url)
     return _document(t, name, body, meta)
+
+
+# --- Invitation à un repas partagé (formulaires sans script)
+
+
+def meal_when(t: Texts, day: str, time: str) -> str:
+    """« Samedi 19 décembre, 19 h 30 » (ou « Saturday 19 December, 19:30 »)."""
+    from datetime import date
+
+    value = date.fromisoformat(day)
+    text = t("public.meal.date", weekday=t(f"public.weekday.{value.isoweekday()}"), day=value.day, month=t(f"public.month.{value.month}"))
+    if time:
+        hours, minutes = time.split(":")
+        clock = t("public.meal.time", h=int(hours), m=minutes) if minutes != "00" else t("public.meal.time.hour", h=int(hours))
+        text = t("public.meal.date.time", date=text, time=clock)
+    return text[:1].upper() + text[1:]
+
+
+def _meal_head(t: Texts, view: dict) -> str:
+    where = f' · {escape(view["place"])}' if view["place"] else ""
+    head = (
+        f'<p class="muted">{escape(t("public.meal.host", name=view["host_name"]))}</p>'
+        f'<h1 class="title">{escape(view["title"])}</h1>'
+        f'<p><b>{escape(meal_when(t, view["day"], view["time"]))}</b>{where}</p>'
+    )
+    if view["cancelled"]:
+        head += f'<p class="pub-alert" role="status">{escape(t("public.meal.cancelled"))}</p>'
+    elif view["moved_at"]:
+        head += f'<p class="pub-note small">{escape(t("public.meal.moved"))}</p>'
+    if view["note"]:
+        head += f'<section class="card pub__block"><p class="pub-pre">{escape(view["note"])}</p></section>'
+    return head
+
+
+def _status_label(t: Texts, status: str) -> str:
+    return t(f"meals.status.{status}")
+
+
+def _who_comes(t: Texts, view: dict) -> str:
+    counts = view["counts"]
+    parts = []
+    if counts["yes"]:
+        parts.append(t("meals.count.people.one" if counts["yes_people"] == 1 else "meals.count.people.other", n=counts["yes_people"]))
+    if counts["maybe"]:
+        parts.append(t("meals.count.maybe", n=counts["maybe"]))
+    rows = ""
+    for r in view["responses"]:
+        people = "" if r["status"] == "no" else " · " + t("meals.people.one" if r["people"] == 1 else "meals.people.other", n=r["people"])
+        rows += (
+            f'<li class="row"><span class="row__main row__main--col"><span class="row__title">{escape(r["name"])}</span>'
+            f'<span class="small muted">{escape(_status_label(t, r["status"]) + people)}</span></span></li>'
+        )
+    summary = escape(" · ".join(parts)) if parts else escape(t("meals.count.none"))
+    return (
+        f'<section class="pub__block"><h2 class="section-title">{escape(t("public.meal.responses"))} · {summary}</h2>'
+        + (f'<ul class="group pub-list">{rows}</ul>' if rows else "")
+        + "</section>"
+    )
+
+
+def _response_form(t: Texts, view: dict, values: dict, error: str, editing: bool) -> str:
+    status = values.get("status", "")
+    choices = "".join(
+        f'<label class="pub-choice"><input type="radio" name="status" value="{s}" required{" checked" if status == s else ""}>'
+        f'<span>{icon("check", "icon--sm")}{escape(_status_label(t, s))}</span></label>'
+        for s in ("yes", "maybe", "no")
+    )
+    people = values.get("people") or 1
+    privacy = t("public.meal.privacy.all" if view["show_responses"] else "public.meal.privacy.hosts")
+    alert = f'<p class="pub-alert" role="alert">{escape(error)}</p>' if error else ""
+    remove = (
+        f'<button class="btn btn--ghost btn--block" name="action" value="delete" formnovalidate>{escape(t("public.meal.withdraw"))}</button>'
+        if editing else ""
+    )
+    return (
+        f'<form method="post" class="pub-form card pub__block" autocomplete="off">{alert}'
+        f'<fieldset class="fieldset"><legend class="label">{escape(t("public.meal.coming"))}</legend><div class="pub-choices">{choices}</div></fieldset>'
+        f'<label><span class="label">{escape(t("public.meal.name"))}</span>'
+        f'<input class="field" name="name" maxlength="40" required autocomplete="given-name" value="{escape(values.get("name", ""))}"'
+        f' placeholder="{escape(t("public.meal.name.example"))}"></label>'
+        f'<label><span class="label">{escape(t("public.meal.people"))}</span>'
+        f'<input class="field field--small" type="number" name="people" min="1" max="20" inputmode="numeric" value="{int(people)}"></label>'
+        f'<label><span class="label">{escape(t("public.meal.word"))}</span>'
+        f'<textarea class="field" name="note" maxlength="280" rows="2">{escape(values.get("note", ""))}</textarea></label>'
+        f'<button class="btn btn--primary btn--block" name="action" value="save">{escape(t("public.meal.save" if editing else "public.meal.send"))}</button>'
+        f"{remove}"
+        f'<p class="muted small">{escape(privacy)}</p></form>'
+    )
+
+
+def meal_invite(t: Texts, view: dict, url: str, values: dict | None = None, error: str = "") -> str:
+    """Invitation sans réponse : le repas, puis le formulaire (sauf repas annulé)."""
+    body = _meal_head(t, view)
+    if not view["cancelled"]:
+        body += _response_form(t, view, values or {}, error, editing=False)
+    if view["responses"]:
+        body += _who_comes(t, view)
+    meta = _open_graph(view["title"], meal_when(t, view["day"], view["time"]), None, url)
+    return _document(t, view["title"], body, meta, brand=("users", t("public.meal.brand")), referrer="same-origin")
+
+
+def meal_mine(t: Texts, view: dict, response, personal_url: str, editing: bool, values: dict | None = None, error: str = "") -> str:
+    """Page d'une personne qui a répondu : sa réponse (ou le formulaire pour la changer), son lien."""
+    body = _meal_head(t, view)
+    if editing:
+        current = values or {"name": response["name"], "status": response["status"], "people": response["people"], "note": response["note"]}
+        body += _response_form(t, view, current, error, editing=True)
+    else:
+        key = {"yes": "public.meal.thanks.yes.one" if response["people"] == 1 else "public.meal.thanks.yes.other",
+               "maybe": "public.meal.thanks.maybe", "no": "public.meal.thanks.no"}[response["status"]]
+        body += (
+            '<section class="card pub__block">'
+            f'<p><b>{escape(t(key, name=response["name"], n=response["people"]))}</b></p>'
+            f'<p class="muted small">{escape(t("public.meal.keep"))}</p>'
+            '<div class="row-actions">'
+            + ("" if view["cancelled"] else f'<a class="btn btn--secondary" href="{escape(personal_url)}?modifier=1">{icon("pencil")}<span>{escape(t("public.meal.edit"))}</span></a>')
+            + f'<a class="btn btn--secondary" href="{escape(personal_url)}" data-copy data-copied="{escape(t("public.meal.copied"))}">'
+            f'{icon("copy")}<span>{escape(t("public.meal.link"))}</span></a>'
+            "</div></section>"
+        )
+    if view["responses"]:
+        body += _who_comes(t, view)
+    return _document(t, view["title"], body, brand=("users", t("public.meal.brand")), script="/js/public-invite.js", referrer="same-origin")

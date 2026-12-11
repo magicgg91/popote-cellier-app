@@ -1,4 +1,4 @@
-// Réglages › Liens publics : les recettes et bouteilles partagées par un lien, à retirer d'un geste.
+// Réglages › Liens publics : les recettes, bouteilles et invitations partagées par un lien, à retirer d'un geste.
 // Administration › Réglages : l'interrupteur qui coupe tous les liens publics de l'instance.
 import { deleteLink, getLinks, getLinksSetting, saveLinksSetting } from "../api.js";
 import { h, icon, replaceChildren } from "../dom.js";
@@ -6,7 +6,7 @@ import { t, tn } from "../i18n.js";
 import { confirmAction, formatDay } from "../recipe-ui.js";
 import { section, settingsHead } from "./settings.js";
 
-const HREF = { recipe: (id) => `#/recettes/${id}`, bottle: (id) => `#/cave/${id}` };
+const HREF = { recipe: (id) => `#/recettes/${id}`, bottle: (id) => `#/cave/${id}`, meal: (id) => `#/repas/${id}` };
 
 export async function publicLinksView({ toast }) {
   let data = await getLinks();

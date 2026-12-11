@@ -10,6 +10,7 @@ import { segmentedChoice } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t, tn } from "../i18n.js";
 import { formatDay, recipePhoto, sheet, todayIso } from "../recipe-ui.js";
+import { recipeTabs } from "../recipe-tabs.js";
 import { settingsHead } from "./settings.js";
 import { shoppingHref, shoppingParams, shoppingSummary } from "./planning-shopping.js";
 
@@ -809,16 +810,9 @@ export async function planningView({ profile, query, toast, onLeave }) {
   loadShopping();
   return [
     h("header", { class: "page-head" }, h("h1", { class: "title page-head__text" }, t(withRecipes ? "recipes.title" : "nav.planning"))),
-    withRecipes && recipeTabs("week"),
+    recipeTabs(profile, "week"),
     content,
   ];
-}
-
-// Onglets « Toutes les recettes | Semaine » (en tête de Recettes quand le planning est actif).
-export function recipeTabs(current) {
-  return h("nav", { class: "tabs plan-tabs", "aria-label": t("recipes.title") },
-    h("a", { class: "tabs__tab", href: "#/recettes", "aria-current": current === "recipes" ? "page" : null, "data-focus-key": "tab:recipes" }, t("planning.tab.recipes")),
-    h("a", { class: "tabs__tab", href: "#/semaine", "aria-current": current === "week" ? "page" : null, "data-focus-key": "tab:week" }, t("planning.tab.week")));
 }
 
 // --- Réglages › Modules › Planning

@@ -18,7 +18,7 @@ def test_default_profile(conn):
     modules = {m["id"]: m for m in profile["modules"]}
     assert modules["recipes"] == {"id": "recipes", "available": True, "allowed": True, "enabled": True}
     assert modules["cellar"] == {"id": "cellar", "available": True, "allowed": True, "enabled": True}
-    assert list(modules) == ["recipes", "stock", "cellar", "planning"]
+    assert list(modules) == ["recipes", "stock", "cellar", "planning", "meals"]
 
 
 def test_unavailable_module(conn, monkeypatch):

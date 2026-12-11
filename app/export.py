@@ -10,7 +10,8 @@ Chaque module fonctionnel ajoute sa section ; un module sans données n'en a pas
 Les foyers (`households`) : ceux de la personne avec ses accès, ou tous pour la famille ;
 le stock (`stock`) : celui des foyers que la personne voit, ou de tous pour la famille ;
 la cave (`cellar`) : de même, dans la limite des types et emplacements permis ;
-le planning des repas (`planning`) : celui des foyers de la personne, ou de tous.
+le planning des repas (`planning`) : celui des foyers de la personne, ou de tous ;
+les repas partagés (`shared_meals`) de ces foyers, avec leurs réponses (sans les liens).
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import BinaryIO
 
-from . import __version__, cellar, households, photos, planning, provenance, stock
+from . import __version__, cellar, households, meals as shared_meals, photos, planning, provenance, stock
 
 FORMAT = "popote-cellier-export"
 # 2 : les tuiles de l'accueil ont une largeur (half, full) et un contenu au lieu d'une taille.
@@ -174,6 +175,9 @@ def snapshot(conn: sqlite3.Connection, data_dir: Path, user_id: int, family: boo
         meals = planning.export(conn, user_id, family)
         if meals:
             data["planning"] = meals
+        gatherings = shared_meals.export(conn, user_id, family)
+        if gatherings:
+            data["shared_meals"] = gatherings
         return data
     finally:
         conn.execute("COMMIT")
