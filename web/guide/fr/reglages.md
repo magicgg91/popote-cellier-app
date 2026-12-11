@@ -47,6 +47,10 @@ Sous « Réglages des modules », **Cave** ouvre les réglages de la cave : type
 
 Voir [Les foyers](foyers.md).
 
+## Liens publics
+
+Les recettes et bouteilles que vous avez partagées par un lien, chacune avec « Retirer ». Voir [Partager une recette ou une bouteille](partage.md).
+
 ## Administration
 
 Pour l'administrateur seulement : les comptes de la famille, le **modèle de la maison** (le modèle de vision du serveur, qui lit les étiquettes pour tous) l'export des données de toute la famille et leur restauration. Voir [Les comptes de la famille](comptes.md).

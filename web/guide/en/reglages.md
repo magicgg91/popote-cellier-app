@@ -47,6 +47,10 @@ Under “Module settings”, **Cellar** opens the cellar settings: types shown, 
 
 See [Households](foyers.md).
 
+## Public links
+
+The recipes and bottles you've shared through a link, each with “Remove”. See [Share a recipe or a bottle](partage.md).
+
 ## Administration
 
 For the administrator only: the family's accounts, the **house model** (the server's vision model, which reads labels for everyone) the export of the whole family's data and restoring it. See [Family accounts](comptes.md).

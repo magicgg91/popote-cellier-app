@@ -36,7 +36,7 @@ En bas du brouillon, choisissez le nombre de bouteilles, leur emplacement, leur 
 
 ![La fiche d'un vin](images/cave-fiche.webp)
 
-En haut, la photo, le nom, le type, la **note du foyer** en étoiles, avec le nombre d'avis quand il y en a plusieurs (touchez-la, ou « Noter » s'il n'y en a pas encore, pour ouvrir l'onglet Avis), puis le **nombre de bouteilles** en cave (« 2 bt »), avec − et + juste à côté ; à droite, sur ces deux lignes, la jauge d'une bouteille entamée. Le domaine, la catégorie et le pays sont dans les détails. Dans l'en-tête, le signet marque le vin « À racheter » (voir plus bas) et le crayon modifie la fiche.
+En haut, la photo, le nom, le type, la **note du foyer** en étoiles, avec le nombre d'avis quand il y en a plusieurs (touchez-la, ou « Noter » s'il n'y en a pas encore, pour ouvrir l'onglet Avis), puis le **nombre de bouteilles** en cave (« 2 bt »), avec − et + juste à côté ; à droite, sur ces deux lignes, la jauge d'une bouteille entamée. Le domaine, la catégorie et le pays sont dans les détails. Dans l'en-tête, l'avion en papier la partage par un lien public (voir [Partager une recette ou une bouteille](partage.md)), le signet marque le vin « À racheter » (voir plus bas) et le crayon modifie la fiche.
 
 Dessous, la carte **Détails** montre tous les champs de la fiche, en cases sur deux colonnes ; chaque champ importé garde sa source. Puis des onglets :
 

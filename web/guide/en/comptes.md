@@ -57,13 +57,17 @@ The page shows, recipe by recipe, the old name struck through, the new name and 
 
 In the **Settings** tab, “Export the family's data” downloads a ZIP file: all the recipes and their photos, the households, stock and cellar, with each account's favourites, notes and settings, as JSON. For a full backup of the server, also back up its data folder.
 
+## Public links
+
+In the **Settings** tab, “Allow public links” lets everyone share a recipe or a bottle through a link that opens without an account; the number of existing links is shown below it. Turned off, links no longer open and the Share button disappears, without anything being deleted. See [Share a recipe or a bottle](partage.md).
+
 ## Restoring from an archive
 
 “Restore from an archive”, below the export, puts back the data of a family export: to move to another server, or to go back to a backup. Only a family export is accepted (not a personal export).
 
 1. **Choose the archive**: the file is uploaded and read; nothing changes yet.
 2. **Preview**: the export's date, who made it, what it contains, and what happens to each account. Accounts are matched by username: an account that exists here keeps its password, two-step verification and connections; a missing account is created without a password, to be given one afterwards from the **Accounts** tab. The archive holds no passwords, API keys, Listo connection or administration settings: those stay as they are here.
-3. **Confirmation**: everything here is replaced (recipes, households, stock, cellar, everyone's favourites, ratings and home screen). “Keep a copy of the current database” is ticked by default; tick “I understand…” to start the restore.
+3. **Confirmation**: everything here is replaced (recipes, households, stock, cellar, everyone's favourites, ratings and home screen), and all public links are removed. “Keep a copy of the current database” is ticked by default; tick “I understand…” to start the restore.
 4. **Done**: the summary, the accounts to give a password to, and the copy kept.
 
 ![Previewing an archive](images/restauration-apercu.webp)

@@ -6,7 +6,7 @@ Application web auto-hébergée pour la cuisine et la maison : recettes, stock d
 - **Planning** : les repas de la semaine, communs au foyer, avec des idées tirées du stock et des favorites oubliées, et les courses de la semaine comparées au stock repas par repas.
 - **Stock** : produits, lots et dates par foyer, scan du code-barres (Open Food Facts), saisie rapide, recettes faisables avec ce qu'il y a, ingrédients retirés après la cuisson.
 - **Cave** : vins et spiritueux, ajout par photo de l'étiquette, code-barres ou fiche de La Maison du Whisky, période de garde, bouteilles entamées, casiers, dégustations, vins à racheter, fiches complétées par GrapeMinds.
-- **Autour** : accueil à tuiles, notifications et résumé du jour sur le téléphone, consultation et modifications sans réseau, statistiques de la cave et des recettes, envoi des courses vers Listo, « Quoi de neuf » après chaque mise à jour.
+- **Autour** : accueil à tuiles, notifications et résumé du jour sur le téléphone, consultation et modifications sans réseau, statistiques de la cave et des recettes, envoi des courses vers Listo, recettes et bouteilles partagées par un lien public ouvert sans compte, « Quoi de neuf » après chaque mise à jour.
 - **Famille** : comptes par personne (mot de passe, double authentification, fournisseur OIDC en option), foyers partagés avec des accès réglés par personne, modules activables par compte, export et restauration.
 
 Le [guide d'utilisation](web/guide/fr/index.md) ([en anglais](web/guide/en/index.md)) est servi par l'application (Réglages › Aide) et se lit aussi ici.
@@ -173,6 +173,10 @@ La cave appartient elle aussi à un foyer (onglet Cave). Une fiche décrit un vi
 ## Listo
 
 Chaque compte peut relier son [Listo](web/guide/fr/listo.md) (Réglages › Connexions) et y envoyer les produits à racheter, chacun dans la liste de courses choisie, depuis le stock, la fiche d'un produit, « Que me manque-t-il ? » ou une recette. La connexion se fait par OAuth : Popote ne voit que les listes cochées dans Listo. Un envoi qui échoue parce que Listo ne répond pas est gardé et renvoyé plus tard.
+
+## Liens publics
+
+Une recette ou une bouteille se partage par un lien (`/p/<jeton>`) qui ouvre une page en lecture seule, sans compte : la fiche réduite à une liste blanche de champs (jamais de nom, de note personnelle, de stock, d'emplacement ni de prix ; rien de ce qui vient de GrapeMinds ou de La Maison du Whisky). Chacun retire ses liens dans Réglages › Liens publics ; l'administrateur les coupe tous d'un interrupteur. Les pages portent `noindex` et une politique de contenu stricte, et chaque adresse IP est limitée à 120 ouvertures par minute. Si un proxy inverse protège l'application par une authentification, laissez passer `/p/` pour que les liens s'ouvrent sans compte. Voir [Partager une recette ou une bouteille](web/guide/fr/partage.md).
 
 ## Statistiques et nouveautés
 
