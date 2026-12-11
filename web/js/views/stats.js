@@ -352,7 +352,7 @@ async function recipesTab(query, period, periodChoice, go) {
     h("ul", { class: "stats-tags" }, data.tags.slice(0, 12).map((tag) => h("li", { class: "filter-chip" }, `${tag.tag} · ${number(tag.count, 0)}`))),
     data.tags.length > 12 && note(t("stats.recipes.tags.more", { n: data.tags.length })));
   const origins = card("origins", t("stats.recipes.origins"),
-    hbars(["site", "hand", "paste"].map((id) => ({ name: t(`stats.origin.${id}`), count: data.origins[id] }))),
+    hbars(["site", "hand", "paste", "scan"].map((id) => ({ name: t(`stats.origin.${id}`), count: data.origins[id] }))),
     data.sites.length > 0 && note(t("stats.recipes.sites", { list: data.sites.map((s) => `${s.site} (${number(s.count, 0)})`).join(", ") })));
   const times = card("times", t("stats.recipes.times"),
     hbars(data.times.map((count, index) => ({ name: t(`stats.time.band.${index}`), count }))),

@@ -538,3 +538,48 @@ def from_text(text: str) -> dict:
     if draft["servings"] is None:
         draft["warnings"].append("servings")
     return draft
+
+
+# --- Recette recopiée par un modèle (photos des pages, ou PDF).
+
+MAX_READ_INGREDIENTS = 200
+MAX_READ_STEPS = 100
+
+
+def from_reading(answer: dict, origin: dict) -> dict:
+    """Brouillon tiré de ce qu'un modèle a recopié : chaque ligne d'ingrédient passe par le
+    même découpage que l'import par texte ; une ligne que le modèle a mal lue est à vérifier."""
+    draft = _draft(origin)
+    if not isinstance(answer, dict):
+        raise ImportFailed("nothing", "Rien n'a pu être lu.")
+
+    def text(value, limit: int) -> str:
+        return clean_text(str(value or "")).replace("\n", " ")[:limit]
+
+    title = text(answer.get("title"), 150)
+    _set(draft, "title", title, "read")
+    _set(draft, "servings", first_integer(text(answer.get("servings"), 20)), "read")
+    for field in ("prep_minutes", "cook_minutes", "rest_minutes"):
+        _set(draft, field, first_integer(text(answer.get(field), 20), 1, 2880), "read")
+    items = []
+    for entry in (answer.get("ingredients") or [])[:MAX_READ_INGREDIENTS]:
+        if not isinstance(entry, dict) or not text(entry.get("line"), 300):
+            continue
+        item = ingredient(text(entry.get("line"), 300), text(entry.get("group"), 60).rstrip(" :"))
+        if entry.get("sure") is False:
+            item["doubt"] = True
+        items.append(item)
+    steps, unsure = [], False
+    for entry in (answer.get("steps") or [])[:MAX_READ_STEPS]:
+        body = text(entry.get("text"), 2000) if isinstance(entry, dict) else ""
+        body = _STEP_NUMBER.sub("", body, count=1).strip() if _STEP_NUMBER.match(body) and not body.isdigit() else body
+        if body:
+            steps.append({"text": body, "timer_minutes": step_timer(body)})
+            unsure = unsure or entry.get("sure") is False
+    _set(draft, "ingredients", items, "read", "medium" if any(i["doubt"] for i in items) else "high")
+    _set(draft, "steps", steps, "read", "low" if unsure else "high")
+    if not draft["ingredients"] and not draft["steps"]:
+        raise ImportFailed("nothing_read", "Ni ingrédients ni étapes lus.")
+    if draft["servings"] is None:
+        draft["warnings"].append("servings")
+    return draft

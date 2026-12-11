@@ -59,6 +59,20 @@ export const parseIngredients = (text) => api("/api/recipes/parse-ingredients", 
 export const importFromUrl = (url) => api("/api/import/url", { method: "POST", body: { url } });
 export const importFromText = (text) => api("/api/import/text", { method: "POST", body: { text } });
 export const recentImports = () => api("/api/import/recent");
+export const importReading = () => api("/api/import/reading");
+export const importFromPhotos = (photoIds) => api("/api/import/photos", { method: "POST", body: { photo_ids: photoIds } });
+// PDF envoyé tel quel : lu en mémoire sur le serveur, jamais gardé.
+export async function importFromPdf(file) {
+  const response = await fetch("/api/import/pdf", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { Accept: "application/json", "Content-Type": "application/pdf" },
+    body: file,
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) throw new ApiError(response.status, data?.detail);
+  return data;
+}
 
 // --- Photos : le fichier est envoyé tel quel, le serveur le redimensionne.
 export async function uploadPhoto(file) {

@@ -43,7 +43,7 @@ class StepIn(Strict):
 
 
 class FieldOriginIn(Strict):
-    method: Literal["page", "text", "derived"]
+    method: Literal[provenance.METHODS]  # type: ignore[valid-type]
     confidence: Literal["high", "medium", "low"]
 
 

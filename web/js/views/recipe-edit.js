@@ -169,7 +169,10 @@ export async function recipeEditView({ mode, params, query, state, toast, onLeav
     const entry = origin[field];
     if (field === "servings" && draft?.warnings?.includes("servings")) return h("span", { class: "badge badge--warn" }, t("import.badge.check"));
     if (!entry) return null;
-    const key = entry.method === "derived" ? "derived" : entry.confidence === "low" ? "check" : entry.method;
+    // « Lu sur la photo » ou « Lu dans le PDF » (un PDF lu sans service l'est comme un texte).
+    const pdf = (entry.source ?? draft?.provenance_source) === "pdf";
+    const read = pdf && (entry.method === "read" || entry.method === "text") ? "read.pdf" : entry.method === "read" ? "read.photo" : entry.method;
+    const key = entry.method === "derived" ? "derived" : entry.confidence === "low" ? "check" : read;
     const title = entry.source ? t("import.badge.from", { source: sourceLabel(entry.source) }) : null;
     return h("span", { class: `badge ${needsCheck(entry) ? "badge--warn" : "badge--success"}`, title }, t(`import.badge.${key}`));
   };
@@ -562,7 +565,7 @@ export async function recipeEditView({ mode, params, query, state, toast, onLeav
     const doubts = form.groups.flatMap((g) => g.items).filter((i) => i.raw).length;
     const fields = Object.values(draft.provenance).filter(needsCheck).length + (draft.warnings.includes("servings") ? 1 : 0);
     const points = doubts + fields;
-    const read = draft.origin.kind === "url" ? t("import.review.site", { site: draft.origin.site }) : t("import.review.text");
+    const read = readFrom(draft.origin);
     const check = points ? t(points === 1 ? "import.review.check.one" : "import.review.check.other", { n: points }) : t("import.review.ok");
     return [
       h("div", { class: `notice ${points ? "notice--warn" : "notice--success"}`, role: "status" }, icon(points ? "clock" : "check", "icon--sm"), h("p", {}, h("span", { class: "strong" }, read), " ", check)),
@@ -574,7 +577,18 @@ export async function recipeEditView({ mode, params, query, state, toast, onLeav
           h("p", {}, t("import.review.duplicate", { title: draft.duplicate.title }), " ", h("a", { href: `#/recettes/${draft.duplicate.id}` }, t("import.review.duplicate.open"))),
         ),
       draft.warnings.includes("photo") && h("p", { class: "muted small" }, t("import.review.photo")),
+      draft.warnings.includes("pages_cut") && h("p", { class: "muted small" }, t("import.review.pages_cut", { n: draft.origin.pages })),
     ];
+  }
+
+  // « Recette lue sur 2 photos. Par le modèle de la maison. »
+  function readFrom(from) {
+    if (from.kind === "url") return t("import.review.site", { site: from.site });
+    if (from.kind !== "photo" && from.kind !== "pdf") return t("import.review.text");
+    const where = from.kind === "pdf" ? t("import.review.pdf") : t(from.pages === 1 ? "import.review.photos.one" : "import.review.photos.other", { n: from.pages });
+    if (!from.reader) return where;
+    const by = from.reader === "house" ? t("import.review.by.house") : t(from.fallback ? "import.review.by.fallback" : "import.review.by.mine", { service: from.service });
+    return `${where} ${by}`;
   }
 
   // En modification : rappel de l'import d'origine.

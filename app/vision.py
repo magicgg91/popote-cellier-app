@@ -107,6 +107,72 @@ SCHEMA = {
 }
 
 
+# Lecture d'une recette (photos de pages, ou texte d'un PDF) : le modèle recopie, le
+# découpage des ingrédients (quantité, unité, nom) reste celui de l'import par texte.
+RECIPE_PROMPT = """You read a cooking recipe from photos of its pages (in order), or from its text.
+Copy it faithfully, in its original language: never translate, never invent, never complete a missing part.
+- title: the recipe's name;
+- servings: the number of servings or people, digits only, empty if not given;
+- prep_minutes, cook_minutes, rest_minutes: preparation, cooking and resting times in minutes, digits only, empty if not given;
+- ingredients: one entry per ingredient line, in order, written as printed (quantity, unit, name and details,
+  e.g. "200 g de farine"); group: the sub-heading the line belongs to (e.g. "Pour la pâte"), or empty;
+  sure: false when the line is hard to read or you guessed part of it;
+- steps: one entry per step, in order, without its number; sure: false when part of it is hard to read.
+If the pages hold several recipes, keep only the first complete one. Answer with the JSON object only."""
+RECIPE_TEXT = "\n\nRecipe text:\n"
+RECIPE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        **{field: {"type": "string"} for field in ("title", "servings", "prep_minutes", "cook_minutes", "rest_minutes")},
+        "ingredients": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {"group": {"type": "string"}, "line": {"type": "string"}, "sure": {"type": "boolean"}},
+                "required": ["group", "line", "sure"],
+                "additionalProperties": False,
+            },
+        },
+        "steps": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {"text": {"type": "string"}, "sure": {"type": "boolean"}},
+                "required": ["text", "sure"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    "required": ["title", "servings", "prep_minutes", "cook_minutes", "rest_minutes", "ingredients", "steps"],
+    "additionalProperties": False,
+}
+# Une recette sur plusieurs pages demande plus de temps qu'une étiquette.
+RECIPE_OLLAMA_TIMEOUT = 300.0
+RECIPE_REMOTE_TIMEOUT = 180.0
+
+
+class Task:
+    """Ce qu'on demande au modèle : consigne, schéma de la réponse, délai."""
+
+    def __init__(self, name: str, prompt: str, schema: dict, local_timeout: float, remote_timeout: float):
+        self.name, self.prompt, self.schema = name, prompt, schema
+        self.local_timeout, self.remote_timeout = local_timeout, remote_timeout
+
+
+LABEL = Task("bottle_label", PROMPT, SCHEMA, OLLAMA_TIMEOUT, REMOTE_TIMEOUT)
+
+
+def recipe_task(text: str = "") -> Task:
+    """Lecture d'une recette : sur des photos, ou dans un texte (ajouté à la consigne)."""
+    prompt = RECIPE_PROMPT + (RECIPE_TEXT + text if text else "")
+    return Task("recipe", prompt, RECIPE_SCHEMA, RECIPE_OLLAMA_TIMEOUT, RECIPE_REMOTE_TIMEOUT)
+
+
+def _images(images) -> list[str]:
+    """Une image (base64) ou plusieurs, dans l'ordre."""
+    return [images] if isinstance(images, str) else list(images)
+
+
 class VisionError(Exception):
     """Lecture impossible, expliquée par un code (traduit dans l'interface) et un statut HTTP."""
 
@@ -427,18 +493,18 @@ def adopt_legacy(conn: sqlite3.Connection, sealer: Sealer) -> bool:
 # --- Appels aux modèles (remplacés dans les tests)
 
 
-def ask_ollama(url: str, model: str, image_b64: str) -> dict:
+def ask_ollama(url: str, model: str, image_b64, task: Task = LABEL) -> dict:
     try:
         response = httpx.post(
             f"{url}/api/chat",
             json={
                 "model": model,
-                "messages": [{"role": "user", "content": PROMPT, "images": [image_b64]}],
+                "messages": [{"role": "user", "content": task.prompt, **({"images": _images(image_b64)} if _images(image_b64) else {})}],
                 "stream": False,
-                "format": SCHEMA,
+                "format": task.schema,
                 "options": {"temperature": 0},
             },
-            timeout=OLLAMA_TIMEOUT,
+            timeout=task.local_timeout,
         )
         response.raise_for_status()
         return json.loads(response.json()["message"]["content"])
@@ -467,17 +533,17 @@ def _remote_error(status: int) -> VisionError:
     return VisionError("vision_remote_failed")
 
 
-def ask_openai(url: str, key: str, model: str, image_b64: str) -> dict:
+def ask_openai(url: str, key: str, model: str, image_b64, task: Task = LABEL) -> dict:
     """Protocole d'OpenAI (`/chat/completions`), parlé par OpenAI, Mistral, Gemini, OpenRouter,
     Ollama, LM Studio… Réponse demandée au format du schéma ; un service qui ne connaît pas ce
     format reçoit une seconde demande en JSON simple."""
     headers = {"Authorization": f"Bearer {key}"} if key else {}
     message = {"role": "user", "content": [
-        {"type": "text", "text": PROMPT},
-        {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{image_b64}"}},
+        {"type": "text", "text": task.prompt},
+        *({"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{image}"}} for image in _images(image_b64)),
     ]}
     formats = (
-        {"type": "json_schema", "json_schema": {"name": "bottle_label", "schema": SCHEMA, "strict": True}},
+        {"type": "json_schema", "json_schema": {"name": task.name, "schema": task.schema, "strict": True}},
         {"type": "json_object"},
     )
     for attempt, response_format in enumerate(formats):
@@ -485,7 +551,7 @@ def ask_openai(url: str, key: str, model: str, image_b64: str) -> dict:
             response = httpx.post(
                 f"{url}/chat/completions",
                 json={"model": model, "messages": [message], "response_format": response_format},
-                headers=headers, timeout=REMOTE_TIMEOUT,
+                headers=headers, timeout=task.remote_timeout,
             )
         except httpx.HTTPError as error:
             raise VisionError("vision_remote_failed") from error
@@ -500,20 +566,20 @@ def ask_openai(url: str, key: str, model: str, image_b64: str) -> dict:
     raise VisionError("vision_remote_failed")
 
 
-def ask_claude(key: str, model: str, image_b64: str) -> dict:
+def ask_claude(key: str, model: str, image_b64, task: Task = LABEL) -> dict:
     import anthropic
 
-    client = anthropic.Anthropic(api_key=key, timeout=REMOTE_TIMEOUT, max_retries=1)
+    client = anthropic.Anthropic(api_key=key, timeout=task.remote_timeout, max_retries=1)
     try:
         response = client.messages.create(
             model=model,
             max_tokens=8000,
-            output_config={"effort": "low", "format": {"type": "json_schema", "schema": SCHEMA}},
+            output_config={"effort": "low", "format": {"type": "json_schema", "schema": task.schema}},
             messages=[{
                 "role": "user",
                 "content": [
-                    {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": image_b64}},
-                    {"type": "text", "text": PROMPT},
+                    *({"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": image}} for image in _images(image_b64)),
+                    {"type": "text", "text": task.prompt},
                 ],
             }],
         )
@@ -643,20 +709,20 @@ def draft(answer: dict, reader: str) -> dict:
     return {"fields": fields, "origin": origin, "bottle": bottle}
 
 
-def read(conn: sqlite3.Connection, settings: Settings, sealer: Sealer, user_id: int, image: bytes) -> dict:
-    """Lit l'étiquette (photo en JPEG) avec le premier lecteur qui donne un nom ; en mode
-    house_first, le service de la personne n'est appelé que si le modèle de la maison échoue
-    ou ne trouve pas de nom."""
+def _ask_each(conn: sqlite3.Connection, settings: Settings, sealer: Sealer, user_id: int, images: list[str], task: Task | None, enough) -> dict:
+    """Essaie les lecteurs de la personne dans l'ordre, jusqu'à une réponse jugée suffisante
+    (enough) ou le dernier lecteur. task None : lecture d'étiquette (appel d'origine)."""
     row = _row(conn, user_id)
     if _mode(row) == "off":
         raise VisionError("vision_off", 409)
     readers = _readers(conn, settings, sealer, user_id)
     if not readers:
         raise VisionError("vision_unavailable", 409)
-    image_b64 = base64.b64encode(image).decode()
+    image_arg = images[0] if task is None and len(images) == 1 else images
+    extra = {"task": task} if task is not None else {}
     started = time.monotonic()
     last: VisionError | None = None
-    result = None
+    found = None
     tried = []
     for reader in readers:
         if reader == "mine":
@@ -668,21 +734,41 @@ def read(conn: sqlite3.Connection, settings: Settings, sealer: Sealer, user_id: 
         try:
             if reader == "house":
                 home = house(conn, settings)
-                answer = ask_ollama(home["url"], home["model"], image_b64)
+                answer = ask_ollama(home["url"], home["model"], image_arg, **extra)
             elif row["provider"] == "anthropic":
-                answer = ask_claude(_key(conn, sealer, user_id, row), row["model"], image_b64)
+                answer = ask_claude(_key(conn, sealer, user_id, row), row["model"], image_arg, **extra)
             else:
-                answer = ask_openai(_url(row), _key(conn, sealer, user_id, row), row["model"], image_b64)
+                answer = ask_openai(_url(row), _key(conn, sealer, user_id, row), row["model"], image_arg, **extra)
         except VisionError as error:
             last = error
             continue
-        result = draft(answer, reader)
-        result["reader"] = reader
-        result["service"] = service_name(row) if reader == "mine" else ""
-        if result["fields"].get("name") or reader == readers[-1]:
+        found = {"answer": answer, "reader": reader, "service": service_name(row) if reader == "mine" else ""}
+        if enough(answer) or reader == readers[-1]:
             break
-    if result is None:
+    if found is None:
         raise last or VisionError("vision_unavailable", 409)
-    result["seconds"] = round(time.monotonic() - started, 1)
-    result["fallback"] = len(tried) > 1
-    return result
+    found["seconds"] = round(time.monotonic() - started, 1)
+    found["fallback"] = len(tried) > 1
+    return found
+
+
+def read(conn: sqlite3.Connection, settings: Settings, sealer: Sealer, user_id: int, image: bytes) -> dict:
+    """Lit l'étiquette (photo en JPEG) avec le premier lecteur qui donne un nom ; en mode
+    house_first, le service de la personne n'est appelé que si le modèle de la maison échoue
+    ou ne trouve pas de nom."""
+    image_b64 = base64.b64encode(image).decode()
+    found = _ask_each(conn, settings, sealer, user_id, [image_b64], None, lambda answer: bool(draft(answer, "house")["fields"].get("name")))
+    result = draft(found["answer"], found["reader"])
+    return {**result, **{k: found[k] for k in ("reader", "service", "seconds", "fallback")}}
+
+
+def _recipe_enough(answer: dict) -> bool:
+    return isinstance(answer, dict) and bool(answer.get("ingredients") or answer.get("steps"))
+
+
+def read_recipe(conn: sqlite3.Connection, settings: Settings, sealer: Sealer, user_id: int, images: list[bytes], text: str = "") -> dict:
+    """Lit une recette sur des photos de pages (JPEG, dans l'ordre) ou dans un texte, avec les
+    lecteurs de la personne (mêmes réglages et même plafond que les étiquettes). Le service de
+    la personne n'est appelé, en mode house_first, que si la maison échoue ou ne lit rien."""
+    encoded = [base64.b64encode(image).decode() for image in images]
+    return _ask_each(conn, settings, sealer, user_id, encoded, recipe_task(text), _recipe_enough)

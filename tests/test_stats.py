@@ -231,7 +231,7 @@ def test_recipes_for_family_and_library(conn, library):
     assert data["categories"][0] == {"category": "dessert", "count": 2}
     assert {c["category"] for c in data["categories"]} == {"dessert", "main", "starter", "other"}
     assert data["tags"][0] == {"tag": "Rapide", "count": 2}
-    assert data["origins"] == {"site": 1, "hand": 3, "paste": 1}
+    assert data["origins"] == {"site": 1, "hand": 3, "paste": 1, "scan": 0}
     assert data["sites"] == [{"site": "site-essai.example", "count": 1}]
     assert data["times"] == [1, 0, 1, 2] and data["no_time"] == 1
     short = stats.recipe_stats(conn, b, "me", "3m", TODAY)

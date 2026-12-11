@@ -658,6 +658,39 @@ select.field { padding-right: 8px; }
 .ingredient-raw { margin: -2px 0 4px; padding-left: 4px; font-size: var(--text-sm); color: var(--color-warn-ink); overflow-wrap: anywhere; }
 .import { max-width: 640px; }
 .import-text { min-height: 14rem; font-family: inherit; line-height: 1.5; }
+/* Import, onglet « Photo » : une vignette par page, ou le PDF choisi. */
+.scan-pages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.scan-pages > li { display: flex; }
+.scan-page {
+  position: relative; flex: 1; aspect-ratio: 3 / 4; overflow: hidden;
+  border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-neutral-soft);
+}
+.scan-page__img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scan-page__label {
+  position: absolute; left: 6px; bottom: 6px; padding: 1px 6px; border-radius: var(--radius-sm);
+  background: var(--color-surface); color: var(--color-text); font-size: var(--text-sm);
+}
+.scan-page__remove {
+  position: absolute; top: 0; right: 0; width: var(--tap-min); height: var(--tap-min);
+  display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: #fff;
+}
+.scan-page__remove::before { content: ""; position: absolute; inset: 8px; border-radius: 50%; background: rgb(0 0 0 / 0.6); }
+.scan-page__remove .icon { position: relative; }
+.scan-page--add {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  border-style: dashed; background: transparent; color: var(--color-accent-ink); font-weight: 600;
+}
+.scan-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1); }
+.scan-pdf {
+  display: flex; align-items: center; gap: var(--space-1);
+  padding: var(--space-1); border: 1px solid var(--color-border); border-radius: var(--radius-sm);
+}
+.scan-pdf__badge {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 48px;
+  border-radius: 4px; background: var(--color-accent); color: var(--color-on-accent); font-size: var(--text-sm); font-weight: 700;
+}
+.scan-pdf__text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.scan-pdf__name { font-weight: 600; overflow-wrap: anywhere; }
 
 /* ---------- 16. Accueil à tuiles ---------- */
 .align-center { align-self: center; }
