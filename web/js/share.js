@@ -1,0 +1,120 @@
+// Partager une recette ou une bouteille : un lien public, ouvert sans compte.
+// Toucher « Partager » ouvre le menu de partage du téléphone (messageries, Copier…), avec un
+// message pré-rédigé. La première fois seulement, une feuille dit ce qui sera montré et demande
+// confirmation (créer un lien public est une action à valider). Sans menu de partage
+// (certains ordinateurs), le lien est copié.
+import { createLink, deleteLink, findLink } from "./api.js";
+import { h, icon, replaceChildren } from "./dom.js";
+import { t, tn } from "./i18n.js";
+import { confirmAction, formatDay, sheet } from "./recipe-ui.js";
+
+// kind : « recipe » ou « bottle ». Renvoie le bouton de l'en-tête et la ligne d'état du lien
+// (« Lien public actif · ouvert 3 fois · Retirer »), cachés tant qu'ils ne servent pas.
+export function shareControls({ kind, objectId, title, toast, flat = false }) {
+  let state = { enabled: false, link: null };
+  const button = h("button", {
+    type: "button",
+    class: flat ? "icon-btn icon-btn--flat" : "icon-btn icon-btn--glass",
+    "aria-label": t("share.button"),
+    "data-focus-key": "share",
+    onClick: () => (state.link ? send(state.link) : confirmFirst()),
+  }, icon("send"));
+  const status = h("div", { class: "share-status" });
+
+  function draw() {
+    button.hidden = !state.enabled;
+    status.hidden = !(state.enabled && state.link);
+    if (status.hidden) return replaceChildren(status);
+    const link = state.link;
+    replaceChildren(
+      status,
+      icon("link", "muted"),
+      h("span", { class: "share-status__text small" },
+        h("span", { class: "strong" }, t("share.status")),
+        " · ",
+        h("span", { class: "muted" }, t("share.status.since", { date: formatDay(link.created_at.slice(0, 10)) }), " · ", tn("share.status.opened", link.opened, { n: link.opened }))),
+      h("button", { type: "button", class: "btn btn--ghost btn--fit", "aria-label": t("share.remove.label"), onClick: remove }, t("share.remove")),
+    );
+  }
+
+  findLink(kind, objectId).then((found) => {
+    state = found;
+    draw();
+  }).catch(() => {});
+  draw();
+
+  // Menu de partage du téléphone ; s'il manque, le lien est copié.
+  function send(link) {
+    const text = t(`share.message.${kind}`, { title });
+    if (navigator.share) {
+      navigator.share({ title, text, url: link.url }).catch((error) => {
+        if (error?.name === "AbortError") return;
+        // Le navigateur exige un geste récent (après la création du lien) : un second toucher suffit.
+        if (error?.name === "NotAllowedError") readySheet(link);
+        else copy(link);
+      });
+      return;
+    }
+    copy(link);
+  }
+
+  function copy(link) {
+    if (!navigator.clipboard) return readySheet(link, false);
+    navigator.clipboard.writeText(link.url).then(() => toast(t("share.copied"))).catch(() => readySheet(link, false));
+  }
+
+  // Le lien est prêt : un bouton pour ouvrir le menu, et l'adresse à sélectionner au besoin.
+  function readySheet(link, canShare = true) {
+    const dialog = sheet(
+      t("share.ready.title"),
+      h("div", { class: "stack" },
+        h("p", { class: "share-url" }, link.url),
+        canShare && h("button", { type: "button", class: "btn btn--primary btn--block btn--lg", onClick: () => {
+          dialog.close();
+          send(link);
+        } }, icon("send"), t("share.go"))),
+    );
+  }
+
+  function confirmFirst() {
+    const go = h("button", { type: "button", class: "btn btn--primary btn--block btn--lg" }, icon("send"), t("share.go"));
+    const dialog = sheet(
+      t(`share.title.${kind}`),
+      h("div", { class: "stack" },
+        h("p", {}, t(`share.intro.${kind}`)),
+        h("div", { class: "card stack stack--sm" },
+          h("p", { class: "share-check" }, icon("check", "accent-text"), h("span", {}, t(`share.shown.${kind}`))),
+          h("p", { class: "share-check muted" }, icon("lock"), h("span", {}, t(`share.never.${kind}`)))),
+        h("p", { class: "muted small" }, t("share.follow")),
+        go),
+    );
+    go.addEventListener("click", async () => {
+      go.disabled = true;
+      try {
+        const link = await createLink(kind, objectId);
+        state = { enabled: true, link };
+        draw();
+        dialog.close();
+        send(link);
+      } catch (error) {
+        go.disabled = false;
+        toast(t(error?.detail?.code === "links_disabled" ? "share.disabled" : "share.error"));
+      }
+    });
+  }
+
+  async function remove() {
+    const ok = await confirmAction({ title: t("share.remove.title"), text: t("share.remove.text"), confirm: t("share.remove.confirm"), danger: true });
+    if (!ok) return;
+    try {
+      await deleteLink(state.link.id);
+      state = { ...state, link: null };
+      draw();
+      toast(t("share.removed"));
+    } catch {
+      toast(t("error.save"));
+    }
+  }
+
+  return { button, status };
+}

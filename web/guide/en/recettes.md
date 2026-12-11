@@ -17,6 +17,7 @@ Recipes are shared by the whole family. Favourites, ratings, comments and histor
   - **What's missing**: with the Stock module, see [Recipes and stock](recettes-et-stock.md). Without it, **Shopping list**: all the ingredients for the chosen number of people. Untick what you already have; “Copy the shopping list” copies them with their quantities, ready to paste into your shopping list; with Listo linked, “Send to Listo” sends them (see [Send to Listo](listo.md)).
 - **Number of people**: the − and + buttons at the top of the ingredients recalculate all the quantities. The original recipe doesn't change.
 - **Favourite**: the heart adds it to your favourites and to the home page tile.
+- **Share**: the paper plane sends it to someone, even without an account (see [Share a recipe or a bottle](partage.md)).
 - **At the bottom, under the steps**, a card just for you:
   - **My rating**: from half a star to five stars. It's used by the “My highest rated” sort. Next to it, how many times you've cooked it, and when you last did.
   - **My comment**: a tip, an oven setting; only you can see it. The pencil adds or edits it.

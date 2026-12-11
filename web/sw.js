@@ -47,6 +47,7 @@ const SHELL = [
   "/guide/fr/statistiques.md",
   "/guide/fr/planning.md",
   "/guide/fr/stock.md",
+  "/guide/fr/partage.md",
   "/guide/en/comptes.md",
   "/guide/en/foyers.md",
   "/guide/en/importer.md",
@@ -63,6 +64,7 @@ const SHELL = [
   "/guide/en/statistiques.md",
   "/guide/en/planning.md",
   "/guide/en/stock.md",
+  "/guide/en/partage.md",
   "/i18n/fr.json",
   "/i18n/en.json",
   "/icons/icon.svg",
@@ -84,6 +86,7 @@ const SHELL = [
   "/js/listo.js",
   "/js/offline.js",
   "/js/push.js",
+  "/js/share.js",
   "/js/shopping.js",
   "/js/timers.js",
   "/js/views/accounts.js",
@@ -111,6 +114,7 @@ const SHELL = [
   "/js/views/pairing.js",
   "/js/views/planning.js",
   "/js/views/planning-shopping.js",
+  "/js/views/public-links.js",
   "/js/views/recipe-stock.js",
   "/js/views/recipes-stock.js",
   "/js/views/recipe.js",
@@ -132,6 +136,9 @@ const LAZY = [
   "/vendor/barcode-detector/zxing-exported.js",
   "/vendor/barcode-detector/zxing_reader.wasm",
   "/guide/fr/images/acces.webp",
+  "/guide/fr/images/liens-publics.webp",
+  "/guide/fr/images/partage-feuille.webp",
+  "/guide/fr/images/partage-page.webp",
   "/guide/fr/images/accords.webp",
   "/guide/fr/images/avec-mon-stock.webp",
   "/guide/fr/images/preparations.webp",
@@ -179,6 +186,9 @@ const LAZY = [
   "/guide/fr/images/quoi-de-neuf.webp",
   "/guide/fr/images/quoi-de-neuf-accueil.webp",
   "/guide/en/images/acces.webp",
+  "/guide/en/images/liens-publics.webp",
+  "/guide/en/images/partage-feuille.webp",
+  "/guide/en/images/partage-page.webp",
   "/guide/en/images/accords.webp",
   "/guide/en/images/avec-mon-stock.webp",
   "/guide/en/images/preparations.webp",
@@ -311,6 +321,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   if (url.pathname.startsWith("/auth/")) return;
+  // Pages publiques (/p/<jeton>) : toujours au serveur, jamais gardées (un lien retiré ne répond plus).
+  if (url.pathname.startsWith("/p/")) return;
   if (LAZY.includes(url.pathname)) {
     event.respondWith(cacheFirst(request, SHELL_CACHE, Infinity));
     return;

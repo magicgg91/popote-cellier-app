@@ -1,0 +1,275 @@
+"""Pages publiques (/p/<jeton>) : HTML construit par le serveur, sans script.
+
+Tout texte venant de la base est échappé. Les − / + des portions sont de simples liens
+(?portions=N) : la page fonctionne sans JavaScript, sous une politique de sécurité stricte.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import re
+from functools import lru_cache
+from html import escape
+from pathlib import Path
+
+from .units import UNITS
+
+WEB_DIR = Path(__file__).resolve().parent.parent / "web"
+# Icônes reprises du sprite de l'application.
+ICONS = ("book", "bottle", "pot", "minus", "plus", "ext-link")
+UP = {"mg": ("g", 1000), "g": ("kg", 1000), "ml": ("l", 1000), "cl": ("l", 100), "dl": ("l", 10), "tsp": ("tbsp", 3)}
+DOWN = {"kg": "g", "l": "cl", "dl": "cl", "cl": "ml", "tbsp": "tsp"}
+FRACTIONS = ((0, ""), (1 / 8, "1/8"), (1 / 4, "1/4"), (1 / 3, "1/3"), (1 / 2, "1/2"), (2 / 3, "2/3"), (3 / 4, "3/4"), (1, ""))
+WHOLE = {"pinch", "dash", "drop", "knob", "handful"}
+
+
+# --- Textes
+
+
+@lru_cache(maxsize=4)
+def _messages(language: str) -> dict:
+    return json.loads((WEB_DIR / "i18n" / f"{language}.json").read_text(encoding="utf-8"))
+
+
+class Texts:
+    def __init__(self, language: str):
+        self.language = language if language in ("fr", "en") else "fr"
+        self.messages = _messages(self.language)
+        self.fallback = _messages("fr")
+
+    def __call__(self, key: str, **params) -> str:
+        text = self.messages.get(key) or self.fallback.get(key) or key
+        for name, value in params.items():
+            text = text.replace("{" + name + "}", str(value))
+        return text
+
+    def number(self, value: float, digits: int = 2) -> str:
+        text = f"{round(value, digits):.{digits}f}".rstrip("0").rstrip(".")
+        return text.replace(".", ",") if self.language == "fr" else text
+
+    def one(self, value: float) -> bool:
+        return 0 <= value < 2 if self.language == "fr" else value == 1
+
+    def minutes(self, minutes: int | None) -> str:
+        if not minutes:
+            return ""
+        hours, rest = divmod(minutes, 60)
+        if not hours:
+            return self("time.minutes", m=rest)
+        return self("time.hours.minutes", h=hours, m=f"{rest:02d}") if rest else self("time.hours", h=hours)
+
+
+# --- Quantités (même calcul que web/js/quantities.js)
+
+
+def _convert(value: float, source: str, target: str) -> float:
+    return value * UNITS[source][1] / UNITS[target][1]
+
+
+def _readable_unit(value: float, unit: str) -> str:
+    current = unit
+    for _ in range(4):
+        up = UP.get(current)
+        clean = current != "tsp" or (_convert(value, unit, "tbsp") * 2) % 1 < 0.01
+        if up and clean and up[0] in UNITS and _convert(value, unit, current) >= up[1]:
+            current = up[0]
+            continue
+        down = DOWN.get(current)
+        if down and down in UNITS and _convert(value, unit, current) < 1:
+            current = down
+            continue
+        break
+    return current
+
+
+def _round_metric(value: float) -> float:
+    if value < 10:
+        return round(value * 10) / 10
+    if value < 100:
+        return round(value)
+    if value < 1000:
+        return round(value / 5) * 5
+    return round(value / 10) * 10
+
+
+def _round_fraction(value: float, t: Texts) -> tuple[float, str]:
+    if value >= 10:
+        return round(value), t.number(round(value))
+    whole = math.floor(value)
+    best, label = min(FRACTIONS, key=lambda f: abs(f[0] - (value - whole)))
+    if best == 1:
+        whole, best, label = whole + 1, 0, ""
+    if whole == 0 and best == 0:
+        best, label = FRACTIONS[1]
+    return whole + best, " ".join(part for part in (t.number(whole) if whole else "", label) if part)
+
+
+def _rounded(value: float, unit: str, t: Texts) -> tuple[float, str]:
+    if unit in WHOLE:
+        whole = max(1, round(value))
+        return whole, t.number(whole)
+    if UNITS.get(unit, ("count",))[0] not in ("mass", "volume"):
+        return _round_fraction(value, t)
+    result = _round_metric(value)
+    return result, t.number(result, 1)
+
+
+def unit_label(unit: str | None, value: float, t: Texts) -> str:
+    if not unit:
+        return ""
+    if unit not in UNITS:
+        return unit
+    return t(f"unit.{unit}") if t.one(value) else t(f"unit.{unit}.other")
+
+
+def scaled_quantity(ingredient: dict, factor: float, t: Texts) -> str:
+    """Texte de la quantité d'un ingrédient mis à l'échelle (« 1 1/2 c. à s. », « 150 g »)."""
+    quantity, high, unit = ingredient.get("quantity"), ingredient.get("quantity_max"), ingredient.get("unit") or ""
+    if quantity is None:
+        return unit_label(unit, 1, t)
+    low = quantity * factor
+    high = None if high is None else high * factor
+    target = unit
+    if unit in UNITS and UNITS[unit][0] != "count":
+        target = _readable_unit(low, unit)
+        low = _convert(low, unit, target)
+        if high is not None:
+            high = _convert(high, unit, target)
+    a = _rounded(low, target, t)
+    b = None if high is None else _rounded(high, target, t)
+    amount = t("quantity.range", min=a[1], max=b[1]) if b and b[0] > a[0] else a[1]
+    label = unit_label(target, (b or a)[0], t)
+    return f"{amount} {label}" if label else amount
+
+
+# --- HTML
+
+
+@lru_cache(maxsize=1)
+def sprite() -> str:
+    """Les quelques icônes de la page, reprises du sprite de index.html."""
+    page = (WEB_DIR / "index.html").read_text(encoding="utf-8")
+    symbols = [m.group(0) for name in ICONS for m in [re.search(rf'<symbol id="i-{name}".*?</symbol>', page, re.S)] if m]
+    return '<svg xmlns="http://www.w3.org/2000/svg" hidden>' + "".join(symbols) + "</svg>"
+
+
+def icon(name: str, extra: str = "") -> str:
+    return f'<svg class="icon {extra}" aria-hidden="true"><use href="#i-{name}"/></svg>'
+
+
+def _document(t: Texts, title: str, body: str, meta: str = "") -> str:
+    return (
+        f'<!doctype html><html lang="{t.language}" data-theme="auto" data-accent="terracotta"><head>'
+        '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
+        '<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">'
+        '<meta name="theme-color" content="#F7F3EE" media="(prefers-color-scheme: light)">'
+        '<meta name="theme-color" content="#16110E" media="(prefers-color-scheme: dark)">'
+        f"<title>{escape(title)}</title>{meta}"
+        '<link rel="icon" href="/icons/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/css/popote.css">'
+        f'</head><body class="pub-body">{sprite()}<main class="pub">'
+        f'<p class="pub__brand">{icon("book", "icon--sm")}<span>{escape(t("public.brand"))}</span></p>{body}</main></body></html>'
+    )
+
+
+def _open_graph(title: str, description: str, image: str | None, url: str) -> str:
+    tags = [("og:type", "article"), ("og:title", title), ("og:description", description), ("og:url", url)]
+    if image:
+        tags.append(("og:image", image))
+    meta = "".join(f'<meta property="{name}" content="{escape(value)}">' for name, value in tags)
+    return meta + f'<meta name="description" content="{escape(description)}">'
+
+
+def _photo(url: str | None, fallback: str) -> str:
+    if url:
+        return f'<img class="pub__photo" src="{escape(url)}" alt="">'
+    return f'<div class="pub__photo pub__photo--empty">{icon(fallback)}</div>'
+
+
+def _source(label: str, url: str) -> str:
+    if not url.startswith(("https://", "http://")):
+        return ""
+    return (
+        f'<p class="pub__source muted small">{escape(label)} : '
+        f'<a href="{escape(url)}" rel="noopener noreferrer nofollow" target="_blank">{escape(url.split("/")[2])}</a></p>'
+    )
+
+
+def gone(t: Texts) -> str:
+    body = f'<div class="pub__gone"><h1 class="title">{escape(t("public.gone.title"))}</h1><p class="muted">{escape(t("public.gone.text"))}</p></div>'
+    return _document(t, t("public.gone.title"), body)
+
+
+def recipe(t: Texts, view: dict, portions: int, url: str, photo_url: str | None, absolute_photo: str | None) -> str:
+    factor = portions / view["servings"] if view["servings"] else 1
+    facts = [t(f"category.{view['category']}")] if view["category"] else []
+    for key, minutes in (("prep", view["prep_minutes"]), ("cook", view["cook_minutes"]), ("rest", view["rest_minutes"])):
+        if minutes:
+            facts.append(f"{t(f'recipe.time.{key}')} {t.minutes(minutes)}")
+    subtitle = " · ".join(facts)
+    less = max(portions - 1, 1)
+    disabled = ' aria-disabled="true"' if portions <= 1 else ""
+    stepper = (
+        '<div class="stepper">'
+        f'<a class="stepper__btn" href="?portions={less}" aria-label="{escape(t("recipe.servings.less"))}"{disabled}>{icon("minus")}</a>'
+        f'<span class="stepper__value">{escape(t("recipe.servings.count", n=portions))}</span>'
+        f'<a class="stepper__btn" href="?portions={min(portions + 1, 100)}" aria-label="{escape(t("recipe.servings.more"))}">{icon("plus")}</a></div>'
+    )
+    rows, group = [], None
+    for ingredient in view["ingredients"]:
+        if ingredient["group_name"] and ingredient["group_name"] != group:
+            group = ingredient["group_name"]
+            rows.append(f'<li class="pub-ing__group">{escape(group)}</li>')
+        name = escape(ingredient["name"]) + (f' <span class="muted">({escape(ingredient["note"])})</span>' if ingredient["note"] else "")
+        rows.append(f'<li class="pub-ing"><b>{escape(scaled_quantity(ingredient, factor, t))}</b><span>{name}</span></li>')
+    steps = "".join(f'<li class="pub-step"><span class="pub-step__n">{n}</span><p>{escape(text)}</p></li>' for n, text in enumerate(view["steps"], 1))
+    body = (
+        _photo(photo_url, "pot")
+        + f'<h1 class="title">{escape(view["title"])}</h1>'
+        + (f'<p class="muted">{escape(subtitle)}</p>' if subtitle else "")
+        + '<section class="card pub__block"><div class="pub__head">'
+        + f'<h2 class="section-title">{escape(t("recipe.ingredients"))}</h2>{stepper}</div>'
+        + (f'<ul class="pub-list">{"".join(rows)}</ul>' if rows else f'<p class="muted">{escape(t("recipe.ingredients.none"))}</p>')
+        + "</section>"
+        + (f'<section class="card pub__block"><h2 class="section-title">{escape(t("recipe.steps"))}</h2><ol class="pub-list">{steps}</ol></section>' if steps else "")
+        + _source(t("public.recipe.source"), view["source"])
+    )
+    meta = _open_graph(view["title"], subtitle or t("public.brand"), absolute_photo, url)
+    return _document(t, view["title"], body, meta)
+
+
+def _detail_value(t: Texts, item_type: str, key: str, value) -> str:
+    if key == "category":
+        return t(f"cellar.category.{item_type}.{value}")
+    if key == "color":
+        return t(f"cellar.color.{value}")
+    if key == "peat":
+        return t(f"cellar.peat.long.{value}")
+    if key == "age":
+        return t("public.age", n=value)
+    if isinstance(value, list):
+        return ", ".join(str(v) for v in value)
+    return str(value)
+
+
+def bottle(t: Texts, view: dict, url: str, photo_url: str | None, absolute_photo: str | None) -> str:
+    kind = view["details"].get("color") and t(f"cellar.color.{view['details']['color']}") or view["subtype"] or t(f"cellar.type.{view['type']}")
+    name = view["name"] + (f" {view['vintage']}" if view["vintage"] else "")
+    place = " · ".join(part for part in (view["producer"], view["region"], view["country"], f"{t.number(view['abv'], 1)} %" if view["abv"] else "") if part)
+    details = view["details"]
+    rows = []
+    for key, value in details.items():
+        if key in ("color", "description"):
+            continue
+        field = "cask.finish" if key == "cask" else key
+        rows.append(f'<div class="pub-detail"><dt>{escape(t(f"cellar.field.{field}"))}</dt><dd>{escape(_detail_value(t, view["type"], key, value))}</dd></div>')
+    body = (
+        _photo(photo_url, "bottle")
+        + f'<p class="muted">{escape(kind)}</p><h1 class="title">{escape(name)}</h1>'
+        + (f'<p class="muted">{escape(place)}</p>' if place else "")
+        + (f'<section class="card pub__block"><p>{escape(details["description"])}</p></section>' if details.get("description") else "")
+        + (f'<section class="card pub__block"><h2 class="section-title">{escape(t("cellar.details.title"))}</h2><dl class="pub-details">{"".join(rows)}</dl></section>' if rows else "")
+        + _source(t("public.bottle.source"), view["source"])
+    )
+    meta = _open_graph(name, " · ".join(p for p in (kind, view["producer"]) if p), absolute_photo, url)
+    return _document(t, name, body, meta)

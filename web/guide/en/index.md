@@ -10,6 +10,7 @@ This guide matches the installed version of the app and can also be read offline
 - [Settings](reglages.md): my account (security, appearance, language, connections, exporting my data), home, modules, about, changelog.
 - [Notifications](notifications.md): the bell on the home screen, what you're told about, the daily summary on your phone.
 - [Statistics](statistiques.md): the cellar and the recipes in figures, over 3 months, 12 months or all time.
+- [Share a recipe or a bottle](partage.md): a public link that opens without an account, sent from your phone's share menu; removing it.
 - [Without a network](hors-ligne.md): what you can still view, changes saved on the phone and sent when the network is back, Settings › Offline.
 
 ## Recipes
@@ -32,4 +33,4 @@ This guide matches the installed version of the app and can also be read offline
 
 ## For the administrator
 
-- [Family accounts](comptes.md): creating accounts, answering requests, allowed features, helping someone out, house model, export and restore.
+- [Family accounts](comptes.md): creating accounts, answering requests, allowed features, helping someone out, house model, export and restore, public links.

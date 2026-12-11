@@ -57,13 +57,17 @@ La page montre, recette par recette, le nom d'avant barré, le nom d'après et l
 
 Dans l'onglet **Réglages**, « Exporter les données de la famille » télécharge un fichier ZIP : toutes les recettes et leurs photos, les foyers, le stock et la cave, avec les favoris, notes et réglages de chaque compte, en JSON. Pour une sauvegarde complète du serveur, sauvegardez aussi son dossier des données.
 
+## Liens publics
+
+Dans l'onglet **Réglages**, « Autoriser les liens publics » permet à chacun de partager une recette ou une bouteille par un lien ouvert sans compte ; le nombre de liens existants est indiqué dessous. Coupés, les liens ne s'ouvrent plus et le bouton Partager disparaît, sans que rien soit supprimé. Voir [Partager une recette ou une bouteille](partage.md).
+
 ## Restaurer depuis une archive
 
 « Restaurer depuis une archive », sous l'export, remet les données d'un export de la famille : pour changer de serveur, ou pour revenir à une sauvegarde. Seul un export de la famille est accepté (pas un export personnel).
 
 1. **Choisir l'archive** : le fichier est envoyé et lu, rien ne change encore.
 2. **Aperçu** : la date de l'export, qui l'a fait, ce qu'il contient, et ce que devient chaque compte. Les comptes sont rapprochés par identifiant : un compte qui existe ici garde son mot de passe, sa double authentification et ses connexions ; un compte absent est créé sans mot de passe, à lui donner ensuite depuis l'onglet **Comptes**. L'archive ne contient ni mots de passe, ni clés d'API, ni connexion à Listo, ni réglages d'administration : ils restent ceux d'ici.
-3. **Confirmation** : tout ce qui est ici est remplacé (recettes, foyers, stock, cave, favoris, notes, accueil de chacun). « Garder une copie de la base actuelle » est coché d'office ; cochez « J'ai compris… » pour lancer la restauration.
+3. **Confirmation** : tout ce qui est ici est remplacé (recettes, foyers, stock, cave, favoris, notes, accueil de chacun), et tous les liens publics sont retirés. « Garder une copie de la base actuelle » est coché d'office ; cochez « J'ai compris… » pour lancer la restauration.
 4. **Fin** : le résumé, les comptes à qui donner un mot de passe, et la copie gardée.
 
 ![Aperçu d'une archive](images/restauration-apercu.webp)

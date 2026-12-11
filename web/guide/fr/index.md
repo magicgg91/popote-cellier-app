@@ -10,6 +10,7 @@ Ce guide suit la version installée de l'application et se lit aussi sans résea
 - [Réglages](reglages.md) : mon compte (sécurité, apparence, langue, connexions, export de mes données), accueil, modules, à propos, quoi de neuf.
 - [Les notifications](notifications.md) : la cloche de l'accueil, ce qui est signalé, le résumé du jour sur le téléphone.
 - [Les statistiques](statistiques.md) : la cave et les recettes en chiffres, sur 3 mois, 12 mois ou depuis le début.
+- [Partager une recette ou une bouteille](partage.md) : un lien public, ouvert sans compte, à envoyer par le menu de partage du téléphone ; le retirer.
 - [Sans réseau](hors-ligne.md) : ce qui reste consultable, les modifications notées sur le téléphone et envoyées au retour du réseau, Réglages › Hors ligne.
 
 ## Recettes
@@ -32,4 +33,4 @@ Ce guide suit la version installée de l'application et se lit aussi sans résea
 
 ## Pour l'administrateur
 
-- [Les comptes de la famille](comptes.md) : créer les comptes, répondre aux demandes, fonctions autorisées, dépanner une personne, modèle de la maison, export et restauration.
+- [Les comptes de la famille](comptes.md) : créer les comptes, répondre aux demandes, fonctions autorisées, dépanner une personne, modèle de la maison, export et restauration, liens publics.
