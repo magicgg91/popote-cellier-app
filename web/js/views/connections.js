@@ -24,7 +24,9 @@ export { fold };
 export async function connectionsView({ profile, toast, query, state, rerender }) {
   const cellarOn = profile.modules.some((module) => module.id === "cellar" && module.allowed);
   let key = cellarOn ? await getGrapeMindsKey() : null;
-  const reading = cellarOn ? await aiFold(toast) : null;
+  const recipesOn = profile.modules.some((module) => module.id === "recipes" && module.allowed);
+  // Le même service lit les étiquettes de la cave et les recettes en photo ou en PDF.
+  const reading = cellarOn || recipesOn ? await aiFold(toast, cellarOn) : null;
   const listo = fold("c-listo", "send", t("listo.title"));
   const listoState = (queue) => {
     const waiting = queue?.waiting.length ?? 0;
@@ -130,7 +132,7 @@ export async function connectionsView({ profile, toast, query, state, rerender }
 // --- Service d'IA de la personne : fournisseur, modèle, clé, plafond. Qui lit les étiquettes
 // (modèle de la maison, ce service, l'un puis l'autre) se choisit dans les réglages de la cave.
 
-async function aiFold(toast) {
+async function aiFold(toast, cellarOn) {
   let data = await getAiService();
   const ai = fold("c-ai", "ext-link", t("ai.title"));
   const problem = h("div", { class: "form-errors", role: "alert", tabindex: "-1" });
@@ -233,7 +235,7 @@ async function aiFold(toast) {
       limitForm,
       h("p", { class: "muted small" }, t("ai.used", { used: data.used, limit: data.limit })),
       h("p", { class: "muted small" }, t("ai.subscription")),
-      h("p", { class: "muted small" }, t("ai.reading"), " ", h("a", { href: "#/reglages/modules/cave" }, t("ai.reading.link"))),
+      cellarOn && h("p", { class: "muted small" }, t("ai.reading"), " ", h("a", { href: "#/reglages/modules/cave" }, t("ai.reading.link"))),
       h("p", { class: "muted small" }, t("ai.privacy")),
     );
   }

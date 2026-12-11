@@ -313,7 +313,7 @@ def recipe_stats(conn: sqlite3.Connection, user_id: int, scope: str, period: str
     for r in recipes.values():
         found = methods.get(r["id"], set())
         site = _site(r["source"])
-        origin = "site" if "page" in found or (site and not found) else "paste" if "text" in found else "hand"
+        origin = "site" if "page" in found or (site and not found) else "scan" if "read" in found else "paste" if "text" in found else "hand"
         origins[origin] += 1
         if origin == "site" and site:
             sites[site] += 1
@@ -343,7 +343,7 @@ def recipe_stats(conn: sqlite3.Connection, user_id: int, scope: str, period: str
         "forgotten": forgotten,
         "categories": [{"category": c, "count": categories[c]} for c in sorted(categories, key=lambda c: (-categories[c], c))],
         "tags": [{"tag": labels[k], "count": n} for k, n in sorted(tags.items(), key=lambda kv: (-kv[1], kv[0]))],
-        "origins": {o: origins.get(o, 0) for o in ("site", "hand", "paste")},
+        "origins": {o: origins.get(o, 0) for o in ("site", "hand", "paste", "scan")},
         "sites": [{"site": s, "count": n} for s, n in sorted(sites.items(), key=lambda kv: (-kv[1], kv[0]))[:3]],
         "times": time_bands,
         "no_time": sum(1 for minutes in durations if not minutes),

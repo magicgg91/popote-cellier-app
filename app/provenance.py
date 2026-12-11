@@ -13,10 +13,13 @@ FIELDS = (
     "title", "servings", "category", "prep_minutes", "cook_minutes", "rest_minutes",
     "tags", "source", "photo", "ingredients", "steps",
 )
-METHODS = ("page", "text", "derived")
+# read : recopié par un modèle de lecture (photos des pages ou PDF).
+METHODS = ("page", "text", "derived", "read")
 CONFIDENCES = ("high", "medium", "low")
-# Source d'un texte collé (l'interface l'affiche dans sa langue).
+# Source d'un texte collé, de photos de pages ou d'un PDF (l'interface l'affiche dans sa langue).
 PASTED = "paste"
+PHOTO = "photo"
+PDF = "pdf"
 
 
 def record(conn: sqlite3.Connection, recipe_id: int, source: str, entries: dict[str, dict]) -> None:
@@ -60,7 +63,7 @@ def forget_changed(conn: sqlite3.Connection, recipe_id: int, before: dict, after
 
 
 def recent_imports(conn: sqlite3.Connection, limit: int = 5) -> list[dict]:
-    """Dernières recettes importées (par lien ou texte), les plus récentes d'abord."""
+    """Dernières recettes importées (par lien, texte, photos ou PDF), les plus récentes d'abord."""
     rows = conn.execute(
         "SELECT r.id, r.title, p.source, max(p.imported_at) AS imported_at"
         " FROM recipe_provenance p JOIN recipes r ON r.id = p.recipe_id"

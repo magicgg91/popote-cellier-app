@@ -2,7 +2,7 @@
 
 Le faux Listo imite ce que décrit la fiche technique de Listo : découverte, enregistrement,
 PKCE S256, codes à usage unique, rotation des jetons de renouvellement (un ancien jeton
-présenté de nouveau coupe toute la connexion), outils list_lists et add_items.
+présenté de nouveau coupe toute la connexion), outils list_lists, read_list et add_items.
 """
 
 from __future__ import annotations
@@ -167,7 +167,18 @@ class FakeListo:
         if self.tool_error:
             return self._result({"content": [{"type": "text", "text": self.tool_error}], "isError": True})
         if name == "list_lists":
-            return self._result(self._data({"lists": self.lists}, structured=False))
+            # Compteurs comme Listo : tous les éléments, et les cochés.
+            lists = [
+                entry | {"item_count": len(self.items.get(entry["id"].lower(), {})), "checked_count": sum(i["checked"] for i in self.items.get(entry["id"].lower(), {}).values())}
+                for entry in self.lists
+            ]
+            return self._result(self._data({"lists": lists}, structured=False))
+        if name == "read_list":
+            assert set(arguments) <= {"list_id", "limit", "include_checked", "cursor"}
+            if arguments["list_id"] not in self.items:
+                return self._result({"content": [{"type": "text", "text": "Liste introuvable."}], "isError": True})
+            shown = [{"id": "x", "name": i["name"], "quantity": i["quantity"], "checked": False} for i in self.items[arguments["list_id"]].values() if not i["checked"]]
+            return self._result(self._data({"list": {"id": arguments["list_id"]}, "items": shown[: arguments.get("limit", 200)]}))
         assert name == "add_items" and arguments["reuse_checked"] is True
         if arguments["list_id"] not in self.items:
             return self._result({"content": [{"type": "text", "text": "Liste introuvable."}], "isError": True})
@@ -743,3 +754,63 @@ def test_api_outbox(logged_client, fake):
     logged_client.post("/api/listo/disconnect")
     refused = logged_client.post("/api/listo/queue", json={"items": [{"name": "Thé"}]})
     assert refused.status_code == 409
+
+
+# --- Tuile « Courses » de l'accueil
+
+
+def _fill(fake, list_id, names, checked=()):
+    for name in names:
+        fake.items[list_id][fold(name)] = {"name": name, "quantity": "2" if name == "Lait" else "", "checked": name in checked}
+
+
+def test_shopping_lists_and_tile(conn, sealer, fake, alix):
+    connected(conn, sealer, fake, alix)
+    _fill(fake, COURSES, ["Lait", "Pommes", "Beurre", "Farine", "Sel"], checked=("Sel",))
+    _fill(fake, DRIVE, ["Eau"])
+    found = listo.shopping_lists(conn, sealer, alix)
+    # Lecture seule comprise (la tuile ne fait que lire) ; jamais une liste de tâches.
+    assert [(e["name"], e["to_buy"], e["checked"]) for e in found["lists"]] == [("Courses", 4, 1), ("Drive", 1, 0), ("Courses de l'Admin", 0, 0)]
+    assert found["default"] == COURSES
+    tile = listo.tile(conn, sealer, alix)
+    assert tile["list"] == {"id": COURSES, "name": "Courses"} and tile["to_buy"] == 4 and tile["checked"] == 1
+    assert tile["items"] == [{"name": "Lait", "quantity": "2"}, {"name": "Pommes", "quantity": ""}, {"name": "Beurre", "quantity": ""}]
+    assert tile["url"] == f"{BASE}/#/listes/{COURSES}"
+    # Une liste choisie, majuscules ignorées.
+    assert listo.tile(conn, sealer, alix, DRIVE.upper())["items"] == [{"name": "Eau", "quantity": ""}]
+
+
+def test_tile_default_is_last_list_sent_to(conn, sealer, fake, alix):
+    connected(conn, sealer, fake, alix)
+    listo.send(conn, sealer, alix, [{"name": "Eau", "list_id": DRIVE}])
+    assert listo.shopping_lists(conn, sealer, alix)["default"] == DRIVE
+    assert listo.tile(conn, sealer, alix)["list"]["id"] == DRIVE
+
+
+def test_tile_nothing_to_buy_reads_no_list(conn, sealer, fake, alix):
+    connected(conn, sealer, fake, alix)
+    _fill(fake, COURSES, ["Sel"], checked=("Sel",))
+    fake.calls.clear()
+    tile = listo.tile(conn, sealer, alix, COURSES)
+    assert tile["to_buy"] == 0 and tile["items"] == []
+    assert [c["params"]["name"] for c in fake.calls] == ["list_lists"]
+
+
+def test_tile_list_gone(conn, sealer, fake, alix):
+    connected(conn, sealer, fake, alix)
+    assert listo.tile(conn, sealer, alix, "99999999-9999-4999-8999-999999999999") == {"list": None, "missing": True}
+    fake.lists = [entry for entry in fake.lists if entry["type"] != "shopping"]
+    assert listo.tile(conn, sealer, alix) == {"list": None, "missing": False}
+
+
+def test_tile_api(logged_client, fake):
+    assert logged_client.get("/api/listo/tile").status_code == 409
+    logged_client.put("/api/listo/url", json={"url": BASE})
+    answer = fake.authorize(logged_client.post("/api/listo/connect").json()["authorize_url"])
+    logged_client.get("/listo/retour", params=answer)
+    fake.items[COURSES]["lait"] = {"name": "Lait", "quantity": "", "checked": False}
+    body = logged_client.get("/api/listo/tile", params={"list": COURSES}).json()
+    assert body["to_buy"] == 1 and body["items"] == [{"name": "Lait", "quantity": ""}]
+    lists = logged_client.get("/api/listo/shopping-lists").json()
+    assert lists["default"] == COURSES and len(lists["lists"]) == 3
+    assert logged_client.get("/api/listo/tile", params={"list": "x" * 41}).status_code == 422

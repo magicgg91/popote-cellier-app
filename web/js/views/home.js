@@ -1,5 +1,5 @@
 // Accueil : tuiles choisies par chaque personne.
-import { getHome, listoQueue, notificationCount } from "../api.js";
+import { ApiError, getHome, listoQueue, listoTile, notificationCount } from "../api.js";
 import { changelogNews, rememberChangelog } from "../changelog.js";
 import { h, icon } from "../dom.js";
 import { getLocale, t, tn } from "../i18n.js";
@@ -12,7 +12,7 @@ import { itemDot, itemTitle, number, typeText, windowBadge } from "../cellar-ui.
 export const TILE_ICONS = {
   search: "search", recipe_of_day: "meal", add_recipe: "plus", import_recipe: "import", favorites: "heart", recent: "history",
   stock_soon: "clock", stock_below: "basket", stock_recipes: "book", scan_product: "barcode", cellar_now: "wine", cellar_rebuy: "wine", cellar_tastings: "star", add_bottle: "bottle",
-  planning_menu: "calendar",
+  planning_menu: "calendar", shopping_1: "basket", shopping_2: "basket", shopping_3: "basket",
 };
 // Heure (locale) à partir de laquelle un repas du jour est passé : la tuile « Au menu » montre la suite.
 const MEAL_PASSED_AT = { breakfast: 10, lunch: 14, snack: 17, dinner: 24 };
@@ -285,6 +285,54 @@ function listoBanner(queue) {
   return h("a", { class: "notice notice--warn home-banner", href: "#/reglages/connexions?listo" }, icon("clock"), h("span", { class: "spacer" }, text), icon("chev-r"));
 }
 
+// Tuile « Courses » : nombre d'articles à acheter dans une liste de Listo, lu à chaque ouverture.
+// Toute la tuile ouvre la liste dans Listo. En pleine largeur, deux colonnes : le nombre, puis les
+// premiers articles. Noms de listes et d'articles venus de Listo : affichés en texte.
+function shoppingTile(tile) {
+  const count = h("b", { class: "shopping-tile__count" }, "…");
+  const unit = h("span", {}, t("home.shopping.to_buy"));
+  const name = h("span", { class: "muted small shopping-tile__name" });
+  const items = h("ul", { class: "shopping-tile__items" });
+  const body = h("div", { class: "shopping-tile__body" }, h("div", { class: "shopping-tile__main" }, h("p", { class: "shopping-tile__number" }, count, unit), name), tile.width === "full" && items);
+  const link = h(
+    "a",
+    { class: tileClass(tile, "tile--card tile--section shopping-tile"), href: "#/reglages/accueil", "aria-busy": "true" },
+    h("h2", { class: "tile__heading" }, icon("basket", "icon--sm"), h("span", { class: "spacer" }, t("home.tile.shopping")), icon("ext-link", "icon--xs muted")),
+    body,
+  );
+  const problem = (text, href) => {
+    count.textContent = "—";
+    name.textContent = text;
+    link.setAttribute("href", href);
+    link.removeAttribute("target");
+    items.remove();
+  };
+  listoTile(tile.content)
+    .then((data) => {
+      if (!data.list) {
+        problem(t(data.missing ? "home.shopping.missing" : "home.shopping.none"), "#/reglages/accueil");
+        return;
+      }
+      count.textContent = number(data.to_buy);
+      name.textContent = data.list.name;
+      link.href = data.url;
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.setAttribute("aria-label", t("home.shopping.open", { name: data.list.name, n: data.to_buy }));
+      items.replaceChildren(
+        ...(data.items.length
+          ? data.items.map((item) => h("li", {}, h("span", { class: "shopping-tile__dot", "aria-hidden": "true" }), h("span", { class: "shopping-tile__item" }, item.name, item.quantity && [" · ", h("span", { class: "nowrap" }, item.quantity)])))
+          : [h("li", { class: "muted small" }, t("home.shopping.nothing"))]),
+      );
+    })
+    .catch((error) => {
+      const code = error instanceof ApiError && error.detail && typeof error.detail === "object" ? error.detail.code : error?.detail;
+      problem(t(code === "lost" || code === "not_connected" ? "home.shopping.lost" : "home.shopping.unreachable"), "#/reglages/connexions?listo");
+    })
+    .finally(() => link.removeAttribute("aria-busy"));
+  return link;
+}
+
 // Bandeau « Popote a été mis à jour » : tout en haut, sans prendre le focus ; le ✕ le ferme pour ce numéro.
 function newsBanner(profile) {
   if (!changelogNews(profile.changelog).banner) return null;
@@ -349,6 +397,10 @@ export async function homeView({ profile }) {
         return cellarTastingsTile(tile, data.data.cellar_tastings);
       case "add_bottle":
         return h("a", { class: tileClass(tile, "tile--action"), href: "#/cave/ajouter" }, icon("bottle", "icon--lg"), h("span", { class: "tile__action-label" }, t("cellar.add")));
+      case "shopping_1":
+      case "shopping_2":
+      case "shopping_3":
+        return shoppingTile(tile);
       case "planning_menu":
         return planningMenuTile(tile, data.data.planning_menu, profile);
       case "scan_product":

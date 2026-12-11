@@ -65,6 +65,24 @@ export function segmentedChoice(label, items, current, onChoose) {
   return radioGroup(label, "segmented", items, current, onChoose).group;
 }
 
+// Choix dans une liste verticale (une ligne par choix, titre et détail) : items = [{ id, title, detail }].
+export function choiceList(label, items, current, onChoose) {
+  return radioGroup(
+    label,
+    "choice-list",
+    items.map((item) => ({
+      id: item.id,
+      class: "choice-list__item",
+      content: [
+        h("span", { class: "choice-list__mark", "aria-hidden": "true" }),
+        h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, item.title), item.detail && h("span", { class: "muted small" }, item.detail)),
+      ],
+    })),
+    current,
+    onChoose,
+  ).group;
+}
+
 export function themePicker(current, onChoose) {
   return radioGroup(
     t("settings.theme"),

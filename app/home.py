@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import random
+import re
 import sqlite3
 from datetime import date, timedelta
 
@@ -31,6 +32,13 @@ TILES: dict[str, dict] = {
     "add_bottle": {"module": "cellar", "contents": (), "default": ("half", "")},
     "planning_menu": {"module": "planning", "contents": (), "default": ("full", "")},
 }
+# Tuiles « Courses » : une par liste Listo choisie (contenu : l'identifiant de la liste,
+# vide pour la liste par défaut). Elles ne dépendent d'aucun module mais de la liaison
+# avec Listo, et se remplissent dans le navigateur (le nombre est lu à chaque ouverture).
+SHOPPING_TILES = ("shopping_1", "shopping_2", "shopping_3")
+for _tile in SHOPPING_TILES:
+    TILES[_tile] = {"module": "listo", "contents": (), "default": ("half", "")}
+LIST_ID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 # Tuiles qui demandent un second module actif.
 ALSO = {"stock_recipes": "recipes"}
 DEFAULT_LAYOUT = ["search", "planning_menu", "recipe_of_day", "add_recipe", "stock_soon", "stock_below", "stock_recipes", "cellar_now", "cellar_rebuy", "favorites", "recent"]
@@ -39,7 +47,11 @@ NO_REPEAT_DAYS = 30
 
 
 def _enabled_modules(conn: sqlite3.Connection, user_id: int) -> set[str]:
-    return {m["id"] for m in users.modules(conn, user_id) if m["enabled"]}
+    """Modules actifs, plus « listo » quand la liaison avec Listo est établie (ou à reconnecter)."""
+    enabled = {m["id"] for m in users.modules(conn, user_id) if m["enabled"]}
+    if users.listo_status(conn, user_id) in ("connected", "lost"):
+        enabled.add("listo")
+    return enabled
 
 
 def layout(conn: sqlite3.Connection, user_id: int) -> list[dict]:
@@ -71,7 +83,10 @@ def save_layout(conn: sqlite3.Connection, user_id: int, tiles: list[dict]) -> No
             raise ValueError(f"Tuile inconnue : {tile['id']}")
         if tile["width"] not in WIDTHS:
             raise ValueError(f"Largeur inconnue pour {tile['id']} : {tile['width']}")
-        if tile["content"] not in (spec["contents"] or ("",)):
+        if tile["id"] in SHOPPING_TILES:
+            if tile["content"] and not LIST_ID.match(tile["content"]):
+                raise ValueError(f"Liste inconnue pour {tile['id']} : {tile['content']}")
+        elif tile["content"] not in (spec["contents"] or ("",)):
             raise ValueError(f"Contenu non permis pour {tile['id']} : {tile['content']}")
         if tile["id"] in seen:
             raise ValueError(f"Tuile en double : {tile['id']}")

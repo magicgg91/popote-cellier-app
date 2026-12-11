@@ -16,7 +16,7 @@ Ce guide suit la version installée de l'application et se lit aussi sans résea
 ## Recettes
 
 - [Les recettes](recettes.md) : chercher, ajuster le nombre de personnes, noter, les vins qui vont avec, ajouter, modifier, créer une variante.
-- [Importer une recette](importer.md) : depuis un lien ou un texte copié.
+- [Importer une recette](importer.md) : depuis un lien, un texte copié, une photo ou un PDF.
 - [Le mode cuisine](mode-cuisine.md) : les étapes une à une, les minuteurs, l'écran qui reste allumé.
 - [Le planning des repas](planning.md) : les repas de la semaine, communs au foyer, les idées avec le stock, déplacer un repas, les courses de la semaine, la tuile « Au menu ».
 - [Les repas partagés](repas.md) : inviter par un seul lien, même sans compte, voir qui vient, qui apporte quoi, les comptes d'autres foyers, annuler, l'archivage après le repas.
@@ -26,7 +26,7 @@ Ce guide suit la version installée de l'application et se lit aussi sans résea
 - [Les foyers](foyers.md) : le foyer qui possède le stock, les personnes qui y entrent et leurs accès.
 - [Le stock](stock.md) : produits, lots et dates, alertes, scan du code-barres, saisie rapide.
 - [Recettes et stock](recettes-et-stock.md) : les recettes faisables avec le stock, ce qui manque pour une recette, le retrait des ingrédients après la cuisson et les équivalences (« 1 tasse = 120 g »).
-- [Envoyer à Listo](listo.md) : relier votre Listo et y envoyer les produits à racheter, chacun dans sa liste.
+- [Envoyer à Listo](listo.md) : relier votre Listo, y envoyer les produits à racheter, chacun dans sa liste, et suivre une liste depuis l'accueil.
 
 ## Cave
 

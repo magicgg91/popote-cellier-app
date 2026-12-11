@@ -18,7 +18,7 @@ class TileIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     id: str = Field(max_length=40)
     width: str = Field(max_length=10)
-    content: str = Field(default="", max_length=10)
+    content: str = Field(default="", max_length=40)
 
 
 class LayoutIn(BaseModel):

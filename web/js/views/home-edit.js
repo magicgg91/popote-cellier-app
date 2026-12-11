@@ -1,8 +1,8 @@
 // Personnaliser l'accueil (page des réglages), sur le modèle de Listo : aperçu, ordre par la poignée,
 // une feuille par tuile pour sa largeur et son contenu, un interrupteur pour l'afficher ou la masquer.
 // Chaque changement est enregistré aussitôt ; rien n'est effacé des recettes.
-import { getTiles, resetTiles, saveTiles } from "../api.js";
-import { segmentedChoice } from "../components.js";
+import { getTiles, listoShoppingLists, resetTiles, saveTiles } from "../api.js";
+import { choiceList, segmentedChoice } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
 import { sheet } from "../recipe-ui.js";
@@ -10,13 +10,20 @@ import { TILE_ICONS } from "./home.js";
 
 export async function homeEditView({ toast }) {
   let { tiles, catalog } = await getTiles();
+  // Tuiles « Courses » (Listo) : les listes de courses, lues une fois ; null si Listo ne répond pas.
+  const isShopping = (id) => id.startsWith("shopping_");
+  const shopping = catalog.some((c) => isShopping(c.id)) ? await listoShoppingLists().catch(() => null) : null;
+  const listName = (content) => {
+    if (!content) return t("home.shopping.default");
+    return shopping?.lists.find((entry) => entry.id === content)?.name ?? t("home.shopping.unknown");
+  };
   let saving = Promise.resolve();
 
   const preview = h("div", { class: "home-preview", "aria-hidden": "true" });
   const list = h("ol", { class: "tile-list" });
   const others = h("section", { class: "stack stack--sm" });
   const status = h("p", { class: "visually-hidden", "aria-live": "polite" });
-  const name = (id) => t(`home.tile.${id}`);
+  const name = (id) => t(isShopping(id) ? "home.tile.shopping" : `home.tile.${id}`);
   const spec = (id) => catalog.find((c) => c.id === id);
   const contentsOf = (id) => spec(id)?.contents ?? [];
   const WIDTHS = ["half", "full"];
@@ -114,11 +121,29 @@ export async function homeEditView({ toast }) {
         box,
         h("p", { class: "section-title" }, t("home.width")),
         h("div", { "data-group": "width" }, choice("home.width", WIDTHS, (w) => t(`home.width.${w}`), "width")),
+        isShopping(tile.id) && [h("p", { class: "section-title" }, t("home.shopping.list")), listChoice(), h("p", { class: "muted small" }, t("home.shopping.help"))],
         contentsOf(tile.id).length > 0 && [
           h("p", { class: "section-title" }, t("home.content")),
           h("div", { "data-group": "content" }, choice("home.content", contentsOf(tile.id), (c) => contentText(tile.id, c), "content")),
         ],
       );
+    // Liste de la tuile « Courses » : celle des derniers envois (par défaut), ou une liste précise.
+    function listChoice() {
+      if (!shopping) return h("p", { class: "muted small" }, t("home.shopping.lists_error"));
+      const fallback = shopping.lists.find((entry) => entry.id === shopping.default);
+      const items = [
+        { id: "", title: t("home.shopping.default"), detail: fallback && t("home.shopping.default.now", { name: fallback.name }) },
+        ...shopping.lists.map((entry) => ({ id: entry.id, title: entry.name, detail: t("home.shopping.count", { n: entry.to_buy }) })),
+      ];
+      return h("div", { "data-group": "list" }, choiceList(t("home.shopping.list"), items, tile.content, (value) => {
+        if (value === tile.content) return;
+        tile.content = value;
+        persist();
+        drawChoices();
+        box.querySelector(`[data-group="list"] [data-value="${value}"]`)?.focus();
+        draw();
+      }));
+    }
     drawChoices();
     const dialog = sheet(t("home.edit.tile", { name: name(tile.id) }), box);
     // La liste a été redessinée : le focus revient sur la tuile.
@@ -139,7 +164,13 @@ export async function homeEditView({ toast }) {
           tiles.splice(tiles.findIndex((tile) => tile.id === id), 1);
           status.textContent = t("home.edit.hidden", { name: name(id) });
         } else {
-          tiles.push({ ...spec(id).default });
+          const tile = { ...spec(id).default };
+          // Une tuile « Courses » de plus : la première liste qu'aucune autre tuile ne montre.
+          if (isShopping(id) && shopping) {
+            const used = new Set(tiles.filter((other) => isShopping(other.id)).map((other) => other.content || shopping.default));
+            tile.content = used.size ? shopping.lists.find((entry) => !used.has(entry.id))?.id ?? "" : "";
+          }
+          tiles.push(tile);
           status.textContent = t("home.edit.added", { name: name(id) });
         }
         persist();
@@ -150,7 +181,8 @@ export async function homeEditView({ toast }) {
 
   // Nom de la tuile et, pour une tuile affichée, « Moitié · 3 recettes ».
   function label(id, tile) {
-    const summary = tile && [t(`home.width.${tile.width}`), tile.content && contentText(id, tile.content)].filter(Boolean).join(" · ");
+    const content = tile && (isShopping(id) ? listName(tile.content) : tile.content && contentText(id, tile.content));
+    const summary = tile && [t(`home.width.${tile.width}`), content].filter(Boolean).join(" · ");
     return h(
       "span",
       { class: "row__main row__main--col" },
@@ -189,7 +221,10 @@ export async function homeEditView({ toast }) {
     );
     if (!tiles.length) list.append(h("li", { class: "muted small" }, t("home.edit.none")));
 
-    const hidden = catalog.filter((c) => !tiles.some((tile) => tile.id === c.id));
+    // Tuiles « Courses » : seule la prochaine place libre est proposée.
+    const hidden = catalog
+      .filter((c) => !tiles.some((tile) => tile.id === c.id))
+      .filter((c, index, all) => !isShopping(c.id) || all.findIndex((other) => isShopping(other.id)) === index);
     replaceChildren(
       others,
       hidden.length > 0 && [

@@ -59,6 +59,20 @@ export const parseIngredients = (text) => api("/api/recipes/parse-ingredients", 
 export const importFromUrl = (url) => api("/api/import/url", { method: "POST", body: { url } });
 export const importFromText = (text) => api("/api/import/text", { method: "POST", body: { text } });
 export const recentImports = () => api("/api/import/recent");
+export const importReading = () => api("/api/import/reading");
+export const importFromPhotos = (photoIds) => api("/api/import/photos", { method: "POST", body: { photo_ids: photoIds } });
+// PDF envoyé tel quel : lu en mémoire sur le serveur, jamais gardé.
+export async function importFromPdf(file) {
+  const response = await fetch("/api/import/pdf", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { Accept: "application/json", "Content-Type": "application/pdf" },
+    body: file,
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) throw new ApiError(response.status, data?.detail);
+  return data;
+}
 
 // --- Photos : le fichier est envoyé tel quel, le serveur le redimensionne.
 export async function uploadPhoto(file) {
@@ -178,6 +192,8 @@ export const disconnectListo = () => api("/api/listo/disconnect", { method: "POS
 export const resumeListo = () => api("/api/listo/resume", { method: "POST" });
 export const listoLists = (names) => api("/api/listo/lists", { method: "POST", body: { names } });
 // queue : si Listo ne répond pas, le serveur garde l'envoi, qui repartira tout seul.
+export const listoShoppingLists = () => api("/api/listo/shopping-lists");
+export const listoTile = (list) => api(`/api/listo/tile?list=${encodeURIComponent(list || "")}`);
 export const listoSend = (items, queue = false) => api("/api/listo/send", { method: "POST", body: { items, queue } });
 export const listoQueue = () => api("/api/listo/queue");
 export const listoEnqueue = (items) => api("/api/listo/queue", { method: "POST", body: { items } });

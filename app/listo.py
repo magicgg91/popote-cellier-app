@@ -620,6 +620,61 @@ def lists(conn: sqlite3.Connection, sealer: Sealer, user_id: int, names: list[st
     return {"lists": found, "choices": choices, "names": sent_names}
 
 
+# --- Tuile « Courses » de l'accueil : lecture seule, rien n'est gardé en base.
+
+TILE_ITEMS = 3
+
+
+def _count(value) -> int:
+    return value if isinstance(value, int) and value >= 0 else 0
+
+
+def _default_list(conn: sqlite3.Connection, user_id: int, ids: list[str]) -> str | None:
+    """Liste où sont partis les derniers envois, si elle est encore là ; sinon la première."""
+    rows = conn.execute("SELECT list_id FROM listo_last_lists WHERE user_id = ? ORDER BY updated_at DESC", (user_id,))
+    return next((row["list_id"] for row in rows if row["list_id"] in ids), ids[0] if ids else None)
+
+
+def shopping_lists(conn: sqlite3.Connection, sealer: Sealer, user_id: int) -> dict:
+    """Listes de courses que la connexion voit (lecture seule comprise), avec le nombre d'articles à acheter."""
+    data = _tool(conn, sealer, user_id, "list_lists", {})
+    found = []
+    for entry in data.get("lists") or []:
+        if not isinstance(entry, dict) or entry.get("type") != "shopping":
+            continue
+        list_id = str(entry.get("id", "")).lower()
+        if not UUID.match(list_id):
+            continue
+        total, checked = _count(entry.get("item_count")), _count(entry.get("checked_count"))
+        found.append({"id": list_id, "name": str(entry.get("name", ""))[:200], "to_buy": max(total - checked, 0), "checked": min(checked, total)})
+    return {"lists": found, "default": _default_list(conn, user_id, [entry["id"] for entry in found])}
+
+
+def tile(conn: sqlite3.Connection, sealer: Sealer, user_id: int, list_id: str = "") -> dict:
+    """Contenu d'une tuile : la liste choisie (ou celle par défaut), le nombre à acheter,
+    les premiers articles non cochés et l'adresse de la liste dans Listo.
+    list : None si la liste choisie n'est plus visible, ou s'il n'y a aucune liste de courses."""
+    found = shopping_lists(conn, sealer, user_id)
+    by_id = {entry["id"]: entry for entry in found["lists"]}
+    chosen = by_id.get(list_id.lower()) if list_id else by_id.get(found["default"] or "")
+    if chosen is None:
+        return {"list": None, "missing": bool(list_id)}
+    items = []
+    if chosen["to_buy"]:
+        data = _tool(conn, sealer, user_id, "read_list", {"list_id": chosen["id"], "limit": TILE_ITEMS})
+        for item in data.get("items") or []:
+            if isinstance(item, dict) and not item.get("checked") and item.get("name"):
+                items.append({"name": str(item["name"])[:200], "quantity": str(item.get("quantity") or "")[:60]})
+    base = _connected(conn, user_id)["base_url"]
+    return {
+        "list": {"id": chosen["id"], "name": chosen["name"]},
+        "to_buy": chosen["to_buy"],
+        "checked": chosen["checked"],
+        "items": items[:TILE_ITEMS],
+        "url": f"{base}/#/listes/{chosen['id']}",
+    }
+
+
 def _remember(conn: sqlite3.Connection, user_id: int, key: str, list_id: str, sent_name: str) -> None:
     """Liste et nom envoyé retenus pour le produit (nom d'origine) ; nom identique : rien à retenir."""
     renamed = sent_name if item_key(sent_name) != item_key(key) else ""

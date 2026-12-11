@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -93,6 +93,16 @@ def disconnect(request: Request, user_id: int = Depends(current_user_id), conn=D
 @router.post("/api/listo/lists")
 def get_lists(body: NamesIn, request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
     return _run(lambda: listo.lists(conn, request.app.state.sealer, user_id, [name[:500] for name in body.names]))
+
+
+@router.get("/api/listo/shopping-lists")
+def get_shopping_lists(request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    return _run(lambda: listo.shopping_lists(conn, request.app.state.sealer, user_id))
+
+
+@router.get("/api/listo/tile")
+def get_tile(request: Request, list_id: str = Query("", alias="list", max_length=40), user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    return _run(lambda: listo.tile(conn, request.app.state.sealer, user_id, list_id))
 
 
 @router.post("/api/listo/send")

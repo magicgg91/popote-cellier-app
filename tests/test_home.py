@@ -196,7 +196,8 @@ def test_stock_tiles_content(conn):
 
 def test_every_tile_takes_both_widths(logged_client):
     # Comme dans Listo : moitié ou pleine largeur pour toutes les tuiles, recherche comprise.
-    tiles = [{**home.default_tile(tile), "width": "half"} for tile in home.TILES]
+    # (Les tuiles « Courses » demandent Listo : voir plus bas.)
+    tiles = [{**home.default_tile(tile), "width": "half"} for tile, spec in home.TILES.items() if spec["module"] != "listo"]
     response = logged_client.put("/api/me/tiles", json={"tiles": tiles})
     assert response.status_code == 200 and response.json()["tiles"] == tiles
 
@@ -240,3 +241,28 @@ def test_stock_recipes_tile_needs_recipes_and_stock(logged_client, settings):
     users.set_module(conn, uid, "recipes", True)
     assert [t["id"] for t in home.layout(conn, uid)] == ["stock_soon", "stock_recipes"]
     conn.close()
+
+
+LIST = "aaaaaaaa-1111-4111-8111-111111111111"
+
+
+def test_shopping_tiles_need_listo(logged_client, settings):
+    # Sans liaison avec Listo, ni dans le catalogue, ni affichées (mais gardées).
+    assert not any(c["id"].startswith("shopping_") for c in logged_client.get("/api/me/tiles").json()["catalog"])
+    tiles = [{"id": "shopping_1", "width": "half", "content": ""}, {"id": "shopping_2", "width": "full", "content": LIST}]
+    assert logged_client.put("/api/me/tiles", json={"tiles": tiles}).json()["tiles"] == []
+    conn = connect(settings.db_path)
+    user_id = conn.execute("SELECT id FROM users").fetchone()["id"]
+    conn.execute("INSERT INTO listo_connections (user_id, base_url, status) VALUES (?, 'https://listo.test', 'connected')", (user_id,))
+    data = logged_client.get("/api/me/tiles").json()
+    assert data["tiles"] == tiles
+    assert [c["id"] for c in data["catalog"] if c["module"] == "listo"] == list(home.SHOPPING_TILES)
+    # Le contenu se remplit dans le navigateur : rien dans les données de l'accueil.
+    assert logged_client.get("/api/home").json() == {"tiles": tiles, "data": {}}
+    conn.execute("UPDATE listo_connections SET status = 'lost' WHERE user_id = ?", (user_id,))
+    assert logged_client.get("/api/me/tiles").json()["tiles"] == tiles
+
+
+@pytest.mark.parametrize("content", ["3", "liste", LIST.upper(), LIST + "0"])
+def test_shopping_tile_takes_a_list_id(logged_client, content):
+    assert logged_client.put("/api/me/tiles", json={"tiles": [{"id": "shopping_1", "width": "half", "content": content}]}).status_code == 422

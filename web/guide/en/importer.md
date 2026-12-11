@@ -4,22 +4,36 @@ A recipe found on a website or received in a message is imported in two stages: 
 
 ## From a link
 
-Paste the page's address (Marmiton, 750g, Cuisine AZ and most recipe websites), then “Read the recipe”. The title, servings, times, ingredients, steps and photo are picked up.
+“Link” tab: paste the page's address (Marmiton, 750g, Cuisine AZ and most recipe websites), then “Read the recipe”. The title, servings, times, ingredients, steps and photo are picked up.
 
 ## By copy and paste
 
-For a website that refuses automatic reading, a message or a typed recipe: paste the text, then “Read the text”. The headings “Ingredients” and “Instructions” help with reading.
+“Text” tab, for a website that refuses automatic reading, a message or a typed recipe: paste the text, then “Read the text”. The headings “Ingredients” and “Instructions” help with reading.
 
 Recipes in English or French are both read: “2 cups flour”, “1 pinch of salt”, “Serves 6”, the headings “Ingredients” and “Method”. Ounces (oz), pounds (lb) and fl oz count as grams and millilitres for the stock.
+
+## From a photo or a PDF
+
+![The “Photo” tab with two photographed pages](images/import-photo.webp)
+
+“Photo” tab, for a recipe from a book, a handwritten card or a PDF:
+
+- “Camera” takes a page, “Choose…” picks photos or a PDF already on the device. One photo per page, 4 pages at most; “+ Page” adds the next one, the cross removes a page.
+- Take the pages straight and sharp, with readable text, then “Read the recipe”. Reading can take up to a minute.
+- Reading goes through the same service as cellar labels: the house model, your own AI service (Settings › Connections), or one then the other. The line under the buttons says which will read, and how many readings your service has done this month: each import counts as one, within the same limit as the cellar.
+- A PDF that contains text can be read even without a reading service. A scanned PDF goes through its images, like photos. Beyond 4 pages, only the first ones are read, and the review says so.
+- The pages do not become the recipe's photo, and the PDF is not kept.
+
+Lines that could not be read with certainty are outlined in the review: check them before saving.
 
 ## Reviewing
 
 ![Reviewing an imported recipe](images/import.webp)
 
-- Each field read carries a badge: **Read from the page**, **Read from the text**, **Inferred**, or **To check** when Popote isn't sure. A badge disappears as soon as you change the field.
+- Each field read carries a badge: **Read from the page**, **Read from the text**, **Read from the photo**, **Read from the PDF**, **Inferred**, or **To check** when Popote isn't sure. A badge disappears as soon as you change the field.
 - The original text of an ingredient stays visible so you can compare.
 - In French, a preparation written after the name (“oignon émincé”, sliced onion; “beurre en dés”, diced butter) becomes the ingredient's detail: the shopping list will say “oignon”. A product sold as it is (“gruyère râpé”, grated Gruyère; “tomates pelées”, peeled tomatoes; “viande hachée”, minced meat) keeps its full name. Units are recognised in French and as metric abbreviations (g, kg, ml, cl, l).
 - If the family already has a recipe with the same title, Popote says so and offers to open it.
 - “Save” adds the recipe; “Discard” keeps nothing.
 
-The recipe keeps a record of where it came from (website or pasted text, date of import) and can be edited like any other.
+The recipe keeps a record of where it came from (website, pasted text, photo or PDF, date of import) and can be edited like any other.

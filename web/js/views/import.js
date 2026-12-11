@@ -3,13 +3,19 @@
 import { ApiError, importFromText, importFromUrl, recentImports } from "../api.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
+import { scanPanel } from "./import-scan.js";
 
 export const DRAFT_KEY = "popote.import.draft";
 const TAB_KEY = "popote.import.tab";
 const ERROR_CODES = [
   "address", "private", "unknown_host", "refused", "http", "too_big", "timeout", "unreachable",
   "redirects", "not_html", "no_recipe", "incomplete", "empty", "nothing",
+  // Photo ou PDF
+  "nothing_read", "photo_invalid", "pdf_too_big", "pdf_invalid", "pdf_protected", "pdf_empty", "pdf_image_too_big",
+  "vision_off", "vision_unavailable", "vision_limit_reached", "vision_local_failed", "vision_remote_failed",
+  "vision_busy", "vision_key_rejected", "vision_model_unknown",
 ];
+const TABS = ["url", "text", "photo"];
 
 // Brouillon gardé le temps de la relecture (onglet en cours seulement).
 export function storeDraft(draft) {
@@ -45,6 +51,9 @@ export function firstLink(text) {
 function errorMessage(error) {
   const code = error instanceof ApiError ? error.detail?.code : null;
   if (ERROR_CODES.includes(code)) return t(`import.error.${code}`);
+  // Envoi d'une page photographiée refusé (POST /api/photos).
+  if (error instanceof ApiError && error.status === 413) return t("import.error.photo_too_big");
+  if (error instanceof ApiError && error.status === 415) return t("import.error.photo_invalid");
   if (error instanceof ApiError && error.status === 422) return t("import.error.invalid");
   return t("error.server");
 }
@@ -61,7 +70,8 @@ export async function importView({ query }) {
   const shared = firstLink(query.get("url")) || firstLink(query.get("text"));
   let tab = "url";
   try {
-    if (!shared && localStorage.getItem(TAB_KEY) === "text") tab = "text";
+    const saved = localStorage.getItem(TAB_KEY);
+    if (!shared && TABS.includes(saved)) tab = saved;
   } catch {
     // Onglet par défaut.
   }
@@ -76,13 +86,13 @@ export async function importView({ query }) {
   const urlButton = h("button", { type: "submit", class: "btn btn--primary btn--block" }, t("import.url.read"));
   const textButton = h("button", { type: "submit", class: "btn btn--primary btn--block" }, t("import.text.read"));
 
-  async function read(request, button) {
+  async function read(request, button, busyText = t("import.reading")) {
     if (busy) return;
     replaceChildren(status);
     busy = true;
     const label = button.textContent;
     button.disabled = true;
-    button.textContent = t("import.reading");
+    button.textContent = busyText;
     try {
       const draft = await request();
       if (!storeDraft(draft)) throw new Error("storage");
@@ -139,6 +149,7 @@ export async function importView({ query }) {
     textButton,
   );
 
+  const scan = scanPanel({ read, status });
   const panel = h("div", { class: "card stack", role: "tabpanel", id: "import-panel" });
   const tabButton = (id, iconName) =>
     h("button", {
@@ -148,7 +159,7 @@ export async function importView({ query }) {
       "aria-controls": "import-panel",
       onClick: () => select(id, true),
     }, icon(iconName, "icon--sm"), t(`import.tab.${id}`));
-  const tabs = h("div", { class: "segmented", role: "tablist", "aria-label": t("import.title") }, tabButton("url", "link"), tabButton("text", "copy"));
+  const tabs = h("div", { class: "segmented", role: "tablist", "aria-label": t("import.title") }, tabButton("url", "link"), tabButton("text", "copy"), tabButton("photo", "camera"));
 
   function select(id, focus = false) {
     tab = id;
@@ -160,14 +171,18 @@ export async function importView({ query }) {
     }
     panel.setAttribute("aria-labelledby", `import-tab-${id}`);
     replaceChildren(status);
-    replaceChildren(panel, id === "url" ? urlForm : textForm);
-    if (focus) (id === "url" ? urlInput : textArea).focus();
+    replaceChildren(panel, id === "url" ? urlForm : id === "text" ? textForm : scan.form);
+    if (focus) {
+      if (id === "photo") scan.focus();
+      else (id === "url" ? urlInput : textArea).focus();
+    }
   }
   // Flèches gauche et droite entre les onglets.
   tabs.addEventListener("keydown", (event) => {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     event.preventDefault();
-    select(tab === "url" ? "text" : "url");
+    const step = event.key === "ArrowRight" ? 1 : TABS.length - 1;
+    select(TABS[(TABS.indexOf(tab) + step) % TABS.length]);
     tabs.querySelector('[aria-selected="true"]').focus();
   });
   select(tab);
@@ -213,6 +228,7 @@ export async function importView({ query }) {
 // « https://www.site.fr/recette/… » → « site.fr » ; texte collé → « Texte collé ».
 export function sourceLabel(source) {
   if (!source || source === "paste") return t("import.source.paste");
+  if (source === "photo" || source === "pdf") return t(`import.source.${source}`);
   try {
     return new URL(source).hostname.replace(/^www\./, "");
   } catch {
