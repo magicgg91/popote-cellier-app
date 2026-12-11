@@ -9,7 +9,7 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 from fastapi.testclient import TestClient
 
-from app import accounts, cellar, households, mcp_auth, recipes, stock
+from app import accounts, cellar, households, mcp_auth, recipe_cellar, recipes, stock
 from app.db import connect
 from app.main import create_app
 from tests.conftest import TEST_SECRET_KEY, add_user, make_settings
@@ -340,6 +340,26 @@ def test_read_tools(client, home):
     log = client.get(f"/api/mcp/connections/{client.get('/api/mcp/connections').json()['connections'][0]['id']}/log").json()["entries"]
     assert {(e["kind"], e["tool"], e["count"]) for e in log if e["tool"] == "list_recipes"} == {("read", "list_recipes", 1)}
 
+
+
+def test_missing_for_recipe_looks_in_the_cellar(client, home):
+    conn = home["conn"]
+    gin = cellar.create_item(conn, home["me"], home["hid"], {"type": "gin", "name": "Gin d'essai"}, [], {})
+    drink = recipes.save_recipe(conn, home["me"], {"title": "Gin tonic", "category": "drink", "servings": 1, "ingredients": [
+        {"name": "gin", "quantity": 5, "unit": "cl"}, {"name": "vin blanc", "quantity": 10, "unit": "cl"},
+    ]})
+    token = connect_assistant(client)["access_token"]
+    items = {i["name"]: i for i in call(client, token, "missing_for_recipe", recipe_id=drink)["structuredContent"]["items"]}
+    # Le vin blanc est en cave ; le gin n'a plus de bouteille : il manque, fiche indiquée.
+    assert items["vin blanc"]["status"] == "cellar" and items["vin blanc"]["bottle"]["name"] == "Clos des Ardoises"
+    assert items["gin"]["status"] == "missing" and items["gin"]["bottle"] is None
+    recipe_cellar.remember(conn, home["me"], home["hid"], "gin", gin)
+    items = {i["name"]: i for i in call(client, token, "missing_for_recipe", recipe_id=drink)["structuredContent"]["items"]}
+    assert items["gin"]["bottle"] == {"item_id": gin, "name": "Gin d'essai", "vintage": None, "present": False, "nearly_empty": False}
+    # Sans la cave dans la connexion : rien n'est cherché dans la cave.
+    token = connect_assistant(client, modules=("recipes", "stock"))["access_token"]
+    items = {i["name"]: i for i in call(client, token, "missing_for_recipe", recipe_id=drink)["structuredContent"]["items"]}
+    assert items["vin blanc"]["status"] == "missing" and items["vin blanc"]["bottle"] is None
 
 def test_write_tools(client, home):
     token = connect_assistant(client, access="write")["access_token"]

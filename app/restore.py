@@ -43,7 +43,7 @@ REPLACED = (
     "public_links", "shared_meal_seen", "shared_meal_contributions", "shared_meal_needs", "shared_meal_responses", "shared_meal_guests", "shared_meals", "meal_plan", "planning_user", "notifications", "daily_recipe", "recipe_cooked", "recipe_user", "recipe_families", "recipe_provenance",
     "recipe_tags", "recipe_steps", "recipe_ingredients",
     "stock_equivalences", "stock_ingredient_links", "stock_provenance", "stock_lots", "stock_products", "stock_locations", "stock_user",
-    "cellar_tastings", "cellar_reviews", "cellar_provenance", "cellar_bottles", "cellar_items",
+    "cellar_ingredient_links", "cellar_tastings", "cellar_reviews", "cellar_provenance", "cellar_bottles", "cellar_items",
     "household_cellar_places", "household_cellar_types", "cellar_places", "cellar_wines", "cellar_user",
     "household_requests", "household_members", "households",
     "user_tiles", "user_home", "user_settings", "user_modules",

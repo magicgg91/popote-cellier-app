@@ -16,6 +16,9 @@ Les aliments de base (sel, poivre…) et les ingrédients « pas suivis » sont 
 
 Sans le stock : la liste brute des ingrédients, additionnés quand l'unité le permet.
 
+Avec la cave (module actif) : un vin ou un spiritueux trouvé dans la cave du foyer n'est
+pas à acheter ; il est listé à part (« Dans la cave »), avec la bouteille proposée.
+
 Repas partagés (module actif) : les recettes que le foyer apporte comptent comme des repas
 de la semaine (au soir à partir de 17 h, sinon au midi) ; les courses d'un repas partagé
 font le même calcul avec ses seules recettes.
@@ -27,7 +30,7 @@ import sqlite3
 from datetime import date, timedelta
 
 from . import meals as shared_meals
-from . import planning, stock, stock_equivalences, stock_recipe, units
+from . import planning, recipe_cellar, stock, stock_equivalences, stock_recipe, units
 from .stock_recipe import EPSILON
 
 MAX_SKIP = 50
@@ -117,6 +120,7 @@ def shopping(conn: sqlite3.Connection, user_id: int, requested: int | None, star
         "free": 0,
         "items": [],
         "untracked": [],
+        "cellar": [],
     }
     if household_id is None or not planning.enabled(conn, user_id, "recipes"):
         return result
@@ -137,9 +141,18 @@ def _items(conn: sqlite3.Connection, user_id: int, household_id: int, counted: l
     """Les ingrédients des repas comptés, face au stock du foyer si possible."""
     rows = _ingredients(conn, sorted({m["recipe"]["id"] for m in counted}))
     access = stock.level(conn, household_id, user_id) if planning.enabled(conn, user_id, "stock") else "none"
+    cave = recipe_cellar.load_for(conn, user_id, household_id, date.today())
     if access == "none":
-        return _raw(counted, rows)
-    return _with_stock(conn, household_id, access, counted, rows)
+        return _raw(counted, rows, cave)
+    return _with_stock(conn, household_id, access, counted, rows, cave)
+
+
+def _in_cellar(found: dict, key: str, name: str, match: dict) -> None:
+    found.setdefault(key, {"name": name, "bottle": match["item"]["name"], "item_id": match["item"]["id"]})
+
+
+def _cellar_list(found: dict) -> list[dict]:
+    return sorted(found.values(), key=lambda e: e["name"].casefold())
 
 
 def for_shared_meal(conn: sqlite3.Connection, user_id: int, meal_id: int) -> dict:
@@ -152,7 +165,7 @@ def for_shared_meal(conn: sqlite3.Connection, user_id: int, meal_id: int) -> dic
     result = {
         "meal": {"id": row["id"], "title": row["title"], "day": row["day"], "moment": shared_meals.moment_of(row["time"])},
         "household": next((h for h in mine if h["id"] == household_id), None),
-        "stock": False, "meals": [], "free": 0, "items": [], "untracked": [],
+        "stock": False, "meals": [], "free": 0, "items": [], "untracked": [], "cellar": [],
     }
     if household_id is None or not planning.enabled(conn, user_id, "recipes"):
         return result
@@ -161,10 +174,11 @@ def for_shared_meal(conn: sqlite3.Connection, user_id: int, meal_id: int) -> dic
     return {**result, **_items(conn, user_id, household_id, brought)}
 
 
-def _raw(meals: list[dict], rows: dict[int, list]) -> dict:
+def _raw(meals: list[dict], rows: dict[int, list], cave=None) -> dict:
     """Sans le stock : chaque ingrédient une fois, avec les recettes qui le demandent."""
     groups: dict[str, list] = {}
     untracked: dict[str, str] = {}
+    cellar: dict[str, dict] = {}
     for meal in meals:
         factor = _factor(meal)
         for row in rows[meal["recipe"]["id"]]:
@@ -172,6 +186,10 @@ def _raw(meals: list[dict], rows: dict[int, list]) -> dict:
             if not key:
                 continue
             quantity = round(row["quantity"] * factor, 6) if row["quantity"] else None
+            match = recipe_cellar.find(cave, key, quantity, row["unit"])
+            if match and match["bottle"]:
+                _in_cellar(cellar, key, row["name"], match)
+                continue
             if stock_recipe.is_basic(row["name"], row["unit"]):
                 untracked.setdefault(key, row["name"])
                 continue
@@ -184,7 +202,7 @@ def _raw(meals: list[dict], rows: dict[int, list]) -> dict:
                 "status": "buy", "unit": entry["unit"], "quantity": entry["quantity"], "missing": entry["quantity"],
                 "stock": None, "left": None, "first": _when(entry["uses"][0]), "uses": entry["uses"],
             })
-    return {"items": _sorted(items), "untracked": sorted(untracked.values(), key=str.casefold)}
+    return {"items": _sorted(items), "untracked": sorted(untracked.values(), key=str.casefold), "cellar": _cellar_list(cellar)}
 
 
 def _when(use: dict | None) -> dict | None:
@@ -197,7 +215,7 @@ def _sorted(items: list[dict]) -> list[dict]:
     return sorted(items, key=lambda i: (i["first"]["day"], order[i["first"]["moment"]], i["name"].casefold()) if i["first"] else ("9", 9, i["name"].casefold()))
 
 
-def _with_stock(conn: sqlite3.Connection, household_id: int, access: str, meals: list[dict], rows: dict[int, list]) -> dict:
+def _with_stock(conn: sqlite3.Connection, household_id: int, access: str, meals: list[dict], rows: dict[int, list], cave=None) -> dict:
     products = stock_recipe._products(conn, household_id)
     by_id = {p["id"]: p for p in products}
     links = {
@@ -208,12 +226,16 @@ def _with_stock(conn: sqlite3.Connection, household_id: int, access: str, meals:
     tracked: dict[int, dict] = {}
     free: dict[str, list] = {}
     untracked: dict[str, str] = {}
+    cellar: dict[str, dict] = {}
     for meal in meals:
         factor = _factor(meal)
         for row in rows[meal["recipe"]["id"]]:
-            item = stock_recipe._evaluate(row, factor, products, by_id, links, equivalences)
+            item = stock_recipe._evaluate(row, factor, products, by_id, links, equivalences, cave)
             key = stock_recipe.ingredient_key(row["name"])
             if not key:
+                continue
+            if item["status"] == "cellar":
+                _in_cellar(cellar, key, row["name"], item["cellar"])
                 continue
             use = _use(meal, item["quantity"], row["unit"])
             product = item["product"]
@@ -245,6 +267,7 @@ def _with_stock(conn: sqlite3.Connection, household_id: int, access: str, meals:
         "access": access,
         "items": _sorted(items),
         "untracked": sorted(untracked.values(), key=str.casefold),
+        "cellar": _cellar_list(cellar),
         "products": [{k: p[k] for k in ("id", "name", "unit", "stock", "location")} for p in products],
     }
 

@@ -180,7 +180,10 @@ def read_recipe(conn, ctx: Context, args: dict) -> dict:
 
 
 def missing_for_recipe(conn, ctx: Context, args: dict) -> dict:
-    result = stock_recipe.check(conn, ctx.user_id, _int(args, "recipe_id"), None, _int(args, "servings", required=False, high=100))
+    result = stock_recipe.check(
+        conn, ctx.user_id, _int(args, "recipe_id"), None, _int(args, "servings", required=False, high=100),
+        ctx.today, "cellar" in ctx.modules,
+    )
     return {
         "recipe": result["recipe"],
         "servings": result["servings"],
@@ -189,6 +192,10 @@ def missing_for_recipe(conn, ctx: Context, args: dict) -> dict:
             {
                 **_pick(i, ("name", "note", "quantity", "unit", "status", "needed")),
                 "product": i["product"] and _pick(i["product"], ("id", "name", "unit", "stock")),
+                "bottle": i["cellar"] and {
+                    "item_id": i["cellar"]["item"]["id"], "name": i["cellar"]["item"]["name"], "vintage": i["cellar"]["item"]["vintage"],
+                    "present": bool(i["cellar"]["bottle"]), "nearly_empty": i["cellar"]["low"],
+                },
             }
             for i in result["items"]
         ],
@@ -408,7 +415,7 @@ TOOLS: list[Tool] = [
     Tool("read_recipe", "Lire une recette", "Recette complète : ingrédients (recalculés pour « servings »), étapes, note personnelle." + DATA_NOTE,
          ("recipes",), False, _schema({"recipe_id": ID, "servings": SERVINGS}, ("recipe_id",)), read_recipe),
     Tool("missing_for_recipe", "Ce qui manque pour une recette",
-         "Compare les ingrédients d'une recette au stock du foyer : ok, partial, missing ou untracked." + DATA_NOTE,
+         "Compare les ingrédients d'une recette au stock du foyer (et à sa cave pour le vin et les spiritueux, si la cave est autorisée) : ok, partial, missing, untracked ou cellar (bouteille de la cave dans bottle)." + DATA_NOTE,
          ("recipes", "stock"), False, _schema({"recipe_id": ID, "servings": SERVINGS}, ("recipe_id",)), missing_for_recipe),
     Tool("list_stock", "Lister le stock",
          "Produits du stock du foyer affiché, avec quantité et prochaine date. filter : soon (bientôt périmés), below (sous le seuil), usual (habituels)." + DATA_NOTE,
