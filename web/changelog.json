@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "version": 63,
+      "date": "2026-12-11",
+      "items": [
+        { "kind": "fix", "fr": "Sur iPhone, les listes déroulantes (Catégorie d'une recette, par exemple) ont la même hauteur et le même chevron que les autres champs, et restent alignées avec eux.", "en": "On iPhone, drop-down lists (a recipe's Category, for example) have the same height and chevron as the other fields, and stay aligned with them." }
+      ]
+    },
+    {
       "version": 62,
       "date": "2026-12-11",
       "items": [

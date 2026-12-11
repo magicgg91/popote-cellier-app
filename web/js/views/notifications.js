@@ -3,6 +3,7 @@
 // d'elle-même quand sa raison disparaît (produit racheté, bouteille bue…).
 import { getNotifications, getNotificationSettings, readNotifications, saveNotificationSettings, testPush } from "../api.js";
 import { h, icon, replaceChildren } from "../dom.js";
+import { selectBox } from "../components.js";
 import { getLocale, t, tn } from "../i18n.js";
 import { listoAvailable, listoButton } from "../listo.js";
 import { currentSubscription, disablePush, enablePush, pushSupport } from "../push.js";
@@ -232,7 +233,7 @@ export async function notificationSettingsView({ toast }) {
       rows.push(h("div", { class: "row" },
         h("span", { class: "module-icon" }, icon("clock")),
         h("label", { class: "row__main row__title", for: "notif-hour" }, t("notif.settings.hour")),
-        select));
+        selectBox(select)));
     }
     const help = support === "ok" || subscribed ? t("notif.settings.push.help") : t(`notif.settings.push.${support}`);
     return section(

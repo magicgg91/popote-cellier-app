@@ -5,6 +5,7 @@ import {
 } from "../api.js";
 import { field } from "../auth-ui.js";
 import { h, icon, replaceChildren } from "../dom.js";
+import { selectBox } from "../components.js";
 import { getLocale, pluralForm, t, tn } from "../i18n.js";
 import { confirmAction, formatDay, sheet, todayIso } from "../recipe-ui.js";
 import { cameraAvailable, startScanner, validBarcode } from "../scanner.js";
@@ -569,7 +570,7 @@ function equivalenceSheet({ title, eq, unit, taken, onSave, onDelete }) {
     { class: "stack", novalidate: true },
     status,
     h("div", { class: "equiv-form" },
-      h("div", { class: "form-row" }, h("label", { class: "label", for: "equiv-unit" }, t("stock.equiv.unit")), select),
+      h("div", { class: "form-row" }, h("label", { class: "label", for: "equiv-unit" }, t("stock.equiv.unit")), selectBox(select)),
       h("span", { class: "equiv-form__eq", "aria-hidden": "true" }, "="),
       h("div", { class: "form-row" }, h("label", { class: "label", for: "equiv-qty" }, t("stock.equiv.value", { unit: unitText(unit, 2) || t("stock.equiv.pieces") })), amount)),
     h("p", { class: "muted small" }, t("stock.equiv.help")),

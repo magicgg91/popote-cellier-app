@@ -9,7 +9,7 @@ import {
   deleteGrapeMindsKey, getAiService, getGrapeMindsKey, getHouseModel, saveAiService, saveGrapeMindsKey, saveHouseModel, testAiService, testGrapeMindsKey, testHouseModel,
 } from "../api.js";
 import { cellarErrorText, number } from "../cellar-ui.js";
-import { fold } from "../components.js";
+import { fold, selectBox } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t, tn } from "../i18n.js";
 import { confirmAction, formatDay } from "../recipe-ui.js";
@@ -194,7 +194,7 @@ async function aiFold(toast, cellarOn) {
     shape();
 
     const form = h("form", { class: "stack stack--sm", novalidate: true },
-      h("div", { class: "stack stack--xs" }, h("label", { class: "label", for: "ai-provider" }, t("ai.provider")), select),
+      h("div", { class: "stack stack--xs" }, h("label", { class: "label", for: "ai-provider" }, t("ai.provider")), selectBox(select)),
       urlRow, modelRow, keyRow,
       h("div", {}, h("button", { type: "submit", class: "btn btn--primary btn--fit" }, t("common.save"))));
     form.addEventListener("submit", async (event) => {
