@@ -461,7 +461,15 @@ a:not([class]), .source-link, .tile__more { color: var(--color-accent-ink); }
   background: var(--color-surface); color: var(--color-text); font-size: var(--text-base);
 }
 textarea.field { padding: 10px 12px; resize: vertical; line-height: var(--lh-base); }
-select.field { padding-right: 8px; }
+/* Safari iOS ignore la hauteur d'une liste déroulante native : elle serait plus basse que les
+   autres champs. Sans apparence native, la liste prend la hauteur des champs ; le chevron est
+   dessiné ici, à la couleur du texte (thèmes clair et sombre). */
+select.field {
+  -webkit-appearance: none; appearance: none; padding-right: 32px;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: right 18px center, right 13px center;
+  background-size: 5px 5px; background-repeat: no-repeat;
+}
 .field[aria-invalid="true"] { border: 2px solid var(--color-danger-ink); }
 /* Date et heure (pickerField) : le champ du téléphone, invisible, couvre une case qui montre
    la valeur (icône, valeur, chevron), comme dans Listo ; Safari iOS ne laisse pas aligner son champ. */
@@ -481,6 +489,8 @@ select.field { padding-right: 8px; }
 .field--small { width: 88px; min-height: var(--tap-min); }
 .label { display: block; margin: 0 0 var(--space-0); font-size: var(--text-sm); font-weight: 600; color: var(--color-text-2); }
 .fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+/* La légende garde par défaut un retrait de 2 px : elle s'aligne sur les autres libellés. */
+.fieldset > legend { padding: 0; }
 .fieldset label .field { margin-top: var(--space-0); }
 .form-errors:empty { display: none; }
 .form-errors {
