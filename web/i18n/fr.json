@@ -2506,7 +2506,6 @@
   "meals.list.missing": "il manque {list}",
   "meals.needs.title": "Ce qu'il faut",
   "meals.needs.help": "Combien de chaque, pour guider les invités. Rien n'est bloqué : on peut toujours en apporter plus.",
-  "meals.needs.none": "—",
   "meals.needs.less": "{name}\u00a0: un de moins",
   "meals.needs.more": "{name}\u00a0: un de plus",
   "meals.needs.remove": "Retirer {name}",

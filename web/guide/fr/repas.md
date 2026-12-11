@@ -18,6 +18,9 @@ Le module **Repas partagés** se trouve dans l'onglet **Repas** de Recettes. San
 - **un mot pour les invités** (« Venez déguisés ! ») ;
 - **Invité par** : le seul nom montré aux invités sans compte. Il est prérempli avec votre nom ; écrivez par exemple « Camille et Sacha ».
 - **Montrer les réponses aux invités** : activé, chaque invité voit les prénoms et les réponses des autres. Désactivé, il ne voit que le nombre de personnes qui viennent.
+- **Ce qu'il faut** : combien d'apéritifs, d'entrées, de plats, de desserts et de boissons, avec − et +. Ajoutez un type à vous (« Pain », « Glaçons ») sous la liste. Laissez à 0 ce qui ne compte pas : le type reste possible, sans compteur.
+
+![Ce qu'il faut : un compteur par type](images/repas-besoins.webp)
 
 Le repas appartient au foyer : toutes les personnes du foyer le voient, le modifient et voient les réponses.
 
@@ -39,6 +42,37 @@ Après l'envoi, son téléphone s'en souvient : en rouvrant l'invitation, il ret
 
 Côté hôtes, chaque réponse montre le prénom, le nombre de personnes et le mot de l'invité (lu par les hôtes seulement). La corbeille retire une réponse, en cas de doublon ou d'abus.
 
+## Qui apporte quoi
+
+![Qui apporte quoi, côté hôtes](images/repas-apports.webp)
+
+Sous l'invitation, **Qui apporte quoi** regroupe les apports par type, avec leur compteur : « 1 / 2 » tant qu'il en manque, « 2 / 2 » coché quand c'est bon, « 3 / 2 · 1 en plus » au-delà. Le compteur ne bloque jamais : on peut toujours apporter un dessert de plus, et aucun apport n'est mis en avant. La ligne **Il manque encore** résume ce qui reste, et l'onglet Repas le rappelle sous le repas.
+
+Chaque apport dit qui l'apporte (les hôtes voient toujours le prénom ; les invités seulement si les réponses sont montrées), s'il est fait maison ou acheté, et pour combien de personnes. Un lien vers une recette s'ouvre dans un nouvel onglet.
+
+### J'apporte
+
+![La feuille « J'apporte »](images/repas-japporte.webp)
+
+**J'apporte…** ouvre une feuille : choisissez le type (chaque type dit s'il en manque), décrivez ce que vous apportez, puis, si vous voulez, fait maison ou acheté, pour combien et un lien vers votre recette. Si le type est déjà complet, la feuille le dit et rappelle ce qui est prévu : vous pouvez quand même en apporter.
+
+Un compte invité répond d'abord à l'invitation, puis dit ce qu'il apporte. Chacun modifie ou retire ses apports avec le crayon ; les hôtes peuvent modifier tous les apports.
+
+Deux raccourcis, selon vos modules :
+
+- **Une recette du livre** : elle compte dans vos courses, pour le nombre de personnes choisi. **Courses du repas**, sous la liste, ouvre l'écran des courses limité aux recettes que vous apportez ; elles s'ajoutent aussi aux **Courses de la semaine**, et le repas apparaît dans la semaine du planning.
+- **Une bouteille de la cave** : la fiche de la bouteille affiche « Prévue pour … ». Rien n'est réservé ni retiré : après le repas, l'écran du repas et la fiche proposent de la sortir.
+
+Les invités ne voient jamais votre livre ni votre cave : seulement le texte de l'apport.
+
+### Côté invités
+
+![La page d'invitation : J'apporte quelque chose](images/repas-invitation-apport.webp)
+
+Sur la page d'invitation, les invités voient la même liste et, une fois leur réponse envoyée, **J'apporte quelque chose** : type, ce qu'ils apportent, fait maison ou acheté, pour combien et un lien vers leur recette. Sous leurs apports, **Modifier** et **Retirer**.
+
+Les hôtes sont prévenus dans la cloche (**Réponses et apports**) quand des réponses ou des apports arrivent ; les comptes invités reçoivent un rappel la veille.
+
 ## Modifier, annuler, supprimer
 
 Le crayon, en haut du repas, ouvre le formulaire :
@@ -49,4 +83,6 @@ Le crayon, en haut du repas, ouvre le formulaire :
 
 ## Après le repas
 
-Sept jours après le repas, il est **archivé** dans « Repas passés » : le lien d'invitation et les liens personnels se ferment, et les prénoms et mots des invités sans compte sont effacés. Il ne reste que les nombres.
+Le lendemain, l'écran du repas rappelle les bouteilles prévues, toujours en cave : touchez-en une pour ouvrir sa fiche et la sortir si elle a été bue.
+
+Sept jours après le repas, il est **archivé** dans « Repas passés » : le lien d'invitation et les liens personnels se ferment, et les prénoms et mots des invités sans compte sont effacés. Il ne reste que les nombres et ce qui a été apporté.

@@ -477,7 +477,7 @@ def _contribution_form(t: Texts, view: dict, values: dict, error: str, editing: 
     form = (
         f'<form method="post" action="{escape(personal_url)}" class="pub-form" autocomplete="off">{alert}{hidden}'
         f'<fieldset class="fieldset"><legend class="label">{escape(t("meals.contrib.what"))}</legend><div class="pub-chips">{chips}</div></fieldset>'
-        + (f'<p class="pub-note small">{escape(t("meals.need.full.note"))}</p>' if full else "")
+        + (f'<p class="muted small">{escape(t("meals.need.full.note"))}</p>' if full else "")
         + f'<label><span class="label">{escape(t("meals.contrib.text"))}</span>'
         f'<input class="field" name="text" maxlength="80" required value="{escape(values.get("text", ""))}" placeholder="{escape(t("meals.contrib.text.example"))}"></label>'
         f'<fieldset class="fieldset"><legend class="label">{escape(t("meals.contrib.origin"))}</legend><div class="pub-choices">{origins}</div></fieldset>'

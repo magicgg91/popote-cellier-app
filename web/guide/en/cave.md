@@ -77,6 +77,8 @@ In **Storage**, tap ⋮ next to a bottle:
 
 In the **Review** tab, **My review** is your rating and comment on this wine; the household rating is the average of the reviews. **Tastings** record each bottle opened: the date, the rating, with whom. Everyone edits or deletes their own.
 
+A bottle planned for a shared meal shows “Planned for …” under its quantity: tap it to open the meal. It isn't reserved or taken out; after the meal, the label offers to take it out.
+
 ## To buy again
 
 On a wine or spirit entry, the **bookmark** at the top, next to the pencil, adds it to the buy-again list, shared by the household: it fills in and the entry shows “To buy again”. Tap it again to take it off. When you take out the last bottle of an entry, the “Take out” sheet also offers a “To buy again” box, unticked: tick it if you want to buy more.

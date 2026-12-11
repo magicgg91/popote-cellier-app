@@ -77,6 +77,8 @@ Dans **Rangement**, touchez ⋮ à côté d'une bouteille :
 
 Dans l'onglet **Avis**, **Mon avis** est votre note et votre commentaire sur ce vin ; la note du foyer est la moyenne des avis. Les **dégustations** gardent chaque bouteille ouverte : la date, la note, avec qui. Chacun modifie ou supprime les siennes.
 
+Une bouteille prévue pour un repas partagé porte « Prévue pour … » sous sa quantité : touchez-le pour ouvrir le repas. Elle n'est ni réservée ni retirée ; après le repas, la mention propose de la sortir.
+
 ## À racheter
 
 Sur la fiche d'un vin ou d'un spiritueux, le **signet** en haut, à côté du crayon, le met dans la liste à racheter, commune au foyer : il se remplit et la fiche affiche « À racheter ». Touchez-le de nouveau pour l'en sortir. Quand vous sortez la dernière bouteille d'une fiche, la feuille « Sortir » propose aussi la case « À racheter », décochée : cochez-la si vous voulez en racheter.

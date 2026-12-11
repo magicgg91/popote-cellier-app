@@ -10,6 +10,8 @@ To open it, tap **Recipes** in the bottom bar, then the **Week** tab. If you don
 
 At the top, the week shown and the household. The arrows go to the previous or next week; “Back to this week” returns to today. If you belong to several households, tap the household's name to choose another one: the app remembers it.
 
+A shared meal (one you're hosting, or one your account is invited to) takes its slot in the week: tap it to open the meal. Recipes from the book you're bringing to it count in the week's shopping.
+
 The days of the week that have already gone by are folded into one line (“Monday to Wednesday, 1 meal, 1 cooked”): tap it to see them again. Then come today, tomorrow and the following days, one meal per line. A meal that has been cooked shows **Cooked**.
 
 ## Adding a meal

@@ -2506,7 +2506,6 @@
   "meals.list.missing": "{list} still needed",
   "meals.needs.title": "What's needed",
   "meals.needs.help": "How many of each, to guide your guests. Nothing is blocked: people can always bring more.",
-  "meals.needs.none": "—",
   "meals.needs.less": "{name}: one less",
   "meals.needs.more": "{name}: one more",
   "meals.needs.remove": "Remove {name}",

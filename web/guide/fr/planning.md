@@ -10,6 +10,8 @@ Pour l'ouvrir, touchez **Recettes** dans la barre du bas, puis l'onglet **Semain
 
 En haut, la semaine affichée et le foyer. Les flèches passent à la semaine précédente ou suivante ; « Revenir à cette semaine » ramène à aujourd'hui. Si vous êtes dans plusieurs foyers, touchez le nom du foyer pour en choisir un autre : l'application s'en souvient.
 
+Un repas partagé (que vous recevez, ou où votre compte est invité) prend sa case dans la semaine : touchez-le pour ouvrir le repas. Les recettes du livre que vous y apportez comptent dans les courses de la semaine.
+
 Les jours déjà passés de la semaine sont repliés en une ligne (« Lundi à mercredi, 1 repas, 1 cuisiné ») : touchez-la pour les revoir. Viennent ensuite aujourd'hui, demain et les jours suivants, avec un repas par ligne. Un repas déjà cuisiné porte la mention **Cuisiné**.
 
 ## Ajouter un repas

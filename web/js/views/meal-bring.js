@@ -430,7 +430,7 @@ export function needsEditor(initial) {
       h("div", { class: "group" }, needs.map((need, index) => h("div", { class: "row" },
         h("span", { class: "row__main" }, h("span", { class: "row__title" }, needName(need))),
         countStepper({
-          value: need.wanted, min: 0, max: WANTED_MAX, text: (n) => (n ? String(n) : t("meals.needs.none")),
+          value: need.wanted, min: 0, max: WANTED_MAX, text: (n) => String(n),
           less: t("meals.needs.less", { name: needName(need) }), more: t("meals.needs.more", { name: needName(need) }),
           onChange: (n) => (need.wanted = n),
         }),

@@ -1544,3 +1544,5 @@ a.stepper__btn[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
 /* Page d'invitation : « Modifier » et « Retirer » sous mon apport. */
 .bring-actions { display: flex; gap: 4px; margin: 2px 0 0 -12px; }
 .bring-actions form { margin: 0; }
+.pub-bring .pub-form { display: flex; flex-direction: column; margin-top: 8px; }
+.pub-bring .pub-form > .muted { margin: -8px 0 0; }
