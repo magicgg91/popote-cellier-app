@@ -2565,5 +2565,6 @@
   "cellar.meal.planned.one": "Planned for {title}",
   "cellar.meal.planned.other": "{n} planned for {title}",
   "cellar.meal.past.one": "Planned for {title} (past): take it out?",
-  "cellar.meal.past.other": "{n} planned for {title} (past): take them out?"
+  "cellar.meal.past.other": "{n} planned for {title} (past): take them out?",
+  "common.choose": "Choose"
 }

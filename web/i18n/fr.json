@@ -2565,5 +2565,6 @@
   "cellar.meal.planned.one": "Prévue pour {title}",
   "cellar.meal.planned.other": "{n} prévues pour {title}",
   "cellar.meal.past.one": "Prévue pour {title} (passé)\u00a0: à sortir\u00a0?",
-  "cellar.meal.past.other": "{n} prévues pour {title} (passé)\u00a0: à sortir\u00a0?"
+  "cellar.meal.past.other": "{n} prévues pour {title} (passé)\u00a0: à sortir\u00a0?",
+  "common.choose": "Choisir"
 }

@@ -16,7 +16,7 @@ import {
   updateSharedMeal,
   withdrawMealAnswer,
 } from "../api.js";
-import { fold, segmentedChoice } from "../components.js";
+import { fold, pickerField, segmentedChoice } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { getLocale, t, tn } from "../i18n.js";
 import { confirmAction, sheet, todayIso } from "../recipe-ui.js";
@@ -197,7 +197,7 @@ export async function mealEditView({ profile, params, mode, toast }) {
     status,
     households.length > 1 && field("meal-household", t("meals.field.household"), household),
     field("meal-title", t("meals.field.title"), title),
-    h("div", { class: "grid-2" }, field("meal-day", t("meals.field.day"), day), field("meal-time", t("meals.field.time"), time)),
+    h("div", { class: "grid-2" }, field("meal-day", t("meals.field.day"), pickerField(day)), field("meal-time", t("meals.field.time"), pickerField(time))),
     field("meal-place", t("meals.field.place"), place),
     field("meal-note", t("meals.field.note"), note),
     field("meal-host", t("meals.field.host"), host, t("meals.field.host.help")),

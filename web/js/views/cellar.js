@@ -9,7 +9,7 @@ import {
   attempt, categoryText, itemDot, itemRow, itemTitle, levelGauge, levelText, number, fieldOriginPill, parseNumber, placeText, slotText, sourceLine,
   styleText, typeText, volumeText, windowBadge, windowYears,
 } from "../cellar-ui.js";
-import { segmentedChoice } from "../components.js";
+import { pickerField, segmentedChoice } from "../components.js";
 import { wasQueued } from "../offline.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t, tn } from "../i18n.js";
@@ -362,7 +362,7 @@ function purchaseFields(initial = null) {
   const row = (id, label, control) => h("div", { class: "form-row" }, h("label", { class: "label", for: id }, label), control);
   const dateLabel = h("label", { class: "label", for: "b-date" });
   const priceRow = row("b-price", t("cellar.bottle.price"), price);
-  const dates = h("div", {}, priceRow, h("div", { class: "form-row" }, dateLabel, date));
+  const dates = h("div", {}, priceRow, h("div", { class: "form-row" }, dateLabel, pickerField(date)));
   const whereRow = row("b-where", t("cellar.bottle.purchased_at"), where);
   const fromRow = row("b-from", t("cellar.bottle.gift_from"), from);
   const choice = h("div", { class: "form-row" });
@@ -455,7 +455,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
       h("div", { class: "form-row" }, h("p", { class: "label" }, t("cellar.tasting.rating")), starRating(null, (value) => (rating = value), { label: t("cellar.tasting.rating") })),
       h("div", { class: "form-row" }, h("label", { class: "label", for: "out-comment" }, t("cellar.tasting.comment")), comment),
       h("div", { class: "form-row" }, h("label", { class: "label", for: "out-guests" }, t("cellar.tasting.guests")), guests, h("p", { class: "muted small field-hint" }, t("cellar.tasting.guests.hint"))),
-      h("div", { class: "form-row" }, h("label", { class: "label", for: "out-date" }, t("cellar.tasting.date")), date),
+      h("div", { class: "form-row" }, h("label", { class: "label", for: "out-date" }, t("cellar.tasting.date")), pickerField(date)),
     );
     const save = h("button", { type: "button", class: "btn btn--primary btn--block" }, t(finished ? "cellar.finished.confirm" : "cellar.out.confirm"));
     // Dernière bouteille de la fiche : « À racheter » proposé, décoché (un choix de la personne).
@@ -662,7 +662,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
       h("div", { class: "form-row" }, h("p", { class: "label" }, t("cellar.tasting.rating")), starRating(rating, (value) => (rating = value), { label: t("cellar.tasting.rating") })),
       h("div", { class: "form-row" }, h("label", { class: "label", for: "t-comment" }, t("cellar.tasting.comment")), comment),
       h("div", { class: "form-row" }, h("label", { class: "label", for: "t-guests" }, t("cellar.tasting.guests")), guests, h("p", { class: "muted small field-hint" }, t("cellar.tasting.guests.hint"))),
-      h("div", { class: "form-row" }, h("label", { class: "label", for: "t-date" }, t("cellar.tasting.date")), date),
+      h("div", { class: "form-row" }, h("label", { class: "label", for: "t-date" }, t("cellar.tasting.date")), pickerField(date)),
       save,
       tasting && h("button", { type: "button", class: "btn btn--ghost btn--danger-text btn--block", onClick: async () => {
         const ok = await confirmAction({ title: t("cellar.tasting.delete.title"), confirm: t("cellar.tasting.delete"), danger: true });

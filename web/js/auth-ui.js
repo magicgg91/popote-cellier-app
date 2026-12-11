@@ -1,5 +1,6 @@
 // Éléments communs aux écrans de connexion et de compte : messages d'erreur, champs.
 import { ApiError } from "./api.js";
+import { pickerField } from "./components.js";
 import { h } from "./dom.js";
 import { t } from "./i18n.js";
 
@@ -26,7 +27,7 @@ export function field(id, label, props = {}, hint = null) {
       "div",
       { class: "form-row" },
       h("label", { class: "label", for: id }, label),
-      input,
+      input.type === "date" || input.type === "time" ? pickerField(input) : input,
       hint && h("p", { class: "muted small field-hint" }, hint),
     ),
   };
