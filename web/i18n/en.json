@@ -1678,7 +1678,7 @@
   "notif.settings.test.done.other": "Test sent to {n} devices.",
   "notif.settings.kinds": "Let me know about",
   "notif.settings.kinds.help": "Everyone chooses for themselves. Only the households and modules you can access count.",
-  "notif.settings.kinds.none": "Turn on Stock, Cellar or Listo to get notifications.",
+  "notif.settings.kinds.none": "Turn on Stock, Cellar, Shared meals or Listo to get notifications.",
   "notif.kind.stock_low": "Products below their minimum",
   "notif.kind.stock_low.hint": "Stock",
   "notif.kind.use_by": "Use-by dates",
@@ -2491,5 +2491,16 @@
   "public.meal.error.for_invalid": "For 1 to 100 people.",
   "public.meal.error.origin_invalid": "Choose homemade, bought or either.",
   "public.meal.error.contributions_full": "This meal has received too many contributions. Tell the hosts directly.",
-  "public.meal.error.not_found": "This contribution no longer exists."
+  "public.meal.error.not_found": "This contribution no longer exists.",
+  "notif.meal.news": "{what} for {name}",
+  "notif.meal.both": "{first} and {second}",
+  "notif.meal.responses.one": "{n} new response",
+  "notif.meal.responses.other": "{n} new responses",
+  "notif.meal.contributions.one": "{n} new contribution",
+  "notif.meal.contributions.other": "{n} new contributions",
+  "notif.meal.reminder": "It's tomorrow: {name}",
+  "notif.kind.meal_news": "Responses and contributions",
+  "notif.kind.meal_reminder": "Reminder the day before a meal",
+  "notif.kind.meal_news.hint": "Shared meals · grouped, for the meals I host",
+  "notif.kind.meal_reminder.hint": "Shared meals · when I'm invited"
 }

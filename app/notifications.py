@@ -33,6 +33,8 @@ KINDS = {
     "cellar_drink": True,
     "cellar_opened": False,
     "listo_waiting": True,
+    "meal_news": True,
+    "meal_reminder": True,
 }
 # Date limite de consommation : prévenir 2 jours avant.
 USE_BY_DAYS = 2
@@ -110,6 +112,8 @@ def available(conn: sqlite3.Connection, user_id: int) -> dict[str, bool]:
         "cellar_drink": "cellar" in enabled,
         "cellar_opened": "cellar" in enabled,
         "listo_waiting": listo_on,
+        "meal_news": "meals" in enabled,
+        "meal_reminder": "meals" in enabled,
     }
 
 
@@ -216,6 +220,44 @@ def _listo(conn: sqlite3.Connection, user_id: int, moment: datetime) -> dict[str
     return {"listo_waiting": ("listo_waiting", {"count": count, "abandoned": len(entries["abandoned"])})}
 
 
+def _meals(conn: sqlite3.Connection, user_id: int, today: date, kinds: dict[str, bool]) -> dict[str, tuple[str, dict]]:
+    """Repas partagés : pour les hôtes, les réponses et apports des invités arrivés depuis leur
+    dernière visite du repas, regroupés ; pour les comptes invités, un rappel la veille."""
+    found = {}
+    if kinds["meal_news"]:
+        rows = conn.execute(
+            "SELECT s.id, s.title, COALESCE(v.seen_at, s.created_at) AS seen FROM shared_meals s"
+            " JOIN household_members m ON m.household_id = s.household_id AND m.user_id = ?"
+            " LEFT JOIN shared_meal_seen v ON v.meal_id = s.id AND v.user_id = ?"
+            " WHERE s.archived_at IS NULL AND s.cancelled_at IS NULL AND s.day >= ?",
+            (user_id, user_id, today.isoformat()),
+        ).fetchall()
+        for row in rows:
+            answers = conn.execute(
+                "SELECT COUNT(*) FROM shared_meal_responses WHERE meal_id = ? AND updated_at > ?", (row["id"], row["seen"])
+            ).fetchone()[0]
+            brought = conn.execute(
+                "SELECT COUNT(*) FROM shared_meal_contributions WHERE meal_id = ? AND by_hosts = 0 AND updated_at > ?", (row["id"], row["seen"])
+            ).fetchone()[0]
+            if answers or brought:
+                found[f"meal_news:{row['id']}:{answers}:{brought}"] = ("meal_news", {
+                    "meal_id": row["id"], "name": row["title"], "responses": answers, "contributions": brought,
+                })
+    if kinds["meal_reminder"]:
+        tomorrow = (today + timedelta(days=1)).isoformat()
+        rows = conn.execute(
+            "SELECT s.id, s.title, s.day, s.time FROM shared_meals s JOIN shared_meal_guests g ON g.meal_id = s.id AND g.user_id = ?"
+            " LEFT JOIN shared_meal_responses r ON r.meal_id = s.id AND r.user_id = g.user_id"
+            " WHERE s.day = ? AND s.cancelled_at IS NULL AND s.archived_at IS NULL AND COALESCE(r.status, '') != 'no'",
+            (user_id, tomorrow),
+        ).fetchall()
+        for row in rows:
+            found[f"meal_reminder:{row['id']}:{row['day']}"] = ("meal_reminder", {
+                "meal_id": row["id"], "name": row["title"], "date": row["day"], "time": row["time"],
+            })
+    return found
+
+
 def current(conn: sqlite3.Connection, user_id: int, today: date, moment: datetime | None = None) -> dict[str, tuple[str, dict]]:
     """Raisons actuelles de notifier, selon les types choisis et possibles : {clé: (type, données)}."""
     possible = available(conn, user_id)
@@ -227,6 +269,8 @@ def current(conn: sqlite3.Connection, user_id: int, today: date, moment: datetim
         found.update(_cellar(conn, user_id, today, kinds))
     if kinds["listo_waiting"]:
         found.update(_listo(conn, user_id, moment or now()))
+    if kinds["meal_news"] or kinds["meal_reminder"]:
+        found.update(_meals(conn, user_id, today, kinds))
     return found
 
 
@@ -255,7 +299,7 @@ def refresh(conn: sqlite3.Connection, user_id: int, moment: datetime | None = No
 
 
 # À date égale, les plus urgentes d'abord.
-PRIORITY = {"use_by": 0, "stock_low": 1, "listo_waiting": 2, "cellar_drink": 3, "cellar_opened": 4}
+PRIORITY = {"meal_reminder": 0, "use_by": 1, "stock_low": 2, "meal_news": 3, "listo_waiting": 4, "cellar_drink": 5, "cellar_opened": 6}
 
 
 def _order(entry: dict) -> tuple:
@@ -342,6 +386,13 @@ def text(language: str, kind: str, params: dict, today: date) -> str:
         return _t(language, "notif.cellar.opened", days, name=name, days=days)
     if kind == "listo_waiting":
         return _t(language, "notif.listo", params["count"], count=params["count"])
+    if kind == "meal_news":
+        parts = [_t(language, "notif.meal.responses", params["responses"], n=params["responses"]) if params["responses"] else "",
+                 _t(language, "notif.meal.contributions", params["contributions"], n=params["contributions"]) if params["contributions"] else ""]
+        what = _t(language, "notif.meal.both", first=parts[0], second=parts[1]) if all(parts) else parts[0] or parts[1]
+        return _t(language, "notif.meal.news", what=what, name=name)
+    if kind == "meal_reminder":
+        return _t(language, "notif.meal.reminder", name=name)
     return kind
 
 

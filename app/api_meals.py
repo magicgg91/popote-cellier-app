@@ -8,7 +8,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import meals
+from . import meals, planning_shopping
 from .auth import current_user_id, module_user, refuse
 from .db import get_db
 from .meals import MealError
@@ -173,3 +173,9 @@ def update_contribution(meal_id: int, contribution_id: int, body: ContributionIn
 @router.delete("/{meal_id}/contributions/{contribution_id}")
 def remove_contribution(meal_id: int, contribution_id: int, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
     return _run(lambda: meals.remove_contribution(conn, meal_id, user_id, contribution_id, _date(day)))
+
+
+@router.get("/{meal_id}/shopping")
+def shopping(meal_id: int, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    """Courses du repas : les recettes que nous apportons, face au stock (rien n'est retiré)."""
+    return _run(lambda: planning_shopping.for_shared_meal(conn, user_id, meal_id))

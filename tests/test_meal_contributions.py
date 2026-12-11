@@ -227,3 +227,97 @@ def test_public_contribution_flow(logged_client):
     assert "Tiramisu aux fraises" in c.get(personal).text
     c.post(personal, data={"action": "contribution_delete", "id": str(mine_id)})
     assert "Tiramisu aux fraises" not in c.get(personal).text
+
+
+# --- Courses, planning, notifications, cave
+
+
+def test_recipes_we_bring_go_to_shopping_and_week(party):
+    from app import planning, planning_shopping
+
+    conn, home, alix, _, chloe, meal = party
+    tart = recipes.save_recipe(conn, alix, {"title": "Tarte aux poireaux", "servings": 6, "ingredients": [{"quantity": 3, "unit": "", "name": "poireaux"}]})
+    meals.add_contribution(conn, meal["id"], alix, {"text": "Tarte aux poireaux", "recipe_id": tart, "servings": 12}, TODAY)
+    meals.add_contribution(conn, meal["id"], alix, {"text": "Pain"}, TODAY)
+    # La semaine : le repas au soir (19 h 30), avec son titre.
+    week = planning.week(conn, alix, home, SATURDAY, TODAY)
+    assert week["shared"] == [{"id": meal["id"], "title": "Anniversaire d'essai", "day": "2026-12-19", "time": "19:30", "moment": "dinner", "role": "host"}]
+    assert meals.moment_of("12:30") == "lunch" and meals.moment_of("") == "dinner" and meals.moment_of("17:00") == "dinner"
+    # Les courses de la semaine comptent la recette apportée, à ses portions.
+    shopping = planning_shopping.shopping(conn, alix, home, SATURDAY, TODAY)
+    assert [(m["title"], m["servings"], m["shared"]["title"]) for m in shopping["meals"]] == [("Tarte aux poireaux", 12, "Anniversaire d'essai")]
+    assert shopping["meals"][0]["id"] < 0
+    assert [(i["name"], i["quantity"]) for i in shopping["items"]] == [("poireaux", 6)]
+    # Décochée, elle ne compte plus.
+    skipped = planning_shopping.shopping(conn, alix, home, SATURDAY, TODAY, skip=[shopping["meals"][0]["id"]])
+    assert skipped["items"] == [] and not skipped["meals"][0]["counted"]
+    # Les courses du repas : le même calcul, pour ce repas seulement.
+    own = planning_shopping.for_shared_meal(conn, alix, meal["id"])
+    assert own["meal"]["title"] == "Anniversaire d'essai" and [(i["name"], i["quantity"]) for i in own["items"]] == [("poireaux", 6)]
+    # Un compte invité sans foyer : rien à calculer ; il n'est pas dans la semaine des hôtes.
+    meals.add_guest(conn, meal["id"], alix, chloe, TODAY)
+    assert planning_shopping.for_shared_meal(conn, chloe, meal["id"])["items"] == []
+    # Annulé : plus dans la semaine ni dans les courses.
+    meals.update(conn, meal["id"], alix, {"cancelled": True}, TODAY)
+    assert planning.week(conn, alix, home, SATURDAY, TODAY)["shared"] == []
+    assert planning_shopping.shopping(conn, alix, home, SATURDAY, TODAY)["meals"] == []
+
+
+def test_guest_account_recipes_count_for_their_household(party):
+    from app import planning_shopping
+
+    conn, home, alix, _, chloe, meal = party
+    theirs = households.create(conn, chloe, "Chez Chloé")
+    cake = recipes.save_recipe(conn, chloe, {"title": "Gâteau", "servings": 8, "ingredients": [{"quantity": 4, "unit": "", "name": "œufs"}]})
+    meals.add_guest(conn, meal["id"], alix, chloe, TODAY)
+    meals.respond(conn, meal["id"], chloe, {"name": "Chloé", "status": "yes"}, TODAY)
+    meals.add_contribution(conn, meal["id"], chloe, {"text": "Gâteau", "recipe_id": cake, "servings": 8}, TODAY)
+    assert [i["name"] for i in planning_shopping.shopping(conn, chloe, theirs, SATURDAY, TODAY)["items"]] == ["œufs"]
+    # Pas dans les courses des hôtes.
+    assert planning_shopping.shopping(conn, alix, home, SATURDAY, TODAY)["items"] == []
+    assert meals.detail(conn, meal["id"], chloe, TODAY)["contributions"][0]["recipe"]["title"] == "Gâteau"
+
+
+def test_bottle_is_only_a_marker(party):
+    from app import cellar
+
+    conn, home, alix, basile, _, meal = party
+    item = cellar.create_item(conn, alix, home, {"type": "wine", "name": "Cuvée d'essai", "vintage": 2019}, [])
+    view = meals.add_contribution(conn, meal["id"], alix, {"text": "Cuvée d'essai 2019", "cellar_item": item, "bottles": 2}, TODAY)
+    assert view["contributions"][0]["bottle"]["count"] == 2
+    # Sur la fiche : le repère, rien de retiré.
+    shown = cellar.item(conn, item, alix, TODAY)
+    assert shown["meals"] == [{"id": meal["id"], "title": "Anniversaire d'essai", "day": "2026-12-19", "bottles": 2, "past": False}]
+    # Basile n'a pas accès à la cave : pas de raccourci bouteille.
+    assert code(lambda: meals.add_contribution(conn, meal["id"], basile, {"text": "x", "cellar_item": item}, TODAY)) == "bottle_not_found"
+    assert code(lambda: meals.add_contribution(conn, meal["id"], alix, {"text": "x", "cellar_item": item, "recipe_id": 1}, TODAY)) in ("shortcut_invalid", "recipe_not_found")
+
+
+def test_notifications_for_hosts_and_guests(party):
+    from app import notifications
+
+    conn, _, alix, basile, chloe, meal = party
+    conn.execute("UPDATE shared_meals SET created_at = '2026-01-01T00:00:00Z' WHERE id = ?", (meal["id"],))
+    conn.execute("DELETE FROM shared_meal_seen")
+    news = lambda uid: [p for k, p in notifications.current(conn, uid, TODAY).values() if k == "meal_news"]  # noqa: E731
+    assert news(alix) == []
+    row = meals.open_meal(conn, meal["id"])
+    ines = meals.response_by_token(conn, meal["id"], meals.add_public_response(conn, row, {"name": "Inès", "status": "yes"}))
+    meals.add_public_response(conn, row, {"name": "Paul", "status": "maybe"})
+    meals.add_public_contribution(conn, row, ines, {"text": "Tiramisu"})
+    # Regroupées : une notification par repas, pour chaque hôte.
+    assert news(alix) == [{"meal_id": meal["id"], "name": "Anniversaire d'essai", "responses": 2, "contributions": 1}]
+    assert len(news(basile)) == 1
+    assert notifications.text("fr", "meal_news", news(alix)[0], TODAY) == "2 nouvelles réponses et 1 nouvel apport pour Anniversaire d'essai"
+    assert notifications.text("en", "meal_news", {**news(alix)[0], "contributions": 0}, TODAY) == "2 new responses for Anniversaire d'essai"
+    # Alix ouvre le repas : plus rien pour elle ; Basile garde la sienne.
+    meals.detail(conn, meal["id"], alix, TODAY)
+    assert news(alix) == [] and len(news(basile)) == 1
+    # Rappel la veille pour un compte invité, sauf s'il a répondu non.
+    meals.add_guest(conn, meal["id"], alix, chloe, TODAY)
+    eve = SATURDAY - timedelta(days=1)
+    reminders = lambda uid, day: [k for k, _ in notifications.current(conn, uid, day).values() if k == "meal_reminder"]  # noqa: E731
+    assert reminders(chloe, eve) == ["meal_reminder"] and reminders(chloe, TODAY) == [] and reminders(alix, eve) == []
+    assert notifications.text("fr", "meal_reminder", {"name": "Anniversaire d'essai"}, eve) == "C'est demain : Anniversaire d'essai"
+    meals.respond(conn, meal["id"], chloe, {"name": "Chloé", "status": "no"}, TODAY)
+    assert reminders(chloe, eve) == []

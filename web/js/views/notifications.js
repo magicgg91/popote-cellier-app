@@ -10,7 +10,7 @@ import { formatDay, todayIso } from "../recipe-ui.js";
 import { quantityText } from "./stock.js";
 import { section, settingsHead } from "./settings.js";
 
-const KIND_ICONS = { stock_low: "basket", use_by: "clock", cellar_drink: "wine", cellar_opened: "bottle", listo_waiting: "send" };
+const KIND_ICONS = { stock_low: "basket", use_by: "clock", cellar_drink: "wine", cellar_opened: "bottle", listo_waiting: "send", meal_news: "users", meal_reminder: "calendar" };
 const DAY_MS = 24 * 3600 * 1000;
 
 const isoDay = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -32,6 +32,15 @@ export function notificationText(item, today = todayIso()) {
     return tn("notif.cellar.opened", days, { name, days });
   }
   if (kind === "listo_waiting") return tn("notif.listo", params.count, { count: params.count });
+  if (kind === "meal_news") {
+    const parts = [
+      params.responses ? tn("notif.meal.responses", params.responses, { n: params.responses }) : "",
+      params.contributions ? tn("notif.meal.contributions", params.contributions, { n: params.contributions }) : "",
+    ];
+    const what = parts[0] && parts[1] ? t("notif.meal.both", { first: parts[0], second: parts[1] }) : parts[0] || parts[1];
+    return t("notif.meal.news", { what, name });
+  }
+  if (kind === "meal_reminder") return t("notif.meal.reminder", { name });
   return kind;
 }
 
@@ -94,6 +103,7 @@ export async function notificationsView({ profile, toast }) {
     if (kind === "stock_low" || kind === "use_by") return `#/stock/${params.product_id}`;
     if (kind === "cellar_drink" || kind === "cellar_opened") return `#/cave/${params.item_id}`;
     if (kind === "listo_waiting") return "#/reglages/connexions?listo";
+    if (kind === "meal_news" || kind === "meal_reminder") return `#/repas/${params.meal_id}`;
     return null;
   }
 

@@ -1678,7 +1678,7 @@
   "notif.settings.test.done.other": "Essai envoyé à {n} appareils.",
   "notif.settings.kinds": "Me prévenir",
   "notif.settings.kinds.help": "Chacun choisit pour soi. Seuls comptent les foyers et les modules auxquels vous avez accès.",
-  "notif.settings.kinds.none": "Activez le Stock, la Cave ou Listo pour recevoir des notifications.",
+  "notif.settings.kinds.none": "Activez le Stock, la Cave, les Repas partagés ou Listo pour recevoir des notifications.",
   "notif.kind.stock_low": "Produits sous le seuil",
   "notif.kind.stock_low.hint": "Stock",
   "notif.kind.use_by": "Dates limites de consommation",
@@ -2491,5 +2491,16 @@
   "public.meal.error.for_invalid": "Pour 1 à 100 personnes.",
   "public.meal.error.origin_invalid": "Choisissez fait maison, acheté ou peu importe.",
   "public.meal.error.contributions_full": "Ce repas a reçu trop d'apports. Prévenez directement les hôtes.",
-  "public.meal.error.not_found": "Cet apport n'existe plus."
+  "public.meal.error.not_found": "Cet apport n'existe plus.",
+  "notif.meal.news": "{what} pour {name}",
+  "notif.meal.both": "{first} et {second}",
+  "notif.meal.responses.one": "{n} nouvelle réponse",
+  "notif.meal.responses.other": "{n} nouvelles réponses",
+  "notif.meal.contributions.one": "{n} nouvel apport",
+  "notif.meal.contributions.other": "{n} nouveaux apports",
+  "notif.meal.reminder": "C'est demain\u00a0: {name}",
+  "notif.kind.meal_news": "Réponses et apports",
+  "notif.kind.meal_reminder": "Rappel la veille d'un repas",
+  "notif.kind.meal_news.hint": "Repas partagés · regroupés, pour les repas que j'organise",
+  "notif.kind.meal_reminder.hint": "Repas partagés · quand on m'invite"
 }
