@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "version": 59,
+      "date": "2026-12-11",
+      "items": [
+        { "kind": "fix", "fr": "Champs de date et d'heure : la valeur est centrée avec une icône, comme dans Listo, et ouvre le sélecteur du téléphone ; l'année n'est écrite que si ce n'est pas l'année en cours.", "en": "Date and time fields: the value is centred with an icon, as in Listo, and opens the phone's picker; the year only shows when it isn't the current one." },
+        { "kind": "better", "fr": "Quoi de neuf : un bloc par mise à jour, titré par sa date ; deux mises à jour du même jour ne sont plus mélangées.", "en": "Changelog: one block per update, headed by its date; two updates on the same day are no longer merged." }
+      ]
+    },
+    {
       "version": 58,
       "date": "2026-12-11",
       "items": [

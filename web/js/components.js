@@ -1,6 +1,6 @@
 // Composants partagés entre les vues : choix du thème, de la couleur, des modules.
 import { h, icon } from "./dom.js";
-import { t } from "./i18n.js";
+import { getLocale, t } from "./i18n.js";
 
 export const THEMES = [
   { id: "light", icon: "sun" },
@@ -102,4 +102,54 @@ export function moduleSwitch(module, onToggle) {
     "data-focus-key": `module:${module.id}`,
     onClick: () => onToggle(module.id, !module.enabled),
   });
+}
+
+// Date ou heure : le sélecteur du téléphone, posé invisible sur une case qui montre la valeur
+// (icône, valeur, chevron), comme dans Listo. Safari iOS ne laisse ni aligner ni centrer son
+// propre champ. Le champ garde son id, son étiquette et sa valeur : le formulaire le lit tel quel.
+// L'année n'est écrite que si ce n'est pas l'année en cours (« 19 déc. », « 3 mars 2027 »).
+const pickerFormats = new Map();
+function pickerFormat(options) {
+  const key = `${getLocale()}|${JSON.stringify(options)}`;
+  if (!pickerFormats.has(key)) pickerFormats.set(key, new Intl.DateTimeFormat(getLocale(), options));
+  return pickerFormats.get(key);
+}
+
+export function pickerText(type, value, now = new Date()) {
+  const [a, b, c] = value.split(/[-:]/).map(Number);
+  if (type === "time") {
+    const time = new Date(2000, 0, 1, a, b);
+    return Number.isNaN(time.getTime()) ? value : pickerFormat({ hour: "numeric", minute: "2-digit" }).format(time);
+  }
+  const day = new Date(a, b - 1, c);
+  if (Number.isNaN(day.getTime())) return value;
+  const options = { day: "numeric", month: "short" };
+  if (a !== now.getFullYear()) options.year = "numeric";
+  return pickerFormat(options).format(day);
+}
+
+export function pickerField(input) {
+  const type = input.type === "time" ? "time" : "date";
+  const value = h("span", { class: "picker__value" });
+  const paint = () => {
+    value.textContent = input.value ? pickerText(type, input.value) : t("common.choose");
+    value.classList.toggle("picker__value--empty", !input.value);
+  };
+  input.className = "picker__input";
+  input.addEventListener("input", paint);
+  input.addEventListener("change", paint);
+  input.addEventListener("click", () => {
+    try {
+      input.showPicker?.();
+    } catch {
+      // Sélecteur indisponible : le champ reste utilisable au clavier.
+    }
+  });
+  paint();
+  return h(
+    "div",
+    { class: "picker" },
+    h("span", { class: "field picker__face", "aria-hidden": "true" }, icon(type === "time" ? "clock" : "calendar", "icon--sm"), value, icon("chev-d", "icon--xs")),
+    input,
+  );
 }
