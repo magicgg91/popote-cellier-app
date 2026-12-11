@@ -2214,5 +2214,11 @@
   "planning.now.breakfast": "ce matin",
   "planning.now.lunch": "ce midi",
   "planning.now.snack": "au goûter",
-  "planning.now.dinner": "ce soir"
+  "planning.now.dinner": "ce soir",
+  "public.brand": "Partagé avec Popote",
+  "public.gone.title": "Ce lien n'est plus actif",
+  "public.gone.text": "La personne qui l'a partagé l'a peut-être retiré.",
+  "public.recipe.source": "Recette d'origine",
+  "public.bottle.source": "Fiche d'origine",
+  "public.age": "{n} ans"
 }

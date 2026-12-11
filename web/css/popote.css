@@ -1450,3 +1450,27 @@ a.notif__link:hover .notif__title { text-decoration: underline; }
 .week-cell .plan-done { margin-top: auto; }
 .week-cell--drag { opacity: 0.5; outline: 2px solid var(--color-accent); }
 .week-cell--drop { border-color: var(--color-accent); background: var(--color-accent-soft); }
+
+/* Pages publiques (/p/<jeton>) : une recette ou une bouteille partagée, sans l'application autour. */
+.pub { max-width: 560px; margin: 0 auto; padding: 0 16px 40px; display: flex; flex-direction: column; gap: 8px; }
+.pub__brand { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 0; margin: 0; font-size: var(--text-sm); color: var(--color-text-2); }
+.pub__photo { display: block; width: 100%; aspect-ratio: 4 / 3; max-height: 320px; object-fit: cover; border-radius: var(--radius-lg); margin-bottom: 8px; }
+.pub__photo--empty { display: grid; place-items: center; aspect-ratio: auto; height: 160px; background: var(--color-accent-soft); color: var(--color-accent-ink); }
+.pub__photo--empty .icon { width: 56px; height: 56px; }
+.pub .title, .pub p { margin: 0; }
+.pub__block { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
+.pub__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.pub .section-title { margin: 0; }
+.pub-list { list-style: none; margin: 0; padding: 0; }
+.pub-ing { display: grid; grid-template-columns: minmax(72px, auto) 1fr; gap: 0 12px; padding: 8px 0; border-bottom: 1px solid var(--color-border); }
+.pub-ing:last-child { border-bottom: 0; }
+.pub-ing__group { font-weight: 600; padding: 12px 0 4px; }
+.pub-step { display: flex; gap: 12px; padding: 6px 0; }
+.pub-step__n { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--color-accent-soft); color: var(--color-accent-ink); display: grid; place-items: center; font-size: var(--text-sm); font-weight: 600; }
+.pub-details { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.pub-detail dt { font-size: var(--text-sm); color: var(--color-text-2); }
+.pub-detail dd { margin: 0; }
+.pub__source { text-align: center; margin-top: 12px; }
+.pub__gone { text-align: center; padding: 48px 0; display: flex; flex-direction: column; gap: 8px; }
+a.stepper__btn { color: inherit; }
+a.stepper__btn[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }

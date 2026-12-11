@@ -2214,5 +2214,11 @@
   "planning.now.breakfast": "this morning",
   "planning.now.lunch": "lunch today",
   "planning.now.snack": "this afternoon's snack",
-  "planning.now.dinner": "tonight"
+  "planning.now.dinner": "tonight",
+  "public.brand": "Shared with Popote",
+  "public.gone.title": "This link is no longer active",
+  "public.gone.text": "The person who shared it may have removed it.",
+  "public.recipe.source": "Original recipe",
+  "public.bottle.source": "Original page",
+  "public.age": "{n} years"
 }

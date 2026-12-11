@@ -61,3 +61,28 @@ class Limiter:
             for key in keys:
                 self._failures.pop(key, None)
                 self._blocked.pop(key, None)
+
+
+class Throttle:
+    """Débit des pages publiques : au plus `limit` requêtes par `window` secondes pour une clé."""
+
+    def __init__(self, limit: int = 120, window: float = 60, now: Callable[[], float] = time.monotonic):
+        self.limit = limit
+        self.window = window
+        self._now = now
+        self._lock = threading.Lock()
+        self._hits: dict[str, list[float]] = {}
+
+    def allow(self, key: str) -> bool:
+        with self._lock:
+            now = self._now()
+            recent = [t for t in self._hits.get(key, []) if t > now - self.window]
+            allowed = len(recent) < self.limit
+            if allowed:
+                recent.append(now)
+            self._hits[key] = recent
+            # Mémoire bornée : on oublie les clés les plus anciennes.
+            if len(self._hits) > 10_000:
+                for old in list(self._hits)[:5_000]:
+                    self._hits.pop(old, None)
+            return allowed

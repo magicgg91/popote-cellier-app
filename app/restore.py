@@ -10,6 +10,7 @@ vidées puis remplies avec les numéros de l'archive (les liens vers une recette
 bons). Les comptes sont rapprochés par identifiant : un compte existant garde son mot de
 passe, sa double authentification, ses clés et sa connexion à Listo ; un compte absent
 est créé sans mot de passe, à donner ensuite. Les réglages d'administration ne bougent pas.
+Les liens publics (partages) sont tous retirés.
 
 Les anciennes photos restent sur le disque tant qu'une copie de la base peut en avoir
 besoin ; elles partent avec la dernière copie.
@@ -39,7 +40,7 @@ PHOTO_FILE = re.compile(r"^photos/([0-9a-f]{32})\.jpg$")
 
 # Tables vidées, enfants d'abord (les clés étrangères sont actives).
 REPLACED = (
-    "meal_plan", "planning_user", "notifications", "daily_recipe", "recipe_cooked", "recipe_user", "recipe_families", "recipe_provenance",
+    "public_links", "meal_plan", "planning_user", "notifications", "daily_recipe", "recipe_cooked", "recipe_user", "recipe_families", "recipe_provenance",
     "recipe_tags", "recipe_steps", "recipe_ingredients",
     "stock_equivalences", "stock_ingredient_links", "stock_provenance", "stock_lots", "stock_products", "stock_locations", "stock_user",
     "cellar_tastings", "cellar_reviews", "cellar_provenance", "cellar_bottles", "cellar_items",

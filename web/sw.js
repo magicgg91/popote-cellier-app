@@ -311,6 +311,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   if (url.pathname.startsWith("/auth/")) return;
+  // Pages publiques (/p/<jeton>) : toujours au serveur, jamais gardées (un lien retiré ne répond plus).
+  if (url.pathname.startsWith("/p/")) return;
   if (LAZY.includes(url.pathname)) {
     event.respondWith(cacheFirst(request, SHELL_CACHE, Infinity));
     return;
