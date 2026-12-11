@@ -53,3 +53,45 @@ Remembered equivalents appear on the product's page, in the stock, below its bat
 - Each one says where it comes from: remembered when taking out stock (with the date and the recipe) or entered by hand. Tap it to edit or delete it.
 - “Add an equivalent”: choose the unit (a cup, a spoon, a piece…) and what it equals in the product's unit.
 - An equivalent also works for the units of its family: “1 cup = 120 g” works for “½ cup”, “1 tbsp = 10 g” for teaspoons. Between grams and kilos, or centilitres and litres, you don't need one: Popote converts on its own.
+
+## The cellar in recipes
+
+With the Cellar module on as well, the wine and spirits in a recipe are also looked for in the household's cellar: a cocktail is a recipe in the “Drink” category, and its servings are counted in glasses.
+
+![A cocktail against the stock and the cellar](images/recette-cave.webp)
+
+In “What am I missing?”, the **In the cellar** part shows the bottle found for each ingredient (“whisky”, “red wine”, “cognac”…), opened or to open, with where it is. A bottle at a quarter is flagged “nearly empty” and still counts. The score then says “in the stock and cellar”. An ingredient that neither the stock nor the cellar has goes on the shopping list.
+
+Popote looks by the name of the entry or of the producer, by the type (gin, rum, whisky), by the subtype of another spirit (cognac, vermouth…) and by the colour of a wine. It only counts bottles that are there and that you can see. A stock product with the same name that is in stock comes before the cellar.
+
+### Choosing the bottle
+
+![Choosing the bottle for an ingredient](images/choix-bouteille.webp)
+
+Tap the ingredient to choose another bottle. **Opened** bottles come first, then those **in the cellar**, cheapest first; bottles **to keep** (not ready to drink yet) are suggested last. As with the stock, Popote remembers it for this household, in every recipe.
+
+- **Show the whole cellar**: every bottle, even those that don't look like the ingredient.
+- **Not from the cellar for “…”**: the ingredient is only looked for in the stock.
+- **Let Popote choose** undoes the choice.
+
+From an ingredient to buy, “Pick a bottle from the cellar” opens the same choice.
+
+### After the recipe
+
+![Updating the cellar after the recipe](images/apres-recette.webp)
+
+At the bottom of “What am I missing?”, “After the recipe: stock and cellar” shows, below the stock, one line per bottle with the suggested action:
+
+- closed bottle: **Open**;
+- wine used whole (75 cl for a 75 cl bottle): **Take out**, marked as drunk;
+- bottle already opened: **Level**, with its current level; tap the new level, or “Take out” if it is empty.
+
+Change what's wrong, or choose **Nothing**. Nothing changes before “Confirm”.
+
+### On a bottle's page
+
+![The cocktails for a bottle of gin](images/cocktails.webp)
+
+The **Recipes** tab of a spirit shows the **cocktails with this bottle**; that of a wine, the **dishes with this bottle** (those that call for red wine, for a red), then “Cook with”, the pairings. Each recipe gives the amount used and what is still missing from the stock and cellar.
+
+In “With my stock”, the cellar counts too: the bottle used shows as a tag (“Gin des Côtes (cellar)”), and the **Drinks** choice keeps only cocktails and other drinks.

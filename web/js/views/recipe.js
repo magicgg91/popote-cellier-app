@@ -3,7 +3,7 @@ import { addCooked, deleteCooked, deleteRecipe, getRecipe, photoUrl, updatePerso
 import { h, icon, replaceChildren } from "../dom.js";
 import { t, tn } from "../i18n.js";
 import { formatMinutes, scaleIngredient } from "../quantities.js";
-import { confirmAction, formatDay, isUrl, loadMeta, recipePhoto, sheet, sourceLabel, starRating, todayIso } from "../recipe-ui.js";
+import { confirmAction, formatDay, isUrl, loadMeta, recipePhoto, sheet, servingsText as portions, sourceLabel, starRating, todayIso } from "../recipe-ui.js";
 import { shareControls } from "../share.js";
 import { shoppingActions } from "../shopping.js";
 
@@ -137,9 +137,10 @@ export async function recipeView({ params, profile, toast, pane = false }) {
   // Le stock n'est proposé que si la personne a ce module.
   const stockEnabled = profile.modules.some((module) => module.id === "stock" && module.enabled);
   // « À boire avec » : il faut aussi la cave ; son code n'est chargé que dans ce cas.
+  // Pas pour une boisson : un cocktail ne s'accompagne pas d'un vin.
   const cellarEnabled = profile.modules.some((module) => module.id === "cellar" && module.enabled);
   const winesBox = h("div", { class: "pairing-box" });
-  if (cellarEnabled) {
+  if (cellarEnabled && recipe.category !== "drink") {
     import("./pairing.js").then(({ recipeWinesCard }) => replaceChildren(winesBox, recipeWinesCard(id, { toast }))).catch(() => {});
   }
   // « Prévoir ce repas » : avec le planning (son code n'est chargé qu'au clic).
@@ -174,16 +175,16 @@ export async function recipeView({ params, profile, toast, pane = false }) {
     };
     draw();
     sheet(
-      t("shopping.recipe.title", { n: servings }),
+      portions("shopping.recipe.title", servings, recipe.category),
       h("div", { class: "stack" }, h("p", { class: "muted small" }, t("shopping.recipe.help")), list, actions.node, h("p", { class: "muted small center" }, t("shopping.copy.hint"))),
     );
   }
-  const minus = h("button", { type: "button", class: "stepper__btn", "aria-label": t("recipe.servings.less"), "data-focus-key": "less" }, icon("minus"));
-  const plus = h("button", { type: "button", class: "stepper__btn", "aria-label": t("recipe.servings.more"), "data-focus-key": "more" }, icon("plus"));
+  const minus = h("button", { type: "button", class: "stepper__btn", "aria-label": t(recipe.category === "drink" ? "recipe.servings.less.drink" : "recipe.servings.less"), "data-focus-key": "less" }, icon("minus"));
+  const plus = h("button", { type: "button", class: "stepper__btn", "aria-label": t(recipe.category === "drink" ? "recipe.servings.more.drink" : "recipe.servings.more"), "data-focus-key": "more" }, icon("plus"));
 
   function drawIngredients() {
     const factor = servings / recipe.servings;
-    servingsText.textContent = t("recipe.servings.short", { n: servings });
+    servingsText.textContent = portions("recipe.servings.short", servings, recipe.category);
     minus.disabled = servings <= 1;
     plus.disabled = servings >= 100;
     const groups = [];
@@ -213,7 +214,7 @@ export async function recipeView({ params, profile, toast, pane = false }) {
       ]),
     );
     const changed = servings !== recipe.servings;
-    scaledNote.textContent = changed ? t("recipe.servings.scaled", { n: servings }) : "";
+    scaledNote.textContent = changed ? portions("recipe.servings.scaled", servings, recipe.category) : "";
     scaledNote.hidden = !changed;
     variantLink.hidden = !changed;
     variantLink.href = `#/recettes/${id}/variante?personnes=${servings}`;

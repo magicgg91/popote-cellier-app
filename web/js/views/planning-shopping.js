@@ -257,6 +257,11 @@ function shoppingContent(data, { profile, toast, rerender, today, mealsRow }) {
     return rowContent(item, amount ? `${cap(item.name)} · ${amount}` : cap(item.name), hint);
   };
 
+  // Vin et alcools que la cave du foyer a déjà : pas à acheter, la bouteille indiquée.
+  const cellarRow = (entry) => h("a", { class: "row row--link", href: `#/cave/${entry.item_id}` },
+    h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, cap(entry.name)), h("span", { class: "muted small" }, entry.bottle)),
+    icon("chev-r", "muted"));
+
   const content = h("div", { class: "stack stack--lg" });
   const actions = shoppingActions(() => data.items
     .filter((item) => picked.has(item.key))
@@ -295,11 +300,12 @@ function shoppingContent(data, { profile, toast, rerender, today, mealsRow }) {
           ]),
         ]
         : section("shop-all", t("planning.shopping.ingredients"), data.items.map(pickRow)),
+      section("shop-cellar", t("recipe.cellar.section"), (data.cellar ?? []).map(cellarRow)),
       (hidden.length > 0 || canWrite) && h("p", { class: "muted small" },
         hidden.length > 0 && [tn("planning.shopping.untracked", hidden.length, { names: hidden.join(", ") }), " "],
         data.stock && t("planning.shopping.hint")),
       data.items.length > 0 && h("div", { class: "stack stack--sm" }, actions.node, pickedNote),
-      data.items.length === 0 && h("p", { class: "card empty" }, t("planning.shopping.nothing")),
+      data.items.length === 0 && !data.cellar?.length && h("p", { class: "card empty" }, t("planning.shopping.nothing")),
     );
     pickedNote.textContent = `${tn("planning.shopping.picked", picked.size, { n: picked.size })} ${t("planning.shopping.no_deduct")}`;
     for (const button of actions.buttons) button.disabled = picked.size === 0;

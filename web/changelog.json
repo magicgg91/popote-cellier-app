@@ -1,6 +1,16 @@
 {
   "entries": [
     {
+      "version": 62,
+      "date": "2026-12-11",
+      "items": [
+        { "kind": "new", "fr": "Recettes et cave : le vin et les alcools d'une recette sont aussi cherchés dans la cave. « Que me manque-t-il ? » montre la bouteille trouvée ; touchez-la pour en choisir une autre (entamées d'abord, puis la moins chère).", "en": "Recipes and cellar: the wine and spirits in a recipe are also looked for in the cellar. “What am I missing?” shows the bottle found; tap it to pick another (opened ones first, then the cheapest)." },
+        { "kind": "new", "fr": "Après la recette : Ouvrir, Niveau ou Sortir est proposé pour chaque bouteille utilisée, à valider.", "en": "After the recipe: Open, Level or Take out is suggested for each bottle used, for you to confirm." },
+        { "kind": "new", "fr": "Fiche d'une bouteille, onglet Recettes : les cocktails qui prennent ce spiritueux, les plats qui prennent ce vin.", "en": "Bottle page, Recipes tab: the cocktails that use this spirit, the dishes that use this wine." },
+        { "kind": "better", "fr": "Avec mon stock et les courses de la semaine tiennent compte de la cave ; choix « Boissons » pour les cocktails. Les boissons se comptent en verres.", "en": "With my stock and the week's shopping take the cellar into account; a “Drinks” choice for cocktails. Drinks are counted in glasses." }
+      ]
+    },
+    {
       "version": 61,
       "date": "2026-12-11",
       "items": [

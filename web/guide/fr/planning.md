@@ -52,7 +52,7 @@ Les ingrédients de tous les repas à venir y sont additionnés, pour le nombre 
 - **Juste assez**, décoché : le stock suffit, mais il restera moins que le seuil du produit, ou plus rien.
 - **En stock** : ce qui suffit ; « Voir les autres » déplie la liste.
 
-Le sel, le poivre et les ingrédients que vous avez dits « pas suivis » sont à part. Cochez ou décochez, puis **Envoyer à Listo** ou **Copier** la liste. Rien n'est réservé ni retiré du stock : l'écran prévoit seulement. Un produit dont la date limite tombe avant le repas reste compté.
+Le vin et les alcools que la cave du foyer a déjà sont listés à part, **Dans la cave**, avec la bouteille : rien à acheter. Le sel, le poivre et les ingrédients que vous avez dits « pas suivis » sont à part aussi. Cochez ou décochez, puis **Envoyer à Listo** ou **Copier** la liste. Rien n'est réservé ni retiré du stock : l'écran prévoit seulement. Un produit dont la date limite tombe avant le repas reste compté.
 
 ![Un ingrédient repas par repas](images/planning-courses-ingredient.webp)
 

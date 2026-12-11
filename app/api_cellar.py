@@ -9,7 +9,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import cellar, grapeminds, importer, lmdw, openfoodfacts, pairing, photos, users, vision
+from . import cellar, grapeminds, importer, lmdw, openfoodfacts, pairing, photos, recipe_cellar, users, vision
 from .auth import current_user_id, module_user, refuse
 from .cellar import CellarError
 from .db import get_db
@@ -641,3 +641,40 @@ def get_families(recipe_id: int, conn=Depends(get_db)) -> dict:
 @pairing_router.put("/recipes/{recipe_id}/families")
 def put_families(recipe_id: int, body: FamiliesIn, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
     return _pairing(lambda: pairing.set_recipe_families(conn, user_id, recipe_id, body.families))
+
+
+# --- Recettes ↔ cave : vin et spiritueux des recettes.
+
+
+class CellarLinkIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    household_id: int
+    ingredient: str = Field(min_length=1, max_length=500)
+    # Absent ou nul : « pas dans la cave » pour cet ingrédient.
+    item_id: int | None = None
+
+
+@pairing_router.get("/cellar/items/{item_id}/uses")
+def bottle_uses(item_id: int, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    """Recettes qui peuvent prendre cette bouteille : cocktails pour un spiritueux, plats pour un vin."""
+    return _pairing(lambda: recipe_cellar.uses(conn, user_id, item_id, _day(day)))
+
+
+@pairing_router.get("/cellar/ingredient")
+def ingredient_bottles(
+    household: int, name: str = Query(min_length=1, max_length=500), quantity: float | None = Query(default=None, ge=0, le=1_000_000),
+    unit: str = Query(default="", max_length=30), all: bool = False, day: str | None = DAY,
+    user_id: int = Depends(current_user_id), conn=Depends(get_db),
+) -> dict:
+    """Bouteilles proposées pour un ingrédient : entamées, en cave, à garder."""
+    return _pairing(lambda: recipe_cellar.options(conn, user_id, household, name, quantity, unit, _day(day), all))
+
+
+@pairing_router.put("/cellar/links", status_code=204)
+def remember_bottle(body: CellarLinkIn, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> None:
+    _pairing(lambda: recipe_cellar.remember(conn, user_id, body.household_id, body.ingredient, body.item_id))
+
+
+@pairing_router.delete("/cellar/links", status_code=204)
+def forget_bottle(household: int, ingredient: str = Query(min_length=1, max_length=500), user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> None:
+    _pairing(lambda: recipe_cellar.forget(conn, user_id, household, ingredient))

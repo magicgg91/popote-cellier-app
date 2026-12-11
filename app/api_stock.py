@@ -257,9 +257,9 @@ class DeductIn(BaseModel):
 @router.get("/recipe/{recipe_id}", dependencies=RECIPES)
 def recipe_check(
     recipe_id: int, household: int | None = None, servings: int | None = Query(default=None, ge=1, le=100),
-    user_id: int = Depends(current_user_id), conn=Depends(get_db),
+    day: str | None = Query(default=None, max_length=10), user_id: int = Depends(current_user_id), conn=Depends(get_db),
 ) -> dict:
-    return _run(lambda: stock_recipe.check(conn, user_id, recipe_id, household, servings))
+    return _run(lambda: stock_recipe.check(conn, user_id, recipe_id, household, servings, _day(day)))
 
 
 @router.get("/suggestions", dependencies=RECIPES)
