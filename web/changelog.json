@@ -6,7 +6,8 @@
       "items": [
         { "kind": "new", "fr": "Partager une recette ou une bouteille : un lien qui s'ouvre sans compte, envoyé par le menu de partage du téléphone.", "en": "Share a recipe or a bottle: a link that opens without an account, sent from your phone's share menu." },
         { "kind": "new", "fr": "Réglages › Liens publics : vos liens, chacun retirable.", "en": "Settings › Public links: your links, each one removable." },
-        { "kind": "new", "admin": true, "fr": "Administration : un interrupteur coupe tous les liens publics.", "en": "Administration: one switch turns all public links off." }
+        { "kind": "new", "admin": true, "fr": "Administration : un interrupteur coupe tous les liens publics.", "en": "Administration: one switch turns all public links off." },
+        { "kind": "better", "admin": true, "fr": "Docker : le contrôle de santé du serveur se règle ou se coupe dans compose.yaml.", "en": "Docker: the server health check can be tuned or turned off in compose.yaml." }
       ]
     },
     {

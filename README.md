@@ -32,6 +32,8 @@ L'application écoute sur le port 8000. Placez-la derrière un proxy inverse en 
 
 Mise à jour : `docker compose pull && docker compose up -d`. `compose.yaml` ne contient aucun secret.
 
+**Surveillance** : l'image porte son propre `HEALTHCHECK`, qui appelle `/api/health` (la base répond) toutes les 30 secondes ; `docker ps` affiche alors `healthy` ou `unhealthy`. Il marche même sans rien dans `compose.yaml`. Pour changer l'intervalle, le délai ou le nombre d'essais, décommentez le bloc `healthcheck` de `compose.yaml` ; pour le couper, `healthcheck: { disable: true }`.
+
 ## Configuration
 
 Toute la configuration passe par des variables d'environnement, toutes visibles dans `compose.yaml`. Référence complète : [`.env.example`](.env.example).
