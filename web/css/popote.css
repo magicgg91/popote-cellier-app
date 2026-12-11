@@ -463,6 +463,13 @@ a:not([class]), .source-link, .tile__more { color: var(--color-accent-ink); }
 textarea.field { padding: 10px 12px; resize: vertical; line-height: var(--lh-base); }
 select.field { padding-right: 8px; }
 .field[aria-invalid="true"] { border: 2px solid var(--color-danger-ink); }
+/* Date et heure : Safari iOS leur impose une largeur minimale, sa propre hauteur
+   et un texte centré ; on les ramène à la largeur de la colonne et à la hauteur des autres champs. */
+.field:is([type="date"], [type="time"]) {
+  -webkit-appearance: none; appearance: none;
+  display: block; max-width: 100%; height: var(--tap); line-height: normal; text-align: left;
+}
+.field::-webkit-date-and-time-value { margin: 0; text-align: left; }
 .field--group { min-height: var(--tap-min); border-style: dashed; font-weight: 600; color: var(--color-accent-ink); }
 .field--chip { width: auto; flex: 1 1 140px; min-height: var(--tap-min); border-style: dashed; border-radius: var(--radius-pill); }
 .field--small { width: 88px; min-height: var(--tap-min); }
