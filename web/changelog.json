@@ -1,6 +1,15 @@
 {
   "entries": [
     {
+      "version": 56,
+      "date": "2026-12-11",
+      "items": [
+        { "kind": "new", "fr": "Repas partagés : un onglet Repas dans Recettes pour organiser un repas et envoyer une invitation par un seul lien.", "en": "Shared meals: a Meals tab in Recipes to host a meal and send an invitation with a single link." },
+        { "kind": "new", "fr": "Les invités répondent sans compte : prénom, oui, peut-être ou non, et combien de personnes. Leur téléphone s'en souvient pour changer d'avis.", "en": "Guests answer without an account: first name, yes, maybe or no, and how many people. Their phone remembers, so they can change their mind." },
+        { "kind": "new", "fr": "Un compte d'un autre foyer s'invite par son nom et répond dans l'appli.", "en": "An account from another household can be invited by name and answers in the app." }
+      ]
+    },
+    {
       "version": 55,
       "date": "2026-12-11",
       "items": [

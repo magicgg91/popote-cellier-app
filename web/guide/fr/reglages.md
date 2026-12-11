@@ -37,7 +37,7 @@ Ce que ce téléphone garde sans réseau (cave, stock, recettes, photos en optio
 
 ## Modules
 
-Affichez ou masquez Recettes, Planning, Stock et Cave. Un module masqué garde toutes ses données, et ce choix ne change rien pour les autres comptes.
+Affichez ou masquez Recettes, Planning, Repas partagés, Stock et Cave. Un module masqué garde toutes ses données, et ce choix ne change rien pour les autres comptes.
 
 Seuls les modules que l'administrateur vous autorise apparaissent ici (voir [Les comptes de la famille](comptes.md)).
 

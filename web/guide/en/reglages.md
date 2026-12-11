@@ -37,7 +37,7 @@ What this phone keeps without a network (cellar, stock, recipes, photos optional
 
 ## Modules
 
-Show or hide Recipes, Meal plan, Stock and Cellar. A hidden module keeps all its data, and this choice changes nothing for other accounts.
+Show or hide Recipes, Meal plan, Shared meals, Stock and Cellar. A hidden module keeps all its data, and this choice changes nothing for other accounts.
 
 Only the modules the administrator allows you appear here (see [Family accounts](comptes.md)).
 

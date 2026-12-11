@@ -19,6 +19,7 @@ This guide matches the installed version of the app and can also be read offline
 - [Import a recipe](importer.md): from a link or from copied text.
 - [Cooking mode](mode-cuisine.md): the steps one by one, timers, a screen that stays on.
 - [Meal planning](planning.md): the week's meals, shared by the household, ideas from the stock, moving a meal, shopping for the week, the “On the menu” tile.
+- [Shared meals](repas.md): invite with a single link, even without an account, see who's coming, accounts from other households, cancelling, archiving after the meal.
 
 ## Stock
 
