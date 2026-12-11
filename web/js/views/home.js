@@ -5,7 +5,7 @@ import { h, icon } from "../dom.js";
 import { getLocale, t, tn } from "../i18n.js";
 import { listoAvailable } from "../listo.js";
 import { formatMinutes } from "../quantities.js";
-import { formatDay, loadMeta, recipePhoto, todayIso } from "../recipe-ui.js";
+import { formatDay, loadMeta, recipePhoto, servingsText, todayIso } from "../recipe-ui.js";
 import { dayText, quantityText } from "./stock.js";
 import { itemDot, itemTitle, number, typeText, windowBadge } from "../cellar-ui.js";
 
@@ -18,7 +18,7 @@ export const TILE_ICONS = {
 const MEAL_PASSED_AT = { breakfast: 10, lunch: 14, snack: 17, dinner: 24 };
 
 function details(recipe) {
-  return [formatMinutes(recipe.total_minutes), t("recipe.servings.count", { n: recipe.servings }), recipe.category && t(`category.${recipe.category}`)].filter(Boolean);
+  return [formatMinutes(recipe.total_minutes), servingsText("recipe.servings.count", recipe.servings, recipe.category), recipe.category && t(`category.${recipe.category}`)].filter(Boolean);
 }
 
 function tileClass(tile, extra = "") {

@@ -1,12 +1,13 @@
 // Accords recette ↔ vin : carte « À boire avec » de la fiche recette, familles de plat,
-// toutes les bouteilles d'une recette, « À cuisiner avec » d'une bouteille de vin.
+// toutes les bouteilles d'une recette, « À cuisiner avec » d'une bouteille de vin ;
+// recettes qui prennent une bouteille (cocktails d'un spiritueux, plats d'un vin).
 // Chargé seulement quand les modules Cave et Recettes sont actifs tous les deux.
-import { getRecipe, getRecipeFamilies, getRecipeWines, getWineRecipes, saveRecipeFamilies } from "../api.js";
+import { getBottleUses, getRecipe, getRecipeFamilies, getRecipeWines, getWineRecipes, saveRecipeFamilies } from "../api.js";
 import { itemDot, itemTitle, windowBadge } from "../cellar-ui.js";
 import { append, h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
-import { formatMinutes } from "../quantities.js";
-import { chip, recipePhoto, sheet, todayIso } from "../recipe-ui.js";
+import { formatMinutes, scaleIngredient } from "../quantities.js";
+import { chip, recipePhoto, sheet, servingsText, todayIso } from "../recipe-ui.js";
 
 const familyText = (family) => t(`pairing.family.${family}`);
 
@@ -157,7 +158,7 @@ export async function recipeWinesView({ params }) {
 }
 
 function recipeCard(recipe) {
-  const details = [formatMinutes(recipe.total_minutes), t("recipe.servings.count", { n: recipe.servings })].filter(Boolean);
+  const details = [formatMinutes(recipe.total_minutes), servingsText("recipe.servings.count", recipe.servings, recipe.category)].filter(Boolean);
   return h(
     "a",
     { class: "recipe-card", href: `#/recettes/${recipe.id}` },
@@ -181,11 +182,51 @@ export function wineRecipesSection(itemId, { title = true, onLoad = null } = {})
     if (!data.total) return;
     replaceChildren(
       section,
-      title && h("h2", { class: "section-title", id: "item-cook" }, t("pairing.cook")),
+      title && h("h3", { class: "card-title", id: "item-cook" }, t("pairing.cook")),
       h("p", { class: "muted small" }, forText(data.families)),
       h("div", { class: "stack stack--sm" }, data.recipes.map(recipeCard)),
     );
     section.hidden = false;
   }).catch(() => {});
+  return section;
+}
+
+// Une recette qui prend la bouteille : la quantité, puis ce qui manque encore (stock et cave).
+function useCard(recipe) {
+  const details = [formatMinutes(recipe.total_minutes), servingsText("recipe.servings.count", recipe.servings, recipe.category)].filter(Boolean);
+  const amount = recipe.ingredient.quantity != null ? scaleIngredient({ quantity: recipe.ingredient.quantity, quantity_max: null, unit: recipe.ingredient.unit }, 1).text : "";
+  const used = recipe.whole ? t("recipe.cellar.uses.whole") : amount && t("recipe.cellar.uses.amount", { amount });
+  const missing = recipe.missing == null ? null
+    : recipe.missing.length ? h("span", { class: "small suggestion-missing" }, t("stock.suggest.missing", { list: recipe.missing.join(", ") }))
+      : h("span", { class: "chips" }, chip(t("recipe.cellar.uses.ready"), "chip chip--accent"));
+  return h(
+    "a",
+    { class: "recipe-card", href: `#/recettes/${recipe.id}` },
+    recipePhoto(recipe.photo_id, { className: "recipe-card__photo" }),
+    h(
+      "span",
+      { class: "recipe-card__main" },
+      h("span", { class: "recipe-card__title" }, recipe.title),
+      h("span", { class: "muted small" }, [used, ...details].filter(Boolean).join(" · ")),
+      missing,
+    ),
+  );
+}
+
+// « Cocktails avec cette bouteille » (spiritueux) ou « Plats avec cette bouteille » (vin) ;
+// rien si aucune recette ne la prend. onLoad(total) une fois chargé.
+export function bottleUsesSection(itemId, { onLoad = null } = {}) {
+  const section = h("section", { class: "stack stack--sm", "aria-labelledby": "item-uses", hidden: true });
+  getBottleUses(itemId, todayIso()).then((data) => {
+    onLoad?.(data.total);
+    if (!data.total) return;
+    replaceChildren(
+      section,
+      h("h3", { class: "card-title", id: "item-uses" }, t(data.kind === "drinks" ? "recipe.cellar.uses.drinks" : "recipe.cellar.uses.dishes")),
+      h("div", { class: "stack stack--sm" }, data.recipes.map(useCard)),
+      data.total > data.recipes.length && h("p", { class: "muted small" }, t("recipe.cellar.uses.more", { n: data.total - data.recipes.length })),
+    );
+    section.hidden = false;
+  }).catch(() => onLoad?.(0));
   return section;
 }

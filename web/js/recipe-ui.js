@@ -4,6 +4,13 @@ import { h, icon } from "./dom.js";
 import { getLocale, t } from "./i18n.js";
 import { setUnits } from "./quantities.js";
 
+// Portions : « 4 pers. » pour un plat, « 1 verre » pour une boisson. `key` : la clé des
+// plats ; une boisson prend « key.drink.one » ou « key.drink.other ».
+export function servingsText(key, n, category, values = {}) {
+  if (category !== "drink") return t(key, { ...values, n });
+  return t(`${key}.drink.${n === 1 ? "one" : "other"}`, { ...values, n });
+}
+
 // Catégories, étiquettes et unités : chargées une fois, rechargées après un enregistrement.
 let meta = null;
 export async function loadMeta({ refresh = false } = {}) {

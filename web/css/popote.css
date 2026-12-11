@@ -1073,6 +1073,11 @@ select.field { padding-right: 8px; }
 .deduct-equiv__line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .deduct-equiv__remember { display: flex; align-items: flex-start; gap: var(--space-1); margin-left: calc(-1 * (var(--tap-min) + var(--space-1)) / 2); }
 .deduct-equiv__remember > .row__main--col { display: grid; gap: 2px; padding-top: 10px; font-size: var(--text-sm); }
+/* Après la recette : une bouteille de la cave, l'action proposée et le niveau. */
+.cellar-after { display: grid; gap: var(--space-2); padding: var(--space-2); }
+.cellar-after + .cellar-after { border-top: 1px solid var(--color-border); }
+.cellar-after__head { display: flex; align-items: center; gap: var(--space-2); }
+.cellar-after__head > .module-icon { flex: none; }
 
 /* Guide d'utilisation (pages Markdown de web/guide/). */
 .guide { max-width: 40rem; line-height: 1.55; }

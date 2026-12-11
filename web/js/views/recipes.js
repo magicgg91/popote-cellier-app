@@ -3,7 +3,7 @@ import { listRecipes, searchCellar, searchStock } from "../api.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t, tn } from "../i18n.js";
 import { formatMinutes } from "../quantities.js";
-import { chip, loadMeta, recipePhoto, sheet, sourceLabel, todayIso } from "../recipe-ui.js";
+import { chip, loadMeta, recipePhoto, sheet, sourceLabel, servingsText, todayIso } from "../recipe-ui.js";
 import { recipeTabs } from "../recipe-tabs.js";
 
 // Filtres gardés tant que l'application est ouverte : on les retrouve en revenant d'une fiche.
@@ -11,7 +11,7 @@ const filters = { q: "", quick: "all", sort: "title", tag: "" };
 const SORTS = ["title", "recent", "rating"];
 
 function card(recipe) {
-  const details = [formatMinutes(recipe.total_minutes), t("recipe.servings.count", { n: recipe.servings })].filter(Boolean);
+  const details = [formatMinutes(recipe.total_minutes), servingsText("recipe.servings.count", recipe.servings, recipe.category)].filter(Boolean);
   const source = sourceLabel(recipe.source);
   const href = `#/recettes/${recipe.id}`;
   return h(

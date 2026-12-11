@@ -412,18 +412,20 @@ export async function cellarItemView({ params, query, profile, toast }) {
   const box = h("div", { class: "item-layout" });
   const back = `#/cave?foyer=${item.household.id}`;
   const titleNode = h("h1", { class: "title" });
-  // « À cuisiner avec » : seulement avec le module Recettes, chargé une fois pour la fiche.
+  // Onglet Recettes, seulement avec le module Recettes, chargé une fois pour la fiche :
+  // un vin, les plats qui le prennent puis « À cuisiner avec » (accords) ; un spiritueux,
+  // les cocktails qui le prennent.
   const recipesEnabled = profile.modules.some((module) => module.id === "recipes" && module.enabled);
-  const cookBox = h("div", { class: "pairing-box" });
+  const cookBox = h("div", { class: "pairing-box stack stack--lg" });
   let cookTotal = 0;
-  if (item.type === "wine" && recipesEnabled) {
-    import("./pairing.js").then(({ wineRecipesSection }) => replaceChildren(cookBox, wineRecipesSection(id, {
-      title: false,
-      onLoad: (total) => {
-        cookTotal = total;
+  if (recipesEnabled) {
+    import("./pairing.js").then(({ bottleUsesSection, wineRecipesSection }) => {
+      const loaded = (total) => {
+        cookTotal += total;
         if (total) draw();
-      },
-    }))).catch(() => {});
+      };
+      replaceChildren(cookBox, bottleUsesSection(id, { onLoad: loaded }), item.type === "wine" && wineRecipesSection(id, { title: true, onLoad: loaded }));
+    }).catch(() => {});
   }
 
   const refresh = (next) => {

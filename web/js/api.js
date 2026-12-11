@@ -220,6 +220,11 @@ export const deleteCellarItem = (id) => api(`/api/cellar/items/${id}`, { method:
 // Accords recette ↔ vin (modules Cave et Recettes).
 export const getRecipeWines = (id, day, limit = 3) => api(withQuery(`/api/cellar/pairing/recipe/${id}`, { day, limit }));
 export const getWineRecipes = (id, day, limit = 5) => api(withQuery(`/api/cellar/items/${id}/recipes`, { day, limit }));
+// Recettes ↔ cave : bouteilles d'un ingrédient, choix retenu par foyer, recettes d'une bouteille.
+export const getIngredientBottles = (params) => api(withQuery("/api/cellar/ingredient", params));
+export const rememberBottle = (household, ingredient, itemId) => api("/api/cellar/links", { method: "PUT", body: { household_id: household, ingredient, item_id: itemId } });
+export const forgetBottle = (household, ingredient) => api(withQuery("/api/cellar/links", { household, ingredient }), { method: "DELETE" });
+export const getBottleUses = (id, day) => api(withQuery(`/api/cellar/items/${id}/uses`, { day }));
 export const getRecipeFamilies = (id) => api(`/api/recipes/${id}/families`);
 export const saveRecipeFamilies = (id, families) => api(`/api/recipes/${id}/families`, { method: "PUT", body: { families } });
 export const setCellarRebuy = (id, on, day) => api(withQuery(`/api/cellar/items/${id}/rebuy`, { day }), { method: "PUT", body: { on } });

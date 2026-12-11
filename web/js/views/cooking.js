@@ -4,7 +4,7 @@ import { addCooked, deleteCooked, getRecipe } from "../api.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
 import { scaleIngredient } from "../quantities.js";
-import { loadMeta, recipePhoto, todayIso } from "../recipe-ui.js";
+import { loadMeta, recipePhoto, servingsText, todayIso } from "../recipe-ui.js";
 import * as timers from "../timers.js";
 
 const PROGRESS_TTL = 24 * 3600 * 1000;
@@ -147,7 +147,7 @@ export async function cookingView({ params, query, profile, toast, onLeave }) {
   function ingredientsPanel() {
     const groups = groupsOf();
     return [
-      h("p", { class: "muted" }, t("cook.servings", { n: servings })),
+      h("p", { class: "muted" }, servingsText("cook.servings", servings, recipe.category)),
       ingredientCount === 0 && h("p", { class: "muted" }, t("recipe.ingredients.none")),
       groups.map((group) => [group.name && h("h2", { class: "group-name" }, group.name), h("div", { class: "check-list" }, group.items.map(ingredientButton))]),
     ];
@@ -434,7 +434,7 @@ export async function cookingView({ params, query, profile, toast, onLeave }) {
           event.preventDefault();
           leave();
         } }, icon("close")),
-        h("div", { class: "cook__title" }, h("h1", { class: "strong" }, recipe.title), h("p", { class: "muted small" }, t("cook.servings", { n: servings }))),
+        h("div", { class: "cook__title" }, h("h1", { class: "strong" }, recipe.title), h("p", { class: "muted small" }, servingsText("cook.servings", servings, recipe.category))),
         awake,
       ),
       tabs,
