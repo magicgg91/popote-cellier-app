@@ -69,7 +69,7 @@ After each update, a banner at the top of **Home** says Popote has been updated:
 
 ![The Home banner after an update](images/quoi-de-neuf-accueil.webp)
 
-Until the changes have been read, a dot shows on the Settings tab and on the **About** row. **Settings › About › Changelog** groups the changes by update day, most recent first; each change carries a **New**, **Improved** or **Fixed** label. Opening the page clears the dot.
+Until the changes have been read, a dot shows on the Settings tab and on the **About** row. **Settings › About › Changelog** shows one section per update, headed by its date, most recent first (two updates on the same day stay separate); each change carries a **New**, **Improved** or **Fixed** label. Opening the page clears the dot.
 
 ![Settings › About › Changelog](images/quoi-de-neuf.webp)
 

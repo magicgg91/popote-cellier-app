@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "version": 59,
+      "date": "2026-12-11",
+      "items": [
+        { "kind": "better", "fr": "Quoi de neuf : un bloc par mise à jour, titré par sa date ; deux mises à jour du même jour ne sont plus mélangées.", "en": "Changelog: one block per update, headed by its date; two updates on the same day are no longer merged." }
+      ]
+    },
+    {
       "version": 58,
       "date": "2026-12-11",
       "items": [
