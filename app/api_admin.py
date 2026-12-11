@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import accounts, keys, passwords, preparations, twofactor, users, vision
+from . import accounts, keys, mcp_auth, passwords, preparations, twofactor, users, vision
 from .accounts import AccountError
 from .auth import current_user_id, refuse
 from .db import get_db
@@ -52,7 +52,14 @@ def overview(request: Request, conn) -> dict:
     return {
         # Fonctions autorisées : seulement les modules livrés (un admin les a toutes).
         "accounts": [
-            {**account, "modules": {m: ok for m, ok in users.allowed(conn, account["id"]).items() if users.MODULES[m]}}
+            {
+                **account,
+                "modules": {
+                    **{m: ok for m, ok in users.allowed(conn, account["id"]).items() if users.MODULES[m]},
+                    # Assistants IA (porte MCP ouverte) : réglé comme un module.
+                    **({mcp_auth.GRANT_MODULE: mcp_auth.assistants_granted(conn, account["id"])} if settings.mcp else {}),
+                },
+            }
             for account in accounts.list_accounts(conn)
         ],
         "requests": accounts.list_requests(conn) if settings.oidc else [],
@@ -104,6 +111,9 @@ def grant_module(account_id: int, module: str, body: ModuleGrant, request: Reque
     """Autoriser ou retirer un module à un compte : il disparaît de ses écrans, rien n'est effacé."""
     if accounts.get(conn, account_id) is None:
         refuse("not_found", 404)
+    if module == mcp_auth.GRANT_MODULE and request.app.state.settings.mcp:
+        mcp_auth.set_assistants_allowed(conn, account_id, body.allowed)
+        return overview(request, conn)
     try:
         users.set_allowed(conn, account_id, module, body.allowed)
     except KeyError:

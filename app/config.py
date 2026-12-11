@@ -61,6 +61,9 @@ class Settings:
     ollama_url: str = ""
     ollama_model: str = "qwen2.5vl"
     secret_key: str = ""
+    # Porte MCP des assistants IA (/mcp) : rien n'existe sans POPOTE_MCP=on.
+    mcp: bool = False
+    mcp_sites: tuple[str, ...] = ("claude.ai", "claude.com")
     renamed: tuple[str, ...] = ()
     invalid: tuple[str, ...] = ()
 
@@ -107,6 +110,10 @@ class Settings:
             ollama_url=env.get("POPOTE_OLLAMA_URL", "").strip().rstrip("/"),
             ollama_model=env.get("POPOTE_OLLAMA_MODEL", "").strip() or "qwen2.5vl",
             secret_key=env.get("POPOTE_SECRET_KEY", "").strip(),
+            mcp=_on(env.get("POPOTE_MCP"), False),
+            mcp_sites=tuple(
+                site.strip().lower().strip(".") for site in (env.get("POPOTE_MCP_SITES") or "claude.ai,claude.com").split(",") if site.strip()
+            ),
             renamed=tuple(name for name in RENAMED if env.get(name)),
             invalid=tuple(invalid),
         )

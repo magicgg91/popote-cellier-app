@@ -54,6 +54,8 @@ Toute la configuration passe par des variables d'environnement, toutes visibles 
 | `POPOTE_LOG_LEVEL` | Niveau du journal : `debug`, `info`, `warning`, `error` | `info` |
 | `POPOTE_OLLAMA_URL` | Facultatif : se règle plutôt dans l'interface (Réglages › Modèle de la maison, administrateur). Serveur Ollama du modèle de la maison, proposé à tous pour lire les étiquettes de la cave (ex. `http://ollama:11434`) ; ce qui est enregistré dans l'interface le remplace. Chacun peut aussi relier son propre service d'IA dans Réglages › Connexions | vide |
 | `POPOTE_OLLAMA_MODEL` | Modèle de vision d'Ollama, lui aussi réglable dans l'interface | `qwen2.5vl` |
+| `POPOTE_MCP` | `on` : ouvre la porte `/mcp` des assistants IA (Claude…), voir plus bas | désactivée |
+| `POPOTE_MCP_SITES` | Sites où un assistant peut renvoyer la personne après l'accord (sous-domaines compris ; localhost toujours) | `claude.ai,claude.com` |
 | `DATA_DIR` | Dossier des données | `/data` dans l'image |
 
 Le dossier des données contient la base SQLite et les photos, aucun secret en fichier. Sauvegardez-le en entier, et la clé de `.env` à part.
@@ -182,6 +184,10 @@ Chaque compte peut relier son [Listo](web/guide/fr/listo.md) (Réglages › Conn
 Une recette ou une bouteille se partage par un lien (`/p/<jeton>`) qui ouvre une page en lecture seule, sans compte : la fiche réduite à une liste blanche de champs (jamais de nom, de note personnelle, de stock, d'emplacement ni de prix ; rien de ce qui vient de GrapeMinds ou de La Maison du Whisky). Chacun retire ses liens dans Réglages › Liens publics ; l'administrateur les coupe tous d'un interrupteur. Les pages portent `noindex` et une politique de contenu stricte, et chaque adresse IP est limitée à 120 ouvertures par minute. Si un proxy inverse protège l'application par une authentification, laissez passer `/p/` pour que les liens s'ouvrent sans compte. Voir [Partager une recette ou une bouteille](web/guide/fr/partage.md).
 
 Une invitation à un [repas partagé](web/guide/fr/repas.md) utilise les mêmes liens, avec un formulaire de réponse sans JavaScript ni compte. Chaque réponse reçoit un lien personnel ; le téléphone de l'invité s'en souvient par un cookie limité à cette invitation. Sept jours après le repas, les liens se ferment et les prénoms et mots des invités sans compte sont effacés.
+
+## Assistants IA (MCP)
+
+Avec `POPOTE_MCP=on`, Popote ouvre `/mcp`, une porte au protocole MCP (HTTP « streamable », JSON-RPC) : chacun peut relier Claude ou un autre assistant à son compte dans Réglages › Connexions › Assistants IA. L'accord passe par OAuth 2.1 (PKCE S256, inscription dynamique ou document d'application CIMD), sur un écran « Autoriser » qui redemande le mot de passe (et le code de double authentification) ; la personne choisit lecture seule ou lecture et écriture, et les modules visibles. Jetons d'une heure, renouvelés 30 jours, gardés hachés ; 120 appels par minute et par connexion. Aucun outil ne supprime, ni ne touche aux comptes, foyers, partages, liens publics, réglages, clés, exports ou à Listo. Chaque écriture est notée dans un journal de 30 jours. L'administrateur règle « Assistants IA » compte par compte, comme un module. Si un proxy inverse protège l'application, laissez passer `/mcp`, `/oauth/` et `/.well-known/oauth-*`. Voir [Utiliser Popote avec un assistant IA](web/guide/fr/assistants-ia.md).
 
 ## Statistiques et nouveautés
 

@@ -103,7 +103,8 @@ def module_user(module: str):
 def open_session(request: Request, conn, user_id: int, method: str) -> None:
     row = accounts.get(conn, user_id)
     request.session.clear()
-    request.session.update({"uid": user_id, "method": method, "epoch": row["auth_epoch"]})
+    # « at » : heure de la connexion (l'accord donné à un assistant IA peut demander une connexion récente).
+    request.session.update({"uid": user_id, "method": method, "epoch": row["auth_epoch"], "at": int(time.time())})
     accounts.touch_login(conn, user_id)
 
 

@@ -14,7 +14,7 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import __version__, api, api_account, api_admin, api_cellar, api_export, api_home, api_households, api_import, api_links, api_listo, api_meals, api_notifications, api_offline, api_planning, api_recipes, api_restore, api_stats, api_stock, auth, changelog, keys, listo, meals, notifications, photos, vision
+from . import __version__, api, api_account, api_admin, api_cellar, api_export, api_home, api_households, api_import, api_links, api_listo, api_mcp, api_meals, api_notifications, api_offline, api_planning, api_recipes, api_restore, api_stats, api_stock, auth, changelog, keys, listo, meals, notifications, photos, vision
 from .config import Settings
 from .db import connect, get_db, migrate
 from .limiter import Limiter, Throttle
@@ -173,6 +173,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.sealer = sealer
     app.state.limiter = Limiter()
     app.state.public_throttle = Throttle()
+    # Porte MCP : 120 appels par minute et par connexion d'assistant.
+    app.state.mcp_throttle = Throttle()
     app.state.build = web_version()
     # Journal « Quoi de neuf » : un fichier abîmé est une erreur de développement, le serveur ne démarre pas.
     try:
@@ -184,7 +186,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def same_origin_only(request: Request, call_next):
         """Refuse les requêtes qui modifient des données depuis un autre site."""
         origin = request.headers.get("origin")
-        if request.method in UNSAFE_METHODS and origin:
+        # La porte MCP et ses jetons sont appelés par l'assistant : /mcp contrôle l'origine lui-même.
+        if request.method in UNSAFE_METHODS and origin and request.url.path not in api_mcp.CROSS_ORIGIN_PATHS:
             expected = urlsplit(settings.public_url).netloc if settings.public_url else request.headers.get("host", "")
             if urlsplit(origin).netloc != expected:
                 return JSONResponse({"detail": "Origine refusée"}, status_code=403)
@@ -237,6 +240,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(api_stats.cellar_router)
     app.include_router(api_stats.recipes_router)
     app.include_router(api_links.router)
+    app.include_router(api_mcp.router)
     app.include_router(api_links.admin_router)
     # Pages publiques (/p/<jeton>) : lues sans session.
     app.include_router(api_links.public_router)
