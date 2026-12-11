@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "version": 61,
+      "date": "2026-12-11",
+      "items": [
+        { "kind": "new", "fr": "Assistants IA : reliez Claude (ou un autre assistant compatible MCP) à votre compte depuis Réglages › Connexions. Vous choisissez ce qu'il voit et s'il peut ajouter des choses ; il ne supprime jamais rien. « Ce qu'il a fait » montre ses ajouts, « Déconnecter » le coupe.", "en": "AI assistants: link Claude (or another MCP-compatible assistant) to your account from Settings › Connections. You choose what it sees and whether it can add things; it never deletes anything. “What it did” shows its additions, “Disconnect” cuts it off." },
+        { "kind": "new", "admin": true, "fr": "Administration : la porte des assistants IA s'ouvre avec POPOTE_MCP=on ; « Assistants IA » se règle ensuite compte par compte, comme un module.", "en": "Administration: the AI assistants door opens with POPOTE_MCP=on; “AI assistants” is then set account by account, like a module." }
+      ]
+    },
+    {
       "version": 60,
       "date": "2026-12-11",
       "items": [

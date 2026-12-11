@@ -186,6 +186,14 @@ export const createHousehold = (name) => api("/api/households", { method: "POST"
 
 // --- Listo (liaison par compte ; les jetons restent sur le serveur)
 export const getListo = () => api("/api/listo");
+// Assistants IA (porte MCP) : demande d'accord, connexions et leur journal.
+export const getAssistantRequest = (id) => api(`/api/mcp/requests/${encodeURIComponent(id)}`);
+export const approveAssistant = (id, body) => api(`/api/mcp/requests/${encodeURIComponent(id)}/approve`, { method: "POST", body });
+export const refuseAssistant = (id) => api(`/api/mcp/requests/${encodeURIComponent(id)}/refuse`, { method: "POST" });
+export const getAssistants = () => api("/api/mcp/connections");
+export const disconnectAssistant = (id) => api(`/api/mcp/connections/${id}`, { method: "DELETE" });
+export const disconnectAllAssistants = () => api("/api/mcp/connections", { method: "DELETE" });
+export const getAssistantLog = (id) => api(`/api/mcp/connections/${id}/log`);
 export const saveListoUrl = (url) => api("/api/listo/url", { method: "PUT", body: { url } });
 export const connectListo = () => api("/api/listo/connect", { method: "POST" });
 export const disconnectListo = () => api("/api/listo/disconnect", { method: "POST" });

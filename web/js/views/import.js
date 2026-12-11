@@ -229,6 +229,7 @@ export async function importView({ query }) {
 export function sourceLabel(source) {
   if (!source || source === "paste") return t("import.source.paste");
   if (source === "photo" || source === "pdf") return t(`import.source.${source}`);
+  if (source.startsWith("assistant:")) return t("import.source.assistant", { name: source.slice(10) });
   try {
     return new URL(source).hostname.replace(/^www\./, "");
   } catch {

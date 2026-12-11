@@ -18,7 +18,7 @@ Tap an account in the list:
 
 - **Display name**: can be corrected at any time; the username, however, doesn't change.
 - **Role**: User or Administrator.
-- **Allowed features**: the modules (Recipes, Stock, Cellar) the person can use. A removed feature disappears from their navigation and settings, without deleting anything; given back, it returns as it was. An administrator always has all features.
+- **Allowed features**: the modules (Recipes, Stock, Cellar) the person can use. A removed feature disappears from their navigation and settings, without deleting anything; given back, it returns as it was. An administrator always has all features. When the AI assistants door is open (variable `POPOTE_MCP=on`), “AI assistants” is added: removed, it disconnects the person's assistants right away (see [Using Popote with an AI assistant](assistants-ia.md)).
 - **Sign-in** (if the server has an identity provider): “Password or” the provider, or the provider “only”.
 
 ![An account page](images/compte.webp)

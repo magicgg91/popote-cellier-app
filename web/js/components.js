@@ -8,7 +8,7 @@ export const THEMES = [
   { id: "auto", icon: "auto" },
 ];
 export const ACCENTS = ["terracotta", "olive", "blue", "plum", "fir", "graphite"];
-export const MODULE_ICONS = { recipes: "book", stock: "basket", cellar: "wine", planning: "calendar", meals: "users" };
+export const MODULE_ICONS = { recipes: "book", stock: "basket", cellar: "wine", planning: "calendar", meals: "users", assistants: "sparkle" };
 
 // Bloc repliable : l'en-tête (icône, nom, état sur une ligne) reste, le contenu se redessine
 // sans refermer le bloc. Réglages › Connexions, fiche d'une bouteille de la cave.

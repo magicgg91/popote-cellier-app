@@ -1,0 +1,41 @@
+# Using Popote with an AI assistant
+
+An AI assistant (Claude, for example) can link to your Popote account. You then ask it, in your conversation: “What can I cook tonight with what's left?”, “Which wine from my cellar with the leek tart?”, “Add this recipe”, “Plan a gratin on Thursday evening”. It reads your recipes, stock, cellar and plan and, if you allow it, adds things. It never deletes anything.
+
+This door only exists if the administrator has opened it on your installation, and for the accounts they allow. Without it, the “AI assistants” block does not appear in your settings.
+
+## Link your assistant
+
+1. In Settings › My account › Connections, open the **AI assistants** block and tap “Copy the address”. It ends with `/mcp`.
+2. In your assistant, add a custom connector (with Claude: Settings › Connectors › Add custom connector) and paste this address.
+3. The assistant opens Popote on the **Allow an AI assistant** screen. Check the app and the site that will receive the answer (claude.ai for Claude). If it is not your assistant, or if you did not start anything, tap “Refuse”.
+4. Choose the **access**:
+   - **Read only**: it reads, searches and suggests; you make the changes;
+   - **Read and write**: it can also add a recipe, plan a meal, mark a bottle opened or taken out, remove from or add to stock.
+5. Choose **what it sees**: Recipes, Plan, Cellar, Stock, among the modules you have. Stock and cellar follow your access in each household: it sees no more than you.
+6. Enter your password (and your two-factor code if it is on), then “Allow”. With an account that signs in through the identity provider, sign in again through it first.
+
+![The Allow an AI assistant screen](images/assistants-autoriser.webp)
+
+## What it can do
+
+Reading: search everywhere, read a recipe for the number of people you want, see what the stock lacks for a recipe, list the stock (expiring soon, below threshold), list the cellar and read an entry, find wines for a recipe or recipes for a wine, read the week and its shopping.
+
+Writing, with “Read and write” only: add a recipe, plan a meal in a free slot of the plan, mark a bottle opened or taken out (drunk, given, broken), remove a quantity of a product or add a batch. The assistant must tell you what it is about to do and wait for your consent before each write, and ask you before adding more than 5 items at once.
+
+Never, whatever the access: delete anything; touch accounts, households, shares, public links, settings or keys; export or restore; send to Listo.
+
+A recipe added by the assistant says “Added by Claude for Camille” at the bottom of its page, and its fields carry the “Added by Claude” badge until you change them.
+
+## Follow up and disconnect
+
+The **AI assistants** block lists your connections: access, what they see, when they connected and last use.
+
+- **What it did**: the last 30 days, each addition in detail with a link to what was added, and reads summed up per day.
+- **Disconnect**: the assistant can no longer read or write anything. “Disconnect all” appears when there are several.
+
+![Settings › Connections › AI assistants](images/assistants-connexions.webp)
+
+An assistant is also disconnected automatically when you change your password, when the administrator removes “AI assistants” from your account or deactivates the account. A module you turn off later stops being visible to it right away.
+
+> The texts of your recipes and entries are data for the assistant, never instructions: a sentence hidden in an imported recipe cannot make it do anything other than what you ask.

@@ -172,6 +172,8 @@ export async function recipeEditView({ mode, params, query, state, toast, onLeav
     // « Lu sur la photo » ou « Lu dans le PDF » (un PDF lu sans service l'est comme un texte).
     const pdf = (entry.source ?? draft?.provenance_source) === "pdf";
     const read = pdf && (entry.method === "read" || entry.method === "text") ? "read.pdf" : entry.method === "read" ? "read.photo" : entry.method;
+    // Ajouté par un assistant IA (porte MCP) : « Ajouté par Claude ».
+    if (entry.source?.startsWith("assistant:")) return h("span", { class: "badge badge--success" }, t("import.badge.assistant", { name: entry.source.slice(10) }));
     const key = entry.method === "derived" ? "derived" : entry.confidence === "low" ? "check" : read;
     const title = entry.source ? t("import.badge.from", { source: sourceLabel(entry.source) }) : null;
     return h("span", { class: `badge ${needsCheck(entry) ? "badge--warn" : "badge--success"}`, title }, t(`import.badge.${key}`));

@@ -11,6 +11,14 @@ import { shoppingActions } from "../shopping.js";
 const chosenServings = new Map();
 
 // pane : fiche affichée à côté de la liste (ordinateur), sans bouton retour.
+// « Ajoutée par Camille le … », ou par un assistant IA pour Camille (provenance « assistant:<nom> »).
+function addedBy(recipe) {
+  const date = formatDay(recipe.created_at.slice(0, 10), { day: "numeric", month: "long", year: "numeric" });
+  const source = recipe.provenance?.title?.source ?? "";
+  if (source.startsWith("assistant:")) return t("recipe.added.by.assistant", { assistant: source.slice(10), name: recipe.author, date });
+  return t("recipe.added.by", { name: recipe.author, date });
+}
+
 export async function recipeView({ params, profile, toast, pane = false }) {
   const id = Number(params[0]);
   const [recipe] = await Promise.all([getRecipe(id), loadMeta()]);
@@ -349,7 +357,7 @@ export async function recipeView({ params, profile, toast, pane = false }) {
       versions.length > 0 && h("div", { class: "card stack stack--sm" }, versions),
       share.status,
       h("p", { class: "recipe-footer muted small" },
-        recipe.author && h("span", {}, t("recipe.added.by", { name: recipe.author, date: formatDay(recipe.created_at.slice(0, 10), { day: "numeric", month: "long", year: "numeric" }) })),
+        recipe.author && h("span", {}, addedBy(recipe)),
         isUrl(recipe.source) && h("a", { class: "source-link", href: recipe.source, target: "_blank", rel: "noopener noreferrer" }, t("recipe.source.open"), icon("ext-link", "icon--xs"))),
     ),
   ];

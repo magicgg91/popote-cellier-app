@@ -18,7 +18,7 @@ Touchez un compte dans la liste :
 
 - **Nom affiché** : se corrige à tout moment ; l'identifiant, lui, ne change pas.
 - **Rôle** : Utilisateur ou Administrateur.
-- **Fonctions autorisées** : les modules (Recettes, Stock, Cave) que la personne peut utiliser. Une fonction retirée disparaît de sa navigation et de ses réglages, sans rien effacer ; rendue, elle revient comme elle était. Un administrateur a toujours toutes les fonctions.
+- **Fonctions autorisées** : les modules (Recettes, Stock, Cave) que la personne peut utiliser. Une fonction retirée disparaît de sa navigation et de ses réglages, sans rien effacer ; rendue, elle revient comme elle était. Un administrateur a toujours toutes les fonctions. Quand la porte des assistants IA est ouverte (variable `POPOTE_MCP=on`), « Assistants IA » s'y ajoute : retiré, il déconnecte aussitôt les assistants de la personne (voir [Utiliser Popote avec un assistant IA](assistants-ia.md)).
 - **Connexion** (si le serveur a un fournisseur d'identité) : « Mot de passe ou » le fournisseur, ou le fournisseur « seulement ».
 
 ![La fiche d'un compte](images/compte.webp)

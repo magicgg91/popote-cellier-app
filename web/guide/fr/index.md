@@ -11,6 +11,7 @@ Ce guide suit la version installée de l'application et se lit aussi sans résea
 - [Les notifications](notifications.md) : la cloche de l'accueil, ce qui est signalé, le résumé du jour sur le téléphone.
 - [Les statistiques](statistiques.md) : la cave et les recettes en chiffres, sur 3 mois, 12 mois ou depuis le début.
 - [Partager une recette ou une bouteille](partage.md) : un lien public, ouvert sans compte, à envoyer par le menu de partage du téléphone ; le retirer.
+- [Utiliser Popote avec un assistant IA](assistants-ia.md) : relier Claude ou un autre assistant à votre compte, choisir ce qu'il voit et s'il peut écrire, voir ce qu'il a fait, le déconnecter.
 - [Sans réseau](hors-ligne.md) : ce qui reste consultable, les modifications notées sur le téléphone et envoyées au retour du réseau, Réglages › Hors ligne.
 
 ## Recettes
