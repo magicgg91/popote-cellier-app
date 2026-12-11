@@ -1472,6 +1472,21 @@ a.notif__link:hover .notif__title { text-decoration: underline; }
 .pub-detail dd { margin: 0; }
 .pub__source { text-align: center; margin-top: 12px; }
 .pub__gone { text-align: center; padding: 48px 0; display: flex; flex-direction: column; gap: 8px; }
+/* Invitation à un repas : répondre sans compte, sans JavaScript. */
+.pub-form { gap: 14px; }
+.pub-form label { display: flex; flex-direction: column; gap: 4px; }
+.pub-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pub-form .pub-choice { position: relative; flex-direction: row; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 8px; border-radius: var(--radius-md); border: 2px solid var(--color-border); background: var(--color-surface); font-weight: 600; cursor: pointer; text-align: center; }
+.pub-choice:has(input:checked) { border-color: var(--color-accent); background: var(--color-accent-soft); color: var(--color-accent-ink); }
+.pub-choice:has(input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+/* Le bouton radio reste lu par les lecteurs d'écran ; la coche ne s'affiche que sur le choix fait. */
+.pub-choice input { position: absolute; top: 0; left: 0; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.pub-choice .icon { display: none; }
+.pub-choice:has(input:checked) .icon { display: inline-block; }
+.pub-choice > span { display: inline-flex; align-items: center; gap: 4px; }
+.pub-alert { margin: 0; padding: 10px 12px; border-radius: var(--radius-md); background: var(--color-danger-soft); color: var(--color-danger-ink); font-weight: 600; }
+.pub-note { color: var(--color-accent-ink); font-weight: 600; }
+.pub-pre { white-space: pre-line; overflow-wrap: anywhere; }
 a.stepper__btn { color: inherit; }
 a.stepper__btn[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
 

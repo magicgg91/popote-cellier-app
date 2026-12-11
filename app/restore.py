@@ -40,7 +40,7 @@ PHOTO_FILE = re.compile(r"^photos/([0-9a-f]{32})\.jpg$")
 
 # Tables vidées, enfants d'abord (les clés étrangères sont actives).
 REPLACED = (
-    "public_links", "meal_plan", "planning_user", "notifications", "daily_recipe", "recipe_cooked", "recipe_user", "recipe_families", "recipe_provenance",
+    "public_links", "shared_meal_responses", "shared_meal_guests", "shared_meals", "meal_plan", "planning_user", "notifications", "daily_recipe", "recipe_cooked", "recipe_user", "recipe_families", "recipe_provenance",
     "recipe_tags", "recipe_steps", "recipe_ingredients",
     "stock_equivalences", "stock_ingredient_links", "stock_provenance", "stock_lots", "stock_products", "stock_locations", "stock_user",
     "cellar_tastings", "cellar_reviews", "cellar_provenance", "cellar_bottles", "cellar_items",
@@ -116,7 +116,7 @@ def read(path: Path) -> dict:
         raise RestoreError("version_unsupported")
     if data.get("scope") != "family":
         raise RestoreError("not_family")
-    for key in ("users", "recipes", "households", "photos", "stock", "cellar", "planning"):
+    for key in ("users", "recipes", "households", "photos", "stock", "cellar", "planning", "shared_meals"):
         if not isinstance(data.get(key, []), list):
             raise RestoreError("archive_invalid")
     return data
@@ -316,6 +316,7 @@ def restore(conn: sqlite3.Connection, data_dir: Path, path: Path, user_id: int, 
         _stock(conn, data)
         _cellar(conn, data, users)
         _planning(conn, data, users)
+        _shared_meals(conn, data, users)
         conn.execute("COMMIT")
     except (sqlite3.IntegrityError, KeyError, TypeError, ValueError, AttributeError) as error:
         # Archive incohérente (modifiée à la main, abîmée) : rien n'a changé.
@@ -585,5 +586,39 @@ def _planning(conn: sqlite3.Connection, data: dict, users: dict) -> None:
                 (
                     home["household_id"], meal["day"], meal["moment"], recipe_id, label, meal.get("servings"),
                     meal.get("cooked_on"), users.get(meal.get("created_by")), _when(meal.get("created_at")),
+                ),
+            )
+
+
+def _shared_meals(conn: sqlite3.Connection, data: dict, users: dict) -> None:
+    """Repas partagés, comptes invités et réponses ; les liens ne sont pas recréés."""
+    homes = {row[0] for row in conn.execute("SELECT id FROM households")}
+    for meal in data.get("shared_meals", []):
+        if meal.get("household_id") not in homes:
+            continue
+        cursor = conn.execute(
+            "INSERT INTO shared_meals (household_id, title, day, time, place, note, host_name, show_responses,"
+            " moved_at, cancelled_at, archived_at, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                meal["household_id"], meal["title"], meal["day"], meal.get("time") or "", meal.get("place") or "",
+                meal.get("note") or "", meal["host_name"], 1 if meal.get("show_responses", True) else 0,
+                meal.get("moved_at"), meal.get("cancelled_at"), meal.get("archived_at"),
+                users.get(meal.get("created_by")), _when(meal.get("created_at")),
+            ),
+        )
+        meal_id = cursor.lastrowid
+        for guest in meal.get("guests", []):
+            if users.get(guest):
+                conn.execute("INSERT OR IGNORE INTO shared_meal_guests (meal_id, user_id) VALUES (?, ?)", (meal_id, users[guest]))
+        for answer in meal.get("responses", []):
+            account = answer.get("user_id")
+            if account is not None and not users.get(account):
+                continue
+            conn.execute(
+                "INSERT OR IGNORE INTO shared_meal_responses (meal_id, user_id, name, status, people, note, created_at)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (
+                    meal_id, users.get(account) if account is not None else None, answer.get("name") or "",
+                    answer["status"], answer.get("people") or 1, answer.get("note") or "", _when(answer.get("created_at")),
                 ),
             )

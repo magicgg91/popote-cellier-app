@@ -14,7 +14,7 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import __version__, api, api_account, api_admin, api_cellar, api_export, api_home, api_households, api_import, api_links, api_listo, api_notifications, api_offline, api_planning, api_recipes, api_restore, api_stats, api_stock, auth, changelog, keys, listo, notifications, photos, vision
+from . import __version__, api, api_account, api_admin, api_cellar, api_export, api_home, api_households, api_import, api_links, api_listo, api_meals, api_notifications, api_offline, api_planning, api_recipes, api_restore, api_stats, api_stock, auth, changelog, keys, listo, meals, notifications, photos, vision
 from .config import Settings
 from .db import connect, get_db, migrate
 from .limiter import Limiter, Throttle
@@ -107,6 +107,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if vision.adopt_legacy(conn, app.state.sealer):
                 log.info("Lecture des étiquettes : anciens réglages de l'administrateur repris sur son compte.")
             photos.collect_garbage(conn, settings.data_dir)
+            meals.archive_due(conn)
         finally:
             conn.close()
         if applied:
@@ -232,6 +233,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(api_notifications.router)
     app.include_router(api_offline.router)
     app.include_router(api_planning.router)
+    app.include_router(api_meals.router)
     app.include_router(api_stats.cellar_router)
     app.include_router(api_stats.recipes_router)
     app.include_router(api_links.router)

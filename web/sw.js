@@ -87,6 +87,7 @@ const SHELL = [
   "/js/offline.js",
   "/js/push.js",
   "/js/share.js",
+  "/js/public-invite.js",
   "/js/shopping.js",
   "/js/timers.js",
   "/js/views/accounts.js",
