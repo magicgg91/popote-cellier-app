@@ -52,7 +52,7 @@ The ingredients of all the upcoming meals are added up there, for each meal's nu
 - **Just enough**, unticked: the stock is enough, but less than the product's threshold, or nothing, will be left.
 - **In stock**: what's enough; “Show the others” unfolds the list.
 
-Salt, pepper and the ingredients you marked “not tracked” are set aside. Tick or untick, then **Send to Listo** or **Copy** the list. Nothing is reserved or taken out of the stock: the screen only plans. A product whose date falls before the meal is still counted.
+Wine and spirits the household's cellar already has are listed apart, **In the cellar**, with the bottle: nothing to buy. Salt, pepper and the ingredients you marked “not tracked” are set aside too. Tick or untick, then **Send to Listo** or **Copy** the list. Nothing is reserved or taken out of the stock: the screen only plans. A product whose date falls before the meal is still counted.
 
 ![One ingredient, meal by meal](images/planning-courses-ingredient.webp)
 

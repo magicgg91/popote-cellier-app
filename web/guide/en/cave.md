@@ -44,7 +44,7 @@ Below, the **Details** card shows all the fields of the entry, in boxes on two c
 - **Notes**: the tasting notes (nose, palate, finish), the producer's tasting note and the taste profile, when the entry has some;
 - **Storage**: the bottles in the cellar and where they are, “Add bottles” and the bottles taken out;
 - **Review**: your review and the tastings;
-- **Recipes**: with the Recipes module, the recipes that go with this wine.
+- **Recipes**: with the Recipes module, the cocktails that use this spirit; for a wine, the dishes that use it and the recipes that go with it.
 
 The first tab opens by default; the one you pick stays selected while you are on the entry.
 
@@ -61,7 +61,7 @@ On a computer, the entry is laid out in two columns: on the left, the photo and 
 
 The message that appears offers **Undo** for a few seconds: the bottle taken out gets its slot back (if still free) and its level, the bottle added disappears. To add several bottles or store them elsewhere, open the **Storage** tab then “Add bottles”; for a bottle given away or broken, or to log the tasting, use ⋮ next to the bottle.
 
-With the Recipes module, the **Recipes** tab suggests the family's recipes that go with this wine, based on its pairings or, failing that, its colour (see [Recipes](recettes.md)).
+With the Recipes module, the **Recipes** tab of a wine shows the dishes that use it, then the family's recipes that go with it, based on its pairings or, failing that, its colour (see [Recipes](recettes.md)). That of a spirit shows the cocktails that use it (see [The cellar in recipes](recettes-et-stock.md)).
 
 In **Storage**, tap ⋮ next to a bottle:
 

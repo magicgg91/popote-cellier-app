@@ -44,7 +44,7 @@ Dessous, la carte **Détails** montre tous les champs de la fiche, en cases sur 
 - **Notes** : les notes de goût (nez, bouche, finale), la note de dégustation et le profil de goût, quand la fiche en a ;
 - **Rangement** : les bouteilles en cave et leur emplacement, « Ajouter des bouteilles » et les sorties ;
 - **Avis** : votre avis et les dégustations ;
-- **Recettes** : avec le module Recettes, les recettes qui vont avec ce vin.
+- **Recettes** : avec le module Recettes, les cocktails qui prennent ce spiritueux ; pour un vin, les plats qui le prennent et les recettes qui vont avec.
 
 Le premier onglet s'ouvre d'office ; celui que vous choisissez le reste tant que vous êtes sur la fiche.
 
@@ -61,7 +61,7 @@ Sur un ordinateur, la fiche tient sur deux colonnes : à gauche, la photo et les
 
 Le message qui s'affiche propose **Annuler** quelques secondes : la bouteille sortie reprend sa case (si elle est encore libre) et son niveau, la bouteille ajoutée disparaît. Pour ajouter plusieurs bouteilles ou les ranger ailleurs, ouvrez l'onglet **Rangement** puis « Ajouter des bouteilles » ; pour une sortie offerte ou cassée, ou noter la dégustation, passez par ⋮ à côté de la bouteille.
 
-Avec le module Recettes, l'onglet **Recettes** propose les recettes de la famille qui vont avec ce vin, d'après ses accords ou, à défaut, sa couleur (voir [Les recettes](recettes.md)).
+Avec le module Recettes, l'onglet **Recettes** d'un vin montre les plats qui le prennent, puis les recettes de la famille qui vont avec, d'après ses accords ou, à défaut, sa couleur (voir [Les recettes](recettes.md)). Celui d'un spiritueux montre les cocktails qui le prennent (voir [La cave dans les recettes](recettes-et-stock.md)).
 
 Dans **Rangement**, touchez ⋮ à côté d'une bouteille :
 
