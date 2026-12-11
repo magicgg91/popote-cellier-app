@@ -334,7 +334,7 @@ export async function accountView({ params, profile, toast }) {
                   ),
                 ),
               ),
-          !account.is_admin && h("p", { class: "muted small section-help" }, t("accounts.modules.help")),
+          !account.is_admin && h("p", { class: "muted small section-help" }, t("accounts.modules.help"), "assistants" in account.modules ? ` ${t("accounts.assistants.help")}` : ""),
         ),
       oidc && data.local_login &&
         section(

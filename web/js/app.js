@@ -6,6 +6,7 @@ import { getLocale, loadMessages, rememberedLanguage, resolveLanguage, t, tn, tr
 import { offlineStatus, onOfflineChange, startOffline } from "./offline.js";
 import * as timers from "./timers.js";
 import { accountNewView, accountView, accountsView } from "./views/accounts.js";
+import { authorizeView, rememberNext, takeNext } from "./views/assistants.js";
 import { preparationsView } from "./views/preparations.js";
 import { restoreView } from "./views/restore.js";
 import { cellarItemView, cellarSettingsView, cellarView } from "./views/cellar.js";
@@ -114,6 +115,8 @@ const ROUTES = [
   { path: /^bienvenue$/, view: welcomeView, layout: "bare" },
   { path: /^deconnecte$/, view: signedOutView, layout: "bare", public: true },
   { path: /^listo-fin$/, view: listoElsewhereView, layout: "bare", public: true, title: "listo.title" },
+  // Accord donné à un assistant IA (porte MCP), ouvert depuis l'assistant.
+  { path: /^autoriser\/([A-Za-z0-9_-]+)$/, view: authorizeView, layout: "bare", title: "assistants.authorize.title" },
   { path: /^connexion$/, view: loginView, layout: "bare", public: true, title: "auth.login.title" },
 ];
 const NAV = [
@@ -302,8 +305,10 @@ async function signedIn() {
   await rememberUser(state.profile.user.id);
   startOffline(state.profile.user.id);
   sendPendingChangelog(state.profile);
-  if (location.hash === "#/") render();
-  else location.hash = "#/";
+  // Arrivée par l'écran « Autoriser » d'un assistant IA : on y revient.
+  const next = takeNext() ?? "#/";
+  if (location.hash === next) render();
+  else location.hash = next;
 }
 
 async function signOut() {
@@ -393,8 +398,10 @@ function deliver(result, target, alive, onNodes) {
     .then((nodes) => alive() && onNodes(nodes))
     .catch((error) => {
       if (!alive()) return;
-      if (error instanceof ApiError && error.status === 401) location.replace("#/connexion");
-      else replaceChildren(target, errorView(error));
+      if (error instanceof ApiError && error.status === 401) {
+        rememberNext(location.hash);
+        location.replace("#/connexion");
+      } else replaceChildren(target, errorView(error));
     })
     .finally(() => clearTimeout(waiting));
 }
@@ -537,6 +544,7 @@ async function start() {
     state.profile = await getProfile();
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
+      rememberNext(location.hash);
       location.replace("#/connexion");
       return;
     }
@@ -548,6 +556,9 @@ async function start() {
   await rememberUser(state.profile.user.id);
   startOffline(state.profile.user.id);
   sendPendingChangelog(state.profile);
+  // Retour d'une connexion par le fournisseur OIDC, lancée depuis l'écran « Autoriser ».
+  const next = takeNext();
+  if (next) history.replaceState(null, "", next);
   lastPath = currentRoute().path;
   render();
 }

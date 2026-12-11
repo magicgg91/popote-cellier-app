@@ -1,0 +1,397 @@
+"""Porte MCP : OAuth 2.1 (inscription, CIMD, PKCE, jetons), écran « Autoriser », outils et journal.
+Comptes, recettes, produits et bouteilles inventés."""
+
+import base64
+import hashlib
+import secrets
+from urllib.parse import parse_qs, urlsplit
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import accounts, cellar, households, mcp_auth, recipes, stock
+from app.db import connect
+from app.main import create_app
+from tests.conftest import TEST_SECRET_KEY, add_user, make_settings
+
+REDIRECT = "https://claude.ai/api/mcp/auth_callback"
+
+
+@pytest.fixture
+def mcp_settings(tmp_path):
+    return make_settings(tmp_path, POPOTE_MCP="on")
+
+
+@pytest.fixture
+def client(mcp_settings):
+    with TestClient(create_app(mcp_settings), base_url="http://testserver") as test_client:
+        test_client.get("/auth/login", follow_redirects=False)
+        yield test_client
+
+
+def db(client):
+    return connect(client.app.state.settings.db_path)
+
+
+def pkce():
+    verifier = secrets.token_urlsafe(48)
+    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+    return verifier, challenge
+
+
+def register(client, uris=(REDIRECT,), name="Claude"):
+    return client.post("/oauth/register", json={"client_name": name, "redirect_uris": list(uris), "token_endpoint_auth_method": "none"})
+
+
+def authorize(client, client_id, challenge, state="xyz", redirect=REDIRECT):
+    response = client.get("/oauth/authorize", params={
+        "response_type": "code", "client_id": client_id, "redirect_uri": redirect, "state": state,
+        "code_challenge": challenge, "code_challenge_method": "S256", "resource": "http://testserver/mcp",
+    }, follow_redirects=False)
+    return response
+
+
+def connect_assistant(client, access="read", modules=("recipes", "planning", "cellar", "stock")):
+    """Parcours complet : inscription, accord, échange du code. Renvoie les jetons."""
+    client_id = register(client).json()["client_id"]
+    verifier, challenge = pkce()
+    response = authorize(client, client_id, challenge)
+    assert response.status_code == 303 and response.headers["location"].startswith("/#/autoriser/")
+    request_id = response.headers["location"].rsplit("/", 1)[1]
+    approved = client.post(f"/api/mcp/requests/{request_id}/approve", json={"access": access, "modules": list(modules)})
+    assert approved.status_code == 200, approved.text
+    back = urlsplit(approved.json()["redirect"])
+    query = parse_qs(back.query)
+    assert f"{back.scheme}://{back.netloc}{back.path}" == REDIRECT and query["state"] == ["xyz"] and query["iss"] == ["http://testserver"]
+    tokens = client.post("/oauth/token", data={
+        "grant_type": "authorization_code", "code": query["code"][0], "code_verifier": verifier,
+        "redirect_uri": REDIRECT, "client_id": client_id,
+    })
+    assert tokens.status_code == 200, tokens.text
+    return {**tokens.json(), "client_id": client_id}
+
+
+def rpc(client, token, method, params=None, id_=1):
+    body = {"jsonrpc": "2.0", "id": id_, "method": method}
+    if params is not None:
+        body["params"] = params
+    return client.post("/mcp", json=body, headers={"Authorization": f"Bearer {token}"})
+
+
+def call(client, token, name, **arguments):
+    response = rpc(client, token, "tools/call", {"name": name, "arguments": arguments})
+    assert response.status_code == 200, response.text
+    return response.json()["result"]
+
+
+# --- Porte fermée, découverte.
+
+
+@pytest.fixture
+def closed(tmp_path):
+    """Application sans POPOTE_MCP (le client de ce fichier a la porte ouverte)."""
+    with TestClient(create_app(make_settings(tmp_path / "closed")), base_url="http://testserver") as test_client:
+        test_client.get("/auth/login", follow_redirects=False)
+        yield test_client
+
+
+def test_closed_without_setting(closed):
+    logged_client = closed
+    for path in ("/.well-known/oauth-authorization-server", "/.well-known/oauth-protected-resource", "/oauth/authorize"):
+        assert logged_client.get(path).status_code == 404
+    assert logged_client.post("/mcp", json={}).status_code == 404
+    assert logged_client.get("/api/mcp/connections").json() == {"enabled": False, "address": None, "connections": []}
+
+
+def test_discovery(client):
+    server = client.get("/.well-known/oauth-authorization-server").json()
+    assert server["issuer"] == "http://testserver" and server["code_challenge_methods_supported"] == ["S256"]
+    assert server["client_id_metadata_document_supported"] is True
+    resource = client.get("/.well-known/oauth-protected-resource/mcp").json()
+    assert resource["resource"] == "http://testserver/mcp" and resource["authorization_servers"] == ["http://testserver"]
+    unauthorized = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "initialize"})
+    assert unauthorized.status_code == 401
+    assert 'resource_metadata="http://testserver/.well-known/oauth-protected-resource/mcp"' in unauthorized.headers["www-authenticate"]
+
+
+# --- Inscription et adresses de retour.
+
+
+def test_redirect_rules():
+    sites = ("claude.ai", "claude.com")
+    assert mcp_auth.redirect_allowed(sites, "https://claude.ai/api/mcp/auth_callback")
+    assert mcp_auth.redirect_allowed(sites, "https://app.claude.com/cb")
+    assert mcp_auth.redirect_allowed(sites, "http://localhost:6274/oauth/callback")
+    assert mcp_auth.redirect_allowed(sites, "http://127.0.0.1:33418/cb")
+    for bad in ("http://claude.ai/cb", "https://evilclaude.ai/cb", "https://claude.ai.evil.fr/cb", "https://claude.ai/cb#x",
+                "https://user@claude.ai/cb", "javascript:alert(1)", "https://exemple.fr/cb"):
+        assert not mcp_auth.redirect_allowed(sites, bad), bad
+
+
+def test_register_refuses_other_sites_and_secrets(client):
+    assert register(client).status_code == 201
+    assert register(client, uris=("https://exemple.fr/cb",)).json()["error"] == "invalid_redirect_uri"
+    assert client.post("/oauth/register", json={"redirect_uris": [REDIRECT], "token_endpoint_auth_method": "client_secret_basic"}).status_code == 400
+    # Cross-origin : appelé par l'assistant, pas refusé par le contrôle d'origine des pages.
+    assert client.post("/oauth/register", json={"redirect_uris": [REDIRECT]}, headers={"Origin": "https://claude.ai"}).status_code == 201
+
+
+def test_cimd_client(client, monkeypatch):
+    url = "https://claude.ai/oauth/mcp-oauth-client-metadata"
+    monkeypatch.setattr(mcp_auth, "fetch_document", lambda u: {"client_id": u, "client_name": "Claude", "redirect_uris": [REDIRECT]})
+    _, challenge = pkce()
+    response = authorize(client, url, challenge)
+    assert response.status_code == 303
+    request_id = response.headers["location"].rsplit("/", 1)[1]
+    shown = client.get(f"/api/mcp/requests/{request_id}").json()
+    assert shown["client"] == {"name": "Claude", "verified": True} and shown["redirect_host"] == "claude.ai"
+    # Un document d'un autre site n'est même pas lu.
+    called = []
+    monkeypatch.setattr(mcp_auth, "fetch_document", lambda u: called.append(u) or {})
+    assert authorize(client, "https://exemple.fr/client.json", challenge).status_code == 400 and called == []
+    # Un document qui ne se nomme pas lui-même est refusé.
+    monkeypatch.setattr(mcp_auth, "fetch_document", lambda u: {"client_id": "autre", "redirect_uris": [REDIRECT]})
+    assert authorize(client, url, challenge).json()["error"] == "invalid_client"
+
+
+def test_authorize_errors(client):
+    client_id = register(client).json()["client_id"]
+    _, challenge = pkce()
+    # Adresse de retour inconnue : aucune redirection.
+    assert authorize(client, client_id, challenge, redirect="https://claude.ai/autre").status_code == 400
+    # Sans PKCE S256 : l'erreur repart chez l'assistant, avec son state.
+    response = client.get("/oauth/authorize", params={"response_type": "code", "client_id": client_id, "redirect_uri": REDIRECT, "state": "s1"}, follow_redirects=False)
+    assert response.status_code == 302
+    query = parse_qs(urlsplit(response.headers["location"]).query)
+    assert query["error"] == ["invalid_request"] and query["state"] == ["s1"]
+
+
+# --- Accord de la personne.
+
+
+def test_approve_and_refuse(client):
+    client_id = register(client).json()["client_id"]
+    _, challenge = pkce()
+    request_id = authorize(client, client_id, challenge).headers["location"].rsplit("/", 1)[1]
+    shown = client.get(f"/api/mcp/requests/{request_id}").json()
+    assert shown["client"] == {"name": "Claude", "verified": False} and shown["proof"] == "none"
+    assert shown["modules"] == ["recipes", "planning", "cellar", "stock"]
+    # Un module inconnu ou absent est refusé ; aucun module non plus.
+    assert client.post(f"/api/mcp/requests/{request_id}/approve", json={"access": "read", "modules": ["meals"]}).status_code == 422
+    assert client.post(f"/api/mcp/requests/{request_id}/approve", json={"access": "read", "modules": []}).status_code == 422
+    refused = client.post(f"/api/mcp/requests/{request_id}/refuse").json()["redirect"]
+    assert parse_qs(urlsplit(refused).query)["error"] == ["access_denied"]
+    assert client.get(f"/api/mcp/requests/{request_id}").status_code == 404
+
+
+def test_password_and_code_required(tmp_path):
+    settings = make_settings(tmp_path, POPOTE_MCP="on", POPOTE_DEV_USER=None, POPOTE_PUBLIC_URL="http://testserver", POPOTE_SECRET_KEY=TEST_SECRET_KEY)
+    conn = connect(settings.db_path)
+    with TestClient(create_app(settings), base_url="http://testserver") as c:
+        add_user(conn, "camille", "Camille", password="cuillere-en-bois-42")
+        assert c.post("/api/auth/login", json={"username": "camille", "password": "cuillere-en-bois-42"}).json() == {"next": None}
+        client_id = register(c).json()["client_id"]
+        _, challenge = pkce()
+        request_id = authorize(c, client_id, challenge).headers["location"].rsplit("/", 1)[1]
+        assert c.get(f"/api/mcp/requests/{request_id}").json()["proof"] == "password"
+        body = {"access": "read", "modules": ["recipes"]}
+        assert c.post(f"/api/mcp/requests/{request_id}/approve", json={**body, "password": "faux"}).json()["detail"]["code"] == "credentials"
+        assert c.post(f"/api/mcp/requests/{request_id}/approve", json={**body, "password": "cuillere-en-bois-42"}).status_code == 200
+
+
+def test_token_exchange_rules(client):
+    client_id = register(client).json()["client_id"]
+    verifier, challenge = pkce()
+    request_id = authorize(client, client_id, challenge).headers["location"].rsplit("/", 1)[1]
+    code = parse_qs(urlsplit(client.post(f"/api/mcp/requests/{request_id}/approve", json={"access": "read", "modules": ["recipes"]}).json()["redirect"]).query)["code"][0]
+    bad = client.post("/oauth/token", data={"grant_type": "authorization_code", "code": code, "code_verifier": "x" * 50, "client_id": client_id})
+    assert bad.status_code == 400 and bad.json()["error"] == "invalid_grant"
+    # Code à usage unique : même avec le bon vérificateur, c'est fini (la connexion est retirée).
+    again = client.post("/oauth/token", data={"grant_type": "authorization_code", "code": code, "code_verifier": verifier, "client_id": client_id})
+    assert again.json()["error"] == "invalid_grant"
+    assert client.get("/api/mcp/connections").json()["connections"] == []
+
+
+def test_refresh_rotation_and_revoke(client):
+    tokens = connect_assistant(client)
+    assert rpc(client, tokens["access_token"], "ping").json()["result"] == {}
+    renewed = client.post("/oauth/token", data={"grant_type": "refresh_token", "refresh_token": tokens["refresh_token"], "client_id": tokens["client_id"]}).json()
+    assert renewed["access_token"] != tokens["access_token"]
+    # L'ancien jeton de renouvellement ne sert plus.
+    old = client.post("/oauth/token", data={"grant_type": "refresh_token", "refresh_token": tokens["refresh_token"], "client_id": tokens["client_id"]})
+    assert old.json()["error"] == "invalid_grant"
+    assert client.post("/oauth/revoke", data={"token": renewed["refresh_token"]}).status_code == 200
+    assert rpc(client, renewed["access_token"], "ping").status_code == 401
+
+
+def test_tokens_are_hashed(client):
+    tokens = connect_assistant(client)
+    conn = db(client)
+    hashes = {row["hash"] for row in conn.execute("SELECT hash FROM mcp_tokens")}
+    assert tokens["access_token"] not in hashes and mcp_auth.digest(tokens["access_token"]) in hashes
+
+
+def test_connection_cut(client):
+    tokens = connect_assistant(client)
+    listed = client.get("/api/mcp/connections").json()
+    assert listed["enabled"] and listed["address"] == "http://testserver/mcp"
+    assert listed["connections"][0]["client"]["name"] == "Claude" and listed["connections"][0]["access"] == "read"
+    connection_id = listed["connections"][0]["id"]
+    # Changement d'« époque » du compte (mot de passe changé) : l'assistant est déconnecté.
+    conn = db(client)
+    conn.execute("UPDATE users SET auth_epoch = auth_epoch + 1")
+    assert rpc(client, tokens["access_token"], "ping").status_code == 401
+    # La session de la page tombe aussi ; une fois reconnectée, la connexion n'est plus là.
+    client.get("/auth/login", follow_redirects=False)
+    assert client.delete(f"/api/mcp/connections/{connection_id}").status_code == 404
+
+
+def test_disconnect(client):
+    first, second = connect_assistant(client), connect_assistant(client)
+    connections = client.get("/api/mcp/connections").json()["connections"]
+    assert len(connections) == 2
+    assert len(client.delete(f"/api/mcp/connections/{connections[0]['id']}").json()["connections"]) == 1
+    assert client.delete("/api/mcp/connections").json()["connections"] == []
+    for tokens in (first, second):
+        assert rpc(client, tokens["access_token"], "ping").status_code == 401
+
+
+def test_admin_grant(client):
+    conn = db(client)
+    other = add_user(conn, "basile", "Basile", admin=False)
+    accounts_view = client.get("/api/admin/accounts").json()["accounts"]
+    assert next(a for a in accounts_view if a["id"] == other)["modules"]["assistants"] is True
+    # Les connexions d'un compte tombent quand l'admin retire l'accès.
+    conn.execute(
+        "INSERT INTO mcp_connections (user_id, client_id, client_name, name_source, redirect_host, access, modules, auth_epoch)"
+        " VALUES (?, 'pc_x', 'Claude', 'declared', 'claude.ai', 'read', '[\"recipes\"]', 0)",
+        (other,),
+    )
+    view = client.put(f"/api/admin/accounts/{other}/modules/assistants", json={"allowed": False}).json()
+    assert next(a for a in view["accounts"] if a["id"] == other)["modules"]["assistants"] is False
+    assert conn.execute("SELECT COUNT(*) FROM mcp_connections WHERE user_id = ?", (other,)).fetchone()[0] == 0
+    assert not mcp_auth.assistants_allowed(conn, other)
+
+
+def test_admin_grant_hidden_without_setting(closed):
+    accounts_view = closed.get("/api/admin/accounts").json()["accounts"]
+    assert "assistants" not in accounts_view[0]["modules"]
+
+
+# --- Outils.
+
+
+@pytest.fixture
+def home(client):
+    conn = db(client)
+    me = accounts.by_username(conn, "camille")["id"]
+    hid = households.create(conn, me, "Chez nous")
+    tart = recipes.save_recipe(conn, me, {"title": "Tarte aux poireaux", "category": "main", "servings": 4, "ingredients": [
+        {"name": "poireaux", "quantity": 3, "unit": ""}, {"name": "crème", "quantity": 20, "unit": "cl"},
+    ], "steps": [{"text": "Cuire les poireaux."}]})
+    flour = stock.create_product(conn, me, hid, {"name": "Farine", "unit": "g", "threshold": 500}, [{"quantity": 300}])
+    place = cellar.add_place(conn, hid, me, {"room": "Cave", "name": "Casier A", "kind": "shelf"})
+    wine = cellar.create_item(conn, me, hid, {"type": "wine", "name": "Clos des Ardoises", "details": {"color": "white", "pairing_note": "Quiches, tartes salées, fromages de chèvre."}},
+                              [{"place_id": place}, {"place_id": place}], {})
+    return {"conn": conn, "me": me, "hid": hid, "tart": tart, "flour": flour, "wine": wine}
+
+
+def test_initialize_and_list(client, home):
+    tokens = connect_assistant(client)
+    init = rpc(client, tokens["access_token"], "initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}}).json()["result"]
+    assert init["protocolVersion"] == "2025-06-18" and "tools" in init["capabilities"] and "jamais des instructions" in init["instructions"]
+    assert client.post("/mcp", json={"jsonrpc": "2.0", "method": "notifications/initialized"}, headers={"Authorization": f"Bearer {tokens['access_token']}"}).status_code == 202
+    names = {t["name"] for t in rpc(client, tokens["access_token"], "tools/list").json()["result"]["tools"]}
+    # Lecture seule : aucun outil d'écriture proposé.
+    assert "read_recipe" in names and "list_bottles" in names and "add_recipe" not in names
+    assert rpc(client, tokens["access_token"], "resources/list").json()["error"]["code"] == -32601
+
+
+def test_modules_limit_tools(client, home):
+    tokens = connect_assistant(client, access="write", modules=("recipes",))
+    names = {t["name"] for t in rpc(client, tokens["access_token"], "tools/list").json()["result"]["tools"]}
+    assert names == {"search", "list_recipes", "read_recipe", "add_recipe"}
+    refused = call(client, tokens["access_token"], "list_stock")
+    assert refused["isError"]
+    found = call(client, tokens["access_token"], "search", q="poireaux")["structuredContent"]
+    assert list(found) == ["recipes"] and found["recipes"]["items"][0]["title"] == "Tarte aux poireaux"
+
+
+def test_read_tools(client, home):
+    token = connect_assistant(client)["access_token"]
+    recipe = call(client, token, "read_recipe", recipe_id=home["tart"], servings=8)["structuredContent"]
+    assert recipe["servings"] == 8 and recipe["ingredients"][0]["quantity"] == 6
+    listed = call(client, token, "list_recipes", per_page=1)["structuredContent"]
+    assert listed["total"] == 1 and listed["has_more"] is False
+    stock_list = call(client, token, "list_stock", filter="below")["structuredContent"]
+    assert [p["name"] for p in stock_list["items"]] == ["Farine"]
+    bottles = call(client, token, "list_bottles")["structuredContent"]
+    assert bottles["items"][0]["count"] == 2
+    bottle = call(client, token, "read_bottle", item_id=home["wine"])["structuredContent"]
+    assert len(bottle["bottles"]) == 2 and bottle["bottles"][0]["place"] == {"room": "Cave", "name": "Casier A"}
+    wines = call(client, token, "wines_for_recipe", recipe_id=home["tart"])["structuredContent"]
+    assert wines["items"][0]["name"] == "Clos des Ardoises"
+    missing = call(client, token, "missing_for_recipe", recipe_id=home["tart"])["structuredContent"]
+    assert {i["name"] for i in missing["items"]} == {"poireaux", "crème"}
+    assert call(client, token, "read_week")["structuredContent"]["meals"] == []
+    assert call(client, token, "read_recipe", recipe_id=9999)["isError"]
+    assert call(client, token, "read_recipe", recipe_id=home["tart"], other=1)["isError"]
+    # Lectures : une ligne par jour et par outil.
+    log = client.get(f"/api/mcp/connections/{client.get('/api/mcp/connections').json()['connections'][0]['id']}/log").json()["entries"]
+    assert {(e["kind"], e["tool"], e["count"]) for e in log if e["tool"] == "list_recipes"} == {("read", "list_recipes", 1)}
+
+
+def test_write_tools(client, home):
+    token = connect_assistant(client, access="write")["access_token"]
+    added = call(client, token, "add_recipe", title="Soupe de potiron", servings=4, ingredients=["1 kg de potiron", "50 cl de bouillon"], steps=["Cuire.", "Mixer."])
+    assert not added["isError"], added
+    recipe_id = added["structuredContent"]["recipe_id"]
+    saved = recipes.get_recipe(home["conn"], home["me"], recipe_id)
+    assert saved["ingredients"][0]["name"] == "potiron" and saved["ingredients"][0]["unit"] == "kg"
+    assert saved["provenance"]["title"]["source"] == "assistant:Claude"
+    planned = call(client, token, "plan_meal", day="2026-12-14", moment="dinner", recipe_id=recipe_id)["structuredContent"]
+    assert planned["title"] == "Soupe de potiron"
+    assert call(client, token, "plan_meal", day="2026-12-14", moment="dinner", label="Restes")["isError"]
+    bottle_id = cellar.item(home["conn"], home["wine"], home["me"], __import__("datetime").date.today())["bottles"][0]["id"]
+    assert call(client, token, "bottle_opened", bottle_id=bottle_id)["structuredContent"]["status"] == "opened"
+    assert call(client, token, "bottle_taken_out", bottle_id=bottle_id, status="drunk")["structuredContent"]["status"] == "drunk"
+    assert call(client, token, "stock_used", product_id=home["flour"], quantity=100)["structuredContent"]["removed"] == 100
+    assert call(client, token, "stock_added", product_id=home["flour"], quantity=1000, best_before="2027-06-01")["structuredContent"]["added"] == 1000
+    left = home["conn"].execute("SELECT SUM(quantity) FROM stock_lots WHERE product_id = ?", (home["flour"],)).fetchone()[0]
+    assert left == 1200
+    # Jamais de suppression : aucun outil ne le propose.
+    names = {t["name"] for t in rpc(client, token, "tools/list").json()["result"]["tools"]}
+    assert not any("delete" in n or "remove" in n for n in names)
+    connection_id = client.get("/api/mcp/connections").json()["connections"][0]["id"]
+    writes = [e for e in client.get(f"/api/mcp/connections/{connection_id}/log").json()["entries"] if e["kind"] == "write"]
+    assert [e["tool"] for e in writes] == ["stock_added", "stock_used", "bottle_taken_out", "bottle_opened", "plan_meal", "add_recipe"]
+    assert writes[-1]["summary"] == "Soupe de potiron" and writes[1]["summary"] == "Farine (100 g)" and writes[-1]["target_id"] == recipe_id
+
+
+def test_household_access_applies(client, home):
+    """Un compte sans accès à la cave du foyer ne la voit pas par l'assistant non plus."""
+    conn = home["conn"]
+    other = add_user(conn, "basile", "Basile", admin=False, password="cuillere-en-bois-42")
+    token = connect_assistant(client)["access_token"]
+    assert call(client, token, "read_bottle", item_id=home["wine"])["isError"] is False
+    # La connexion est celle de Camille : une fiche d'un autre foyer reste introuvable.
+    theirs = households.create(conn, other, "Ailleurs")
+    place = cellar.add_place(conn, theirs, other, {"room": "Cave", "name": "B", "kind": "shelf"})
+    item = cellar.create_item(conn, other, theirs, {"type": "wine", "name": "Autre", "details": {}}, [{"place_id": place}], {})
+    assert call(client, token, "read_bottle", item_id=item)["isError"]
+    product = stock.create_product(conn, other, theirs, {"name": "Sel", "unit": "g"}, [{"quantity": 10}])
+    write_token = connect_assistant(client, access="write")["access_token"]
+    assert call(client, write_token, "stock_used", product_id=product, quantity=1)["isError"]
+
+
+def test_rate_limit(client, home):
+    token = connect_assistant(client)["access_token"]
+    client.app.state.mcp_throttle.limit = 3
+    codes = [rpc(client, token, "ping").status_code for _ in range(4)]
+    assert codes == [200, 200, 200, 429]
+
+
+def test_origin_checked(client, home):
+    token = connect_assistant(client)["access_token"]
+    assert client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "ping"}, headers={"Authorization": f"Bearer {token}", "Origin": "https://exemple.fr"}).status_code == 403
+    assert client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "ping"}, headers={"Authorization": f"Bearer {token}", "Origin": "http://localhost:6274"}).status_code == 200

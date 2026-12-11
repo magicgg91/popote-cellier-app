@@ -13,6 +13,7 @@ import { fold } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t, tn } from "../i18n.js";
 import { confirmAction, formatDay } from "../recipe-ui.js";
+import { assistantsFold } from "./assistants.js";
 import { listoPanel } from "./listo-settings.js";
 import { section, settingsHead } from "./settings.js";
 
@@ -39,6 +40,9 @@ export async function connectionsView({ profile, toast, query, state, rerender }
   replaceChildren(listo.body, listoContent.body);
   if (query?.has("listo") || listoContent.returned) listo.element.open = true;
   const gm = fold("c-gm", "wine", t("connections.grapeminds"));
+  // Assistants IA : seulement quand l'administrateur a ouvert la porte MCP et la permet au compte.
+  const assistants = await assistantsFold({ toast });
+  if (assistants && query?.has("assistants")) assistants.element.open = true;
   const problem = h("div", { class: "form-errors", role: "alert", tabindex: "-1" });
 
   function showError(error) {
@@ -124,7 +128,8 @@ export async function connectionsView({ profile, toast, query, state, rerender }
       section("c-mine", t("connections.mine"), h("div", { class: "group" },
         listo.element,
         cellarOn && gm.element,
-        reading?.mine)),
+        reading?.mine,
+        assistants?.element)),
     ),
   ];
 }
