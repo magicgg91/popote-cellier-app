@@ -3,6 +3,7 @@
 // Noms de listes, rayons et messages viennent de Listo : affichés en texte, jamais en HTML.
 import { ApiError, listoCancel, listoEnqueue, listoLists, listoSend } from "./api.js";
 import { h, icon, replaceChildren } from "./dom.js";
+import { selectBox } from "./components.js";
 import { t, tn } from "./i18n.js";
 import { sheet } from "./recipe-ui.js";
 
@@ -76,8 +77,8 @@ async function openSendSheet(items, toast) {
   }));
   const several = data.lists.length > 1;
   const listSelect = (value, label, disabled, onChange) =>
-    h("select", { class: "field listo-row__list", "aria-label": label, disabled, onChange: (event) => onChange(event.target.value) },
-      data.lists.map((list) => h("option", { value: list.id, selected: list.id === value }, list.name)));
+    selectBox(h("select", { class: "field listo-row__list", "aria-label": label, disabled, onChange: (event) => onChange(event.target.value) },
+      data.lists.map((list) => h("option", { value: list.id, selected: list.id === value }, list.name))));
 
   const list = h("div", { class: "group" });
   const send = h("button", { type: "button", class: "btn btn--primary btn--lg btn--block", onClick: () => submit() });
@@ -122,12 +123,12 @@ async function openSendSheet(items, toast) {
 
   // Plusieurs listes : un choix pour tout envoyer au même endroit, puis produit par produit.
   const all = several && h("label", { class: "listo-all" }, h("span", { class: "muted small" }, t("listo.list.all")),
-    h("select", { class: "field", onChange: (event) => {
+    selectBox(h("select", { class: "field", onChange: (event) => {
       if (!event.target.value) return;
       for (const row of rows) row.list = event.target.value;
       event.target.value = "";
       drawRows();
-    } }, h("option", { value: "" }, t("listo.list.choose")), data.lists.map((l) => h("option", { value: l.id }, l.name))));
+    } }, h("option", { value: "" }, t("listo.list.choose")), data.lists.map((l) => h("option", { value: l.id }, l.name)))));
 
   async function submit() {
     const chosen = rows.filter((row) => row.checked);

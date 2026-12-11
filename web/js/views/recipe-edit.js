@@ -1,6 +1,7 @@
 // Création, modification, variante et relecture d'une recette importée.
 import { ApiError, createRecipe, getRecipe, parseIngredients, updateRecipe, uploadPhoto } from "../api.js";
 import { h, icon, replaceChildren } from "../dom.js";
+import { selectBox } from "../components.js";
 import { getLocale, t } from "../i18n.js";
 import { clearDraft, loadDraft, sourceLabel } from "./import.js";
 import { formatMinutes, isKnownUnit, parseQuantity, quantityInput, scaleIngredient, unitLabel } from "../quantities.js";
@@ -645,7 +646,7 @@ export async function recipeEditView({ mode, params, query, state, toast, onLeav
             (() => {
               const select = h("select", { class: "field", id: "f-category" }, h("option", { value: "" }, t("edit.category.none")), meta.categories.map((c) => h("option", { value: c, selected: form.category === c }, t(`category.${c}`))));
               select.addEventListener("change", () => (form.category = select.value));
-              return select;
+              return selectBox(select);
             })(),
             "category",
           ),

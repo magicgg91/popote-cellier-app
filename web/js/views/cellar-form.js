@@ -6,6 +6,7 @@ import {
 } from "../api.js";
 import { GIN_STYLES, attempt, cellarErrorText, fieldOriginPill, itemTitle, parseNumber } from "../cellar-ui.js";
 import { h, icon, replaceChildren } from "../dom.js";
+import { selectBox } from "../components.js";
 import { t } from "../i18n.js";
 import { todayIso } from "../recipe-ui.js";
 import { cameraAvailable, startScanner, validBarcode } from "../scanner.js";
@@ -104,7 +105,7 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
     select.addEventListener("change", watch(key));
     controls[key] = { get: () => select.value, set: (value) => (select.value = value ?? ""), fill, type: () => type };
     fill(values.type);
-    return h("div", { class: "form-row" }, labelRow(key, label, id), select);
+    return h("div", { class: "form-row" }, labelRow(key, label, id), selectBox(select));
   }
 
   function segmentField(key, label, codes, textKey) {
@@ -168,7 +169,7 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
       set: (next) => selects.forEach(({ key, select }) => (select.value = next?.[key] != null ? String(next[key]) : "")),
     };
     return h("div", { class: "form-row" }, labelRow("flavor", t("cellar.field.flavor")),
-      h("div", { class: "flavor-edit" }, selects.map(({ key, select }) => h("label", { class: "flavor-edit__item", for: select.id }, h("span", { class: "small" }, t(`cellar.flavor.${key}`)), select))),
+      h("div", { class: "flavor-edit" }, selects.map(({ key, select }) => h("label", { class: "flavor-edit__item", for: select.id }, h("span", { class: "small" }, t(`cellar.flavor.${key}`)), selectBox(select)))),
       h("p", { class: "muted small field-hint" }, t("cellar.field.flavor.hint")));
   }
 

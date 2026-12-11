@@ -146,6 +146,12 @@ export function pickerText(type, value, now = new Date()) {
   return pickerFormat(options).format(day);
 }
 
+// Liste déroulante : la liste garde son apparence de champ, avec le chevron des champs date et heure.
+export function selectBox(select) {
+  const small = select.classList.contains("field--small");
+  return h("div", { class: small ? "select select--small" : "select" }, select, icon("chev-d", "icon--xs"));
+}
+
 export function pickerField(input) {
   const type = input.type === "time" ? "time" : "date";
   const value = h("span", { class: "picker__value" });
