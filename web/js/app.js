@@ -16,6 +16,7 @@ import { connectionsView } from "./views/connections.js";
 import { cookingView } from "./views/cooking.js";
 import { planningSettingsView, planningView } from "./views/planning.js";
 import { planningShoppingView } from "./views/planning-shopping.js";
+import { publicLinksView } from "./views/public-links.js";
 import { guideView } from "./views/guide.js";
 import { homeEditView } from "./views/home-edit.js";
 import { importView } from "./views/import.js";
@@ -90,6 +91,7 @@ const ROUTES = [
   { path: /^reglages\/connexions$/, view: connectionsView, nav: "settings", title: "connections.title" },
   { path: /^reglages\/listo$/, redirect: "#/reglages/connexions?listo" },
   { path: /^reglages\/lecture-etiquettes$/, redirect: "#/reglages/modules/cave" },
+  { path: /^reglages\/liens$/, view: publicLinksView, nav: "settings", title: "links.title" },
   { path: /^reglages\/foyers$/, view: householdsView, nav: "settings", title: "households.title" },
   { path: /^reglages\/foyers\/(\d+)$/, view: householdView, nav: "settings", title: "households.title" },
   { path: /^reglages\/foyers\/(\d+)\/personnes\/(\d+)$/, view: memberAccessView, nav: "settings", title: "households.title" },

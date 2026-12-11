@@ -14,6 +14,7 @@ import { wasQueued } from "../offline.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t, tn } from "../i18n.js";
 import { confirmAction, formatDay, sheet, starRating, todayIso } from "../recipe-ui.js";
+import { shareControls } from "../share.js";
 import { copyButton } from "../shopping.js";
 import { grapeMindsSheet } from "./cellar-grapeminds.js";
 import { lmdwUpdateSheet } from "./cellar-lmdw.js";
@@ -1084,6 +1085,9 @@ export async function cellarItemView({ params, query, profile, toast }) {
     }),
   }, icon("bookmark"));
 
+  // Partager : un lien public vers la fiche (jamais le stock, l'emplacement ni le prix).
+  const share = shareControls({ kind: "bottle", objectId: item.id, title: itemTitle(item), toast, flat: true });
+
   function draw() {
     const canWrite = item.household.access === "write";
     titleNode.textContent = itemTitle(item);
@@ -1141,10 +1145,12 @@ export async function cellarItemView({ params, query, profile, toast }) {
       { class: "page-head page-head--tight" },
       h("a", { class: "icon-btn icon-btn--flat", href: back, "aria-label": t("common.back") }, icon("chev-l")),
       h("div", { class: "page-head__text" }, h("p", { class: "muted small" }, item.household.name), titleNode),
+      share.button,
       rebuyButton,
       item.household.access === "write" && h("a", { class: "icon-btn icon-btn--flat", href: `#/cave/${item.id}/modifier`, "aria-label": t("cellar.edit") }, icon("pencil")),
     ),
     box,
+    share.status,
   ];
 }
 

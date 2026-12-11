@@ -271,3 +271,11 @@ export const moveMeal = (id, day, moment) => api(`/api/planning/meals/${id}/move
 export const deleteMeal = (id) => api(`/api/planning/meals/${id}`, { method: "DELETE" });
 export const markMealCooked = (id, day) => api(`/api/planning/meals/${id}/cooked`, { method: "POST", body: { day } });
 export const unmarkMealCooked = (id) => api(`/api/planning/meals/${id}/cooked`, { method: "DELETE" });
+
+// Liens publics : partager une recette ou une bouteille par un lien, sans compte.
+export const findLink = (kind, objectId) => api(`/api/links/find?kind=${kind}&object_id=${objectId}`);
+export const createLink = (kind, objectId) => api("/api/links", { method: "POST", body: { kind, object_id: objectId } });
+export const deleteLink = (id) => api(`/api/links/${id}`, { method: "DELETE" });
+export const getLinks = () => api("/api/links");
+export const getLinksSetting = () => api("/api/admin/public-links");
+export const saveLinksSetting = (enabled) => api("/api/admin/public-links", { method: "PUT", body: { enabled } });

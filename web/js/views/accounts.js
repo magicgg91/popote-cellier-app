@@ -11,6 +11,7 @@ import { t } from "../i18n.js";
 import { confirmAction } from "../recipe-ui.js";
 import { fold, houseModelFold } from "./connections.js";
 import { preparationsRow } from "./preparations.js";
+import { adminLinksSection } from "./public-links.js";
 import { restoreRow } from "./restore.js";
 import { exportRow, section, settingsHead as head } from "./settings.js";
 
@@ -143,13 +144,16 @@ export async function accountsView({ profile, query, toast }) {
     const cellar = profile.modules.some((module) => module.id === "cellar" && module.available);
     const house = cellar ? await houseModelFold({ toast }) : null;
     if (house && query.has("modele")) house.open = true;
-    const [secrets, preparations] = await Promise.all([getSecrets(), getPreparations().catch(() => ({ count: 0 }))]);
+    const [secrets, preparations, links] = await Promise.all([
+      getSecrets(), getPreparations().catch(() => ({ count: 0 })), adminLinksSection({ toast }).catch(() => null),
+    ]);
     replaceChildren(
       box,
       secrets.master_key === "file" &&
         h("p", { class: "notice notice--warn", role: "status" }, icon("lock"), h("span", {}, t("admin.key.file"), " ", h("a", { href: "#/aide/reglages" }, t("admin.key.how")))),
       secrets.oidc.enabled && section("acc-login", t("admin.login"), h("div", { class: "group" }, oidcFold(secrets.oidc, toast))),
       cellar && section("acc-shared", t("admin.shared"), h("div", { class: "group" }, house)),
+      links,
       section(
         "acc-data",
         t("admin.data"),

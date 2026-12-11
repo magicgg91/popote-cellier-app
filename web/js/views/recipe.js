@@ -4,6 +4,7 @@ import { h, icon, replaceChildren } from "../dom.js";
 import { t, tn } from "../i18n.js";
 import { formatMinutes, scaleIngredient } from "../quantities.js";
 import { confirmAction, formatDay, isUrl, loadMeta, recipePhoto, sheet, sourceLabel, starRating, todayIso } from "../recipe-ui.js";
+import { shareControls } from "../share.js";
 import { shoppingActions } from "../shopping.js";
 
 // Nombre de personnes choisi, gardé par recette le temps de la session.
@@ -77,6 +78,9 @@ export async function recipeView({ params, profile, toast, pane = false }) {
     );
   }
 
+  // Partager : un lien public (le bouton reste caché si l'administrateur a coupé les liens).
+  const share = shareControls({ kind: "recipe", objectId: id, title: recipe.title, toast });
+
   const hero = h(
     "div",
     { class: "hero" },
@@ -88,6 +92,7 @@ export async function recipeView({ params, profile, toast, pane = false }) {
       { class: "hero__bar" },
       !pane && h("a", { class: "icon-btn icon-btn--glass", href: "#/recettes", "aria-label": t("recipe.back") }, icon("chev-l")),
       h("span", { class: "spacer" }),
+      share.button,
       favButton,
       h("button", { type: "button", class: "icon-btn icon-btn--glass", "aria-label": t("recipe.actions"), onClick: openActions }, icon("more")),
     ),
@@ -342,6 +347,7 @@ export async function recipeView({ params, profile, toast, pane = false }) {
         commentBox,
         h("button", { type: "button", class: "btn btn--secondary btn--block", onClick: () => markCooked() }, icon("check"), t("recipe.cooked.mark"))),
       versions.length > 0 && h("div", { class: "card stack stack--sm" }, versions),
+      share.status,
       h("p", { class: "recipe-footer muted small" },
         recipe.author && h("span", {}, t("recipe.added.by", { name: recipe.author, date: formatDay(recipe.created_at.slice(0, 10), { day: "numeric", month: "long", year: "numeric" }) })),
         isUrl(recipe.source) && h("a", { class: "source-link", href: recipe.source, target: "_blank", rel: "noopener noreferrer" }, t("recipe.source.open"), icon("ext-link", "icon--xs"))),

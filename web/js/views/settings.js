@@ -61,6 +61,8 @@ export function settingsView({ profile }) {
   const { user, modules } = profile;
   const used = modules.filter((module) => module.allowed).map((module) => t(`module.${module.id}`));
   const unread = changelogNews(profile.changelog).badge;
+  // Liens publics : une recette ou une bouteille partagée ; seulement avec l'un de ces modules.
+  const sharing = modules.some((module) => (module.id === "recipes" || module.id === "cellar") && module.enabled);
   return [
     h("header", { class: "page-head" }, h("h1", { class: "title page-head__text" }, t("settings.title"))),
     h(
@@ -78,6 +80,7 @@ export function settingsView({ profile }) {
           linkRow("#/reglages/notifications", "bell", t("notif.title"), t("notif.settings.hint")),
           linkRow("#/reglages/hors-ligne", "cloud-off", t("offline.title"), t("offline.hint")),
           linkRow("#/reglages/foyers", "users", t("households.title"), t("households.hint")),
+          sharing && linkRow("#/reglages/liens", "send", t("links.title"), t("links.hint")),
           user.is_admin && linkRow("#/reglages/comptes", "shield", t("admin.title"), t(modules.some((module) => module.id === "cellar" && module.available) ? "admin.hint.house" : "admin.hint")),
         ),
       ),

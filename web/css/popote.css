@@ -1474,3 +1474,13 @@ a.notif__link:hover .notif__title { text-decoration: underline; }
 .pub__gone { text-align: center; padding: 48px 0; display: flex; flex-direction: column; gap: 8px; }
 a.stepper__btn { color: inherit; }
 a.stepper__btn[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
+
+/* Partager : état du lien public en bas d'une fiche, adresse à sélectionner, ce qui est montré. */
+.share-status { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px; border-radius: var(--radius-md); background: var(--color-neutral-soft); }
+.share-status[hidden] { display: none; }
+.share-status__text { flex: 1; min-width: 0; }
+.share-url { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--text-sm); background: var(--color-neutral-soft); border-radius: var(--radius-sm); padding: 10px 12px; overflow-wrap: anywhere; user-select: all; }
+.share-check { display: flex; gap: 8px; align-items: flex-start; margin: 0; }
+.share-check .icon { flex: none; margin-top: 2px; }
+.icon-btn[hidden] { display: none; }
+.row a.row__link { color: inherit; text-decoration: none; min-height: var(--tap-min); justify-content: center; }
