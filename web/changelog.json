@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "version": 70,
+      "date": "2026-12-12",
+      "items": [
+        { "kind": "new", "fr": "Assistants IA : « Modifier » change l'accès et les fonctions d'un assistant déjà connecté, sans le reconnecter.", "en": "AI assistants: “Edit” changes the access and features of an assistant already connected, without connecting it again." },
+        { "kind": "fix", "fr": "Assistants IA : se reconnecter par le fournisseur d'identité sur l'écran « Autoriser » ne remet plus l'accès en lecture seule.", "en": "AI assistants: signing in again through the identity provider on the “Allow” screen no longer resets the access to read only." }
+      ]
+    },
+    {
       "version": 69,
       "date": "2026-12-12",
       "items": [

@@ -100,7 +100,7 @@ def test_closed_without_setting(closed):
     for path in ("/.well-known/oauth-authorization-server", "/.well-known/oauth-protected-resource", "/oauth/authorize"):
         assert logged_client.get(path).status_code == 404
     assert logged_client.post("/mcp", json={}).status_code == 404
-    assert logged_client.get("/api/mcp/connections").json() == {"enabled": False, "address": None, "connections": []}
+    assert logged_client.get("/api/mcp/connections").json() == {"enabled": False, "address": None, "connections": [], "modules": []}
 
 
 def test_discovery(client):
@@ -274,6 +274,43 @@ def test_disconnect(client):
     assert client.delete("/api/mcp/connections").json()["connections"] == []
     for tokens in (first, second):
         assert rpc(client, tokens["access_token"], "ping").status_code == 401
+
+
+def test_update_connection(client):
+    tokens = connect_assistant(client)
+    token = tokens["access_token"]
+    tool_names = lambda: {t["name"] for t in rpc(client, token, "tools/list").json()["result"]["tools"]}
+    assert "add_recipe" not in tool_names()
+    listed = client.get("/api/mcp/connections").json()
+    assert listed["modules"] == ["recipes", "planning", "cellar", "stock"]
+    connection_id = listed["connections"][0]["id"]
+    # Passage en écriture, recettes seulement : effet immédiat, même jeton.
+    changed = client.put(f"/api/mcp/connections/{connection_id}", json={"access": "write", "modules": ["recipes"]})
+    assert changed.status_code == 200, changed.text
+    assert changed.json()["connections"][0]["access"] == "write" and changed.json()["connections"][0]["modules"] == ["recipes"]
+    assert tool_names() == {"search", "list_recipes", "read_recipe", "add_recipe"}
+    # Retour en lecture seule.
+    client.put(f"/api/mcp/connections/{connection_id}", json={"access": "read", "modules": ["recipes", "stock"]})
+    assert "add_recipe" not in tool_names() and "list_stock" in tool_names()
+    # Refus : aucun module, module inconnu, doublon, accès inconnu, connexion absente.
+    for body in ({"access": "read", "modules": []}, {"access": "read", "modules": ["meals"]},
+                 {"access": "read", "modules": ["recipes", "recipes"]}):
+        refused = client.put(f"/api/mcp/connections/{connection_id}", json=body)
+        assert refused.status_code == 422 and refused.json()["detail"]["code"] == "modules_invalid"
+    assert client.put(f"/api/mcp/connections/{connection_id}", json={"access": "admin", "modules": ["recipes"]}).status_code == 422
+    assert client.put("/api/mcp/connections/999", json={"access": "read", "modules": ["recipes"]}).status_code == 404
+
+
+def test_update_connection_of_someone_else(client):
+    conn = db(client)
+    other = add_user(conn, "basile", "Basile", admin=False)
+    connection_id = conn.execute(
+        "INSERT INTO mcp_connections (user_id, client_id, client_name, name_source, redirect_host, access, modules, auth_epoch)"
+        " VALUES (?, 'pc_x', 'Claude', 'declared', 'claude.ai', 'read', '[\"recipes\"]', 0)",
+        (other,),
+    ).lastrowid
+    assert client.put(f"/api/mcp/connections/{connection_id}", json={"access": "write", "modules": ["recipes"]}).status_code == 404
+    assert conn.execute("SELECT access FROM mcp_connections WHERE id = ?", (connection_id,)).fetchone()[0] == "read"
 
 
 def test_admin_grant(client):

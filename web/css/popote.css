@@ -1633,11 +1633,12 @@ a.stepper__btn[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
   border-radius: var(--radius-sm);
   background: var(--color-neutral-soft);
 }
-.assistant-conn { display: flex; gap: var(--space-2); align-items: flex-start; padding: var(--space-1) 0; }
+.assistant-conn { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: flex-start; padding: var(--space-1) 0; }
 .assistant-conn + .assistant-conn { border-top: 1px solid var(--color-border); padding-top: var(--space-2); }
 .assistant-conn__main { gap: 2px; min-width: 0; }
 .assistant-conn__chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
-.assistant-conn .row-actions { margin-top: 6px; }
+.assistant-conn__main { flex: 1; }
+.assistant-conn__actions { flex-basis: 100%; display: grid; gap: var(--space-0); }
 .assistant-log { list-style: none; margin: 0; padding: 0; }
 .assistant-log__item { padding: var(--space-2) 0; border-top: 1px solid var(--color-border); }
 .assistant-log__item:first-child { border-top: 0; }
