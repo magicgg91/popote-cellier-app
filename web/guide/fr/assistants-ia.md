@@ -13,7 +13,7 @@ Cette porte n'existe que si l'administrateur l'a ouverte sur votre installation,
    - **Lecture seule** : il lit, cherche et propose ; vous faites les changements ;
    - **Lecture et écriture** : il peut aussi ajouter une recette, prévoir un repas, noter une bouteille entamée ou sortie, retirer ou ajouter au stock.
 5. Choisissez **ce qu'il voit** : Recettes, Planning, Cave, Stock, parmi les modules que vous avez. Le stock et la cave suivent vos accès dans chaque foyer : il ne voit pas plus que vous.
-6. Saisissez votre mot de passe (et votre code de double authentification s'il est actif), puis « Autoriser ». Avec un compte qui se connecte par le fournisseur d'identité, reconnectez-vous d'abord par lui.
+6. Si vous êtes connecté par mot de passe, saisissez-le (et votre code de double authentification s'il est actif), puis « Autoriser ». Si vous êtes connecté par le fournisseur d'identité, aucun mot de passe n'est demandé : une connexion de moins de quelques minutes suffit, sinon reconnectez-vous d'abord par lui.
 
 ![L'écran Autoriser un assistant IA](images/assistants-autoriser.webp)
 

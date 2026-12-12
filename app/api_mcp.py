@@ -168,6 +168,9 @@ def _proof(request: Request, row) -> str:
     method = request.session.get("method")
     if method == "dev" and settings.dev:
         return "none"
+    # Une session ouverte par OIDC se confirme par OIDC, même si le compte a aussi un mot de passe.
+    if method == "oidc" and settings.oidc:
+        return "oidc"
     if row["password_hash"] and not row["oidc_only"] and settings.local_login:
         return "password"
     return "oidc"
