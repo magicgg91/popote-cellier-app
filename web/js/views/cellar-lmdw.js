@@ -1,13 +1,91 @@
-// Mettre à jour un spiritueux depuis sa fiche de La Maison du Whisky : la fiche est relue,
-// seuls les champs qui diffèrent sont proposés, et la personne coche ce qu'elle reprend.
-// Une valeur saisie à la main n'est jamais remplacée d'office.
-import { applyLmdwUpdate, checkLmdwUpdate } from "../api.js";
-import { categoryText, cellarErrorText, number, styleText } from "../cellar-ui.js";
+// La Maison du Whisky (whisky.fr) : chercher une fiche par son nom, et mettre à jour un
+// spiritueux depuis sa fiche. Pour la mise à jour, la fiche est relue, seuls les champs qui
+// diffèrent sont proposés, et la personne coche ce qu'elle reprend. Une valeur saisie à la
+// main n'est jamais remplacée d'office.
+import { applyLmdwUpdate, checkLmdwUpdate, lmdwThumbUrl, searchLmdw } from "../api.js";
+import { categoryText, cellarErrorText, number, styleText, volumeText } from "../cellar-ui.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
 import { sheet } from "../recipe-ui.js";
 
 const LONG = ["description", "nose", "palate", "finish"];
+export const LMDW_URL = /^https:\/\/(www\.)?whisky\.fr\/\S+\.html/;
+
+// Miniature servie par Popote ; une icône si le site n'en a pas ou si elle ne se charge pas.
+function thumb(result) {
+  const empty = () => h("span", { class: "lmdw-thumb lmdw-thumb--empty" }, icon("bottle"));
+  if (!result.image) return empty();
+  const img = h("img", { class: "lmdw-thumb", src: lmdwThumbUrl(result.image), alt: "", loading: "lazy" });
+  img.addEventListener("error", () => img.replaceWith(empty()));
+  return img;
+}
+
+function resultMeta(result) {
+  return [result.family, volumeText(result.volume_ml)?.replace(" ", "\u00a0"), `${number(result.abv)}\u00a0%`].filter(Boolean).join(" · ");
+}
+
+// Champ « nom ou adresse » et résultats de la recherche. `onPick(url)` reçoit l'adresse de la
+// fiche choisie (ou collée). `action` : libellé d'un bouton par résultat (sinon la ligne entière
+// se touche). `auto` : la recherche est lancée tout de suite avec le texte de départ.
+export function lmdwSearch({ household, query = "", producer = "", name = "", type = "", action = null, auto = false, onPick }) {
+  const input = h("input", {
+    class: "field", id: "lmdw-query", type: "search", autocomplete: "off", maxlength: "1000", enterkeyhint: "search",
+    value: query || [producer, name].filter(Boolean).join(" "),
+  });
+  const status = h("div", { class: "stack stack--sm", "aria-live": "polite" });
+  const go = h("button", { type: "submit", class: "btn btn--secondary btn--block" }, icon("search"), t("cellar.lmdw.search.action"));
+  const form = h("form", { class: "stack stack--sm", novalidate: true, role: "search" },
+    h("label", { class: "label", for: "lmdw-query" }, t("cellar.lmdw.search.label")), input, go);
+
+  function rows(results) {
+    return h("div", { class: "group" }, results.map((result) => {
+      const main = [thumb(result), h("span", { class: "row__main row__main--col" },
+        h("span", { class: "row__title" }, result.name), h("span", { class: "muted small" }, resultMeta(result)))];
+      return action
+        ? h("div", { class: "row lmdw-result" }, ...main,
+          h("button", { type: "button", class: "btn btn--soft btn--fit", "aria-label": t("cellar.lmdw.search.take", { name: result.name }), onClick: () => onPick(result.url) }, action))
+        : h("button", { type: "button", class: "row lmdw-result lmdw-result--button", onClick: () => onPick(result.url) }, ...main, icon("chev-r", "muted"));
+    }));
+  }
+
+  // Le premier essai depuis une fiche part de la marque et du nom (avec repli) ; ensuite, le texte du champ.
+  let first = auto && !query;
+  async function run() {
+    const text = input.value.trim();
+    if (LMDW_URL.test(text)) {
+      onPick(text);
+      return;
+    }
+    if (text.length < 2) {
+      replaceChildren(status, h("p", { class: "small warn-text", role: "alert" }, t("cellar.lmdw.search.short")));
+      return;
+    }
+    go.disabled = true;
+    replaceChildren(status, h("p", { class: "loading muted", role: "status" }, t("cellar.lmdw.search.running")));
+    try {
+      const found = await searchLmdw(household, first ? { producer, name, type } : { query: text, type });
+      first = false;
+      if (!found.results.length) {
+        replaceChildren(status, h("p", { class: "notice", role: "status" }, t("cellar.lmdw.search.none", { query: found.query || text })));
+        return;
+      }
+      replaceChildren(status,
+        h("p", { class: "muted small", role: "status" }, t(found.results.length === 1 ? "cellar.lmdw.search.found.one" : "cellar.lmdw.search.found.other", { n: found.results.length, query: found.query })),
+        rows(found.results),
+        h("p", { class: "muted small" }, t("cellar.lmdw.search.refine")));
+    } catch (error) {
+      replaceChildren(status, h("p", { class: "notice notice--warn", role: "alert" }, cellarErrorText(error)));
+    } finally {
+      go.disabled = false;
+    }
+  }
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    run();
+  });
+  if (auto && input.value.trim()) run();
+  return { node: h("div", { class: "stack" }, form, status), focus: () => input.focus() };
+}
 
 function label(item, field) {
   if (field === "producer") return t("cellar.field.producer.spirit");
@@ -31,7 +109,9 @@ function valueText(item, field, value) {
   }
 }
 
-export function lmdwUpdateSheet({ item, onApplied }) {
+// `url` : fiche choisie après une recherche ; elle est reliée à la bouteille en appliquant
+// (même sans rien cocher), et « Mettre à jour » la relira ensuite.
+export function lmdwUpdateSheet({ item, url = null, onApplied }) {
   const body = h("div", { class: "stack", "aria-live": "polite" });
   const dialog = sheet(t("cellar.lmdw.update.title"), body);
 
@@ -42,7 +122,7 @@ export function lmdwUpdateSheet({ item, onApplied }) {
   async function start() {
     replaceChildren(body, h("p", { class: "loading muted", role: "status" }, t("cellar.lmdw.update.reading")));
     try {
-      show(await checkLmdwUpdate(item.id));
+      show(await checkLmdwUpdate(item.id, url));
     } catch (error) {
       fail(error);
     }
@@ -50,8 +130,15 @@ export function lmdwUpdateSheet({ item, onApplied }) {
 
   function show({ changes, same }) {
     const sameText = same.length > 0 && h("p", { class: "muted small" }, t("cellar.lmdw.update.same", { fields: same.map((field) => label(item, field).toLowerCase()).join(", ") }));
+    const link = async (button) => {
+      button.disabled = true;
+      const ok = await onApplied(() => applyLmdwUpdate(item.id, [], null, undefined, url));
+      if (ok) dialog.close();
+      else button.disabled = false;
+    };
     if (!changes.length) {
-      replaceChildren(body, h("p", { class: "notice notice--success", role: "status" }, icon("check"), h("span", {}, t("cellar.lmdw.update.none"))), sameText);
+      const linkButton = url && h("button", { type: "button", class: "btn btn--primary btn--block", onClick: () => link(linkButton) }, t("cellar.lmdw.link.only"));
+      replaceChildren(body, h("p", { class: "notice notice--success", role: "status" }, icon("check"), h("span", {}, t(url ? "cellar.lmdw.link.same" : "cellar.lmdw.update.none"))), sameText, linkButton);
       return;
     }
     // Cochés d'office : les champs vides et ceux que le site a changés ; pas une saisie de la personne.
@@ -77,14 +164,15 @@ export function lmdwUpdateSheet({ item, onApplied }) {
             change.current != null && h("span", { class: "muted small" }, t("cellar.lmdw.update.current", { value: valueText(item, change.field, change.current) })),
             h("span", { class: change.status === "edited" ? "small warn-text" : "small accent-text" }, t(`cellar.lmdw.update.status.${change.status}`))));
       }));
-      apply.disabled = picked.size === 0;
-      apply.textContent = picked.size === 0 ? t("cellar.lmdw.update.apply.none")
+      // Après une recherche, appliquer sans rien cocher relie seulement la fiche.
+      apply.disabled = picked.size === 0 && !url;
+      apply.textContent = picked.size === 0 ? t(url ? "cellar.lmdw.link.only" : "cellar.lmdw.update.apply.none")
         : t(picked.size === 1 ? "cellar.lmdw.update.apply.one" : "cellar.lmdw.update.apply.other", { n: picked.size });
     };
     apply.addEventListener("click", async () => {
       apply.disabled = true;
       const photo = changes.find((change) => change.field === "photo");
-      const ok = await onApplied(() => applyLmdwUpdate(item.id, [...picked], picked.has("photo") ? photo.value : null));
+      const ok = await onApplied(() => applyLmdwUpdate(item.id, [...picked], picked.has("photo") ? photo.value : null, undefined, url));
       if (ok) dialog.close();
       else apply.disabled = false;
     });

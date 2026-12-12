@@ -17,7 +17,7 @@ import { confirmAction, formatDay, sheet, starRating, todayIso } from "../recipe
 import { shareControls } from "../share.js";
 import { copyButton } from "../shopping.js";
 import { grapeMindsSheet } from "./cellar-grapeminds.js";
-import { lmdwUpdateSheet } from "./cellar-lmdw.js";
+import { lmdwSearch, lmdwUpdateSheet } from "./cellar-lmdw.js";
 import { readingStateText } from "./connections.js";
 
 const WINDOW_FILTERS = ["now", "ending", "early", "past"];
@@ -751,11 +751,27 @@ export async function cellarItemView({ params, query, profile, toast }) {
     );
   }
 
+  // Spiritueux sans fiche whisky.fr : la chercher par son nom, puis reprendre ce qu'on coche.
+  function lmdwSearchSheet() {
+    let dialog = null;
+    const search = lmdwSearch({
+      household: item.household.id, producer: item.producer, name: item.name, type: item.type, auto: true,
+      onPick: (url) => {
+        dialog.close();
+        lmdwUpdateSheet({ item, url, onApplied: (action) => act(action, t("cellar.lmdw.link.done")) });
+      },
+    });
+    dialog = sheet(t("cellar.lmdw.search.title"), search.node, h("p", { class: "muted small" }, t("cellar.lmdw.search.after")));
+  }
+
   // Lien vers la fiche d'origine, en pied de page comme pour une recette.
   function sourceFooter() {
     const url = item.details.source_url;
-    if (!url) return null;
-    const lmdw = /^https:\/\/(www\.)?whisky\.fr\//.test(url);
+    const lmdw = /^https:\/\/(www\.)?whisky\.fr\//.test(url ?? "");
+    const searchButton = !lmdw && item.type !== "wine" && item.household.access === "write" && h("button", {
+      type: "button", class: "link-button", onClick: lmdwSearchSheet,
+    }, icon("search", "icon--xs"), t("cellar.lmdw.search.button"));
+    if (!url) return searchButton ? h("p", { class: "recipe-footer muted small" }, searchButton) : null;
     // Une fiche lue sur whisky.fr peut être relue pour reprendre ce qui a changé ou manque.
     const update = lmdw && item.household.access === "write" && h("button", {
       type: "button", class: "link-button",
@@ -763,7 +779,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
     }, icon("refresh", "icon--xs"), t("cellar.lmdw.update"));
     return h("p", { class: "recipe-footer muted small" },
       h("a", { class: "source-link", href: url, target: "_blank", rel: "noopener noreferrer" }, t(lmdw ? "cellar.lmdw.open" : "cellar.source.open"), icon("ext-link", "icon--xs")),
-      update);
+      update, searchButton);
   }
 
   function referenceNotes() {

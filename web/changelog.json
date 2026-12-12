@@ -1,6 +1,16 @@
 {
   "entries": [
     {
+      "version": 67,
+      "date": "2026-12-12",
+      "items": [
+        { "kind": "new", "fr": "Cave : cherchez un spiritueux sur whisky.fr par son nom, sans copier l'adresse de sa fiche ; les résultats montrent la photo, la contenance et le degré.", "en": "Cellar: search whisky.fr for a spirit by name, without copying its page address; results show the photo, size and strength." },
+        { "kind": "new", "fr": "Après la lecture d'une étiquette de spiritueux, un bouton cherche sa fiche whisky.fr ; votre photo de l'étiquette est gardée.", "en": "After reading a spirit's label, a button finds its whisky.fr page; your label photo is kept." },
+        { "kind": "new", "fr": "Un spiritueux déjà en cave peut être relié à sa fiche whisky.fr depuis le bas de sa fiche.", "en": "A spirit already in the cellar can be linked to its whisky.fr page from the bottom of its entry." },
+        { "kind": "better", "fr": "Le serveur doit pouvoir joindre gateway.prod2.whisky.fr (recherche) et cdn.prod2.whisky.fr (miniatures).", "en": "The server must be able to reach gateway.prod2.whisky.fr (search) and cdn.prod2.whisky.fr (thumbnails).", "admin": true }
+      ]
+    },
+    {
       "version": 66,
       "date": "2026-12-12",
       "items": [

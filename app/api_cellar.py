@@ -6,7 +6,7 @@ from __future__ import annotations
 from datetime import date, datetime, timezone
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import cellar, grapeminds, importer, lmdw, openfoodfacts, pairing, photos, recipe_cellar, users, vision
@@ -125,6 +125,14 @@ class SettingsIn(Strict):
 class LmdwIn(Strict):
     household_id: int
     url: str = Field(max_length=1000)
+
+
+class LmdwSearchIn(Strict):
+    household_id: int
+    query: str = Field(default="", max_length=200)
+    producer: str = Field(default="", max_length=200)
+    name: str = Field(default="", max_length=200)
+    type: str = Field(default="", max_length=20)
 
 
 class LabelIn(Strict):
@@ -417,27 +425,55 @@ def read_lmdw(body: LmdwIn, request: Request, user_id: int = Depends(current_use
     return {"barcode": code, "item_id": None, "fields": fields, "origin": origin, "bottle": found["bottle"], "url": found["url"], "matches": matches}
 
 
+@router.post("/lmdw/search")
+def search_lmdw(body: LmdwSearchIn, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    """Fiches de whisky.fr trouvées par le nom tapé, ou par la marque et le nom d'une fiche
+    (puis la marque seule, puis le nom seul). Rien n'est enregistré."""
+    _run(lambda: cellar.require(conn, body.household_id, user_id, write=True))
+    try:
+        return lmdw.find(body.query, body.producer, body.name, body.type)
+    except lmdw.LmdwError as error:
+        refuse(error.code, error.status)
+
+
+@router.get("/lmdw/thumb")
+def lmdw_thumb(url: str = Query(max_length=1000), user_id: int = Depends(current_user_id)) -> Response:
+    """Miniature d'un résultat, récupérée par le serveur : le navigateur ne contacte pas whisky.fr."""
+    try:
+        content = lmdw.thumbnail(url)
+    except lmdw.LmdwError:
+        raise HTTPException(status_code=404) from None
+    return Response(content, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=86400"})
+
+
+class LmdwCheckIn(Strict):
+    url: str | None = Field(default=None, max_length=1000)
+
+
 class LmdwApplyIn(Strict):
-    fields: list[str] = Field(min_length=1, max_length=40)
+    fields: list[str] = Field(max_length=40)
     photo_id: str | None = Field(default=None, max_length=64)
+    # Fiche choisie après une recherche : elle est reliée à la bouteille.
+    url: str | None = Field(default=None, max_length=1000)
 
 
-def _lmdw_source(conn, item_id: int, user_id: int, day: str | None) -> tuple[dict, dict]:
-    """Fiche (accès en écriture) et fiche du site relue (cache d'un jour)."""
+def _lmdw_source(conn, item_id: int, user_id: int, day: str | None, url: str | None = None) -> tuple[dict, dict]:
+    """Fiche (accès en écriture) et fiche du site relue (cache d'un jour) : celle d'où vient
+    la bouteille, ou celle choisie après une recherche."""
     _run(lambda: cellar._item_access(conn, item_id, user_id, write=True))
     item = _item(conn, item_id, user_id, day)
     try:
-        found = lmdw.read(lmdw.check_url(item["details"].get("source_url") or ""))
+        found = lmdw.read(lmdw.check_url(url if url is not None else item["details"].get("source_url") or ""))
     except lmdw.LmdwError as error:
         refuse(error.code, error.status)
     return item, found
 
 
 @router.post("/items/{item_id}/lmdw/check")
-def check_lmdw(item_id: int, request: Request, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
-    """Relit la fiche du site d'où vient la bouteille et propose les champs qui diffèrent ;
-    rien n'est modifié. Une photo n'est proposée que si la fiche n'en a pas."""
-    item, found = _lmdw_source(conn, item_id, user_id, day)
+def check_lmdw(item_id: int, request: Request, body: LmdwCheckIn | None = None, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    """Relit la fiche du site d'où vient la bouteille (ou celle choisie) et propose les champs
+    qui diffèrent ; rien n'est modifié. Une photo n'est proposée que si la fiche n'en a pas."""
+    item, found = _lmdw_source(conn, item_id, user_id, day, body.url if body else None)
     result = lmdw.changes(item, found)
     if not item["photo_id"] and found["photo_url"]:
         try:
@@ -451,13 +487,18 @@ def check_lmdw(item_id: int, request: Request, day: str | None = DAY, user_id: i
 
 @router.post("/items/{item_id}/lmdw/apply")
 def apply_lmdw(item_id: int, body: LmdwApplyIn, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
-    """Reprend les champs cochés par la personne, avec la provenance « La Maison du Whisky »."""
-    item, found = _lmdw_source(conn, item_id, user_id, day)
+    """Reprend les champs cochés par la personne, avec la provenance « La Maison du Whisky ».
+    Avec `url` (fiche choisie après une recherche), la fiche est aussi reliée, même sans champ coché."""
+    if not body.fields and body.url is None:
+        refuse("lmdw_fields_invalid", 422)
+    item, found = _lmdw_source(conn, item_id, user_id, day, body.url)
     fields = [f for f in body.fields if f != "photo"]
     try:
         data, origin = lmdw.updated_values(item, found, fields)
     except lmdw.LmdwError as error:
         refuse(error.code, error.status)
+    if body.url is not None:
+        data["details"]["source_url"] = found["url"]
     if "photo" in body.fields:
         if item["photo_id"] or not body.photo_id:
             refuse("lmdw_fields_invalid", 422)

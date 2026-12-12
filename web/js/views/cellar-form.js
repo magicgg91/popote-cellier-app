@@ -12,6 +12,7 @@ import { todayIso } from "../recipe-ui.js";
 import { cameraAvailable, startScanner, validBarcode } from "../scanner.js";
 import { bottlesEditor } from "./cellar.js";
 import { grapeMindsSheet } from "./cellar-grapeminds.js";
+import { lmdwSearch } from "./cellar-lmdw.js";
 
 const TYPES = ["wine", "whisky", "rum", "gin", "other_spirit"];
 const COLORS = ["red", "white", "rose", "sparkling", "sweet", "orange"];
@@ -469,7 +470,7 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
     }
     return body;
   }
-  return { node, collect, showStatus: (text) => {
+  return { node, collect, identity: () => ({ name: controls.name.get(), producer: controls.producer.get(), type: values.type }), showStatus: (text) => {
     replaceChildren(status, h("p", {}, text));
     status.focus();
   } };
@@ -487,10 +488,12 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
   let scanner = null;
   onLeave(() => scanner?.stop());
 
-  function showDraft({ fields = {}, origin = {}, bottle = {}, barcode = null, matches = [], note = null }) {
+  function showDraft({ fields = {}, origin = {}, bottle = {}, barcode = null, matches = [], note = null, offer = false }) {
     scanner?.stop();
     const type = allowed.includes(fields.type) ? fields.type : allowed[0] ?? "wine";
     const form = itemForm({ mode: "new", household, places: data.places, draft: { ...fields, type }, origin, bottle, barcode, matches, toast });
+    // Étiquette d'un spiritueux : sa fiche whisky.fr peut être cherchée (photo de l'étiquette gardée).
+    const lmdwSlot = offer && type !== "wine" ? lmdwOffer(form, { photo_id: fields.photo_id ?? null, origin: origin.photo ?? null }) : null;
     const save = h("button", { type: "button", class: "btn btn--primary btn--block btn--lg" }, t("cellar.add.confirm"));
     save.addEventListener("click", async () => {
       save.disabled = true;
@@ -508,7 +511,7 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
         save.disabled = false;
       }
     });
-    replaceChildren(box, note, form.node, save, h("button", { type: "button", class: "btn btn--ghost btn--block", onClick: choose }, t("cellar.add.restart")));
+    replaceChildren(box, note, lmdwSlot, form.node, save, h("button", { type: "button", class: "btn btn--ghost btn--block", onClick: choose }, t("cellar.add.restart")));
     window.scrollTo(0, 0);
   }
 
@@ -520,7 +523,7 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
       const reader = result.reader === "house" ? t("cellar.label.reader.house") : result.service;
       const note = h("p", { class: "notice notice--success", role: "status" }, icon("check"),
         h("span", {}, t(result.fallback ? "cellar.label.read.fallback" : "cellar.label.read", { reader, seconds: Math.round(result.seconds) }), " ", t("cellar.label.check")));
-      showDraft({ fields: result.fields, origin: result.origin, bottle: result.bottle, matches: result.matches, note });
+      showDraft({ fields: result.fields, origin: result.origin, bottle: result.bottle, matches: result.matches, note, offer: true });
     } catch (error) {
       choose(cellarErrorText(error));
     }
@@ -575,7 +578,8 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
     replaceChildren(box, camera, form, h("button", { type: "button", class: "btn btn--ghost btn--block", onClick: () => choose() }, t("common.back")));
   }
 
-  async function lmdwFound(url) {
+  // `label` : photo de l'étiquette déjà prise (et sa provenance), gardée à la place de celle du site.
+  async function lmdwFound(url, label = null) {
     replaceChildren(box, h("p", { class: "loading muted", role: "status" }, t("cellar.lmdw.reading")));
     try {
       const result = await readLmdw(household.id, url);
@@ -584,30 +588,47 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
         location.hash = `#/cave/${result.item_id}?ajout=1`;
         return;
       }
+      const fields = { ...result.fields }, origin = { ...result.origin };
+      if (label?.photo_id) {
+        fields.photo_id = label.photo_id;
+        if (label.origin) origin.photo = label.origin;
+        else delete origin.photo;
+      }
       const note = h("p", { class: "notice notice--success", role: "status" }, icon("check"), h("span", {}, t("cellar.lmdw.read"), " ", t("cellar.label.check")));
-      showDraft({ fields: result.fields, origin: result.origin, bottle: result.bottle, barcode: result.barcode, matches: result.matches, note });
+      showDraft({ fields, origin, bottle: result.bottle, barcode: result.barcode, matches: result.matches, note });
     } catch (error) {
-      lmdwPanel(url, cellarErrorText(error));
+      if (label) choose(cellarErrorText(error));
+      else lmdwPanel(url, cellarErrorText(error));
     }
   }
 
+  // Chercher sur whisky.fr : un nom, ou l'adresse d'une fiche collée.
   function lmdwPanel(value = "", problem = "") {
-    const input = h("input", { class: "field", id: "lmdw-url", type: "url", inputmode: "url", autocomplete: "off", maxlength: "1000", placeholder: "https://www.whisky.fr/…", enterkeyhint: "go", value });
-    const alert = h("p", { class: "small warn-text", role: "alert" }, problem);
-    const form = h("form", { class: "card stack", novalidate: true },
-      h("label", { class: "label", for: "lmdw-url" }, t("cellar.lmdw.url")), input, alert,
-      h("button", { type: "submit", class: "btn btn--secondary btn--block" }, icon("link"), t("cellar.lmdw.read.action")));
-    form.addEventListener("submit", (event) => {
-      event.preventDefault();
-      const url = input.value.trim();
-      if (!/^https:\/\/(www\.)?whisky\.fr\/\S+\.html/.test(url)) {
-        alert.textContent = t("cellar.error.lmdw_url_invalid");
-        return;
-      }
-      lmdwFound(url);
-    });
-    replaceChildren(box, form, h("button", { type: "button", class: "btn btn--ghost btn--block", onClick: () => choose() }, t("common.back")));
-    input.focus();
+    const search = lmdwSearch({ household: household.id, query: value, onPick: (url) => lmdwFound(url) });
+    replaceChildren(box,
+      problem && h("p", { class: "notice notice--warn", role: "alert" }, problem),
+      h("div", { class: "card" }, search.node),
+      h("button", { type: "button", class: "btn btn--ghost btn--block", onClick: () => choose() }, t("common.back")));
+    search.focus();
+  }
+
+  // Après la lecture d'une étiquette de spiritueux : sur un bouton, chercher sa fiche sur whisky.fr.
+  function lmdwOffer(form, label) {
+    const slot = h("div", {});
+    const open = () => {
+      const { name, producer, type } = form.identity();
+      const search = lmdwSearch({
+        household: household.id, producer, name, type, auto: true, action: t("cellar.lmdw.search.take.short"),
+        onPick: (url) => lmdwFound(url, label),
+      });
+      replaceChildren(slot, h("section", { class: "card stack stack--sm", "aria-labelledby": "lmdw-offer" },
+        h("h2", { class: "card-title", id: "lmdw-offer" }, t("cellar.lmdw.offer.title")),
+        search.node,
+        h("button", { type: "button", class: "link-button", onClick: () => replaceChildren(slot) }, t("cellar.lmdw.offer.none"))));
+    };
+    replaceChildren(slot, h("button", { type: "button", class: "btn btn--soft btn--block" }, icon("search"), t("cellar.lmdw.search.button")));
+    slot.firstChild.addEventListener("click", open);
+    return slot;
   }
 
   function choose(problem = null) {
@@ -630,7 +651,7 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
       h("div", { class: "stack stack--sm" },
         way("camera", t("cellar.add.label"), vision.available ? t(vision.remote ? "cellar.add.label.remote" : "cellar.add.label.local", { service: vision.service }) : t("cellar.add.label.off"), () => photoInput.click(), !vision.available),
         way("barcode", t("cellar.add.barcode"), t("cellar.add.barcode.hint"), barcodePanel),
-        allowed.some((type) => type !== "wine") && way("link", t("cellar.add.lmdw"), t("cellar.add.lmdw.hint"), () => lmdwPanel()),
+        allowed.some((type) => type !== "wine") && way("search", t("cellar.add.lmdw"), t("cellar.add.lmdw.hint"), () => lmdwPanel()),
         way("pencil", t("cellar.add.manual"), null, () => showDraft({}))),
       photoInput,
     );
