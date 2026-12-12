@@ -199,6 +199,26 @@ def test_password_and_code_required(tmp_path):
         assert c.post(f"/api/mcp/requests/{request_id}/approve", json={**body, "password": "cuillere-en-bois-42"}).status_code == 200
 
 
+def test_oidc_session_confirms_by_oidc(tmp_path, monkeypatch):
+    from app import auth
+    from tests.test_auth import FakeOAuth, FakeOIDC, oidc_login, prod_settings, setup_admin
+
+    fake = FakeOIDC()
+    monkeypatch.setattr(auth.OidcClient, "get", lambda self, conn, sealer: FakeOAuth(fake))
+    settings = prod_settings(tmp_path, POPOTE_MCP="on", POPOTE_OIDC="on", POPOTE_OIDC_ISSUER="https://oidc.example")
+    with TestClient(create_app(settings), base_url="http://testserver") as c:
+        c.fake = fake
+        setup_admin(c)  # compte créé avec un mot de passe, puis relié au fournisseur
+        assert oidc_login(c, sub="s-1", preferred_username="camille") == "/"
+        client_id = register(c).json()["client_id"]
+        _, challenge = pkce()
+        request_id = authorize(c, client_id, challenge).headers["location"].rsplit("/", 1)[1]
+        shown = c.get(f"/api/mcp/requests/{request_id}").json()
+        assert shown["proof"] == "oidc" and shown["fresh"] is True
+        approved = c.post(f"/api/mcp/requests/{request_id}/approve", json={"access": "read", "modules": ["recipes"]})
+        assert approved.status_code == 200, approved.text
+
+
 def test_token_exchange_rules(client):
     client_id = register(client).json()["client_id"]
     verifier, challenge = pkce()

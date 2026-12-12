@@ -13,7 +13,7 @@ This door only exists if the administrator has opened it on your installation, a
    - **Read only**: it reads, searches and suggests; you make the changes;
    - **Read and write**: it can also add a recipe, plan a meal, mark a bottle opened or taken out, remove from or add to stock.
 5. Choose **what it sees**: Recipes, Plan, Cellar, Stock, among the modules you have. Stock and cellar follow your access in each household: it sees no more than you.
-6. Enter your password (and your two-factor code if it is on), then “Allow”. With an account that signs in through the identity provider, sign in again through it first.
+6. If you signed in with a password, enter it (and your two-factor code if it is on), then “Allow”. If you signed in through the identity provider, no password is asked: a sign-in from the last few minutes is enough, otherwise sign in again through it first.
 
 ![The Allow an AI assistant screen](images/assistants-autoriser.webp)
 

@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "version": 69,
+      "date": "2026-12-12",
+      "items": [
+        { "kind": "fix", "fr": "Assistants IA : connecté par le fournisseur d'identité, vous autorisez un assistant sans mot de passe, même si votre compte en a un.", "en": "AI assistants: signed in through the identity provider, you allow an assistant without a password, even if your account has one." }
+      ]
+    },
+    {
       "version": 68,
       "date": "2026-12-12",
       "items": [
