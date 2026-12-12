@@ -294,15 +294,15 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
   const spiritNotesBox = h("div", { class: "stack" }, ["nose", "palate", "finish"].map((key) => text(key, t(`cellar.field.${key}`), { rows: "2", maxlength: "1000" })));
   const spiritNotes = h(
     "details",
-    { class: "card stack", "data-for": "spirit" },
+    { class: "card stack cellar-form__texts", "data-for": "spirit" },
     h("summary", { class: "card-title" }, t("cellar.texts")),
     spiritNotesBox,
   );
   if (["nose", "palate", "finish", "description"].some((key) => initial[key])) spiritNotes.open = true;
-  const shared = h("section", { class: "card stack", "aria-label": t("cellar.field.pairings") }, text("pairings", t("cellar.field.pairings"), { maxlength: "600" }, t("cellar.field.list.hint")));
+  const shared = h("section", { class: "card stack cellar-form__shared", "aria-label": t("cellar.field.pairings") }, text("pairings", t("cellar.field.pairings"), { maxlength: "600" }, t("cellar.field.list.hint")));
   const notes = h(
     "details",
-    { class: "card stack", "data-for": "wine" },
+    { class: "card stack cellar-form__notes", "data-for": "wine" },
     h("summary", { class: "card-title" }, t("cellar.form.texts")),
     descriptionField,
     text("tasting_note", t("cellar.field.tasting_note"), { rows: "3", maxlength: "3000" }),
@@ -445,13 +445,15 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
     { class: "stack stack--lg" },
     status,
     matchBox,
-    identity,
-    wineDetails,
-    spiritDetails,
-    spiritNotes,
-    shared,
-    notes,
-    bottles && h("section", { class: "card stack", "aria-labelledby": "f-bottles" }, h("h2", { class: "card-title", id: "f-bottles" }, t("cellar.form.bottles")), bottles.node),
+    // Ordinateur : la fiche à gauche (et les bouteilles à l'ajout), les détails à droite ; une seule colonne sur téléphone.
+    h("div", { class: "cellar-form" },
+      // Téléphone : l'ordre d'origine revient par « order » (identité, détails, textes, accords, bouteilles).
+      h("div", { class: "cellar-form__col" }, identity, spiritNotes, notes),
+      h("div", { class: "cellar-form__col" },
+        wineDetails,
+        spiritDetails,
+        bottles && h("section", { class: "card stack cellar-form__bottles", "aria-labelledby": "f-bottles" }, h("h2", { class: "card-title", id: "f-bottles" }, t("cellar.form.bottles")), bottles.node),
+        shared)),
   );
 
   async function collect() {
@@ -487,7 +489,8 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
   if (!data.household || data.household.access !== "write") return [h("p", { class: "card empty" }, t("error.notfound"))];
   const household = data.household;
   const back = `#/cave?foyer=${household.id}`;
-  const box = h("div", { class: "stack stack--lg" });
+  // Ordinateur : la page est large pour le formulaire ; le choix et les étapes restent à largeur de lecture.
+  const box = h("div", { class: "stack stack--lg cellar-add" });
   const allowed = TYPES.filter((type) => (!household.types || household.types.includes(type)) && !data.hidden_types.includes(type));
   let scanner = null;
   onLeave(() => scanner?.stop());
@@ -498,7 +501,7 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
     const form = itemForm({ mode: "new", household, places: data.places, draft: { ...fields, type }, origin, bottle, barcode, matches, toast });
     // Étiquette d'un spiritueux : sa fiche whisky.fr peut être cherchée (photo de l'étiquette gardée).
     const lmdwSlot = offer && type !== "wine" ? lmdwOffer(form, { photo_id: fields.photo_id ?? null, origin: origin.photo ?? null }) : null;
-    const save = h("button", { type: "button", class: "btn btn--primary btn--block btn--lg" }, t("cellar.add.confirm"));
+    const save = h("button", { type: "button", class: "btn btn--primary btn--block btn--lg cellar-save" }, t("cellar.add.confirm"));
     save.addEventListener("click", async () => {
       save.disabled = true;
       const body = await form.collect();
@@ -515,7 +518,7 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
         save.disabled = false;
       }
     });
-    replaceChildren(box, note, lmdwSlot, form.node, save, h("button", { type: "button", class: "btn btn--ghost btn--block", onClick: choose }, t("cellar.add.restart")));
+    replaceChildren(box, note, lmdwSlot, form.node, save, h("button", { type: "button", class: "btn btn--ghost btn--block cellar-save", onClick: choose }, t("cellar.add.restart")));
     window.scrollTo(0, 0);
   }
 
@@ -672,7 +675,7 @@ export async function cellarEditView({ params, toast }) {
   const back = `#/cave/${item.id}`;
   if (item.household.access !== "write") return [head(itemTitle(item), back), h("p", { class: "card empty" }, t("error.notfound"))];
   const form = itemForm({ mode: "edit", household: item.household, places: item.places_list, draft: item, origin: item.provenance, toast });
-  const save = h("button", { type: "button", class: "btn btn--primary btn--block btn--lg" }, t("common.save"));
+  const save = h("button", { type: "button", class: "btn btn--primary btn--block btn--lg cellar-save" }, t("common.save"));
   save.addEventListener("click", async () => {
     save.disabled = true;
     const body = await form.collect();

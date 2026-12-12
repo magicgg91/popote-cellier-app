@@ -1,6 +1,15 @@
 {
   "entries": [
     {
+      "version": 74,
+      "date": "2026-12-12",
+      "items": [
+        { "kind": "better", "fr": "Cave sur ordinateur : bouton « Ajouter une bouteille » en haut de la page, filtres au-dessus de la liste, et la liste devient une table aux colonnes alignées (nom, pays, région, domaine ou marque, degré, garde, bouteilles).", "en": "Cellar on a computer: an “Add a bottle” button at the top of the page, filters above the list, and the list becomes a table with aligned columns (name, country, region, estate or brand, ABV, window, bottles)." },
+        { "kind": "better", "fr": "Cave : chaque ligne et chaque vignette montre le pays et le domaine ou la marque, puis la région et la garde d'un vin, ou le degré d'un spiritueux.", "en": "Cellar: each row and tile shows the country and the estate or brand, then a wine's region and window, or a spirit's ABV." },
+        { "kind": "better", "fr": "Cave sur ordinateur : formulaire d'ajout et de modification sur deux colonnes, plus large.", "en": "Cellar on a computer: a wider add and edit form, in two columns." }
+      ]
+    },
+    {
       "version": 73,
       "date": "2026-12-12",
       "items": [

@@ -8,9 +8,8 @@ An **entry** describes a wine of a given vintage, or a spirit (name, estate or b
 
 ![The cellar list](images/cave.webp)
 
-Entries are grouped by type (wines, whiskies, rums…). Each row shows the bottle's photo (or a drawn bottle if there is none), the name and vintage, a short line (for a wine, a dot of its colour and the colour in words, then the producer and region), the number of bottles in the cellar (“2 btl”) and, below, the status:
+Entries are grouped by type (wines, whiskies, rums…). Each row shows the bottle's photo (or a drawn bottle if there is none), the name and vintage, a short line (the country, then the estate, brand or distillery; for a wine, after a dot of its colour), the number of bottles in the cellar (“2 btl”), with an opened bottle's gauge next to it, and, below, a spirit's ABV, or a wine's region and its drinking window:
 
-- **Opened …**: a bottle is open, with its gauge next to the number;
 - **Too early**: before the “Drink from” year;
 - **Ready**: within its drinking window;
 - **Drink soon**: the end of the window is near (6 months before, by default);
@@ -24,7 +23,7 @@ Below “Search”, which finds a wine by name, producer, region or appellation,
 
 ![The cellar filters](images/cave-filtres.webp)
 
-On a computer, the filters stay in view in a column on the left, with the number of entries for each, and the list spans two columns.
+On a computer, the “Add a bottle” button is at the top of the page, the filters sit above the list as on a phone, and the list becomes a table with aligned columns: name, country, region, estate or brand, ABV, window and bottles. Tiles, more per row, show the same content as on a phone.
 
 ![The cellar on a computer](images/cave-ordinateur.webp)
 
@@ -34,14 +33,14 @@ On the home screen, the “Drink now” tile shows the bottles to open first (pa
 
 ## Adding a bottle
 
-The + button offers four ways:
+The + button (on a computer, “Add a bottle”) offers four ways:
 
 - **Label photo**: your phone offers to take a photo or pick one you already have (photo library, files). A vision model reads the label and fills in the entry (name, producer, vintage, appellation, colour…). Depending on your setting (Settings › Connections › AI reading), the photo is read by the house model, on the family server, or sent to your own AI service; the screen says so before the photo.
 - **Scan the barcode**: mostly useful for spirits; name and brand come from Open Food Facts when it knows them. A bottle already in the cellar opens its entry directly, on “Add bottles”.
 - **Search whisky.fr**: for a spirit, type its name (or paste the address of its page); Popote searches La Maison du Whisky's site and shows the pages found, with their photo, size and strength. Tap the right one: Popote reads the name, distillery, country, region, strength, age, category, bottler, peat, photo, description and tasting notes (nose, palate, finish). On the entry and in the form, the source is not repeated on every field: a single link to the page, at the very bottom of the entry. Next to it, “Update” reads the page again and offers what has changed or is missing (and the photo, if the entry has none): tick what you take. A field you have edited is not ticked by default.
 - **Enter by hand**: the name is enough; the rest can wait.
 
-At the top of the form, the camera adds or changes the photo and the red bin removes it; the type is picked on a single row (Wine, Whisky, Rum, Gin, Other).
+At the top of the form, the camera adds or changes the photo and the red bin removes it; the type is picked on a single row (Wine, Whisky, Rum, Gin, Other). On a computer, the form spans two columns: the bottle and its texts on the left; details, bottles and pairings on the right.
 
 After reading a spirit's label, the “Find its page on whisky.fr” button runs the search with the name and brand read. Tap “Use” on the right page: the draft takes its information and its photo (your label photo stays if the page has none). “None of these” closes the search. For a spirit already in the cellar without a whisky.fr page, the same link is at the bottom of its entry: choose the page, then tick what you take; with nothing ticked, “Link this page” only adds the link (and “Update” can read it again later).
 
