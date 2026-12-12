@@ -613,7 +613,8 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
   function choose(problem = null) {
     scanner?.stop();
     scanner = null;
-    const photoInput = h("input", { type: "file", accept: "image/*", capture: "environment", class: "visually-hidden", tabindex: "-1", "aria-hidden": "true" });
+    // Sans « capture » : le téléphone propose son menu photo (prendre une photo, ou en choisir une déjà prise).
+    const photoInput = h("input", { type: "file", accept: "image/*", class: "visually-hidden", tabindex: "-1", "aria-hidden": "true" });
     photoInput.addEventListener("change", () => {
       const file = photoInput.files?.[0];
       photoInput.value = "";

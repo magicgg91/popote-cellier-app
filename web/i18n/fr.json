@@ -958,7 +958,7 @@
   "common.saved": "Enregistré",
   "cellar.title": "Cave",
   "cellar.add": "Ajouter une bouteille",
-  "cellar.add.label": "Photographier l'étiquette",
+  "cellar.add.label": "Photo de l'étiquette",
   "cellar.add.label.local": "Lue sur le serveur de la famille.",
   "cellar.add.label.remote": "La photo peut être envoyée à {service}.",
   "cellar.add.label.off": "Lecture des étiquettes non réglée (réglages de la cave).",
