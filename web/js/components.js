@@ -30,6 +30,8 @@ export function fold(id, iconName, title) {
 // Groupe de boutons radio : un seul choix, flèches gauche et droite pour changer.
 function radioGroup(label, className, items, current, onChoose) {
   const group = h("div", { role: "radiogroup", "aria-label": label, class: className });
+  // Sans choix en cours, le premier reste joignable au clavier.
+  const reachable = items.some((item) => item.id === current) ? current : items[0]?.id;
   const buttons = items.map((item) =>
     h(
       "button",
@@ -37,7 +39,7 @@ function radioGroup(label, className, items, current, onChoose) {
         type: "button",
         role: "radio",
         "aria-checked": String(item.id === current),
-        tabindex: item.id === current ? "0" : "-1",
+        tabindex: item.id === reachable ? "0" : "-1",
         "data-value": item.id,
         "data-focus-key": `${label}:${item.id}`,
         "aria-label": item.ariaLabel,

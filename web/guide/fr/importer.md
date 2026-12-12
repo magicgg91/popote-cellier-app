@@ -20,7 +20,7 @@ Onglet « Photo », pour une recette de livre, une fiche manuscrite ou un PDF :
 
 - « Photographier » prend une page, « Choisir… » reprend des photos ou un PDF déjà sur l'appareil. Une photo par page, 4 pages au plus ; « + Page » ajoute la suivante, la croix retire une page.
 - Prenez les pages droites et nettes, texte bien lisible, puis « Lire la recette ». La lecture peut prendre jusqu'à une minute.
-- La lecture passe par le même service que les étiquettes de la cave : le modèle de la maison, votre propre service d'IA (Réglages › Connexions), ou l'un puis l'autre. La ligne sous les boutons dit lequel lira, et combien de lectures votre service a faites ce mois-ci : chaque import en compte une, dans le même plafond que la cave.
+- La lecture passe par le même service que les étiquettes de la cave : le modèle de la maison, votre propre service d'IA, ou l'un puis l'autre (Réglages › Connexions › Lecture par IA). La ligne sous les boutons dit lequel lira, et combien de lectures votre service a faites ce mois-ci : chaque import en compte une, dans le même plafond que la cave.
 - Un PDF qui contient du texte se lit même sans service de lecture. Un PDF scanné passe par ses images, comme des photos. Au-delà de 4 pages, seules les premières sont lues, et la relecture le dit.
 - Les pages ne deviennent pas la photo de la recette, et le PDF n'est pas gardé.
 

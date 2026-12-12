@@ -20,7 +20,7 @@ Recipes in English or French are both read: “2 cups flour”, “1 pinch of sa
 
 - “Camera” takes a page, “Choose…” picks photos or a PDF already on the device. One photo per page, 4 pages at most; “+ Page” adds the next one, the cross removes a page.
 - Take the pages straight and sharp, with readable text, then “Read the recipe”. Reading can take up to a minute.
-- Reading goes through the same service as cellar labels: the house model, your own AI service (Settings › Connections), or one then the other. The line under the buttons says which will read, and how many readings your service has done this month: each import counts as one, within the same limit as the cellar.
+- Reading goes through the same service as cellar labels: the house model, your own AI service, or one then the other (Settings › Connections › AI reading). The line under the buttons says which will read, and how many readings your service has done this month: each import counts as one, within the same limit as the cellar.
 - A PDF that contains text can be read even without a reading service. A scanned PDF goes through its images, like photos. Beyond 4 pages, only the first ones are read, and the review says so.
 - The pages do not become the recipe's photo, and the PDF is not kept.
 

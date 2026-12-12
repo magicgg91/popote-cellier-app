@@ -3,7 +3,7 @@
 import {
   addCellarBottles, addCellarTasting, applyWine, createHousehold, deleteCellarBottle, deleteCellarItem, deleteCellarTasting, getCellar, getCellarItem,
   getAiService, getCellarPlace, getCellarSettings, openCellarBottle, photoUrl, restoreCellarBottle, reviewCellarItem, saveCellarSettings, setCellarBottleLevel, setCellarRebuy, takeOutCellarBottle,
-  saveAiService, updateCellarBottle, updateCellarTasting,
+  updateCellarBottle, updateCellarTasting,
 } from "../api.js";
 import {
   attempt, categoryText, itemDot, itemRow, itemTitle, levelGauge, levelText, number, fieldOriginPill, parseNumber, placeText, slotText, sourceLine,
@@ -18,6 +18,7 @@ import { shareControls } from "../share.js";
 import { copyButton } from "../shopping.js";
 import { grapeMindsSheet } from "./cellar-grapeminds.js";
 import { lmdwUpdateSheet } from "./cellar-lmdw.js";
+import { readingStateText } from "./connections.js";
 
 const WINDOW_FILTERS = ["now", "ending", "early", "past"];
 // « ready » (prêtes, sans celles à boire vite) : seulement par l'adresse, depuis les statistiques.
@@ -1177,14 +1178,11 @@ export function bottleBody(bottle) {
 
 // --- Réglages de la cave (personnels)
 
-// Qui lit les étiquettes : un réglage de chacun, à côté des autres réglages personnels de la
-// cave. Le service d'IA lui-même (fournisseur, clé, plafond) reste dans Réglages › Connexions.
-const READING_CHOICES = ["house_first", "house", "mine"];
-
-// Réglages › Modules › Cave : types affichés, alerte, lecture des étiquettes. Les connexions
-// (service d'IA, GrapeMinds) restent dans Mon compte, les emplacements sur la liste de la cave.
+// Réglages › Modules › Cave : types affichés, alerte, et un lien vers la lecture par IA. Les
+// connexions (lecture par IA, GrapeMinds) sont dans Mon compte, les emplacements sur la liste de la cave.
 export async function cellarSettingsView({ profile, toast }) {
-  let [settings, ai] = await Promise.all([getCellarSettings(), getAiService()]);
+  const [first, ai] = await Promise.all([getCellarSettings(), getAiService()]);
+  let settings = first;
   const box = h("div", { class: "stack stack--lg" });
   const TYPES = ["wine", "whisky", "rum", "gin", "other_spirit"];
 
@@ -1194,61 +1192,18 @@ export async function cellarSettingsView({ profile, toast }) {
     draw();
   }
 
-  async function saveMode(mode) {
-    const next = await attempt(() => saveAiService({ mode }), toast);
-    if (next) {
-      ai = next;
-      toast(t("common.saved"));
-    }
-    draw();
-  }
-
-  // Un interrupteur, puis : le choix du lecteur s'il y en a deux (ou si le choix enregistré ne
-  // convient plus), une phrase s'il n'y en a qu'un, un avertissement s'il n'y en a aucun.
+  // Qui lit les étiquettes se règle dans Connexions › Lecture par IA (pour la cave et les
+  // recettes) : ici, une ligne qui le dit et y mène.
   function readingSection() {
-    const on = ai.mode !== "off";
-    const house = ai.house.configured;
-    const mine = ai.ready;
-    const service = ai.service_short || ai.service;
-    const choose = on && ((house && mine) || (ai.mode !== "house_first" && !ai.available));
-    let after = null;
-    if (on && !ai.available && !house && !mine) {
-      after = [
-        h("p", { class: "notice notice--warn", role: "status" }, t("vision.unavailable")),
-        h("a", { class: "btn btn--secondary btn--block", href: "#/reglages/connexions?ia" }, icon("link"), t("cellar.settings.reading.link")),
-        profile.user.is_admin && h("p", { class: "muted small section-help" }, h("a", { href: "#/reglages/comptes?onglet=reglages&modele" }, t("cellar.settings.reading.house_admin"))),
-      ];
-    } else if (choose) {
-      after = [
-        h("h3", { class: "label", id: "cs-who" }, t("cellar.settings.reading.who")),
-        h("div", { class: "stack stack--xs", role: "radiogroup", "aria-labelledby": "cs-who" }, READING_CHOICES.map((value) =>
-          h("label", { class: "option option--tall" },
-            h("input", { type: "radio", name: "v-mode", value, checked: ai.mode === value, "data-focus-key": `mode:${value}`, onChange: () => saveMode(value) }),
-            h("span", { class: "row__main row__main--col" },
-              h("span", { class: "row__title" }, t(`vision.mode.${value}`, { service })),
-              h("span", { class: "muted small" }, t(`vision.mode.${value}.hint`, { service })))))),
-        !ai.available && h("p", { class: "notice notice--warn", role: "status" }, t(ai.mode === "house" ? "cellar.settings.reading.no_house" : "cellar.settings.reading.no_service")),
-        house && h("p", { class: "muted small section-help" }, t("vision.house.on", { model: ai.house.model })),
-      ];
-    } else if (on) {
-      after = h("p", { class: "muted small section-help" }, house
-        ? t("cellar.settings.reading.by_house", { model: ai.house.model })
-        : t("cellar.settings.reading.by_service", { service }));
-    }
     return h(
       "section",
       { class: "stack stack--sm", "aria-labelledby": "cs-label" },
       h("h2", { class: "section-title", id: "cs-label" }, t("cellar.settings.reading")),
-      h("div", { class: "group" },
-        h("div", { class: "row" },
-          h("span", { class: "row__main row__main--col" },
-            h("span", { class: "row__title", id: "cs-read" }, t("cellar.settings.reading.switch")),
-            h("span", { class: "muted small" }, t(on ? "cellar.settings.reading.switch.hint" : "vision.mode.off.hint"))),
-          h("button", {
-            type: "button", role: "switch", class: "switch", "aria-checked": String(on), "aria-labelledby": "cs-read",
-            "data-focus-key": "reading", onClick: () => saveMode(on ? "off" : "house_first"),
-          }))),
-      after,
+      h("div", { class: "group" }, h("a", { class: "row row--link", href: "#/reglages/connexions?ia" },
+        h("span", { class: "module-icon module-icon--on" }, icon("camera")),
+        h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, t("reading.title")), h("span", { class: "muted small" }, readingStateText(ai))),
+        icon("chev-r", "muted"))),
+      h("p", { class: "muted small section-help" }, t("cellar.settings.reading.help")),
     );
   }
 

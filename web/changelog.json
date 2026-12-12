@@ -1,6 +1,15 @@
 {
   "entries": [
     {
+      "version": 66,
+      "date": "2026-12-12",
+      "items": [
+        { "kind": "better", "fr": "Un seul bloc « Lecture par IA » dans Réglages › Connexions : qui lit vos photos et votre service d'IA, au même endroit.", "en": "A single “AI reading” block in Settings › Connections: who reads your photos and your AI service, in one place." },
+        { "kind": "new", "fr": "Nouveau choix « Personne » pour ne faire lire aucune photo ; il remplace l'interrupteur des réglages de la cave.", "en": "New “Nobody” choice to have no photo read; it replaces the switch in the cellar settings." },
+        { "kind": "better", "fr": "Le modèle de la maison se règle maintenant dans Connexions › Lecture par IA.", "en": "The house model is now set in Connections › AI reading.", "admin": true }
+      ]
+    },
+    {
       "version": 65,
       "date": "2026-12-12",
       "items": [
