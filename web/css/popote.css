@@ -1046,6 +1046,13 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 34px; 
 .product-photo__img { width: 88px; height: 88px; object-fit: cover; border-radius: var(--radius-md); background: var(--color-neutral-soft); flex: none; }
 .product-photo__actions { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .product-photo__actions .label-row { margin: 0; }
+.product-photo__buttons { display: flex; gap: var(--space-1); }
+/* Boutons-icônes de la photo : changer (teinte d'accent), retirer (rouge, cadré). */
+.icon-btn--accent-soft { background: var(--color-accent-soft); color: var(--color-accent-ink); box-shadow: none; }
+.icon-btn--danger { background: var(--color-surface); border: 1px solid var(--color-danger-ink); color: var(--color-danger-ink); box-shadow: none; }
+/* Choix segmenté serré (type de bouteille) : cinq choix sur une rangée de téléphone. */
+.segmented--compact { gap: 2px; padding: 3px; }
+.segmented--compact button { padding: 0 2px; font-size: var(--text-sm); }
 
 /* Saisie rapide : une ligne par produit lu, quantité à gauche. */
 .quick-text { min-height: 7rem; font-family: inherit; line-height: 1.5; }

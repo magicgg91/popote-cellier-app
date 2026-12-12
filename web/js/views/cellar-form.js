@@ -6,7 +6,7 @@ import {
 } from "../api.js";
 import { GIN_STYLES, attempt, cellarErrorText, fieldOriginPill, itemTitle, parseNumber } from "../cellar-ui.js";
 import { h, icon, replaceChildren } from "../dom.js";
-import { selectBox } from "../components.js";
+import { segmentedChoice, selectBox } from "../components.js";
 import { t } from "../i18n.js";
 import { todayIso } from "../recipe-ui.js";
 import { cameraAvailable, startScanner, validBarcode } from "../scanner.js";
@@ -199,30 +199,35 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
       values.photo_id ? h("img", { class: "product-photo__img", src: photoUrl(values.photo_id, "thumb"), alt: "" }) : h("div", { class: "product-photo__img cellar-photo--empty", "aria-hidden": "true" }, icon("bottle", "icon--lg")),
       h("div", { class: "product-photo__actions" },
         h("div", { class: "label-row" }, h("p", { class: "label" }, t("cellar.photo")), pills.photo),
-        h("div", { class: "filter-row" },
-          h("button", { type: "button", class: "btn btn--soft btn--fit", onClick: () => photoInput.click() }, icon("camera"), t(values.photo_id ? "stock.photo.change" : "stock.photo.add")),
-          values.photo_id && h("button", { type: "button", class: "btn btn--ghost btn--fit", onClick: () => {
+        h("div", { class: "product-photo__buttons" },
+          h("button", { type: "button", class: "icon-btn icon-btn--accent-soft", "aria-label": t(values.photo_id ? "cellar.photo.change" : "stock.photo.add"), onClick: () => photoInput.click() }, icon("camera")),
+          values.photo_id && h("button", { type: "button", class: "icon-btn icon-btn--danger", "aria-label": t("cellar.photo.remove"), onClick: () => {
             values.photo_id = null;
             drawPhoto();
-          } }, t("stock.photo.remove")))),
+          } }, icon("trash")))),
       photoInput,
     );
     refreshPill("photo");
   }
 
-  // Type : choisi à l'ajout seulement (les détails en dépendent).
-  const typeRow = h("div", { class: "filter-row filter-row--wrap", role: "radiogroup", "aria-label": t("cellar.field.type") });
-  const drawTypes = () => replaceChildren(typeRow, TYPES.map((type) =>
-    h("button", {
-      type: "button", role: "radio", class: "filter-chip filter-chip--tap", "aria-checked": String(values.type === type),
-      onClick: () => {
-        values.type = type;
-        drawTypes();
-        showSections();
-        for (const key of Object.keys(pills)) refreshPill(key);
-        onTypeChange?.(type);
-      },
-    }, t(`cellar.type.${type}`))));
+  // Type : choisi à l'ajout seulement (les détails en dépendent), sur une seule rangée.
+  const typeRow = segmentedChoice(
+    t("cellar.field.type"),
+    TYPES.map((type) => ({ id: type, content: t(`cellar.type.short.${type}`) })),
+    values.type,
+    (type) => {
+      values.type = type;
+      for (const button of typeRow.querySelectorAll("button")) {
+        const checked = button.dataset.value === type;
+        button.setAttribute("aria-checked", String(checked));
+        button.tabIndex = checked ? 0 : -1;
+      }
+      showSections();
+      for (const key of Object.keys(pills)) refreshPill(key);
+      onTypeChange?.(type);
+    },
+  );
+  typeRow.classList.add("segmented--compact");
 
   const producerLabel = h("span");
   const identity = h(
@@ -431,7 +436,6 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
   );
 
   for (const key of Object.keys(controls)) imported[key] = controls[key].get();
-  drawTypes();
   drawPhoto();
   showSections();
   for (const key of Object.keys(pills)) refreshPill(key);

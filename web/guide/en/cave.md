@@ -41,6 +41,8 @@ The + button offers four ways:
 - **Search whisky.fr**: for a spirit, type its name (or paste the address of its page); Popote searches La Maison du Whisky's site and shows the pages found, with their photo, size and strength. Tap the right one: Popote reads the name, distillery, country, region, strength, age, category, bottler, peat, photo, description and tasting notes (nose, palate, finish). On the entry and in the form, the source is not repeated on every field: a single link to the page, at the very bottom of the entry. Next to it, “Update” reads the page again and offers what has changed or is missing (and the photo, if the entry has none): tick what you take. A field you have edited is not ticked by default.
 - **Enter by hand**: the name is enough; the rest can wait.
 
+At the top of the form, the camera adds or changes the photo and the red bin removes it; the type is picked on a single row (Wine, Whisky, Rum, Gin, Other).
+
 After reading a spirit's label, the “Find its page on whisky.fr” button runs the search with the name and brand read. Tap “Use” on the right page: the draft takes its information and its photo (your label photo stays if the page has none). “None of these” closes the search. For a spirit already in the cellar without a whisky.fr page, the same link is at the bottom of its entry: choose the page, then tick what you take; with nothing ticked, “Link this page” only adds the link (and “Update” can read it again later).
 
 ![The whisky.fr pages offered after a label](images/whisky-fr-recherche.webp)

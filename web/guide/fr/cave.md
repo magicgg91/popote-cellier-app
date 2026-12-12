@@ -41,6 +41,8 @@ Le bouton + propose quatre façons :
 - **Chercher sur whisky.fr** : pour un spiritueux, tapez son nom (ou collez l'adresse de sa page) ; Popote cherche sur le site de La Maison du Whisky et montre les fiches trouvées, avec leur photo, leur contenance et leur degré. Touchez la bonne : Popote lit le nom, la distillerie, le pays, la région, le degré, l'âge, la catégorie, l'embouteilleur, la tourbe, la photo, la description et les notes de dégustation (nez, bouche, finale). Sur la fiche et dans le formulaire, la source n'est pas répétée à chaque champ : un seul lien vers la page, tout en bas de la fiche. À côté, « Mettre à jour » relit la page et propose ce qui a changé ou manque (et la photo, si la fiche n'en a pas) : cochez ce que vous reprenez. Un champ que vous avez modifié n'est pas coché d'office.
 - **Saisir à la main** : le nom suffit ; le reste peut attendre.
 
+En haut du formulaire, l'appareil photo ajoute ou change la photo, la corbeille rouge la retire ; le type se choisit sur une seule rangée (Vin, Whisky, Rhum, Gin, Autre).
+
 Après la lecture de l'étiquette d'un spiritueux, le bouton « Chercher sa fiche sur whisky.fr » lance la recherche avec le nom et la marque lus. Touchez « Reprendre » sur la bonne fiche : le brouillon prend ses informations et sa photo (votre photo de l'étiquette reste si la fiche n'en a pas). « Aucune ne correspond » referme la recherche. Pour un spiritueux déjà en cave sans fiche whisky.fr, le même lien est en bas de sa fiche : choisissez la page, puis cochez ce que vous reprenez ; sans rien cocher, « Relier cette fiche » ajoute seulement le lien (et « Mettre à jour » pourra la relire plus tard).
 
 ![Les fiches whisky.fr proposées après une étiquette](images/whisky-fr-recherche.webp)
