@@ -119,11 +119,12 @@ export function itemThumb(item, className) {
 }
 
 // « ● Rouge · Domaine · Région » : la pastille seulement pour un vin, avec sa couleur en toutes lettres.
-function itemMeta(item, { where = null, showType = false } = {}) {
+// slots : cases d'un casier (« B3, B4 »), en tête pour rester visibles.
+function itemMeta(item, { where = null, showType = false, slots = null } = {}) {
   const kind = item.type === "wine"
     ? (item.color ? t(`cellar.color.short.${item.color}`) : showType && t("cellar.type.wine"))
     : (showType || item.type === "other_spirit") && typeText(item);
-  const parts = [kind, item.producer, item.region, where?.length ? where.join(", ") : null].filter(Boolean);
+  const parts = [slots?.length ? slots.join(", ") : null, kind, item.producer, item.region, where?.length ? where.join(", ") : null].filter(Boolean);
   return h("span", { class: "muted small cellar-meta" },
     item.type === "wine" && item.color && itemDot(item),
     h("span", { class: "cellar-meta__text" }, parts.join(" · ")));
@@ -144,22 +145,25 @@ function countBadge(item, className) {
 }
 
 // Une ligne de fiche : liste de la cave, recherche globale, « À racheter ».
-export function itemRow(item, { where = null, showType = false } = {}) {
+// Avec onClick, la ligne est un bouton (choisir une bouteille à déplacer dans un casier).
+export function itemRow(item, { where = null, showType = false, slots = null, onClick = null, pressed = false } = {}) {
   const open = firstOpen(item);
   return h(
-    "a",
-    { class: "row row--link cellar-row", href: `#/cave/${item.id}` },
+    onClick ? "button" : "a",
+    onClick
+      ? { type: "button", class: `row row--link row--button cellar-row${pressed ? " row--selected" : ""}`, "aria-pressed": String(pressed), onClick }
+      : { class: "row row--link cellar-row", href: `#/cave/${item.id}` },
     itemThumb(item, "cellar-thumb"),
     h("span", { class: "row__main row__main--col cellar-row__main" },
       h("span", { class: "row__title cellar-row__title" }, itemTitle(item)),
-      itemMeta(item, { where, showType }),
+      itemMeta(item, { where, showType, slots }),
       itemState(item)),
     h("span", { class: "cellar-row__end" }, countBadge(item, "cellar-count"), item.count > 0 && open?.level && levelGauge(open.level, { label: false })),
   );
 }
 
 // Une vignette : photo en grand, nombre de bouteilles et niveau par-dessus.
-export function itemTile(item) {
+export function itemTile(item, { showType = false } = {}) {
   const open = firstOpen(item);
   return h(
     "a",
@@ -169,7 +173,7 @@ export function itemTile(item) {
       countBadge(item, "cellar-tile__count"),
       item.count > 0 && open?.level && h("span", { class: "cellar-tile__level" }, levelGauge(open.level, { label: false }))),
     h("span", { class: "cellar-tile__name" }, itemTitle(item)),
-    itemMeta(item),
+    itemMeta(item, { showType }),
     itemState(item),
   );
 }

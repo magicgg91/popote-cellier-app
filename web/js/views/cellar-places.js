@@ -4,12 +4,12 @@
 import {
   addCellarPlace, deleteCellarPlace, getCellar, getCellarItem, getCellarPlace, getCellarPlaces, swapCellarBottles, updateCellarBottle, updateCellarPlace,
 } from "../api.js";
-import { attempt, cellarErrorText, itemTitle, levelGauge, levelText, slotText, typeText } from "../cellar-ui.js";
+import { attempt, cellarErrorText, itemRow, itemTile, itemTitle, levelText, slotText } from "../cellar-ui.js";
 import { segmentedChoice } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
 import { confirmAction, sheet, todayIso } from "../recipe-ui.js";
-import { bottleBody } from "./cellar.js";
+import { bottleBody, savedView, saveView } from "./cellar.js";
 
 const KINDS = ["grid", "shelf", "box"];
 
@@ -139,6 +139,21 @@ export async function cellarPlaceView({ params, query, toast }) {
   const box = h("div", { class: "stack stack--lg" });
   const titleNode = h("h1", { class: "title" });
   const kicker = h("p", { class: "muted small" });
+  // Même vue que la liste de la cave (lignes ou vignettes), même réglage de l'appareil.
+  let view = savedView();
+  const viewButton = h("button", { type: "button", class: "icon-btn" });
+  function drawViewButton() {
+    const next = view === "grid" ? "list" : "grid";
+    replaceChildren(viewButton, icon(next));
+    viewButton.setAttribute("aria-label", t(`cellar.view.${next}`));
+  }
+  viewButton.addEventListener("click", () => {
+    view = view === "grid" ? "list" : "grid";
+    saveView(view);
+    drawViewButton();
+    draw();
+  });
+  drawViewButton();
   const live = h("p", { class: "visually-hidden", "aria-live": "polite" });
   const back = `#/cave/emplacements?foyer=${data.place.household_id}`;
   // Bouteille sélectionnée (à déplacer) ; venue de la fiche : ?deplacer=<id>.
@@ -239,27 +254,49 @@ export async function cellarPlaceView({ params, query, toast }) {
     );
   }
 
+  // Bouteilles regroupées par fiche, dans l'ordre des cases : une ligne par vin, comme dans la cave.
+  function itemsOf(bottles) {
+    const byItem = new Map();
+    for (const b of bottles) {
+      let item = byItem.get(b.item_id);
+      if (!item) {
+        item = {
+          id: b.item_id, type: b.type, subtype: b.subtype, name: b.name, vintage: b.vintage, producer: b.producer,
+          region: b.region, color: b.color, photo_id: b.photo_id, window: b.window, count: 0, open_bottles: [], slots: [], bottle: b.id,
+        };
+        byItem.set(b.item_id, item);
+      }
+      item.count += 1;
+      if (b.status === "opened") item.open_bottles.push({ opened_on: b.opened_on, level: b.level });
+      if (b.slot_row != null) item.slots.push(slotText(b.slot_row, b.slot_col));
+    }
+    return [...byItem.values()];
+  }
+
+  function listOf(items, { movable = false } = {}) {
+    if (view === "grid" && !movable) return h("div", { class: "cellar-grid" }, items.map((item) => itemTile(item, { showType: true })));
+    return h("div", { class: "group cellar-list" }, items.map((item) => {
+      if (!movable) return itemRow(item, { slots: item.slots, showType: true });
+      // Sans case, dans un casier : toucher la ligne choisit la bouteille à ranger.
+      return itemRow(item, { showType: true, pressed: item.bottle === selected, onClick: () => {
+        selected = item.bottle === selected ? null : item.bottle;
+        draw();
+      } });
+    }));
+  }
+
   function draw() {
     const focused = document.activeElement?.dataset?.focusKey;
     const { place } = data;
-    titleNode.textContent = place.name;
+    const shown = data.bottles.filter((b) => !b.hidden);
+    titleNode.replaceChildren(place.name, shown.length > 0 ? " " : "", shown.length > 0 ? h("span", { class: "muted small cellar-head__total" }, t(shown.length === 1 ? "cellar.total.one" : "cellar.total.other", { n: shown.length })) : "");
     kicker.textContent = place.room;
     document.title = `${place.name} · ${t("app.name")}`;
-    const loose = data.bottles.filter((b) => b.slot_row == null && !b.hidden);
-    const listRow = (bottle) => {
-      const content = [
-        h("span", { class: `wine-dot wine-dot--${bottle.type === "wine" ? bottle.color || "unknown" : "spirit"}`, "aria-hidden": "true" }),
-        h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, itemTitle(bottle)), h("span", { class: "muted small" }, [typeText(bottle), bottle.producer, bottle.status === "opened" && t("cellar.bottle.opened")].filter(Boolean).join(" · "))),
-        bottle.status === "opened" && bottle.level && levelGauge(bottle.level),
-      ];
-      if (place.kind === "grid" && canMove()) {
-        return h("button", { type: "button", class: `row row--link row--button${bottle.id === selected ? " row--selected" : ""}`, "aria-pressed": String(bottle.id === selected), onClick: () => {
-          selected = bottle.id === selected ? null : bottle.id;
-          draw();
-        } }, content);
-      }
-      return h("a", { class: "row row--link", href: `#/cave/${bottle.item_id}` }, content, icon("chev-r", "muted"));
-    };
+    viewButton.hidden = shown.length === 0;
+    const inSlots = shown.filter((b) => b.slot_row != null);
+    const loose = shown.filter((b) => b.slot_row == null);
+    // Une bouteille sans case se range une à une : pas de regroupement par fiche.
+    const looseItems = place.kind === "grid" && canMove() ? loose.map((b) => itemsOf([b])[0]) : itemsOf(loose);
     replaceChildren(
       box,
       place.kind === "grid" && [
@@ -274,10 +311,13 @@ export async function cellarPlaceView({ params, query, toast }) {
               Array.from({ length: place.cols }, (_, c) => cell(r + 1, c + 1)),
             ]))),
         h("p", { class: "muted small" }, t("cellar.place.grid.count", { n: data.bottles.filter((b) => b.slot_row != null).length, total: place.rows * place.cols })),
+        inSlots.length > 0 && h("section", { class: "stack stack--sm" },
+          h("h2", { class: "group-name" }, t("cellar.place.in_grid", { n: inSlots.length })),
+          listOf(itemsOf(inSlots))),
       ],
       loose.length > 0 && h("section", { class: "stack stack--sm" },
-        h("h2", { class: "section-title" }, place.kind === "grid" ? t("cellar.place.loose", { n: loose.length }) : t("cellar.place.bottles", { n: loose.length })),
-        h("div", { class: "group" }, loose.map(listRow))),
+        place.kind === "grid" && h("h2", { class: "group-name" }, t("cellar.place.loose", { n: loose.length })),
+        listOf(looseItems, { movable: place.kind === "grid" && canMove() })),
       place.kind !== "grid" && loose.length === 0 && h("p", { class: "card empty" }, t("cellar.place.empty")),
     );
     if (focused) box.querySelector(`[data-focus-key="${CSS.escape(focused)}"]`)?.focus();
@@ -288,10 +328,11 @@ export async function cellarPlaceView({ params, query, toast }) {
   return [
     h(
       "header",
-      { class: "page-head" },
+      { class: "page-head cellar-head" },
       h("a", { class: "icon-btn icon-btn--flat", href: back, "aria-label": t("common.back") }, icon("chev-l")),
       h("div", { class: "page-head__text" }, kicker, titleNode),
-      data.manage && h("button", { type: "button", class: "icon-btn icon-btn--flat", "aria-label": t("cellar.place.edit"), onClick: () => placeSheet({
+      viewButton,
+      data.manage && h("button", { type: "button", class: "icon-btn", "aria-label": t("cellar.place.edit"), onClick: () => placeSheet({
         household: data.place.household_id, place: data.place, rooms, toast,
         onSaved: async (_next, deleted) => {
           if (deleted) {

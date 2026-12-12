@@ -94,7 +94,7 @@ const VIEW_KEY = "popote.cellar.view";
 // Assez large pour les filtres en colonne à gauche.
 const SIDE_FILTERS = matchMedia("(min-width: 1024px)");
 
-function savedView() {
+export function savedView() {
   try {
     return localStorage.getItem(VIEW_KEY) === "grid" ? "grid" : "list";
   } catch {
@@ -102,7 +102,7 @@ function savedView() {
   }
 }
 
-function saveView(view) {
+export function saveView(view) {
   try {
     localStorage.setItem(VIEW_KEY, view);
   } catch {

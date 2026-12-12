@@ -105,6 +105,19 @@ def test_bottles_and_slots(conn, home):
     assert cells == {(1, 2): first, (2, 3): second}
 
 
+def test_place_lists_what_the_cellar_list_shows(conn, home):
+    """La page d'un emplacement montre les mêmes lignes que la cave : région, photo, garde, entamée."""
+    hid, p = home
+    shelf = cellar.add_place(conn, hid, p["Alix"], {"room": "Salon", "name": "Vitrine", "kind": "shelf"})
+    item = wine(conn, hid, p["Alix"], region="Loire", subtype="", details={"color": "white", "drink_from": 2024, "drink_until": 2030},
+                bottles=[{"place_id": shelf}, {"place_id": shelf}])
+    bottle = cellar.item(conn, item, p["Alix"], TODAY)["bottles"][0]["id"]
+    cellar.open_bottle(conn, bottle, p["Alix"], TODAY)
+    rows = cellar.place(conn, shelf, p["Alix"], TODAY)["bottles"]
+    assert {(b["region"], b["window"], b["photo_id"]) for b in rows} == {("Loire", "ready", None)}
+    assert sorted((b["status"], b["opened_on"]) for b in rows) == [("cellar", None), ("opened", TODAY.isoformat())]
+
+
 def test_gift_bottles(conn, home):
     hid, p = home
     item = wine(conn, hid, p["Alix"], bottles=[

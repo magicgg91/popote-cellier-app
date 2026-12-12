@@ -1356,6 +1356,7 @@
   "cellar.place.delete.text": "Ses bouteilles restent en cave, sans emplacement.",
   "cellar.place.empty": "Aucune bouteille ici.",
   "cellar.place.bottles": "Bouteilles ({n})",
+  "cellar.place.in_grid": "Dans le casier ({n})",
   "cellar.place.loose": "Sans case ({n})",
   "cellar.place.no_slot": "sans case",
   "cellar.place.hidden": "Case occupée",

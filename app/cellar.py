@@ -670,11 +670,14 @@ def provenance(conn: sqlite3.Connection, item_id: int) -> dict[str, dict]:
     }
 
 
-def place(conn: sqlite3.Connection, place_id: int, user_id: int) -> dict:
+def place(conn: sqlite3.Connection, place_id: int, user_id: int, today: date | None = None) -> dict:
     """Un emplacement et ce qu'il contient : cases occupées d'une grille, bouteilles sans case."""
     row, access = _place_row(conn, place_id, user_id)
+    alert_months = settings(conn, user_id)["alert_months"]
+    today = today or date.today()
     bottles = conn.execute(
-        "SELECT b.id, b.item_id, b.slot_row, b.slot_col, b.status, b.level, b.volume_ml, i.type, i.name, i.vintage, i.producer, i.details"
+        "SELECT b.id, b.item_id, b.slot_row, b.slot_col, b.status, b.level, b.volume_ml, b.opened_on,"
+        " i.type, i.subtype, i.name, i.vintage, i.producer, i.region, i.photo_id, i.details"
         " FROM cellar_bottles b JOIN cellar_items i ON i.id = b.item_id"
         " WHERE b.place_id = ? AND b.status IN ('cellar', 'opened') ORDER BY b.slot_row, b.slot_col, fold(i.name), b.id",
         (place_id,),
@@ -687,8 +690,12 @@ def place(conn: sqlite3.Connection, place_id: int, user_id: int) -> dict:
             continue
         details = json.loads(b["details"])
         shown.append({
-            **{k: b[k] for k in ("id", "item_id", "slot_row", "slot_col", "status", "level", "volume_ml", "type", "name", "vintage", "producer")},
+            **{k: b[k] for k in (
+                "id", "item_id", "slot_row", "slot_col", "status", "level", "volume_ml", "opened_on",
+                "type", "subtype", "name", "vintage", "producer", "region", "photo_id",
+            )},
             "color": details.get("color"),
+            "window": _now_status(details, today, alert_months),
             "hidden": False,
         })
     return {

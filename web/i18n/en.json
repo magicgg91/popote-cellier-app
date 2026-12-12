@@ -1356,6 +1356,7 @@
   "cellar.place.delete.text": "Its bottles stay in the cellar, with no place.",
   "cellar.place.empty": "No bottle here.",
   "cellar.place.bottles": "Bottles ({n})",
+  "cellar.place.in_grid": "In the rack ({n})",
   "cellar.place.loose": "No slot ({n})",
   "cellar.place.no_slot": "no slot",
   "cellar.place.hidden": "Slot taken",
