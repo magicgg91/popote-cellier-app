@@ -257,11 +257,34 @@ async function aiFold(toast, cellarOn) {
 // à tous les comptes, sans clé. Réglé ici plutôt que dans le fichier compose ; une valeur posée
 // par l'environnement sert tant que rien n'est enregistré ici. Un bloc repliable, comme ceux de
 // Connexions : fermé, il dit si le modèle est réglé.
+// Au-delà, l'essai sur une petite image annonce une lecture d'étiquette pénible.
+const SLOW_TRIAL = 30;
+
 export async function houseModelFold({ toast }) {
   const house = fold("a-house", "camera", t("house.title"));
   let home = await getHouseModel();
   const box = house.body;
   const problem = h("div", { class: "form-errors", role: "alert", tabindex: "-1" });
+
+  // Résultat du dernier test : le serveur, le modèle, puis l'essai de lecture et son temps.
+  const tested = h("div", { class: "stack stack--xs", role: "status" });
+  let lastTest = [];
+
+  function testText(result) {
+    const trial = result.trial;
+    if (!result.model_found) {
+      const base = result.model.split(":")[0];
+      const similar = (result.models ?? []).filter((name) => name.split(":")[0] === base);
+      return [t("house.test.no_model", { model: result.model }), similar.length && t("house.test.similar", { names: similar.join(", ") })].filter(Boolean);
+    }
+    if (!trial?.ok) {
+      const reason = t(`vision.cause.${trial?.code}`, trial ?? {});
+      return [t("house.test.trial_failed", { model: result.model, reason: reason.startsWith("vision.cause.") ? t("vision.cause.vision_local_failed") : reason })];
+    }
+    const lines = [t("house.test.read", { model: result.model, seconds: number(trial.seconds), text: trial.text })];
+    if (trial.seconds > SLOW_TRIAL) lines.push(t("house.test.slow"));
+    return lines;
+  }
 
   async function run(action, message) {
     replaceChildren(problem);
@@ -277,6 +300,7 @@ export async function houseModelFold({ toast }) {
   }
 
   function draw() {
+    tested.replaceChildren(...lastTest.map((line) => h("p", { class: "small" }, line)));
     const url = h("input", { class: "field", id: "h-url", type: "url", inputmode: "url", autocomplete: "off", spellcheck: "false", maxlength: "300", value: home.url, placeholder: "http://ollama:11434" });
     const model = h("input", { class: "field", id: "h-model", autocomplete: "off", spellcheck: "false", maxlength: "120", value: home.model });
     const save = h("button", { type: "submit", class: "btn btn--primary btn--fit" }, t("common.save"));
@@ -298,12 +322,14 @@ export async function houseModelFold({ toast }) {
       home.checked_at && h("p", { class: "muted small" }, t("connections.gm.checked", { date: longDay(home.checked_at) })),
       problem,
       form,
+      tested,
       home.configured && h("div", { class: "row-actions row-actions--wrap" },
         h("button", { type: "button", class: "btn btn--secondary btn--fit", onClick: async (event) => {
           const button = event.currentTarget;
           button.disabled = true;
-          const result = await run(testHouseModel, (r) => t(r.model_found ? "house.test.ok" : "house.test.no_model", { model: r.model }));
-          if (result) { home = result; draw(); } else button.disabled = false;
+          replaceChildren(tested, t("house.test.running"));
+          const result = await run(testHouseModel);
+          if (result) { home = result; lastTest = testText(result); draw(); } else { replaceChildren(tested); button.disabled = false; }
         } }, t("connections.gm.test")),
         h("button", { type: "button", class: "btn btn--ghost btn--danger-text btn--fit", onClick: async () => {
           const ok = await confirmAction({ title: t("house.remove.title"), text: t("house.remove.text"), confirm: t("house.remove"), danger: true });
