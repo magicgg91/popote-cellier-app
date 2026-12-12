@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "version": 72,
+      "date": "2026-12-12",
+      "items": [
+        { "kind": "better", "fr": "Cave : dans la liste et les vignettes, la jauge d'une bouteille entamée s'affiche seule, sans texte ; la fiche garde « Pleine », « ½ »…", "en": "Cellar: in the list and tiles, an opened bottle's gauge shows on its own, without text; the bottle page keeps “Full”, “½”…" }
+      ]
+    },
+    {
       "version": 71,
       "date": "2026-12-12",
       "items": [

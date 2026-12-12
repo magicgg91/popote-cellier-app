@@ -154,7 +154,7 @@ export function itemRow(item, { where = null, showType = false } = {}) {
       h("span", { class: "row__title cellar-row__title" }, itemTitle(item)),
       itemMeta(item, { where, showType }),
       itemState(item)),
-    h("span", { class: "cellar-row__end" }, countBadge(item, "cellar-count"), item.count > 0 && open?.level && levelGauge(open.level)),
+    h("span", { class: "cellar-row__end" }, countBadge(item, "cellar-count"), item.count > 0 && open?.level && levelGauge(open.level, { label: false })),
   );
 }
 
@@ -167,7 +167,7 @@ export function itemTile(item) {
     h("span", { class: "cellar-tile__img" },
       itemThumb(item, "cellar-tile__photo"),
       countBadge(item, "cellar-tile__count"),
-      item.count > 0 && open?.level && h("span", { class: "cellar-tile__level" }, levelGauge(open.level))),
+      item.count > 0 && open?.level && h("span", { class: "cellar-tile__level" }, levelGauge(open.level, { label: false }))),
     h("span", { class: "cellar-tile__name" }, itemTitle(item)),
     itemMeta(item),
     itemState(item),
