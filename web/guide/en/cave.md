@@ -8,14 +8,27 @@ An **entry** describes a wine of a given vintage, or a spirit (name, estate or b
 
 ![The cellar list](images/cave.webp)
 
-Entries are grouped by type (wines, whiskies, rums…). For each one: the number of bottles in the cellar and, for a wine, where it stands in its drinking window:
+Entries are grouped by type (wines, whiskies, rums…). Each row shows the bottle's photo (or a drawn bottle if there is none), the name and vintage, a short line (for a wine, a dot of its colour and the colour in words, then the producer and region), the number of bottles in the cellar (“2 btl”) and, below, the status:
 
+- **Opened …**: a bottle is open, with its gauge next to the number;
 - **Too early**: before the “Drink from” year;
 - **Ready**: within its drinking window;
 - **Drink soon**: the end of the window is near (6 months before, by default);
 - **Past**: the window is over.
 
-Filters combine type, drinking window, colour and place; “Opened” shows the entries with an open bottle, with its level; “None left” shows the entries whose bottles have all been taken out; “To buy again”, those the household wants to buy again (see below). “Search” finds a wine by name, producer, region or appellation. The Search tab and the home search also find bottles.
+At the top, the button next to places switches from the **list** to **tiles** (one large photo per entry, two per row on a phone) and back; the device remembers your choice.
+
+![The cellar as tiles](images/cave-grille.webp)
+
+Below “Search”, which finds a wine by name, producer, region or appellation, a row of chips filters in one tap: type, “Opened” (entries with an open bottle) and “To buy again” (see below). The **Filters** button, right of the search, opens the others: drinking window, colour, place and “None left” (entries whose bottles have all been taken out). The list follows your choices as you go; “Show n items” closes the sheet, “Clear” removes everything. An active filter also shows as a chip, with a cross to remove it, and the button shows how many there are.
+
+![The cellar filters](images/cave-filtres.webp)
+
+On a computer, the filters stay in view in a column on the left, with the number of entries for each, and the list spans two columns.
+
+![The cellar on a computer](images/cave-ordinateur.webp)
+
+The Search tab and the home search also find bottles.
 
 On the home screen, the “Drink now” tile shows the bottles to open first (past, then drink soon, then ready), “To buy again” the wines to buy again, and “Latest tastings” what the household has logged. Add them in Settings › Home, along with the “Add a bottle” shortcut.
 

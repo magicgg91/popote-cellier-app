@@ -1,6 +1,6 @@
 // Éléments communs aux écrans de la cave : textes d'une fiche, pastilles, erreurs.
-import { ApiError } from "./api.js";
-import { h } from "./dom.js";
+import { ApiError, photoUrl } from "./api.js";
+import { h, icon } from "./dom.js";
 import { getLocale, t } from "./i18n.js";
 import { formatDay } from "./recipe-ui.js";
 
@@ -102,31 +102,75 @@ function firstOpen(item) {
   return [...(item.open_bottles ?? [])].sort((a, b) => String(a.opened_on).localeCompare(String(b.opened_on)))[0] ?? null;
 }
 
-export function itemHint(item) {
-  const open = firstOpen(item);
-  const parts = [typeText(item), item.producer, item.region, open?.opened_on && t("cellar.opened.on", { date: shortDay(open.opened_on) })].filter(Boolean);
-  return parts.join(" · ");
-}
-
 export function countText(item) {
   if (!item.count) return t("cellar.count.none");
   return t(item.count === 1 ? "cellar.count.one" : "cellar.count.other", { n: item.count });
 }
 
-// Une ligne de fiche : liste de la cave, recherche globale, accueil.
-export function itemRow(item, { where = null } = {}) {
+export function shortCountText(item) {
+  return t(item.count === 1 ? "cellar.count.short.one" : "cellar.count.short.other", { n: item.count });
+}
+
+// Photo de la fiche, sinon une bouteille dessinée.
+export function itemThumb(item, className) {
+  return item.photo_id
+    ? h("img", { class: className, src: photoUrl(item.photo_id, "thumb"), alt: "", loading: "lazy", decoding: "async" })
+    : h("span", { class: `${className} ${className}--empty`, "aria-hidden": "true" }, icon("bottle"));
+}
+
+// « ● Rouge · Domaine · Région » : la pastille seulement pour un vin, avec sa couleur en toutes lettres.
+function itemMeta(item, { where = null, showType = false } = {}) {
+  const kind = item.type === "wine"
+    ? (item.color ? t(`cellar.color.short.${item.color}`) : showType && t("cellar.type.wine"))
+    : (showType || item.type === "other_spirit") && typeText(item);
+  const parts = [kind, item.producer, item.region, where?.length ? where.join(", ") : null].filter(Boolean);
+  return h("span", { class: "muted small cellar-meta" },
+    item.type === "wine" && item.color && itemDot(item),
+    h("span", { class: "cellar-meta__text" }, parts.join(" · ")));
+}
+
+// Troisième ligne : « Entamée le 5 déc. », sinon la garde du vin.
+function itemState(item) {
+  const open = firstOpen(item);
+  if (item.count && open?.opened_on) return h("span", { class: "small cellar-state cellar-state--open" }, t("cellar.state.opened", { date: shortDay(open.opened_on) }));
+  if (item.count && item.window) return h("span", { class: `small cellar-state cellar-state--${item.window}` }, t(`cellar.window.${item.window}`));
+  return null;
+}
+
+function countBadge(item, className) {
+  return h("span", { class: item.count ? className : `${className} ${className}--none` },
+    h("span", { "aria-hidden": "true" }, item.count ? shortCountText(item) : t("cellar.count.none")),
+    item.count > 0 && h("span", { class: "visually-hidden" }, countText(item)));
+}
+
+// Une ligne de fiche : liste de la cave, recherche globale, « À racheter ».
+export function itemRow(item, { where = null, showType = false } = {}) {
+  const open = firstOpen(item);
   return h(
     "a",
     { class: "row row--link cellar-row", href: `#/cave/${item.id}` },
-    itemDot(item),
-    h(
-      "span",
-      { class: "row__main row__main--col" },
-      h("span", { class: "row__title" }, itemTitle(item)),
-      h("span", { class: "muted small" }, [itemHint(item), where?.length ? where.join(", ") : null].filter(Boolean).join(" · ")),
-    ),
-    h("span", { class: "cellar-row__end" }, h("span", { class: item.count ? "cellar-count" : "cellar-count cellar-count--none" }, countText(item)), windowBadge(item.window),
-      firstOpen(item)?.level && levelGauge(firstOpen(item).level)),
+    itemThumb(item, "cellar-thumb"),
+    h("span", { class: "row__main row__main--col cellar-row__main" },
+      h("span", { class: "row__title cellar-row__title" }, itemTitle(item)),
+      itemMeta(item, { where, showType }),
+      itemState(item)),
+    h("span", { class: "cellar-row__end" }, countBadge(item, "cellar-count"), item.count > 0 && open?.level && levelGauge(open.level)),
+  );
+}
+
+// Une vignette : photo en grand, nombre de bouteilles et niveau par-dessus.
+export function itemTile(item) {
+  const open = firstOpen(item);
+  return h(
+    "a",
+    { class: "cellar-tile", href: `#/cave/${item.id}` },
+    h("span", { class: "cellar-tile__img" },
+      itemThumb(item, "cellar-tile__photo"),
+      countBadge(item, "cellar-tile__count"),
+      item.count > 0 && open?.level && h("span", { class: "cellar-tile__level" }, levelGauge(open.level))),
+    h("span", { class: "cellar-tile__name" }, itemTitle(item)),
+    itemMeta(item),
+    itemState(item),
   );
 }
 

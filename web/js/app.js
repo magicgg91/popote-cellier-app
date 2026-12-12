@@ -72,7 +72,7 @@ const ROUTES = [
   { path: /^stock\/saisie$/, view: stockQuickView, nav: "stock", module: "stock", title: "stock.quick.title" },
   { path: /^stock\/nouveau$/, view: (context) => stockProductView({ ...context, mode: "new" }), nav: "stock", module: "stock", title: "stock.add" },
   { path: /^stock\/(\d+)$/, view: (context) => stockProductView({ ...context, mode: "edit" }), nav: "stock", module: "stock", title: "stock.title" },
-  { path: /^cave$/, view: cellarView, nav: "cellar", module: "cellar" },
+  { path: /^cave$/, view: cellarView, nav: "cellar", module: "cellar", wide: true },
   { path: /^cave\/ajouter$/, view: cellarAddView, nav: "cellar", module: "cellar", title: "cellar.add" },
   { path: /^cave\/reglages$/, redirect: "#/reglages/modules/cave" },
   { path: /^cave\/emplacements$/, view: cellarPlacesView, nav: "cellar", module: "cellar", title: "cellar.places.title" },
