@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "version": 64,
+      "date": "2026-12-12",
+      "items": [
+        { "kind": "better", "fr": "Cave, « Photo de l'étiquette » : le téléphone propose de prendre une photo ou d'en choisir une déjà prise.", "en": "Cellar, “Label photo”: your phone offers to take a photo or pick one you already have." },
+        { "kind": "fix", "fr": "Planning : le jour en cours est bien celui du téléphone (il était pris pour le lundi de la semaine affichée), et les courses de la semaine ne comptent plus les repas déjà passés.", "en": "Planning: today is now really your phone's day (it was taken as the Monday of the week shown), and the week's shopping no longer counts meals already past." }
+      ]
+    },
+    {
       "version": 63,
       "date": "2026-12-11",
       "items": [

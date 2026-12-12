@@ -17,6 +17,9 @@ router = APIRouter(prefix="/api/planning", dependencies=[Depends(module_user("pl
 
 Moment = Literal[planning.MOMENTS]  # type: ignore[valid-type]
 DAY = Query(default=None, max_length=10)
+# Un même objet Query servi à deux paramètres d'une route les lie au même nom : « day » lisait
+# « start ». Chaque paramètre a donc le sien.
+START = Query(default=None, max_length=10)
 
 
 class Strict(BaseModel):
@@ -68,7 +71,7 @@ def _date(value: str | None) -> date:
 
 
 @router.get("")
-def week(household: int | None = None, start: str | None = DAY, day: str | None = DAY,
+def week(household: int | None = None, start: str | None = START, day: str | None = DAY,
          user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
     """La semaine qui contient `start` (par défaut celle d'aujourd'hui, `day`)."""
     today = _date(day)
@@ -76,7 +79,7 @@ def week(household: int | None = None, start: str | None = DAY, day: str | None 
 
 
 @router.get("/shopping")
-def shopping(household: int | None = None, start: str | None = DAY, day: str | None = DAY,
+def shopping(household: int | None = None, start: str | None = START, day: str | None = DAY,
              from_moment: Moment | None = None, skip: str | None = Query(default=None, max_length=500),
              user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
     """Courses de la semaine qui contient `start` : repas à venir, à partir de `from_moment`

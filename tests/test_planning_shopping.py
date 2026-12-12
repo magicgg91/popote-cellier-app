@@ -161,3 +161,14 @@ def test_api_shopping(logged_client):
     assert skipped["items"] == [] and skipped["meals"][0]["counted"] is False
     assert client.get("/api/planning/shopping", params={**params, "skip": "x"}).status_code == 422
     assert client.get("/api/planning/shopping", params={**params, "from_moment": "brunch"}).status_code == 422
+
+
+def test_api_day_and_start_are_read_apart(logged_client):
+    """« day » (jour de l'appareil) et « start » (semaine affichée) sont deux paramètres distincts."""
+    client = logged_client
+    client.post("/api/households", json={"name": "Maison"})
+    assert client.get("/api/planning", params={"day": "2026-12-10"}).json()["today"] == "2026-12-10"
+    week = client.get("/api/planning", params={"day": "2026-12-10", "start": "2026-11-02"}).json()
+    assert (week["today"], week["start"]) == ("2026-12-10", "2026-11-02")
+    shopping = client.get("/api/planning/shopping", params={"day": "2026-12-10", "start": "2026-12-17"}).json()
+    assert shopping["start"] == "2026-12-14"
