@@ -302,8 +302,8 @@ def list_places(household: int, user_id: int = Depends(current_user_id), conn=De
 
 
 @router.get("/places/{place_id}")
-def get_place(place_id: int, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
-    return _run(lambda: cellar.place(conn, place_id, user_id))
+def get_place(place_id: int, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    return _run(lambda: cellar.place(conn, place_id, user_id, _day(day)))
 
 
 @router.post("/places", status_code=201)

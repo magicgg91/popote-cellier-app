@@ -1,6 +1,15 @@
 {
   "entries": [
     {
+      "version": 73,
+      "date": "2026-12-12",
+      "items": [
+        { "kind": "better", "fr": "Cave : la page d'un emplacement ressemble à la liste de la cave (lignes ou vignettes, une ligne par vin) ; dans un casier, la case de chaque bouteille est affichée en pastille.", "en": "Cellar: a place's page looks like the cellar list (rows or tiles, one row per wine); in a rack, each bottle's slot shows in a badge." },
+        { "kind": "new", "fr": "Cave : un appui sur la photo d'une bouteille l'ouvre en grand, sur sa fiche comme dans le formulaire.", "en": "Cellar: tap a bottle's photo to see it full size, on its page as in the form." },
+        { "kind": "better", "fr": "Cave : formulaire d'ajout plus compact, photo changée ou retirée par des icônes, type choisi sur une seule rangée.", "en": "Cellar: a more compact add form, with icons to change or remove the photo and the type picked on a single row." }
+      ]
+    },
+    {
       "version": 72,
       "date": "2026-12-12",
       "items": [
