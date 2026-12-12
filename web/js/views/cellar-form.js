@@ -578,7 +578,7 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
     replaceChildren(box, camera, form, h("button", { type: "button", class: "btn btn--ghost btn--block", onClick: () => choose() }, t("common.back")));
   }
 
-  // `label` : photo de l'étiquette déjà prise (et sa provenance), gardée à la place de celle du site.
+  // `label` : photo de l'étiquette déjà prise (et sa provenance), gardée si la fiche du site n'en a pas.
   async function lmdwFound(url, label = null) {
     replaceChildren(box, h("p", { class: "loading muted", role: "status" }, t("cellar.lmdw.reading")));
     try {
@@ -589,7 +589,7 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
         return;
       }
       const fields = { ...result.fields }, origin = { ...result.origin };
-      if (label?.photo_id) {
+      if (label?.photo_id && !fields.photo_id) {
         fields.photo_id = label.photo_id;
         if (label.origin) origin.photo = label.origin;
         else delete origin.photo;
