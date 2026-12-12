@@ -161,13 +161,16 @@ def test_ai_service_and_house_model(logged_client, settings, monkeypatch):
     # Modèle de la maison : réglé par l'administrateur dans l'interface, proposé à tous.
     house = c.put("/api/admin/house-model", json={"url": "http://nas-essai:11434", "model": "llava"}).json()
     assert house["configured"] and house["model"] == "llava" and not house["from_env"]
-    assert c.get("/api/me/ai").json()["house"] == {"configured": True, "model": "llava"}
+    assert c.get("/api/me/ai").json()["house"] == {"configured": True, "model": "llava", "trial_seconds": None}
     assert c.put("/api/admin/house-model", json={"url": "nas"}).json()["detail"]["code"] == "vision_url_invalid"
     monkeypatch.setattr(vision.httpx, "get", lambda url, timeout: httpx.Response(200, json={"models": [{"name": "llava:latest"}]}, request=httpx.Request("GET", url)))
     monkeypatch.setattr(vision.httpx, "post", lambda url, json, timeout: httpx.Response(
         200, json={"message": {"content": '{"text": "POPOTE 2019"}'}}, request=httpx.Request("POST", url)))
     tested = c.post("/api/admin/house-model/test").json()
     assert tested["model_found"] is True and tested["trial"]["ok"] and tested["trial"]["text"] == "POPOTE 2019"
+    # Le temps de l'essai est montré à tous, dans leur bloc « Lecture par IA ».
+    assert tested["trial_seconds"] == tested["trial"]["seconds"]
+    assert c.get("/api/me/ai").json()["house"]["trial_seconds"] == tested["trial"]["seconds"]
     # Modèle absent du serveur au moment de lire : son nom revient avec le code.
     monkeypatch.setattr(vision.httpx, "post", lambda url, json, timeout: httpx.Response(
         404, json={"error": "model 'llava' not found"}, request=httpx.Request("POST", url)))

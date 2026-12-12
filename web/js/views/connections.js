@@ -1,6 +1,6 @@
-// Réglages › Connexions : les services reliés au compte (Listo, GrapeMinds, service d'IA), chacun
-// dans un bloc qui se déplie sur place. Le modèle de la maison (serveur Ollama), commun à tous, se règle
-// dans l'administration : Réglages › Modèle de la maison.
+// Réglages › Connexions : les services reliés au compte (Listo, GrapeMinds, lecture par IA,
+// assistants IA), chacun dans un bloc qui se déplie sur place. Le modèle de la maison (serveur
+// Ollama), commun à tous, se règle par l'administrateur dans le bloc « Lecture par IA ».
 // Chaque service est un bloc repliable : fermé, il tient sur une ligne qui dit son état.
 // La clé GrapeMinds appartient à la personne : le serveur la garde chiffrée et n'en renvoie
 // que les 4 derniers caractères ; même l'administrateur ne peut pas la lire. Il en va de même
@@ -9,7 +9,7 @@ import {
   deleteGrapeMindsKey, getAiService, getGrapeMindsKey, getHouseModel, saveAiService, saveGrapeMindsKey, saveHouseModel, testAiService, testGrapeMindsKey, testHouseModel,
 } from "../api.js";
 import { cellarErrorText, number } from "../cellar-ui.js";
-import { fold, selectBox } from "../components.js";
+import { choiceList, fold, selectBox } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t, tn } from "../i18n.js";
 import { confirmAction, formatDay } from "../recipe-ui.js";
@@ -26,8 +26,8 @@ export async function connectionsView({ profile, toast, query, state, rerender }
   const cellarOn = profile.modules.some((module) => module.id === "cellar" && module.allowed);
   let key = cellarOn ? await getGrapeMindsKey() : null;
   const recipesOn = profile.modules.some((module) => module.id === "recipes" && module.allowed);
-  // Le même service lit les étiquettes de la cave et les recettes en photo ou en PDF.
-  const reading = cellarOn || recipesOn ? await aiFold(toast, cellarOn) : null;
+  // Les mêmes lecteurs lisent les étiquettes de la cave et les recettes en photo ou en PDF.
+  const reading = cellarOn || recipesOn ? await readingFold({ toast, isAdmin: profile.user.is_admin, query }) : null;
   const listo = fold("c-listo", "send", t("listo.title"));
   const listoState = (queue) => {
     const waiting = queue?.waiting.length ?? 0;
@@ -118,7 +118,6 @@ export async function connectionsView({ profile, toast, query, state, rerender }
   if (key) drawKey();
   // Arrivée par un lien vers un service précis (#/reglages/connexions?grapeminds) : son bloc s'ouvre.
   if (query?.has("grapeminds") && key) gm.element.open = true;
-  if (query?.has("ia") && reading) reading.open();
 
   return [
     settingsHead(t("connections.title"), "#/reglages/compte"),
@@ -128,46 +127,124 @@ export async function connectionsView({ profile, toast, query, state, rerender }
       section("c-mine", t("connections.mine"), h("div", { class: "group" },
         listo.element,
         cellarOn && gm.element,
-        reading?.mine,
+        reading,
         assistants?.element)),
     ),
   ];
 }
 
-// --- Service d'IA de la personne : fournisseur, modèle, clé, plafond. Qui lit les étiquettes
-// (modèle de la maison, ce service, l'un puis l'autre) se choisit dans les réglages de la cave.
+// --- Lecture par IA : qui lit les photos (étiquettes de la cave, recettes en photo ou en PDF),
+// le service d'IA de la personne et, pour l'administrateur, le modèle de la maison. Un seul
+// bloc, au lieu de trois endroits (Connexions, réglages de la cave, administration).
 
-async function aiFold(toast, cellarOn) {
+// Lecteur réellement utilisé : le choix enregistré, ramené à ce qui existe aujourd'hui.
+function effectiveMode(data) {
+  const house = data.house.configured;
+  const mine = data.ready;
+  if (data.mode === "off") return "off";
+  if (data.mode === "house_first") return house && mine ? "house_first" : house ? "house" : mine ? "mine" : "none";
+  if (data.mode === "house") return house ? "house" : "none";
+  return mine ? "mine" : "none";
+}
+
+// Qui lit, en quelques mots (bloc fermé, réglages de la cave).
+export function readingStateText(data) {
+  const mode = effectiveMode(data);
+  if (mode === "off") return t("reading.state.off");
+  if (mode === "none") return t("reading.state.none");
+  return t(`vision.mode.${mode}`, { service: data.service_short || data.service });
+}
+
+async function readingFold({ toast, isAdmin, query }) {
   let data = await getAiService();
-  const ai = fold("c-ai", "ext-link", t("ai.title"));
+  const reading = fold("c-ai", "camera", t("reading.title"));
   const problem = h("div", { class: "form-errors", role: "alert", tabindex: "-1" });
+  const whoPart = h("div", { class: "stack stack--sm fold__part" });
+  const minePart = h("div", { class: "stack stack--sm fold__part" });
+  const housePart = isAdmin ? h("div", { class: "stack stack--sm fold__part", id: "c-house" }) : null;
+  let editing = false;
 
-  // Une seule zone d'erreur, placée dans le bloc où l'on vient d'agir.
-  function fail(body, error) {
+  // Une seule zone d'erreur, placée dans la partie où l'on vient d'agir.
+  function fail(part, error) {
     replaceChildren(problem, h("p", {}, cellarErrorText(error)));
-    body.prepend(problem);
+    part.prepend(problem);
     problem.focus();
   }
 
-  async function run(body, action, message) {
+  async function run(part, action, message) {
     replaceChildren(problem);
     try {
       const result = await action();
       if (message) toast(typeof message === "function" ? message(result) : message);
       return result;
     } catch (error) {
-      fail(body, error);
+      fail(part, error);
       return null;
     }
   }
 
+  const service = () => data.service_short || data.service;
   const providerName = (id) => (id === "custom" ? t("ai.provider.custom") : data.providers.find((p) => p.id === id)?.name ?? "");
+  const usedText = () => t("ai.state.used", { used: data.used, limit: data.limit });
 
-  function drawAi() {
-    ai.state.textContent = !data.provider
-      ? t("ai.state.none")
-      : [data.service, data.key_set ? t("ai.state.key", { hint: data.key_hint }) : data.provider === "custom" ? "" : t("ai.state.no_key"),
-        t("ai.state.used", { used: data.used, limit: data.limit })].filter(Boolean).join(" · ");
+  function drawState() {
+    reading.state.textContent = [readingStateText(data), data.provider && usedText()].filter(Boolean).join(" · ");
+  }
+
+  async function changed() {
+    drawState();
+    drawWho();
+    drawMine();
+  }
+
+  // Qui lit : les seuls choix possibles aujourd'hui, et « Personne ».
+  function drawWho() {
+    const house = data.house.configured;
+    const mine = data.ready;
+    const mode = effectiveMode(data);
+    const choices = [house && mine && "house_first", house && "house", mine && "mine", "off"].filter(Boolean);
+    const houseLine = house
+      ? [t("vision.house.on", { model: data.house.model }), data.house.trial_seconds != null && t("reading.house.trial", { seconds: number(data.house.trial_seconds) })].filter(Boolean).join(" ")
+      : t("reading.house.none");
+    replaceChildren(
+      whoPart,
+      h("h3", { class: "fold__subtitle", id: "c-who" }, t("reading.who")),
+      choices.length > 1
+        ? choiceList(t("reading.who"), choices.map((id) => ({
+            id, title: t(`vision.mode.${id}`, { service: service() }), detail: t(`vision.mode.${id}.hint`, { service: service() }),
+          })), mode, async (id) => {
+            const result = await run(whoPart, () => saveAiService({ mode: id }), t("common.saved"));
+            if (result) { data = result; changed(); }
+          })
+        : h("p", { class: "notice notice--warn", role: "status" }, t("vision.unavailable")),
+      choices.length > 1 && mode === "none" && h("p", { class: "notice notice--warn", role: "status" }, t(data.mode === "house" ? "reading.no_house" : "reading.no_service")),
+      !isAdmin && h("p", { class: "muted small" }, houseLine),
+    );
+  }
+
+  // Le service de la personne : une ligne, « Modifier » ouvre le formulaire.
+  function drawMine() {
+    const summary = data.provider
+      ? [data.key_set ? t("ai.state.key", { hint: data.key_hint }) : data.provider === "custom" ? "" : t("ai.state.no_key"), usedText()].filter(Boolean).join(" · ")
+      : t("reading.mine.none.hint");
+    const toggle = h("button", {
+      type: "button", class: "btn btn--secondary btn--fit", "aria-expanded": String(editing), "aria-controls": "c-ai-edit",
+      onClick: () => { editing = !editing; drawMine(); if (editing) minePart.querySelector("#ai-provider")?.focus(); },
+    }, t(editing ? "reading.mine.close" : data.provider ? "reading.mine.edit" : "reading.mine.add"));
+    replaceChildren(
+      minePart,
+      h("h3", { class: "fold__subtitle" }, t("ai.title")),
+      h("div", { class: "row row--bare" },
+        h("span", { class: "row__main row__main--col" },
+          h("span", { class: "row__title" }, data.provider ? data.service : t("ai.state.none")),
+          h("span", { class: "muted small" }, summary)),
+        toggle),
+      editing && h("div", { class: "stack stack--sm", id: "c-ai-edit" }, ...editForm()),
+      h("p", { class: "muted small" }, t("ai.privacy")),
+    );
+  }
+
+  function editForm() {
     let chosen = data.provider ?? "";
     const select = h("select", { class: "field", id: "ai-provider" },
       h("option", { value: "" }, t("ai.provider.none")),
@@ -204,8 +281,8 @@ async function aiFold(toast, cellarOn) {
       if (chosen && model.value.trim()) body.model = model.value.trim();
       if (key.value.trim()) body.api_key = key.value;
       key.value = "";
-      const result = await run(ai.body, () => saveAiService(body), t(chosen ? "ai.saved" : "ai.removed"));
-      if (result) { data = result; drawAi(); }
+      const result = await run(minePart, () => saveAiService(body), t(chosen ? "ai.saved" : "ai.removed"));
+      if (result) { data = result; changed(); }
     });
     const limit = h("input", { class: "field field--small", id: "ai-limit", inputmode: "numeric", maxlength: "5", value: String(data.limit) });
     const limitForm = h("form", { class: "row row--bare", novalidate: true },
@@ -213,13 +290,10 @@ async function aiFold(toast, cellarOn) {
       h("button", { type: "submit", class: "btn btn--secondary btn--fit" }, t("common.save")));
     limitForm.addEventListener("submit", async (event) => {
       event.preventDefault();
-      const result = await run(ai.body, () => saveAiService({ limit: Number(limit.value) }), t("common.saved"));
-      if (result) { data = result; drawAi(); }
+      const result = await run(minePart, () => saveAiService({ limit: Number(limit.value) }), t("common.saved"));
+      if (result) { data = result; changed(); }
     });
-
-    replaceChildren(
-      ai.body,
-      h("p", { class: "small" }, t("ai.intro")),
+    return [
       data.provider && (data.key_set
         ? h("p", { class: "notice notice--success", role: "status" }, icon("lock"), h("span", {}, t("connections.gm.set", { hint: data.key_hint })))
         : data.provider !== "custom" && h("p", { class: "notice notice--warn", role: "status" }, t("ai.key.missing"))),
@@ -228,42 +302,51 @@ async function aiFold(toast, cellarOn) {
       data.provider && h("div", { class: "row-actions row-actions--wrap" },
         h("button", { type: "button", class: "btn btn--secondary btn--fit", onClick: async (event) => {
           event.currentTarget.disabled = true;
-          const result = await run(ai.body, testAiService, (r) => t(r.model_found === false ? "ai.test.no_model" : "ai.test.ok", { model: r.model }));
-          if (result) { data = result; drawAi(); } else event.target.disabled = false;
+          const result = await run(minePart, testAiService, (r) => t(r.model_found === false ? "ai.test.no_model" : "ai.test.ok", { model: r.model }));
+          if (result) { data = result; changed(); } else event.target.disabled = false;
         } }, t("connections.gm.test")),
         h("button", { type: "button", class: "btn btn--ghost btn--danger-text btn--fit", onClick: async () => {
           const ok = await confirmAction({ title: t("ai.remove.title"), text: t("ai.remove.text"), confirm: t("ai.remove"), danger: true });
           if (!ok) return;
-          const result = await run(ai.body, () => saveAiService({ provider: "" }), t("ai.removed"));
-          if (result) { data = result; drawAi(); }
+          const result = await run(minePart, () => saveAiService({ provider: "" }), t("ai.removed"));
+          if (result) { data = result; changed(); }
         } }, t("ai.remove"))),
       limitForm,
       h("p", { class: "muted small" }, t("ai.used", { used: data.used, limit: data.limit })),
       h("p", { class: "muted small" }, t("ai.subscription")),
-      cellarOn && h("p", { class: "muted small" }, t("ai.reading"), " ", h("a", { href: "#/reglages/modules/cave" }, t("ai.reading.link"))),
-      h("p", { class: "muted small" }, t("ai.privacy")),
-    );
+      h("p", { class: "muted small" }, t("ai.keep")),
+    ];
   }
 
-  drawAi();
-  return {
-    mine: [ai.element],
-    open: () => { ai.element.open = true; },
+  if (housePart) {
+    // Un changement du modèle de la maison change aussi les choix de lecture.
+    const panel = await housePanel({ toast, onChange: async () => { data = await getAiService(); changed(); } });
+    replaceChildren(housePart,
+      h("h3", { class: "fold__subtitle" }, t("house.title"), " ", h("span", { class: "badge" }, t("reading.admin"))),
+      panel);
+  }
+  replaceChildren(reading.body, h("p", { class: "small" }, t("reading.intro")), whoPart, minePart, housePart);
+  changed();
+  if (query?.has("ia") || query?.has("modele")) reading.element.open = true;
+  // La page n'est montée qu'après les autres blocs : on attend qu'elle le soit.
+  const reveal = (tries) => {
+    if (housePart.isConnected) housePart.scrollIntoView({ block: "start" });
+    else if (tries) requestAnimationFrame(() => reveal(tries - 1));
   };
+  if (query?.has("modele") && housePart) requestAnimationFrame(() => reveal(60));
+  return reading.element;
 }
 
 
-// --- Administration › Réglages › Modèle de la maison : le serveur Ollama de la famille, commun
-// à tous les comptes, sans clé. Réglé ici plutôt que dans le fichier compose ; une valeur posée
-// par l'environnement sert tant que rien n'est enregistré ici. Un bloc repliable, comme ceux de
-// Connexions : fermé, il dit si le modèle est réglé.
+// --- Modèle de la maison : le serveur Ollama de la famille, commun à tous les comptes, sans clé.
+// Réglé par l'administrateur dans le bloc « Lecture par IA » plutôt que dans le fichier compose ;
+// une valeur posée par l'environnement sert tant que rien n'est enregistré ici.
 // Au-delà, l'essai sur une petite image annonce une lecture d'étiquette pénible.
 const SLOW_TRIAL = 30;
 
-export async function houseModelFold({ toast }) {
-  const house = fold("a-house", "camera", t("house.title"));
+async function housePanel({ toast, onChange }) {
   let home = await getHouseModel();
-  const box = house.body;
+  const box = h("div", { class: "stack stack--sm" });
   const problem = h("div", { class: "form-errors", role: "alert", tabindex: "-1" });
 
   // Résultat du dernier test : le serveur, le modèle, puis l'essai de lecture et son temps.
@@ -312,9 +395,8 @@ export async function houseModelFold({ toast }) {
       event.preventDefault();
       save.disabled = true;
       const result = await run(() => saveHouseModel({ url: url.value, model: model.value.trim() || home.model }), t("common.saved"));
-      if (result) { home = result; draw(); } else save.disabled = false;
+      if (result) { home = result; draw(); onChange(); } else save.disabled = false;
     });
-    house.state.textContent = home.configured ? t("house.state.on", { model: home.model }) : t("house.state.off");
     replaceChildren(
       box,
       h("p", { class: "muted small" }, t("house.intro")),
@@ -329,16 +411,16 @@ export async function houseModelFold({ toast }) {
           button.disabled = true;
           replaceChildren(tested, t("house.test.running"));
           const result = await run(testHouseModel);
-          if (result) { home = result; lastTest = testText(result); draw(); } else { replaceChildren(tested); button.disabled = false; }
+          if (result) { home = result; lastTest = testText(result); draw(); onChange(); } else { replaceChildren(tested); button.disabled = false; }
         } }, t("connections.gm.test")),
         h("button", { type: "button", class: "btn btn--ghost btn--danger-text btn--fit", onClick: async () => {
           const ok = await confirmAction({ title: t("house.remove.title"), text: t("house.remove.text"), confirm: t("house.remove"), danger: true });
           if (!ok) return;
           const result = await run(() => saveHouseModel({ url: "" }), t("house.removed"));
-          if (result) { home = result; draw(); }
+          if (result) { home = result; lastTest = []; draw(); onChange(); }
         } }, t("house.remove"))),
     );
   }
   draw();
-  return house.element;
+  return box;
 }

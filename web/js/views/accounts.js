@@ -9,7 +9,7 @@ import { MODULE_ICONS, segmentedChoice } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
 import { confirmAction } from "../recipe-ui.js";
-import { fold, houseModelFold } from "./connections.js";
+import { fold } from "./connections.js";
 import { preparationsRow } from "./preparations.js";
 import { adminLinksSection } from "./public-links.js";
 import { restoreRow } from "./restore.js";
@@ -141,9 +141,12 @@ export async function accountsView({ profile, query, toast }) {
   const current = query?.get("onglet") === "reglages" ? "settings" : "accounts";
   const box = h("div", { class: "stack stack--lg" });
   if (current === "settings") {
-    const cellar = profile.modules.some((module) => module.id === "cellar" && module.available);
-    const house = cellar ? await houseModelFold({ toast }) : null;
-    if (house && query.has("modele")) house.open = true;
+    // Le modèle de la maison se règle dans Connexions › Lecture par IA : ici, un lien.
+    const reading = profile.modules.some((module) => ["cellar", "recipes"].includes(module.id) && module.available);
+    const house = reading && h("a", { class: "row row--link", href: "#/reglages/connexions?modele" },
+      h("span", { class: "module-icon module-icon--on" }, icon("camera")),
+      h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, t("house.title")), h("span", { class: "muted small" }, t("house.moved"))),
+      icon("chev-r", "muted"));
     const [secrets, preparations, links] = await Promise.all([
       getSecrets(), getPreparations().catch(() => ({ count: 0 })), adminLinksSection({ toast }).catch(() => null),
     ]);
@@ -152,7 +155,7 @@ export async function accountsView({ profile, query, toast }) {
       secrets.master_key === "file" &&
         h("p", { class: "notice notice--warn", role: "status" }, icon("lock"), h("span", {}, t("admin.key.file"), " ", h("a", { href: "#/aide/reglages" }, t("admin.key.how")))),
       secrets.oidc.enabled && section("acc-login", t("admin.login"), h("div", { class: "group" }, oidcFold(secrets.oidc, toast))),
-      cellar && section("acc-shared", t("admin.shared"), h("div", { class: "group" }, house)),
+      house && section("acc-shared", t("admin.shared"), h("div", { class: "group" }, house)),
       links,
       section(
         "acc-data",

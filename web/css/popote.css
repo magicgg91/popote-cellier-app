@@ -1641,3 +1641,7 @@ a.stepper__btn[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
 .assistant-log { list-style: none; margin: 0; padding: 0; }
 .assistant-log__item { padding: var(--space-2) 0; border-top: 1px solid var(--color-border); }
 .assistant-log__item:first-child { border-top: 0; }
+
+/* Parties d'un bloc repliable (Connexions › Lecture par IA) : un filet et un petit titre. */
+.fold__part { border-top: 1px solid var(--color-border); padding-top: var(--space-2); }
+.fold__subtitle { margin: 0; font-size: var(--text-base, 1rem); font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

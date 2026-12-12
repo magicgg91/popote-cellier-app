@@ -15,7 +15,7 @@ The card at the top of the settings opens **My account**. Everything in it only 
 - **Connections**: the services linked to Popote, one block per service. Closed, a block says in one line how the service stands (connected, key saved, requests left…); tap it to open it.
   - **Listo**: your Listo address and the connection that enables “Send to Listo”. See [Send to Listo](listo.md).
   - **GrapeMinds** (with the Cellar module): your GrapeMinds API key, to complete wine entries (see [The cellar](cave.md)). Paste the key, then “Save the key”; “Test the connection” checks that GrapeMinds accepts it and updates the number of requests left this month. The key is encrypted on the server and never shown again: only its last 4 characters are. Nobody else, not even the administrator, can read it. “Replace the key” and “Delete the key” are next to it.
-  - **AI service** (with the Cellar or Recipes modules): your own service, to read cellar labels and recipes from photos or PDFs ([Import a recipe](importer.md)): OpenAI (ChatGPT), Anthropic (Claude), Mistral, Gemini, OpenRouter, or an OpenAI-compatible address (Ollama on your computer, LM Studio…). Choose the service, keep the suggested model or change it, paste your API key, then “Save”; “Test the connection” checks that the service answers and knows the model. A consumer subscription (ChatGPT Plus, Claude Pro…) does not come with a key: it is created in the provider's developer console. As with GrapeMinds, the key is encrypted and never shown again, not even to the administrator. The monthly cap limits the number of reads by your service. Who reads your labels (the house model, this service, or one then the other) is chosen in Modules › Cellar: see [The cellar](cave.md).
+  - **AI reading** (with the Cellar or Recipes modules): who reads cellar labels and recipes from photos or PDFs ([Import a recipe](importer.md)). Closed, the block shows the current choice. **Who reads your photos**: the house model first then your service, the house model only (no photo leaves the server), your service only, or **Nobody** (adding by barcode or by hand only); only the possible choices are offered. **AI service**: your own service, to read cellar labels and recipes from photos or PDFs ([Import a recipe](importer.md)): OpenAI (ChatGPT), Anthropic (Claude), Mistral, Gemini, OpenRouter, or an OpenAI-compatible address (Ollama on your computer, LM Studio…). Choose the service, keep the suggested model or change it, paste your API key, then “Save”; “Test the connection” checks that the service answers and knows the model. A consumer subscription (ChatGPT Plus, Claude Pro…) does not come with a key: it is created in the provider's developer console. As with GrapeMinds, the key is encrypted and never shown again, not even to the administrator. The monthly cap limits the number of reads by your service. “Edit” opens the form, “Close” folds it. The administrator finds the **house model** below it: see [Family accounts](comptes.md).
   - **AI assistants** (if the administrator opened them): the address to give your AI assistant, your connections, what each one did, “Disconnect”. See [Using Popote with an AI assistant](assistants-ia.md).
 
 ![Settings › Connections](images/connexions.webp)
@@ -42,7 +42,7 @@ Show or hide Recipes, Meal plan, Shared meals, Stock and Cellar. A hidden module
 
 Only the modules the administrator allows you appear here (see [Family accounts](comptes.md)).
 
-Under “Module settings”, **Cellar** opens the cellar settings: types shown, “Drink soon” alert, label reading (see [The cellar](cave.md)). **Meal plan** chooses the meals shown in the week: breakfast, lunch, afternoon snack, dinner (see [Meal planning](planning.md)).
+Under “Module settings”, **Cellar** opens the cellar settings: types shown, “Drink soon” alert, and a link to AI reading (see [The cellar](cave.md)). **Meal plan** chooses the meals shown in the week: breakfast, lunch, afternoon snack, dinner (see [Meal planning](planning.md)).
 
 ## Households
 
@@ -54,7 +54,7 @@ The recipes and bottles you've shared through a link, each with “Remove”. Se
 
 ## Administration
 
-For the administrator only: the family's accounts, the **house model** (the server's vision model, which reads labels for everyone) the export of the whole family's data and restoring it. See [Family accounts](comptes.md).
+For the administrator only: the family's accounts, a link to the **house model** (set in Connections › AI reading), the export of the whole family's data and restoring it. See [Family accounts](comptes.md).
 
 If the server is linked to an identity provider, the **Sign-in** section of the Settings tab keeps the **client secret** given by the provider: paste it, then “Save”. It is encrypted on the server and never shown again, only its last four characters. While it is missing, the “Sign in with …” button stays hidden.
 

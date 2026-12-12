@@ -107,7 +107,7 @@ const ROUTES = [
   { path: /^aide$/, view: guideView, nav: "settings", title: "help.title" },
   { path: /^aide\/([a-z0-9-]+)$/, view: guideView, nav: "settings", title: "help.title" },
   { path: /^reglages\/comptes$/, view: accountsView, nav: "settings", admin: true, title: "admin.title" },
-  { path: /^reglages\/modele-maison$/, redirect: "#/reglages/comptes?onglet=reglages&modele" },
+  { path: /^reglages\/modele-maison$/, redirect: "#/reglages/connexions?modele" },
   { path: /^reglages\/comptes\/nouveau$/, view: accountNewView, nav: "settings", admin: true, title: "accounts.add" },
   { path: /^reglages\/comptes\/preparations$/, view: preparationsView, nav: "settings", admin: true, title: "prep.title" },
   { path: /^reglages\/comptes\/restauration$/, view: restoreView, nav: "settings", admin: true, title: "restore.title" },

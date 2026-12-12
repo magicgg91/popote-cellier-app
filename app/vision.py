@@ -125,7 +125,8 @@ HOUSE_FIELDS = (
     "name", "producer", "appellation", "region", "country", "vintage", "color", "abv", "volume_cl", "subtype", "age",
 )
 HOUSE_PROMPT = """Read this bottle label. Copy only what is printed; leave a field empty if it is not printed.
-type: wine, whisky, rum, gin or other_spirit. name: product or cuvée name, without the producer.
+type: wine, whisky, rum, gin or other_spirit. name: the product or cuvée name, short (a few words), without the
+producer; never a slogan or a description.
 producer: estate, distillery or brand. region, country: in French. vintage: 4-digit year.
 color (wine only): red, white, rose, sparkling, sweet or orange. abv: number, e.g. 13.5.
 volume_cl: number, e.g. 70. subtype (other_spirit only): kind in French, e.g. Calvados. age: years, e.g. 12.
@@ -300,7 +301,16 @@ def house_status(conn: sqlite3.Connection, settings: Settings) -> dict:
     return {
         **current, "configured": bool(current["url"]), "checked_at": _setting(conn, "ollama_checked_at"),
         "from_env": _setting(conn, "ollama_url") is None and bool(settings.ollama_url),
+        "trial_seconds": _trial_seconds(conn),
     }
+
+
+def _trial_seconds(conn: sqlite3.Connection) -> float | None:
+    """Temps du dernier essai de lecture réussi du test de l'administrateur (montré à tous)."""
+    try:
+        return float(_setting(conn, "ollama_trial_seconds") or "")
+    except ValueError:
+        return None
 
 
 def update_house(conn: sqlite3.Connection, changes: dict) -> None:
@@ -313,9 +323,11 @@ def update_house(conn: sqlite3.Connection, changes: dict) -> None:
         model = clean_model(model)
     if url is not None:
         _put_setting(conn, "ollama_url", url)
-        conn.execute("DELETE FROM app_settings WHERE key = 'ollama_checked_at'")
     if model is not None:
         _put_setting(conn, "ollama_model", model)
+    if url is not None or model is not None:
+        # Autre serveur ou autre modèle : la dernière vérification ne vaut plus.
+        conn.execute("DELETE FROM app_settings WHERE key IN ('ollama_checked_at', 'ollama_trial_seconds')")
 
 
 def check_house(conn: sqlite3.Connection, settings: Settings) -> dict:
@@ -348,7 +360,9 @@ def check_house(conn: sqlite3.Connection, settings: Settings) -> dict:
             answer = ask_ollama(current["url"], wanted, trial_image(), TRIAL)
             text = " ".join(str(answer.get("text") or "").split())[:80]
             result["trial"] = {"ok": True, "seconds": round(time.monotonic() - started, 1), "text": text}
+            _put_setting(conn, "ollama_trial_seconds", str(result["trial"]["seconds"]))
         except VisionError as error:
+            conn.execute("DELETE FROM app_settings WHERE key = 'ollama_trial_seconds'")
             result["trial"] = {"ok": False, "code": error.code, "seconds": round(time.monotonic() - started, 1), **error.values}
     return result
 
@@ -456,7 +470,7 @@ def status(conn: sqlite3.Connection, settings: Settings, sealer: Sealer, user_id
         "used": used(conn, user_id),
         "ready": _ready(conn, sealer, user_id, row),
         "available": bool(_readers(conn, settings, sealer, user_id)),
-        "house": {"configured": bool(home["url"]), "model": home["model"] if home["url"] else ""},
+        "house": {"configured": bool(home["url"]), "model": home["model"] if home["url"] else "", "trial_seconds": _trial_seconds(conn) if home["url"] else None},
         "providers": [{"id": pid, "name": info["name"], "model": info["model"]} for pid, info in PROVIDERS.items()],
     }
 

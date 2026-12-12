@@ -246,7 +246,7 @@ def test_house_model_set_in_the_interface(conn, tmp_path, calls, monkeypatch):
     assert vision.house(conn, s) == {"url": "http://nas-maison:11434", "model": "llava"}
     assert vision.read(conn, s, SEALER, ME, b"jpeg")["reader"] == "house"
     assert calls["ollama"][-1] == ("http://nas-maison:11434", "llava")
-    assert vision.status(conn, s, SEALER, OTHER)["house"] == {"configured": True, "model": "llava"}
+    assert vision.status(conn, s, SEALER, OTHER)["house"] == {"configured": True, "model": "llava", "trial_seconds": None}
     # La variable n'est qu'une valeur de départ : le réglage de l'interface l'emporte, même vide.
     with_env = settings(tmp_path)
     assert vision.house_status(conn, with_env)["url"] == "http://nas-maison:11434"
@@ -266,7 +266,10 @@ def test_house_model_set_in_the_interface(conn, tmp_path, calls, monkeypatch):
     # Le test fait lire une petite image au modèle : réponse et temps.
     assert checked["trial"]["ok"] is True and checked["trial"]["text"] == vision.TRIAL_TEXT
     assert calls["ollama"][-1] == ("http://nas-maison:11434", "qwen2.5vl")
+    assert vision.status(conn, s, SEALER, OTHER)["house"]["trial_seconds"] == checked["trial"]["seconds"]
     vision.update_house(conn, {"model": "mistral"})
+    # Autre modèle : l'essai et la vérification précédents ne valent plus.
+    assert vision.house_status(conn, s)["trial_seconds"] is None and vision.house_status(conn, s)["checked_at"] is None
     checked = vision.check_house(conn, s)
     assert checked["model_found"] is False and "trial" not in checked
     # Sans étiquette, Ollama cherche « :latest » : « llava » ne désigne pas « llava:7b ».

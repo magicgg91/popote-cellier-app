@@ -1,6 +1,6 @@
 # Family accounts
 
-This page is for the administrator: **Settings › Administration**, in two tabs. **Accounts**: the list of accounts and account requests. **Settings**: the house model, tidying ingredient preparations, the export of the whole family's data and restoring it.
+This page is for the administrator: **Settings › Administration**, in two tabs. **Accounts**: the list of accounts and account requests. **Settings**: a link to the house model, tidying ingredient preparations, the export of the whole family's data and restoring it.
 
 ## Creating an account
 
@@ -34,16 +34,16 @@ In the **Security** part of the page:
 
 ## House model
 
-Settings › Administration, **Settings** tab, **House model** block (with the Cellar module), tap it to open; closed, it shows the model in use: a vision model served by [Ollama](https://ollama.com) on the family server, which every account can use to read labels. It needs no key and no subscription, and no photo leaves the server.
+Settings › Connections › **AI reading**, **House model** part, shown to the administrator only (with the Cellar or Recipes modules; the Settings tab of the administration leads there): a vision model served by [Ollama](https://ollama.com) on the family server, which every account can use to read labels. It needs no key and no subscription, and no photo leaves the server.
 
 - **Ollama address**: for example `http://ollama:11434` if Ollama runs in a neighbouring container.
-- **Model**: a vision model already downloaded in Ollama, under its exact name, tag included, as `ollama list` shows it (`qwen3-vl:8b`, for example). Without a tag, Ollama looks for the `:latest` version.
+- **Model**: a vision model already downloaded in Ollama, under its exact name, tag included, as `ollama list` shows it (`qwen3-vl:8b-instruct`, for example). Prefer an “instruct” variant: a variant that “thinks” before answering can take several minutes per label. Without a tag, Ollama looks for the `:latest` version.
 
-![Administration, Settings tab](images/modele-maison.webp)
+![Connections › AI reading, house model](images/modele-maison.webp)
 
 “Test the connection” checks that Ollama answers and has that model, then has it read a small test image: the page shows the text read and the time taken. The first test is longer (the model loads into memory, where it then stays for half an hour); if the test takes more than about thirty seconds, labels will be slow to read, and a smaller model or a graphics card will help. To be quick, the house model gets a smaller photo and a short prompt: it looks first for the name, the producer or distillery, the vintage, the strength and the size, without grape varieties or the drinking window. When it fails, the message gives the cause (server unreachable, model not installed, timed out or unreadable answer), and the details are written to the server logs. “Remove the house model” turns it off for everyone: only accounts that linked their own AI service can then read labels. If an address is already given by the server configuration (`POPOTE_OLLAMA_URL`), the page shows it; what you save here replaces it.
 
-Each person then chooses, in their own [cellar](cave.md) settings, who reads their labels: the house model, their own AI service, or one then the other.
+Each person then chooses, just above in the same block, who reads their photos: the house model, their own AI service, one then the other, or nobody.
 
 ## Tidying ingredient preparations
 
