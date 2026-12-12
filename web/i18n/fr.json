@@ -1370,6 +1370,7 @@
   "cellar.place.slots.other": "Cases {slots}",
   "cellar.col.name": "Nom",
   "cellar.col.country": "Pays",
+  "cellar.col.region": "Région",
   "cellar.col.producer": "Domaine ou marque",
   "cellar.col.abv": "Degré",
   "cellar.col.window": "Garde",

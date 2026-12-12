@@ -153,7 +153,7 @@ function itemState(item) {
 // Ordinateur, affichage en table : une ligne par fiche, colonnes alignées.
 export function itemTableHead() {
   return h("div", { class: "cellar-table__head", "aria-hidden": "true" },
-    h("span"), ...["name", "country", "producer", "abv", "window", "count"].map((key) => h("span", { class: `cellar-table__c cellar-table__c--${key}` }, t(`cellar.col.${key}`))));
+    h("span"), ...["name", "country", "region", "producer", "abv", "window", "count"].map((key) => h("span", { class: `cellar-table__c cellar-table__c--${key}` }, t(`cellar.col.${key}`))));
 }
 export function itemTableRow(item) {
   const open = firstOpen(item);
@@ -161,6 +161,7 @@ export function itemTableRow(item) {
     itemThumb(item, "cellar-thumb", "cellar-thumb--sm"),
     h("span", { class: "cellar-table__c cellar-table__c--name" }, item.type === "wine" && item.color && itemDot(item), h("span", { class: "cellar-table__title" }, itemTitle(item))),
     h("span", { class: "cellar-table__c muted" }, item.country ?? ""),
+    h("span", { class: "cellar-table__c muted" }, item.region || item.appellation || ""),
     h("span", { class: "cellar-table__c muted" }, item.producer ?? ""),
     h("span", { class: "cellar-table__c cellar-table__c--abv" }, abvText(item) ?? ""),
     h("span", { class: `cellar-table__c small cellar-state--${item.window ?? "none"}` }, item.count && item.window ? t(`cellar.window.${item.window}`) : ""),

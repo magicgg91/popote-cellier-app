@@ -23,7 +23,7 @@ Sous « Chercher », qui trouve un vin par son nom, son domaine, sa région ou s
 
 ![Les filtres de la cave](images/cave-filtres.webp)
 
-Sur un ordinateur, le bouton « Ajouter une bouteille » est en haut de la page, les filtres sont au-dessus de la liste comme sur le téléphone, et la liste devient une table aux colonnes alignées : nom, pays, domaine ou marque, degré, garde et bouteilles. Les vignettes, plus nombreuses par ligne, gardent le même contenu que sur le téléphone.
+Sur un ordinateur, le bouton « Ajouter une bouteille » est en haut de la page, les filtres sont au-dessus de la liste comme sur le téléphone, et la liste devient une table aux colonnes alignées : nom, pays, région, domaine ou marque, degré, garde et bouteilles. Les vignettes, plus nombreuses par ligne, gardent le même contenu que sur le téléphone.
 
 ![La cave sur un ordinateur](images/cave-ordinateur.webp)
 

@@ -23,7 +23,7 @@ Below “Search”, which finds a wine by name, producer, region or appellation,
 
 ![The cellar filters](images/cave-filtres.webp)
 
-On a computer, the “Add a bottle” button is at the top of the page, the filters sit above the list as on a phone, and the list becomes a table with aligned columns: name, country, estate or brand, ABV, window and bottles. Tiles, more per row, show the same content as on a phone.
+On a computer, the “Add a bottle” button is at the top of the page, the filters sit above the list as on a phone, and the list becomes a table with aligned columns: name, country, region, estate or brand, ABV, window and bottles. Tiles, more per row, show the same content as on a phone.
 
 ![The cellar on a computer](images/cave-ordinateur.webp)
 

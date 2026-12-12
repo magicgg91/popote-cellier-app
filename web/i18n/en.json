@@ -1370,6 +1370,7 @@
   "cellar.place.slots.other": "Slots {slots}",
   "cellar.col.name": "Name",
   "cellar.col.country": "Country",
+  "cellar.col.region": "Region",
   "cellar.col.producer": "Estate or brand",
   "cellar.col.abv": "ABV",
   "cellar.col.window": "Window",
