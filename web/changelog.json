@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "version": 68,
+      "date": "2026-12-12",
+      "items": [
+        { "kind": "better", "fr": "Cave : après une étiquette, reprendre une fiche whisky.fr reprend aussi sa photo ; votre photo de l'étiquette reste si la fiche n'en a pas.", "en": "Cellar: after a label, using a whisky.fr page also takes its photo; your label photo stays if the page has none." }
+      ]
+    },
+    {
       "version": 67,
       "date": "2026-12-12",
       "items": [
