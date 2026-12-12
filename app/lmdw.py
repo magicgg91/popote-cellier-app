@@ -7,6 +7,9 @@ degré, contenance, catégorie, embouteilleur, tourbe, code-barres, photo, la
 description courte et les notes de dégustation (nez, bouche, finale) ; le prix et
 les avis restent sur le site, qu'un lien permet d'ouvrir.
 
+Une fiche peut aussi être cherchée par son nom (`find`) : les résultats renvoient à
+l'adresse de la fiche, lue ensuite comme une adresse collée.
+
 Politesse : une requête à la fois, au moins deux secondes entre deux lectures,
 un User-Agent qui nomme l'appli, et un cache des fiches déjà lues.
 """
@@ -14,13 +17,16 @@ un User-Agent qui nomme l'appli, et un cache des fiches déjà lues.
 from __future__ import annotations
 
 import html
+import io
 import json
 import re
 import threading
 import time
 import unicodedata
 from collections import OrderedDict
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
+
+from PIL import Image, UnidentifiedImageError
 
 from . import __version__, importer
 
@@ -300,25 +306,31 @@ def from_html(page: str, url: str) -> dict:
     return {"fields": fields, "origin": origin, "bottle": bottle, "barcode": barcode, "photo_url": photo_url, "url": url}
 
 
+def _polite_fetch(url: str, max_bytes: int, accept: str = "text/html,*/*;q=0.8") -> bytes:
+    """Une requête au site à la fois, au moins DELAY secondes après la précédente."""
+    global _last
+    with _lock:
+        wait = _last + DELAY - time.monotonic()
+        if wait > 0:
+            time.sleep(wait)
+        try:
+            return importer.fetch(url, max_bytes, accept=accept, user_agent=USER_AGENT)[2]
+        finally:
+            _last = time.monotonic()
+
+
 def read(url: str) -> dict:
     """Lit la fiche (ou la reprend du cache). Lève LmdwError si l'adresse ou la page ne conviennent pas."""
-    global _last
     url = check_url(url)
     now = time.monotonic()
     cached = _cache.get(url)
     if cached and now - cached[0] < CACHE_SECONDS:
         _cache.move_to_end(url)
         return json.loads(json.dumps(cached[1]))
-    with _lock:
-        wait = _last + DELAY - time.monotonic()
-        if wait > 0:
-            time.sleep(wait)
-        try:
-            _, _, content = importer.fetch(url, MAX_BYTES, user_agent=USER_AGENT)
-        except importer.ImportFailed as error:
-            raise LmdwError("lmdw_not_found" if error.status == 404 else "lmdw_unavailable", 422 if error.status == 404 else 503) from error
-        finally:
-            _last = time.monotonic()
+    try:
+        content = _polite_fetch(url, MAX_BYTES)
+    except importer.ImportFailed as error:
+        raise LmdwError("lmdw_not_found" if error.status == 404 else "lmdw_unavailable", 422 if error.status == 404 else 503) from error
     result = from_html(content.decode("utf-8", errors="replace"), url)
     _cache[url] = (time.monotonic(), result)
     while len(_cache) > CACHE_SIZE:
@@ -387,3 +399,147 @@ def updated_values(item: dict, found: dict, fields: list[str]) -> tuple[dict, di
         else:
             data["details"][key] = candidates[key][0]
     return data, {key: dict(entry) for key in fields}
+
+
+# --- Recherche d'une fiche par son nom. Le site n'a pas d'API publique : sa page de recherche
+# interroge une API GraphQL (non documentée, elle peut changer). Le serveur l'appelle lui-même,
+# avec la même politesse que pour une fiche ; le navigateur ne parle qu'à Popote.
+
+SEARCH_URL = "https://gateway.prod2.whisky.fr/graphql"
+SEARCH_QUERY = (
+    "query($search:String){products(search:$search pageSize:24 filter:{}){items{"
+    "name url_key url_rewrites{url} brand{label} m3_category{label} m3_family{label} volume strength image{url}}}}"
+)
+SEARCH_MAX = 8
+SEARCH_BYTES = 2 * 1024 * 1024
+MINI_LITRES = 0.2
+IMAGE_HOSTS = ("cdn.prod2.whisky.fr",)
+THUMB_SIDE = 160
+THUMB_BYTES = 2 * 1024 * 1024
+THUMB_CACHE_SIZE = 300
+
+_search_cache: OrderedDict[str, tuple[float, list]] = OrderedDict()
+_thumb_cache: OrderedDict[str, bytes] = OrderedDict()
+
+
+def image_url(url: str) -> str:
+    """Adresse d'une image du catalogue du site ; sinon LmdwError."""
+    url = str(url or "").strip()
+    parts = urlsplit(url)
+    if parts.scheme != "https" or parts.hostname not in IMAGE_HOSTS or parts.username or parts.port or not parts.path.startswith("/media/"):
+        raise LmdwError("lmdw_image_invalid")
+    return url
+
+
+def _result(entry) -> dict | None:
+    """Un résultat de la recherche, ou None pour ce qui n'est pas une bouteille (magazine, verre…)."""
+    if not isinstance(entry, dict):
+        return None
+    volume, abv = _number(entry.get("volume")), _number(entry.get("strength"))
+    if not volume or not abv or not 0.01 <= volume <= 30 or not 0 < abv <= 100:
+        return None
+    rewrites = [r["url"] for r in entry.get("url_rewrites") or [] if isinstance(r, dict) and isinstance(r.get("url"), str) and r["url"].endswith(".html")]
+    path = min(rewrites, key=len) if rewrites else (f"{entry['url_key']}.html" if isinstance(entry.get("url_key"), str) and entry["url_key"] else "")
+    try:
+        url = check_url(f"https://www.whisky.fr/{path.lstrip('/')}")
+    except LmdwError:
+        return None
+    name = nice_name(str(entry.get("name") or "").strip())
+    if not path or not name:
+        return None
+    category, family = _label(entry.get("m3_category")), _label(entry.get("m3_family"))
+    kind, _ = _type(category, family)
+    try:
+        image = image_url((entry.get("image") or {}).get("url") if isinstance(entry.get("image"), dict) else "")
+    except LmdwError:
+        image = ""
+    return {
+        "name": name[:200], "producer": nice_name(_label(entry.get("brand")))[:200], "type": kind,
+        "family": (family[:1].upper() + family[1:])[:100], "volume_ml": int(round(volume * 1000)),
+        "abv": round(abv, 1), "url": url, "image": image,
+    }
+
+
+def search(term: str) -> list[dict]:
+    """Bouteilles trouvées pour ce texte (cache d'un jour) : les bouteilles d'abord, les mignonnettes ensuite."""
+    term = " ".join(str(term or "").split())[:200]
+    if len(term) < 2:
+        return []
+    key = _fold(term)
+    cached = _search_cache.get(key)
+    if cached and time.monotonic() - cached[0] < CACHE_SECONDS:
+        _search_cache.move_to_end(key)
+        return json.loads(json.dumps(cached[1]))
+    url = f"{SEARCH_URL}?{urlencode({'query': SEARCH_QUERY, 'variables': json.dumps({'search': term})})}"
+    try:
+        content = _polite_fetch(url, SEARCH_BYTES, accept="application/json")
+    except importer.ImportFailed as error:
+        raise LmdwError("lmdw_unavailable", 503) from error
+    try:
+        items = json.loads(content)["data"]["products"]["items"]
+        if not isinstance(items, list):
+            raise TypeError
+    except (ValueError, KeyError, TypeError) as error:
+        raise LmdwError("lmdw_search_unreadable", 502) from error
+    found, seen = [], set()
+    for entry in items:
+        result = _result(entry)
+        if result and result["url"] not in seen:
+            seen.add(result["url"])
+            found.append(result)
+    found.sort(key=lambda r: r["volume_ml"] < MINI_LITRES * 1000)
+    found = found[:SEARCH_MAX]
+    _search_cache[key] = (time.monotonic(), found)
+    while len(_search_cache) > CACHE_SIZE:
+        _search_cache.popitem(last=False)
+    return json.loads(json.dumps(found))
+
+
+def search_terms(producer: str = "", name: str = "") -> list[str]:
+    """Textes essayés tour à tour : marque et nom, puis la marque seule, puis le nom seul."""
+    producer, name = " ".join(str(producer or "").split()), " ".join(str(name or "").split())
+    both = name if producer and _fold(name).startswith(_fold(producer)) else f"{producer} {name}".strip()
+    terms = []
+    for term in (both, producer, name):
+        if len(term) >= 2 and _fold(term) not in {_fold(t) for t in terms}:
+            terms.append(term)
+    return terms
+
+
+def find(query: str = "", producer: str = "", name: str = "", kind: str = "") -> dict:
+    """Recherche d'une fiche : le texte tapé tel quel, ou les essais successifs tirés d'une fiche.
+    Le type connu de la bouteille (gin, rhum…) fait passer ce type en premier."""
+    terms = [" ".join(query.split())] if query.strip() else search_terms(producer, name)
+    for term in terms:
+        results = search(term)
+        if results:
+            if kind:
+                results.sort(key=lambda r: r["type"] != kind)
+            return {"query": term, "results": results}
+    return {"query": terms[0] if terms else "", "results": []}
+
+
+def thumbnail(url: str) -> bytes:
+    """Miniature JPEG d'une image du catalogue (gardée en mémoire)."""
+    url = image_url(url)
+    if url in _thumb_cache:
+        _thumb_cache.move_to_end(url)
+        return _thumb_cache[url]
+    try:
+        content = importer.fetch(url, THUMB_BYTES, accept="image/avif,image/webp,image/*;q=0.8", user_agent=USER_AGENT)[2]
+        with Image.open(io.BytesIO(content)) as image:
+            if image.width * image.height > 40_000_000:
+                raise LmdwError("lmdw_image_invalid")
+            image = image.convert("RGB")
+            image.thumbnail((THUMB_SIDE, THUMB_SIDE), Image.Resampling.LANCZOS)
+            out = io.BytesIO()
+            image.save(out, "JPEG", quality=80)
+    except importer.ImportFailed as error:
+        raise LmdwError("lmdw_unavailable", 503) from error
+    except (OSError, UnidentifiedImageError, Image.DecompressionBombError) as error:
+        raise LmdwError("lmdw_image_invalid") from error
+    data = out.getvalue()
+    _thumb_cache[url] = data
+    while len(_thumb_cache) > THUMB_CACHE_SIZE:
+        _thumb_cache.popitem(last=False)
+    return data

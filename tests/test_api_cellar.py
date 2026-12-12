@@ -261,6 +261,57 @@ def test_lmdw_route(logged_client, monkeypatch):
     assert c.post("/api/cellar/lmdw", json={"household_id": hid, "url": URL}).json() == {"barcode": "5055807409940", "item_id": item["id"]}
 
 
+def test_lmdw_search_routes(logged_client, monkeypatch):
+    from app import lmdw
+
+    c = logged_client
+    hid = household(c)
+    asked = []
+    monkeypatch.setattr(lmdw, "search", lambda term: asked.append(term) or ([{"name": "Kilnaver 10 ans"}] if term == "Kilnaver" else []))
+    found = c.post("/api/cellar/lmdw/search", json={"household_id": hid, "producer": "Kilnaver", "name": "Slogan de l'étiquette"}).json()
+    assert found == {"query": "Kilnaver", "results": [{"name": "Kilnaver 10 ans"}]} and asked == ["Kilnaver Slogan de l'étiquette", "Kilnaver"]
+    typed = c.post("/api/cellar/lmdw/search", json={"household_id": hid, "query": "rien"}).json()
+    assert typed == {"query": "rien", "results": []}
+    assert c.post("/api/cellar/lmdw/search", json={"household_id": hid + 999, "query": "x"}).status_code in (403, 404)
+
+    def down(term):
+        raise lmdw.LmdwError("lmdw_unavailable", 503)
+
+    monkeypatch.setattr(lmdw, "search", down)
+    refused = c.post("/api/cellar/lmdw/search", json={"household_id": hid, "query": "kilnaver"})
+    assert refused.status_code == 503 and refused.json()["detail"]["code"] == "lmdw_unavailable"
+    # Miniature servie par Popote ; une adresse hors du catalogue du site est refusée.
+    monkeypatch.setattr(lmdw, "thumbnail", lambda url: lmdw.image_url(url) and jpeg())
+    thumb = c.get("/api/cellar/lmdw/thumb", params={"url": "https://cdn.prod2.whisky.fr/media/catalog/product/k.jpg"})
+    assert thumb.status_code == 200 and thumb.headers["content-type"] == "image/jpeg" and "private" in thumb.headers["cache-control"]
+    assert c.get("/api/cellar/lmdw/thumb", params={"url": "https://example.invalid/media/k.jpg"}).status_code == 404
+
+
+def test_lmdw_link_after_search(logged_client, monkeypatch):
+    """Bouteille saisie à la main : la fiche choisie après une recherche est relue, puis reliée."""
+    from app import lmdw
+
+    from tests.test_lmdw import PORT_CHARLOTTE, URL
+
+    c = logged_client
+    hid = household(c)
+    found = lmdw.from_html(PORT_CHARLOTTE, URL)
+    read = []
+    monkeypatch.setattr(lmdw, "read", lambda url: read.append(url) or found)
+    monkeypatch.setattr(importer, "fetch", lambda *args, **kwargs: (args[0], "image/jpeg", jpeg()))
+    item = c.post("/api/cellar/items", json={"household_id": hid, "type": "whisky", "name": "Port Charlotte 10 ans", "producer": "Port Charlotte", "abv": 50}).json()
+    check = c.post(f"/api/cellar/items/{item['id']}/lmdw/check", json={"url": URL}).json()
+    assert read == [URL] and "abv" in check["same"] and {"region", "photo"} <= {change["field"] for change in check["changes"]}
+    assert c.post(f"/api/cellar/items/{item['id']}/lmdw/check", json={"url": "https://example.invalid/a.html"}).json()["detail"]["code"] == "lmdw_url_invalid"
+    # Sans champ ni adresse : refusé ; avec l'adresse seule, la fiche est reliée sans rien reprendre.
+    assert c.post(f"/api/cellar/items/{item['id']}/lmdw/apply", json={"fields": []}).status_code == 422
+    linked = c.post(f"/api/cellar/items/{item['id']}/lmdw/apply", json={"fields": [], "url": URL}).json()
+    assert linked["details"]["source_url"] == URL and not linked["region"]
+    # Désormais « Mettre à jour » relit cette fiche, sans adresse à donner.
+    again = c.post(f"/api/cellar/items/{item['id']}/lmdw/apply", json={"fields": ["region"]}).json()
+    assert again["region"] == found["fields"]["region"] and again["provenance"]["region"]["source"] == "lmdw"
+
+
 def test_lmdw_photo_kept(logged_client, monkeypatch):
     from app import lmdw
 
