@@ -8,9 +8,8 @@ Une **fiche** décrit un vin d'un millésime donné, ou un spiritueux (nom, doma
 
 ![La liste de la cave](images/cave.webp)
 
-Les fiches sont rangées par type (vins, whiskys, rhums…). Chaque ligne montre la photo de la bouteille (ou une bouteille dessinée s'il n'y en a pas), le nom et le millésime, une ligne courte (pour un vin, une pastille de sa couleur et la couleur en toutes lettres, puis le domaine et la région), le nombre de bouteilles en cave (« 2 bt ») et, dessous, l'état :
+Les fiches sont rangées par type (vins, whiskys, rhums…). Chaque ligne montre la photo de la bouteille (ou une bouteille dessinée s'il n'y en a pas), le nom et le millésime, une ligne courte (le pays, puis le domaine, la marque ou la distillerie ; pour un vin, précédés d'une pastille de sa couleur), le nombre de bouteilles en cave (« 2 bt »), avec la jauge d'une bouteille entamée à côté, et, dessous, le degré d'un spiritueux, ou la région d'un vin et sa période de garde :
 
-- **Entamée le …** : une bouteille est ouverte, avec sa jauge à côté du nombre ;
 - **Trop tôt** : avant l'année « À boire dès » ;
 - **À boire** : dans sa période de garde ;
 - **Bientôt passé** : la fin de la période approche (6 mois avant, par défaut) ;
@@ -24,7 +23,7 @@ Sous « Chercher », qui trouve un vin par son nom, son domaine, sa région ou s
 
 ![Les filtres de la cave](images/cave-filtres.webp)
 
-Sur un ordinateur, les filtres restent en vue dans une colonne à gauche, avec le nombre de fiches de chacun, et la liste tient sur deux colonnes.
+Sur un ordinateur, le bouton « Ajouter une bouteille » est en haut de la page, les filtres sont au-dessus de la liste comme sur le téléphone, et la liste devient une table aux colonnes alignées : nom, pays, domaine ou marque, degré, garde et bouteilles. Les vignettes, plus nombreuses par ligne, gardent le même contenu que sur le téléphone.
 
 ![La cave sur un ordinateur](images/cave-ordinateur.webp)
 
@@ -34,14 +33,14 @@ Sur l'accueil, la tuile « À boire » montre les bouteilles à ouvrir en priori
 
 ## Ajouter une bouteille
 
-Le bouton + propose quatre façons :
+Le bouton + (sur un ordinateur, « Ajouter une bouteille ») propose quatre façons :
 
 - **Photo de l'étiquette** : le téléphone propose de prendre une photo ou d'en choisir une déjà prise (photothèque, fichiers). Un modèle de vision lit l'étiquette et préremplit la fiche (nom, domaine, millésime, appellation, couleur…). Selon votre réglage (Réglages › Connexions › Lecture par IA), la photo est lue par le modèle de la maison, sur le serveur de la famille, ou envoyée à votre propre service d'IA ; l'écran le dit avant la photo.
 - **Scanner le code-barres** : surtout utile pour les spiritueux ; le nom et la marque viennent d'Open Food Facts quand il les connaît. Une bouteille déjà en cave ouvre directement sa fiche, sur « Ajouter des bouteilles ».
 - **Chercher sur whisky.fr** : pour un spiritueux, tapez son nom (ou collez l'adresse de sa page) ; Popote cherche sur le site de La Maison du Whisky et montre les fiches trouvées, avec leur photo, leur contenance et leur degré. Touchez la bonne : Popote lit le nom, la distillerie, le pays, la région, le degré, l'âge, la catégorie, l'embouteilleur, la tourbe, la photo, la description et les notes de dégustation (nez, bouche, finale). Sur la fiche et dans le formulaire, la source n'est pas répétée à chaque champ : un seul lien vers la page, tout en bas de la fiche. À côté, « Mettre à jour » relit la page et propose ce qui a changé ou manque (et la photo, si la fiche n'en a pas) : cochez ce que vous reprenez. Un champ que vous avez modifié n'est pas coché d'office.
 - **Saisir à la main** : le nom suffit ; le reste peut attendre.
 
-En haut du formulaire, l'appareil photo ajoute ou change la photo, la corbeille rouge la retire ; le type se choisit sur une seule rangée (Vin, Whisky, Rhum, Gin, Autre).
+En haut du formulaire, l'appareil photo ajoute ou change la photo, la corbeille rouge la retire ; le type se choisit sur une seule rangée (Vin, Whisky, Rhum, Gin, Autre). Sur un ordinateur, le formulaire tient sur deux colonnes : la bouteille et ses textes à gauche ; les détails, les bouteilles et les accords à droite.
 
 Après la lecture de l'étiquette d'un spiritueux, le bouton « Chercher sa fiche sur whisky.fr » lance la recherche avec le nom et la marque lus. Touchez « Reprendre » sur la bonne fiche : le brouillon prend ses informations et sa photo (votre photo de l'étiquette reste si la fiche n'en a pas). « Aucune ne correspond » referme la recherche. Pour un spiritueux déjà en cave sans fiche whisky.fr, le même lien est en bas de sa fiche : choisissez la page, puis cochez ce que vous reprenez ; sans rien cocher, « Relier cette fiche » ajoute seulement le lien (et « Mettre à jour » pourra la relire plus tard).
 
