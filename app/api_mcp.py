@@ -259,7 +259,27 @@ def connections(request: Request, user_id: int = Depends(current_user_id), conn=
         "enabled": allowed,
         "address": f"{base_url(request)}/mcp" if allowed else None,
         "connections": mcp_auth.list_connections(conn, user_id) if allowed else [],
+        "modules": mcp_auth.user_modules(conn, user_id) if allowed else [],
     }
+
+
+class ConnectionIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    access: str = Field(pattern="^(read|write)$")
+    modules: list[str] = Field(max_length=10)
+
+
+@router.put("/api/mcp/connections/{connection_id}")
+def update_connection(connection_id: int, body: ConnectionIn, request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db), _=Depends(enabled)) -> dict:
+    _allowed(conn, user_id)
+    try:
+        found = mcp_auth.update_connection(conn, user_id, connection_id, body.access, body.modules)
+    except McpError as error:
+        refuse(error.code, 422)
+    if not found:
+        refuse("not_found", 404)
+    log.info("Assistant IA modifié pour le compte %s (%s)", user_id, body.access)
+    return connections(request, user_id, conn)
 
 
 @router.delete("/api/mcp/connections/{connection_id}")

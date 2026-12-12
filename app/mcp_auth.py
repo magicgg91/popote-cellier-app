@@ -426,6 +426,22 @@ def list_connections(conn: sqlite3.Connection, user_id: int) -> list[dict]:
     return result
 
 
+def update_connection(conn: sqlite3.Connection, user_id: int, connection_id: int, access: str, modules: list[str]) -> bool:
+    """La personne change l'accès ou les modules d'une connexion ; effet dès la requête suivante de l'assistant."""
+    if connection(conn, connection_id) is None:
+        return False
+    if access not in ACCESS:
+        raise McpError("access_invalid")
+    mine = user_modules(conn, user_id)
+    chosen = [module for module in MODULES if module in set(modules)]
+    if not chosen or any(module not in mine for module in chosen) or len(chosen) != len(modules):
+        raise McpError("modules_invalid")
+    return conn.execute(
+        "UPDATE mcp_connections SET access = ?, modules = ? WHERE id = ? AND user_id = ?",
+        (access, json.dumps(chosen), connection_id, user_id),
+    ).rowcount == 1
+
+
 def disconnect(conn: sqlite3.Connection, user_id: int, connection_id: int | None = None) -> int:
     if connection_id is None:
         return conn.execute("DELETE FROM mcp_connections WHERE user_id = ?", (user_id,)).rowcount
