@@ -1,6 +1,15 @@
 {
   "entries": [
     {
+      "version": 71,
+      "date": "2026-12-12",
+      "items": [
+        { "kind": "new", "fr": "Cave : liste ou vignettes au choix, avec la photo de chaque bouteille ; l'appareil retient votre choix.", "en": "Cellar: list or tiles, with each bottle's photo; the device remembers your choice." },
+        { "kind": "better", "fr": "Cave : liste plus compacte, filtres rapides en puces et les autres dans un bouton « Filtres » ; sur ordinateur, filtres à gauche et liste sur deux colonnes.", "en": "Cellar: a more compact list, quick filters as chips and the others behind a “Filters” button; on a computer, filters on the left and the list in two columns." },
+        { "kind": "new", "fr": "Assistants IA : en lecture et écriture, l'assistant peut ajouter une bouteille à la cave, nouvelle fiche ou bouteilles de plus sur une fiche existante.", "en": "AI assistants: with read and write access, the assistant can add a bottle to the cellar, as a new entry or more bottles on an existing one." }
+      ]
+    },
+    {
       "version": 70,
       "date": "2026-12-12",
       "items": [

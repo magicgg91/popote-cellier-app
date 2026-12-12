@@ -34,7 +34,7 @@ GRID_MAX = 30
 MAX_BOTTLES = 120
 MAX_GUESTS = 20
 CONFIDENCES = ("high", "medium", "low")
-SOURCES = ("label", "openfoodfacts", "grapeminds", "lmdw")
+SOURCES = ("label", "openfoodfacts", "grapeminds", "lmdw", "assistant")
 METHODS = ("read", "deduced")
 # Champs d'une fiche (colonnes) et détails propres à chaque type (JSON).
 ITEM_FIELDS = ("subtype", "name", "producer", "country", "region", "vintage", "abv")
@@ -697,6 +697,22 @@ def place(conn: sqlite3.Connection, place_id: int, user_id: int) -> dict:
         "manage": access["cellar"] == "write" and access["cellar_places"] is None,
         "bottles": shown,
     }
+
+
+def free_slots(conn: sqlite3.Connection, place_id: int, count: int) -> list[tuple[int, int]]:
+    """Premières cases libres d'une grille, ligne par ligne (comme l'interface)."""
+    place = conn.execute("SELECT kind, rows, cols FROM cellar_places WHERE id = ?", (place_id,)).fetchone()
+    if place is None or place["kind"] != "grid":
+        return []
+    taken = {
+        (r["slot_row"], r["slot_col"])
+        for r in conn.execute(
+            "SELECT slot_row, slot_col FROM cellar_bottles WHERE place_id = ? AND slot_row IS NOT NULL AND status IN ('cellar', 'opened')",
+            (place_id,),
+        )
+    }
+    free = [(r, c) for r in range(1, place["rows"] + 1) for c in range(1, place["cols"] + 1) if (r, c) not in taken]
+    return free[:count]
 
 
 def places(conn: sqlite3.Connection, household_id: int, user_id: int) -> dict:

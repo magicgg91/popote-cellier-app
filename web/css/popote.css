@@ -1162,9 +1162,69 @@ h3.guide__title { font-size: var(--text-item); }
 .detail-row dt .pill { margin-left: 4px; vertical-align: 1px; }
 .cellar-summary { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1); }
 .shop-use { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; text-align: right; }
-.cellar-row__end { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
-.cellar-count { font-weight: 600; font-size: var(--text-sm); white-space: nowrap; }
-.cellar-count--none { color: var(--color-text-2); font-weight: 500; }
+.cellar-row__end { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
+.cellar-count { font-weight: 700; font-size: var(--text-base); white-space: nowrap; }
+.cellar-count--none { color: var(--color-text-2); font-weight: 500; font-size: var(--text-sm); }
+/* Liste de la cave : en-tête (foyer au-dessus du titre), recherche + filtres, une ligne de puces. */
+.cellar-head { margin-bottom: var(--space-1); }
+.cellar-head .title { line-height: 1.15; }
+.cellar-head__total { font-weight: 600; }
+.household-kicker { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; max-width: 100%; padding: 0; border: 0; background: none; font: inherit; font-size: var(--text-sm); font-weight: 600; color: var(--color-accent-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.household-kicker--button { position: relative; cursor: pointer; }
+.household-kicker--button::before { content: ""; position: absolute; inset: -6px -8px; }
+.cellar-search { display: flex; gap: var(--space-1); align-items: center; }
+.cellar-search .search { flex: 1; min-width: 0; }
+.cellar-filter-btn { position: relative; }
+.icon-btn__badge { position: absolute; top: 2px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--color-accent); color: var(--color-on-accent); font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; }
+.icon-btn__badge[hidden] { display: none; }
+.cellar-chips { align-items: center; }
+.cellar-chips .filter-chip { flex: none; white-space: nowrap; }
+.cellar-chips__sep { flex: none; width: 1px; height: 22px; background: var(--color-border); }
+/* Ligne : photo, nom sur deux lignes, « ● Rouge · Domaine · Région », état ; nombre et niveau à droite. */
+.cellar-row { gap: 12px; align-items: center; }
+.cellar-thumb { width: 44px; height: 60px; flex: none; border-radius: 8px; object-fit: cover; background: var(--color-photo-bg, #fff); }
+.cellar-thumb--empty, .cellar-tile__photo--empty { display: grid; place-items: center; background: var(--color-neutral-soft); color: var(--color-text-2); }
+.cellar-row__main { min-width: 0; flex: 1; gap: 1px; }
+.cellar-row__title, .cellar-tile__name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.25; }
+.cellar-meta { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.cellar-meta__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cellar-meta .wine-dot { width: 9px; height: 9px; }
+.cellar-state { font-weight: 600; }
+.cellar-state--open { color: var(--color-accent-ink); }
+.cellar-state--ready { color: var(--color-success-ink); }
+.cellar-state--ending { color: var(--color-warn-ink); }
+.cellar-state--past { color: var(--color-danger-ink); }
+.cellar-state--early { color: var(--color-text-2); }
+/* Vignettes : deux colonnes au téléphone, autant que la largeur permet ailleurs. */
+.cellar-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.cellar-tile { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 8px; background: var(--color-surface); border-radius: var(--radius-md); box-shadow: var(--shadow-1); color: inherit; text-decoration: none; }
+.cellar-tile:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.cellar-tile__img { position: relative; display: block; aspect-ratio: 4 / 3; margin-bottom: 6px; border-radius: 8px; overflow: hidden; background: var(--color-photo-bg, #fff); }
+.cellar-tile__photo { display: block; width: 100%; height: 100%; object-fit: contain; }
+.cellar-tile__photo.cellar-tile__photo--empty { display: grid; place-items: center; }
+.cellar-tile__photo--empty .icon { width: 36px; height: 36px; }
+.cellar-tile__count { position: absolute; top: 6px; right: 6px; padding: 1px 8px; border-radius: var(--radius-pill); background: var(--color-surface); box-shadow: var(--shadow-1); font-weight: 700; font-size: 13px; white-space: nowrap; }
+.cellar-tile__count--none { color: var(--color-text-2); font-weight: 500; }
+.cellar-tile__level { position: absolute; bottom: 6px; right: 6px; padding: 2px 6px; border-radius: 8px; background: var(--color-surface); }
+.cellar-tile__level .level { font-size: 12px; }
+.cellar-tile__name { font-weight: 600; }
+.cellar-tile .cellar-meta { font-size: 13px; }
+.cellar-side:empty { display: none; }
+@media (min-width: 640px) { .cellar-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; } }
+/* Ordinateur : filtres en colonne à gauche ; la liste passe sur deux colonnes. */
+@media (min-width: 1024px) {
+  .cellar-body { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; align-items: start; }
+  .cellar-body > :only-child { grid-column: 1 / -1; }
+  .cellar-side { position: sticky; top: var(--space-2); display: flex; flex-direction: column; gap: 14px; }
+  .cellar-side__group { display: flex; flex-direction: column; gap: 2px; }
+  .cellar-side__title { margin: 0 0 4px; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-text-2); }
+  .cellar-side__opt { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 0 10px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: var(--text-base); color: var(--color-text); text-align: left; cursor: pointer; }
+  .cellar-side__opt:hover { background: var(--color-neutral-soft); }
+  .cellar-side__opt[aria-pressed="true"] { background: var(--color-accent-soft); color: var(--color-accent-ink); font-weight: 600; }
+  .cellar-side__label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+  .cellar-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+  .cellar-list > .row { border-top: 0; border-bottom: 1px solid var(--color-border); }
+}
 /* Niveau d'une bouteille entamée : petite bouteille remplie par quarts. */
 .level { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: var(--text-sm); color: var(--color-text); white-space: nowrap; }
 .level__bottle { position: relative; width: 14px; height: 26px; flex: none; border: 2px solid var(--color-accent-ink); border-radius: 4px 4px 5px 5px; overflow: hidden; }

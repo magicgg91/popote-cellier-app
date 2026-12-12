@@ -8,14 +8,27 @@ Une **fiche** décrit un vin d'un millésime donné, ou un spiritueux (nom, doma
 
 ![La liste de la cave](images/cave.webp)
 
-Les fiches sont rangées par type (vins, whiskys, rhums…). Pour chacune : le nombre de bouteilles en cave et, pour un vin, où il en est de sa période de garde :
+Les fiches sont rangées par type (vins, whiskys, rhums…). Chaque ligne montre la photo de la bouteille (ou une bouteille dessinée s'il n'y en a pas), le nom et le millésime, une ligne courte (pour un vin, une pastille de sa couleur et la couleur en toutes lettres, puis le domaine et la région), le nombre de bouteilles en cave (« 2 bt ») et, dessous, l'état :
 
+- **Entamée le …** : une bouteille est ouverte, avec sa jauge à côté du nombre ;
 - **Trop tôt** : avant l'année « À boire dès » ;
 - **À boire** : dans sa période de garde ;
 - **Bientôt passé** : la fin de la période approche (6 mois avant, par défaut) ;
 - **Passé** : la période est finie.
 
-Les filtres croisent le type, la période de garde, la couleur et l'emplacement ; « Entamées » montre les fiches qui ont une bouteille ouverte, avec son niveau ; « Plus en cave » montre les fiches dont toutes les bouteilles sont sorties ; « À racheter », celles que le foyer veut racheter (voir plus bas). « Chercher » trouve un vin par son nom, son domaine, sa région ou son appellation. L'onglet Chercher et la recherche de l'accueil trouvent aussi les bouteilles.
+En haut, le bouton à côté des emplacements passe de la **liste** aux **vignettes** (une grande photo par fiche, deux par ligne sur le téléphone) et inversement ; l'appareil retient votre choix.
+
+![La cave en vignettes](images/cave-grille.webp)
+
+Sous « Chercher », qui trouve un vin par son nom, son domaine, sa région ou son appellation, une ligne de puces filtre d'un geste : le type, « Entamées » (les fiches qui ont une bouteille ouverte) et « À racheter » (voir plus bas). Le bouton **Filtres**, à droite de la recherche, ouvre les autres : la période de garde, la couleur, l'emplacement et « Plus en cave » (les fiches dont toutes les bouteilles sont sorties). La liste suit vos choix à mesure ; « Voir n fiches » referme la feuille, « Effacer » enlève tout. Un filtre en cours s'affiche aussi en puce, avec une croix pour l'enlever, et le bouton porte leur nombre.
+
+![Les filtres de la cave](images/cave-filtres.webp)
+
+Sur un ordinateur, les filtres restent en vue dans une colonne à gauche, avec le nombre de fiches de chacun, et la liste tient sur deux colonnes.
+
+![La cave sur un ordinateur](images/cave-ordinateur.webp)
+
+L'onglet Chercher et la recherche de l'accueil trouvent aussi les bouteilles.
 
 Sur l'accueil, la tuile « À boire » montre les bouteilles à ouvrir en priorité (passées, puis bientôt passées, puis à boire), « À racheter » les vins à racheter, et « Dernières dégustations » ce que le foyer a noté. Elles s'ajoutent dans Réglages › Accueil, avec le raccourci « Ajouter une bouteille ».
 

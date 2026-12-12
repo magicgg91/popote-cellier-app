@@ -78,8 +78,8 @@ def rpc(client, token, method, params=None, id_=1):
     return client.post("/mcp", json=body, headers={"Authorization": f"Bearer {token}"})
 
 
-def call(client, token, name, **arguments):
-    response = rpc(client, token, "tools/call", {"name": name, "arguments": arguments})
+def call(client, token, tool, **arguments):
+    response = rpc(client, token, "tools/call", {"name": tool, "arguments": arguments})
     assert response.status_code == 200, response.text
     return response.json()["result"]
 
@@ -443,6 +443,47 @@ def test_write_tools(client, home):
     writes = [e for e in client.get(f"/api/mcp/connections/{connection_id}/log").json()["entries"] if e["kind"] == "write"]
     assert [e["tool"] for e in writes] == ["stock_added", "stock_used", "bottle_taken_out", "bottle_opened", "plan_meal", "add_recipe"]
     assert writes[-1]["summary"] == "Soupe de potiron" and writes[1]["summary"] == "Farine (100 g)" and writes[-1]["target_id"] == recipe_id
+
+
+def test_add_bottles(client, home):
+    conn = home["conn"]
+    grid = cellar.add_place(conn, home["hid"], home["me"], {"room": "Cave", "name": "Casier B", "kind": "grid", "rows": 2, "cols": 2})
+    cellar.create_item(conn, home["me"], home["hid"], {"type": "wine", "name": "Déjà là"}, [{"place_id": grid, "slot_row": 1, "slot_col": 1}], {})
+    token = connect_assistant(client, access="write")["access_token"]
+    places = call(client, token, "list_places")["structuredContent"]["places"]
+    assert {p["name"]: p.get("free_slots") for p in places} == {"Casier A": None, "Casier B": 3}
+    # Nouvelle fiche : deux bouteilles aux premières cases libres du casier, champs marqués « assistant ».
+    added = call(client, token, "add_cellar_item", type="wine", name="Les Coteaux d'essai", producer="Domaine Imaginaire", vintage=2020,
+                 color="red", grapes=["Syrah"], drink_until=2030, count=2, place_id=grid, volume_ml=750, price=12.5)
+    assert not added["isError"], added
+    item = cellar.item(conn, added["structuredContent"]["item_id"], home["me"], __import__("datetime").date.today())
+    assert [(b["slot_row"], b["slot_col"], b["price"]) for b in item["bottles"]] == [(1, 2, 12.5), (2, 1, 12.5)]
+    assert item["details"]["color"] == "red" and item["details"]["grapes"] == ["Syrah"]
+    origin = cellar.provenance(conn, item["id"])
+    assert origin["name"]["source"] == "assistant" and origin["name"]["reader"] == "Claude" and origin["color"]["source"] == "assistant"
+    # La même fiche une seconde fois : refusée, avec l'id à reprendre.
+    again = call(client, token, "add_cellar_item", type="wine", name="les coteaux d'ESSAI", vintage=2020)
+    assert again["isError"] and f"item_id {item['id']}" in again["content"][0]["text"]
+    # Casier plein : refus lisible, rien d'écrit.
+    full = call(client, token, "bottles_added", item_id=item["id"], count=2)
+    assert full["isError"] and "1 case" in full["content"][0]["text"]
+    # Sans emplacement : celui de la dernière bouteille.
+    more = call(client, token, "bottles_added", item_id=item["id"])["structuredContent"]
+    assert more["bottles_added"] == 1
+    assert len(cellar.item(conn, item["id"], home["me"], __import__("datetime").date.today())["bottles"]) == 3
+    # Spiritueux : les champs propres au vin sont ignorés ; un emplacement d'un autre foyer est refusé.
+    rum = call(client, token, "add_cellar_item", type="rum", name="Rhum d'essai", category="agricole", color="red", age=8, count=0)["structuredContent"]
+    assert cellar.item(conn, rum["item_id"], home["me"], __import__("datetime").date.today())["details"] == {"category": "agricole", "age": 8}
+    other = households.create(conn, home["me"], "Ailleurs")
+    elsewhere = cellar.add_place(conn, other, home["me"], {"room": "Cave", "name": "Loin", "kind": "grid", "rows": 1, "cols": 1})
+    assert call(client, token, "bottles_added", item_id=home["wine"], place_id=elsewhere)["isError"]
+    connection_id = client.get("/api/mcp/connections").json()["connections"][0]["id"]
+    writes = [e for e in client.get(f"/api/mcp/connections/{connection_id}/log").json()["entries"] if e["kind"] == "write"]
+    assert [e["tool"] for e in writes][:3] == ["add_cellar_item", "bottles_added", "add_cellar_item"]
+    assert writes[-1]["summary"] == "Les Coteaux d'essai 2020 (2)"
+    # En lecture seule : aucun de ces outils.
+    names = {t["name"] for t in rpc(client, connect_assistant(client)["access_token"], "tools/list").json()["result"]["tools"]}
+    assert "list_places" in names and not names & {"add_cellar_item", "bottles_added"}
 
 
 def test_household_access_applies(client, home):

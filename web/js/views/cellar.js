@@ -6,7 +6,7 @@ import {
   updateCellarBottle, updateCellarTasting,
 } from "../api.js";
 import {
-  attempt, categoryText, itemDot, itemRow, itemTitle, levelGauge, levelText, number, fieldOriginPill, parseNumber, placeText, slotText, sourceLine,
+  attempt, categoryText, itemDot, itemRow, itemTile, itemTitle, levelGauge, levelText, number, fieldOriginPill, parseNumber, placeText, slotText, sourceLine,
   styleText, typeText, volumeText, windowBadge, windowYears,
 } from "../cellar-ui.js";
 import { pickerField, segmentedChoice } from "../components.js";
@@ -58,12 +58,17 @@ function householdSheet(data, current, base) {
   );
 }
 
-export function householdButton(data, household, base) {
-  if (data.households.length <= 1) return h("span", { class: "household-switch household-switch--static" }, icon("home", "icon--sm"), household.name);
+// « kicker » : petit, au-dessus du titre de la page.
+export function householdButton(data, household, base, variant = null) {
+  const kicker = variant === "kicker";
+  const size = kicker ? "icon--xs" : "icon--sm";
+  if (data.households.length <= 1) {
+    return h("span", { class: kicker ? "household-kicker" : "household-switch household-switch--static" }, icon("home", size), household.name);
+  }
   return h(
     "button",
-    { type: "button", class: "household-switch", onClick: () => householdSheet(data, household, base), "aria-label": t("stock.household.current", { name: household.name }) },
-    icon("home", "icon--sm"), household.name, icon("chev-d", "icon--sm"),
+    { type: "button", class: kicker ? "household-kicker household-kicker--button" : "household-switch", onClick: () => householdSheet(data, household, base), "aria-label": t("stock.household.current", { name: household.name }) },
+    icon("home", size), household.name, icon("chev-d", size),
   );
 }
 
@@ -84,7 +89,28 @@ export function noHousehold(data, profile, toast, rerender) {
 
 // --- Liste
 
-export async function cellarView({ query, profile, toast, rerender }) {
+// Vue de la liste, gardée sur l'appareil : lignes (avec la photo) ou vignettes.
+const VIEW_KEY = "popote.cellar.view";
+// Assez large pour les filtres en colonne à gauche.
+const SIDE_FILTERS = matchMedia("(min-width: 1024px)");
+
+function savedView() {
+  try {
+    return localStorage.getItem(VIEW_KEY) === "grid" ? "grid" : "list";
+  } catch {
+    return "list";
+  }
+}
+
+function saveView(view) {
+  try {
+    localStorage.setItem(VIEW_KEY, view);
+  } catch {
+    // Sans stockage, la vue revient en liste à la prochaine visite.
+  }
+}
+
+export async function cellarView({ query, profile, toast, rerender, onLeave }) {
   const data = await getCellar({ household: query.get("foyer"), day: todayIso() });
   if (!data.household) return [head(t("cellar.title")), noHousehold(data, profile, toast, rerender)];
   const { household, places } = data;
@@ -105,10 +131,15 @@ export async function cellarView({ query, profile, toast, rerender }) {
     out: false,
     opened: query.get("entamees") === "1",
     rebuy: query.get("filtre") === "racheter",
+    view: savedView(),
   };
   const base = "#/cave";
   const results = h("div", { class: "stack stack--lg", "aria-live": "polite" });
-  const filters = h("div", { class: "stack stack--xs" });
+  const chipsBox = h("div");
+  const side = h("aside", { class: "cellar-side", "aria-label": t("cellar.filters.title") });
+  const filterCount = h("span", { class: "icon-btn__badge", hidden: true });
+  const filterButton = h("button", { type: "button", class: "icon-btn cellar-filter-btn", onClick: () => openFilters() }, icon("sliders"), filterCount);
+  let sheetBody = null;
 
   const windowOf = (item, filter) => (filter === "now" ? ["ready", "ending"].includes(item.window) : item.window === filter);
   function matches(item, { ignore = null } = {}) {
@@ -125,35 +156,120 @@ export async function cellarView({ query, profile, toast, rerender }) {
     return fold(`${item.name} ${item.producer} ${item.region} ${item.appellation} ${item.vintage ?? ""} ${item.subtype}`).includes(fold(state.q));
   }
 
+  // Tout ce que les filtres proposent, compté selon les autres filtres choisis.
+  function options() {
+    const colors = ["all", "wine"].includes(state.type)
+      ? data.colors.map((color) => ({ color, n: items.filter((item) => item.color === color && matches(item, { ignore: "color" })).length })).filter((o) => o.n > 0)
+      : [];
+    return {
+      colors: colors.length > 1 || state.color ? colors : [],
+      windows: LINK_WINDOWS
+        .filter((filter) => filter !== "ready" || state.window === "ready")
+        .map((filter) => ({ filter, n: items.filter((item) => windowOf(item, filter) && matches(item, { ignore: "window" })).length }))
+        .filter((o) => o.n > 0 || state.window === o.filter),
+      places: places.length > 1 ? places.filter((place) => place.bottles > 0) : [],
+      out: items.filter((item) => item.count === 0).length,
+      rebuy: items.filter((item) => item.rebuy_at).length,
+      opened: items.filter((item) => matches(item, { ignore: "opened" })).reduce((sum, item) => sum + item.opened, 0),
+    };
+  }
+
+  const toggle = {
+    type: (type) => ({ type, color: type === "wine" || type === "all" ? state.color : null }),
+    color: (color) => ({ color: state.color === color ? null : color }),
+    window: (filter) => ({ window: state.window === filter ? null : filter }),
+    place: (id) => ({ place: state.place === id ? null : id }),
+    out: () => ({ out: !state.out, rebuy: false }),
+    rebuy: () => ({ rebuy: !state.rebuy, out: false }),
+    opened: () => ({ opened: !state.opened }),
+  };
+  // Filtres rangés derrière le bouton (téléphone) : garde, couleur, emplacement, bues.
+  const rareCount = () => [state.window, state.color, state.place, state.out].filter(Boolean).length;
+
   const chip = (label, pressed, onClick, key) =>
     h("button", { type: "button", class: "filter-chip filter-chip--tap", "aria-pressed": String(pressed), "data-focus-key": key, onClick }, label);
+  const colorLabel = (color) => [h("span", { class: `wine-dot wine-dot--${color}`, "aria-hidden": "true" }), t(`cellar.color.short.${color}`)];
+  const placeName = (id) => places.find((place) => place.id === id)?.name ?? "";
+
+  // Téléphone : une seule ligne défilante ; un filtre rare choisi y apparaît aussi, pour le retirer.
+  function chipRow(o) {
+    const typeChips = presentTypes.length > 1 && [
+      chip(t("cellar.filter.all"), state.type === "all", () => change(toggle.type("all")), "type:all"),
+      ...presentTypes.map((type) => chip(`${t(`cellar.type.${type}`)} · ${data.counts[type]}`, state.type === type, () => change(toggle.type(type)), `type:${type}`)),
+    ];
+    const stateChips = [
+      (o.opened > 0 || state.opened) && chip(t("cellar.filter.opened", { n: o.opened }), state.opened, () => change(toggle.opened()), "opened"),
+      (o.rebuy > 0 || state.rebuy) && chip(t("cellar.filter.rebuy", { n: o.rebuy }), state.rebuy, () => change(toggle.rebuy()), "rebuy"),
+      state.window && chip(t(`cellar.filter.window.${state.window}`), true, () => change({ window: null }), "active:window"),
+      state.color && chip(colorLabel(state.color), true, () => change({ color: null }), "active:color"),
+      state.place && chip(placeName(state.place), true, () => change({ place: null }), "active:place"),
+      state.out && chip(t("cellar.filter.out", { n: o.out }), true, () => change({ out: false }), "active:out"),
+    ].filter(Boolean);
+    if (!typeChips && !stateChips.length) return null;
+    return h("div", { class: "filter-row cellar-chips", role: "group", "aria-label": t("cellar.filter.type") },
+      typeChips, typeChips && stateChips.length > 0 && h("span", { class: "cellar-chips__sep", "aria-hidden": "true" }), stateChips);
+  }
+
+  // Feuille « Filtres » (téléphone) : les filtres plus rares, appliqués aussitôt.
+  function sheetContent(o) {
+    const shown = items.filter((item) => matches(item)).length;
+    const section = (label, chips) => chips.length > 0 && h("div", { class: "stack stack--xs" }, h("p", { class: "label" }, label), h("div", { class: "filter-row filter-row--wrap", role: "group", "aria-label": label }, chips));
+    return [
+      section(t("cellar.filters.window"), o.windows.map(({ filter }) => chip(t(`cellar.filter.window.${filter}`), state.window === filter, () => change(toggle.window(filter)), `sheet:window:${filter}`))),
+      section(t("cellar.filters.color"), o.colors.map(({ color }) => chip(colorLabel(color), state.color === color, () => change(toggle.color(color)), `sheet:color:${color}`))),
+      section(t("cellar.filter.place"), o.places.map((place) => chip(`${place.name} · ${place.bottles}`, state.place === place.id, () => change(toggle.place(place.id)), `sheet:place:${place.id}`))),
+      section(t("cellar.filters.other"), o.out > 0 ? [chip(t("cellar.filter.out", { n: o.out }), state.out, () => change(toggle.out()), "sheet:out")] : []),
+      !o.windows.length && !o.colors.length && !o.places.length && !o.out && h("p", { class: "muted" }, t("cellar.filters.none")),
+      h("div", { class: "sheet__actions" },
+        rareCount() > 0 && h("button", { type: "button", class: "btn btn--secondary", onClick: () => change({ window: null, color: null, place: null, out: false }) }, t("cellar.filters.clear")),
+        h("button", { type: "button", class: "btn btn--primary", onClick: () => sheetBody?.closest("dialog")?.close() }, tn("cellar.filters.show", shown, { n: shown }))),
+    ];
+  }
+
+  function openFilters() {
+    sheetBody = h("div", { class: "stack" }, sheetContent(options()));
+    const dialog = sheet(t("cellar.filters.title"), sheetBody);
+    dialog.addEventListener("close", () => {
+      sheetBody = null;
+      filterButton.focus();
+    });
+  }
+
+  // Ordinateur : toutes les options en colonne, avec leur nombre.
+  function sideContent(o) {
+    const option = (label, n, pressed, onClick, key) =>
+      h("button", { type: "button", class: "cellar-side__opt", "aria-pressed": String(pressed), "data-focus-key": key, onClick },
+        h("span", { class: "cellar-side__label" }, label), n != null && h("span", { class: "muted" }, n));
+    const section = (label, opts) => opts.filter(Boolean).length > 0 && h("div", { class: "cellar-side__group", role: "group", "aria-label": label }, h("h2", { class: "cellar-side__title" }, label), opts);
+    return [
+      presentTypes.length > 1 && section(t("cellar.filters.type"), [
+        option(t("cellar.filter.all"), null, state.type === "all", () => change(toggle.type("all")), "side:type:all"),
+        ...presentTypes.map((type) => option(t(`cellar.type.${type}`), data.counts[type], state.type === type, () => change(toggle.type(type)), `side:type:${type}`)),
+      ]),
+      section(t("cellar.filters.state"), [
+        (o.opened > 0 || state.opened) && option(t("cellar.filters.opened"), o.opened, state.opened, () => change(toggle.opened()), "side:opened"),
+        (o.rebuy > 0 || state.rebuy) && option(t("cellar.filters.rebuy"), o.rebuy, state.rebuy, () => change(toggle.rebuy()), "side:rebuy"),
+        o.out > 0 && option(t("cellar.filters.out"), o.out, state.out, () => change(toggle.out()), "side:out"),
+      ]),
+      section(t("cellar.filters.window"), o.windows.map(({ filter, n }) => option(t(`cellar.filter.window.${filter}`), n, state.window === filter, () => change(toggle.window(filter)), `side:window:${filter}`))),
+      section(t("cellar.filters.color"), o.colors.map(({ color, n }) => option(colorLabel(color), n, state.color === color, () => change(toggle.color(color)), `side:color:${color}`))),
+      section(t("cellar.filter.place"), o.places.map((place) => option(place.name, place.bottles, state.place === place.id, () => change(toggle.place(place.id)), `side:place:${place.id}`))),
+    ];
+  }
 
   function drawFilters() {
     const focused = document.activeElement?.dataset?.focusKey;
-    const colors = data.colors.filter((color) => items.some((item) => item.color === color && matches(item, { ignore: "color" })));
-    const windows = LINK_WINDOWS.filter((filter) => (filter !== "ready" || state.window === "ready") && items.some((item) => windowOf(item, filter) && matches(item, { ignore: "window" })));
-    const outCount = items.filter((item) => item.count === 0).length;
-    const rebuyCount = items.filter((item) => item.rebuy_at).length;
-    const openedCount = items.filter((item) => matches(item, { ignore: "opened" })).reduce((sum, item) => sum + item.opened, 0);
-    replaceChildren(
-      filters,
-      presentTypes.length > 1 &&
-        h("div", { class: "filter-row", role: "group", "aria-label": t("cellar.filter.type") },
-          chip(t("cellar.filter.all"), state.type === "all", () => change({ type: "all", color: null }), "type:all"),
-          presentTypes.map((type) => chip(`${t(`cellar.type.${type}`)} · ${data.counts[type]}`, state.type === type, () => change({ type, color: type === "wine" ? state.color : null }), `type:${type}`))),
-      (windows.length > 0 || (colors.length > 1 && ["all", "wine"].includes(state.type)) || outCount > 0 || openedCount > 0 || state.opened || rebuyCount > 0 || state.rebuy) &&
-        h("div", { class: "filter-row", role: "group", "aria-label": t("cellar.filter.more") },
-          (rebuyCount > 0 || state.rebuy) && chip(t("cellar.filter.rebuy", { n: rebuyCount }), state.rebuy, () => change({ rebuy: !state.rebuy, out: false }), "rebuy"),
-          (openedCount > 0 || state.opened) && chip(t("cellar.filter.opened", { n: openedCount }), state.opened, () => change({ opened: !state.opened }), "opened"),
-          windows.map((filter) => chip(t(`cellar.filter.window.${filter}`), state.window === filter, () => change({ window: state.window === filter ? null : filter }), `window:${filter}`)),
-          ["all", "wine"].includes(state.type) && colors.length > 1 &&
-            colors.map((color) => chip([h("span", { class: `wine-dot wine-dot--${color}`, "aria-hidden": "true" }), t(`cellar.color.short.${color}`)], state.color === color, () => change({ color: state.color === color ? null : color }), `color:${color}`)),
-          outCount > 0 && chip(t("cellar.filter.out", { n: outCount }), state.out, () => change({ out: !state.out, rebuy: false }), "out")),
-      places.length > 1 &&
-        h("div", { class: "filter-row", role: "group", "aria-label": t("cellar.filter.place") },
-          places.filter((place) => place.bottles > 0).map((place) => chip(`${place.name} · ${place.bottles}`, state.place === place.id, () => change({ place: state.place === place.id ? null : place.id }), `place:${place.id}`))),
-    );
-    if (focused) filters.querySelector(`[data-focus-key="${CSS.escape(focused)}"]`)?.focus();
+    const o = options();
+    const wide = SIDE_FILTERS.matches;
+    replaceChildren(chipsBox, wide ? null : chipRow(o));
+    replaceChildren(side, wide ? sideContent(o) : null);
+    if (sheetBody) replaceChildren(sheetBody, sheetContent(o));
+    const rare = rareCount();
+    filterButton.hidden = wide || (!o.windows.length && !o.colors.length && !o.places.length && !o.out);
+    filterCount.hidden = rare === 0;
+    filterCount.textContent = String(rare);
+    filterButton.setAttribute("aria-label", rare ? t("cellar.filters.button.active", { n: rare }) : t("cellar.filters.title"));
+    if (focused) document.querySelector(`[data-focus-key="${CSS.escape(focused)}"]`)?.focus();
   }
 
   function change(next) {
@@ -161,6 +277,10 @@ export async function cellarView({ query, profile, toast, rerender }) {
     drawFilters();
     draw();
   }
+
+  const listOf = (list) => (state.view === "grid"
+    ? h("div", { class: "cellar-grid" }, list.map((item) => itemTile(item)))
+    : h("div", { class: "group cellar-list" }, list.map((item) => itemRow(item))));
 
   function draw() {
     if (!items.length) {
@@ -192,10 +312,23 @@ export async function cellarView({ query, profile, toast, rerender }) {
       groups.map((group) =>
         h("section", { class: "stack stack--sm" },
           groups.length > 1 && h("h2", { class: "group-name" }, t(`cellar.group.${group.type}`)),
-          h("div", { class: "group" }, group.items.map((item) => itemRow(item)))),
-      ),
+          listOf(group.items))),
     );
   }
+
+  const viewButton = h("button", { type: "button", class: "icon-btn" });
+  function drawViewButton() {
+    const next = state.view === "grid" ? "list" : "grid";
+    replaceChildren(viewButton, icon(next));
+    viewButton.setAttribute("aria-label", t(`cellar.view.${next}`));
+  }
+  viewButton.addEventListener("click", () => {
+    state.view = state.view === "grid" ? "list" : "grid";
+    saveView(state.view);
+    drawViewButton();
+    draw();
+  });
+  drawViewButton();
 
   const searchInput = h("input", { type: "search", class: "search__input", placeholder: t("cellar.search"), "aria-label": t("cellar.search"), enterkeyhint: "search", value: state.q });
   searchInput.addEventListener("input", () => {
@@ -203,23 +336,30 @@ export async function cellarView({ query, profile, toast, rerender }) {
     drawFilters();
     draw();
   });
+  const onWidth = () => drawFilters();
+  SIDE_FILTERS.addEventListener("change", onWidth);
+  onLeave?.(() => SIDE_FILTERS.removeEventListener("change", onWidth));
   drawFilters();
   draw();
   const total = inCellar.reduce((sum, item) => sum + item.count, 0);
 
   return [
-    head(
-      t("cellar.title"), null, null,
+    h(
+      "header",
+      { class: "page-head cellar-head" },
+      h("div", { class: "page-head__text" },
+        householdButton(data, household, base, "kicker"),
+        h("h1", { class: "title" }, t("cellar.title"), total > 0 && [" ", h("span", { class: "muted small cellar-head__total" }, t(total === 1 ? "cellar.total.one" : "cellar.total.other", { n: total }))])),
+      items.length > 0 && viewButton,
       h("a", { class: "icon-btn", href: `#/cave/emplacements?foyer=${household.id}`, "aria-label": t("cellar.places.title") }, icon("layers")),
     ),
     h(
       "div",
       { class: "stack stack--sm list-head" },
-      h("div", { class: "cellar-summary" }, householdButton(data, household, base), total > 0 && h("span", { class: "muted small" }, t(total === 1 ? "cellar.total.one" : "cellar.total.other", { n: total }))),
       !canWrite && h("p", { class: "notice", role: "status" }, h("span", {}, h("strong", {}, t("stock.read_only")), " ", t("cellar.read_only.text"))),
-      items.length > 0 && [h("label", { class: "search" }, icon("search", "icon--sm"), searchInput), filters],
+      items.length > 0 && [h("div", { class: "cellar-search" }, h("label", { class: "search" }, icon("search", "icon--sm"), searchInput), filterButton), chipsBox],
     ),
-    results,
+    h("div", { class: "cellar-body" }, items.length > 0 && side, results),
     canWrite && items.length > 0 && h("div", { class: "fab-space", "aria-hidden": "true" }),
     canWrite && items.length > 0 && h("a", { class: "fab", href: `#/cave/ajouter?foyer=${household.id}`, "aria-label": t("cellar.add") }, icon("plus")),
   ];

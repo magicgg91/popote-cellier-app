@@ -59,7 +59,7 @@ async function cellarResults(q) {
     "section",
     { class: "stack stack--sm" },
     h("h2", { class: "group-name" }, t("search.cellar", { name: data.household.name })),
-    h("div", { class: "group" }, data.items.map((item) => itemRow(item, { where: item.where }))),
+    h("div", { class: "group" }, data.items.map((item) => itemRow(item, { where: item.where, showType: true }))),
     more && h("a", { class: "small tile__more", href: `#/cave?foyer=${data.household.id}&q=${encodeURIComponent(q)}` }, t("home.more", { n: data.total })),
   );
 }
