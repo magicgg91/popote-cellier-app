@@ -191,6 +191,7 @@ export const getAssistantRequest = (id) => api(`/api/mcp/requests/${encodeURICom
 export const approveAssistant = (id, body) => api(`/api/mcp/requests/${encodeURIComponent(id)}/approve`, { method: "POST", body });
 export const refuseAssistant = (id) => api(`/api/mcp/requests/${encodeURIComponent(id)}/refuse`, { method: "POST" });
 export const getAssistants = () => api("/api/mcp/connections");
+export const updateAssistant = (id, body) => api(`/api/mcp/connections/${id}`, { method: "PUT", body });
 export const disconnectAssistant = (id) => api(`/api/mcp/connections/${id}`, { method: "DELETE" });
 export const disconnectAllAssistants = () => api("/api/mcp/connections", { method: "DELETE" });
 export const getAssistantLog = (id) => api(`/api/mcp/connections/${id}/log`);

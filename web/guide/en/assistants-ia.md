@@ -13,7 +13,7 @@ This door only exists if the administrator has opened it on your installation, a
    - **Read only**: it reads, searches and suggests; you make the changes;
    - **Read and write**: it can also add a recipe, plan a meal, mark a bottle opened or taken out, remove from or add to stock.
 5. Choose **what it sees**: Recipes, Plan, Cellar, Stock, among the modules you have. Stock and cellar follow your access in each household: it sees no more than you.
-6. If you signed in with a password, enter it (and your two-factor code if it is on), then “Allow”. If you signed in through the identity provider, no password is asked: a sign-in from the last few minutes is enough, otherwise sign in again through it first.
+6. If you signed in with a password, enter it (and your two-factor code if it is on), then “Allow”. If you signed in through the identity provider, no password is asked: a sign-in from the last few minutes is enough, otherwise sign in again through it first: your access and feature choices are kept while you do.
 
 ![The Allow an AI assistant screen](images/assistants-autoriser.webp)
 
@@ -27,11 +27,12 @@ Never, whatever the access: delete anything; touch accounts, households, shares,
 
 A recipe added by the assistant says “Added by Claude for Camille” at the bottom of its page, and its fields carry the “Added by Claude” badge until you change them.
 
-## Follow up and disconnect
+## Follow up, edit and disconnect
 
 The **AI assistants** block lists your connections: access, what they see, when they connected and last use.
 
 - **What it did**: the last 30 days, each addition in detail with a link to what was added, and reads summed up per day.
+- **Edit**: change the access (read only, or read and write) and what it sees, without connecting it again. The change applies from its next request; if it does not see its new tools yet, start a new conversation with it.
 - **Disconnect**: the assistant can no longer read or write anything. “Disconnect all” appears when there are several.
 
 ![Settings › Connections › AI assistants](images/assistants-connexions.webp)

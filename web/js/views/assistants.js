@@ -1,8 +1,8 @@
 // Assistants IA (porte MCP) : l'écran « Autoriser » ouvert depuis l'assistant, le bloc
 // « Assistants IA » de Réglages › Connexions et le journal de chaque connexion.
 // L'accord demande le mot de passe (et le code de double authentification s'il est actif),
-// ou une connexion récente auprès du fournisseur OIDC pour un compte sans mot de passe.
-import { ApiError, approveAssistant, disconnectAllAssistants, disconnectAssistant, getAssistantLog, getAssistantRequest, getAssistants, refuseAssistant } from "../api.js";
+// ou, pour une session ouverte par OIDC, une connexion récente auprès du fournisseur.
+import { ApiError, approveAssistant, disconnectAllAssistants, disconnectAssistant, getAssistantLog, getAssistantRequest, getAssistants, refuseAssistant, updateAssistant } from "../api.js";
 import { choiceList, fold, MODULE_ICONS } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { getLocale, t, tn } from "../i18n.js";
@@ -28,6 +28,54 @@ export function takeNext() {
   } catch {
     return null;
   }
+}
+
+// Choix faits avant la reconnexion OIDC : la page se recharge au retour, on les reprend.
+const CHOICE_KEY = "popote.assistant.choice";
+
+function saveChoice(id, access, modules) {
+  try {
+    sessionStorage.setItem(CHOICE_KEY, JSON.stringify({ id, access, modules }));
+  } catch {
+    // Sans stockage, la personne refera son choix.
+  }
+}
+
+function takeChoice(id) {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(CHOICE_KEY) ?? "null");
+    sessionStorage.removeItem(CHOICE_KEY);
+    return saved?.id === id ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+// Accès (lecture seule ou lecture et écriture) et fonctions partagées : écran « Autoriser » et feuille « Modifier ».
+function accessPicker(initial) {
+  let access = initial;
+  const box = h("div");
+  const draw = () => replaceChildren(box, choiceList(t("assistants.access"), [
+    { id: "read", title: t("assistants.access.read"), detail: t("assistants.access.read.detail") },
+    { id: "write", title: t("assistants.access.write"), detail: t("assistants.access.write.detail") },
+  ], access, (value) => { access = value; draw(); box.querySelector("[aria-checked=true]")?.focus(); }));
+  draw();
+  return { node: box, value: () => access };
+}
+
+function moduleRows(modules, chosen, onChange) {
+  return modules.map((module) => {
+    const mark = h("span", { class: `module-icon ${chosen.has(module) ? "module-icon--on" : ""}` }, icon(MODULE_ICONS[module]));
+    const toggle = h("button", { type: "button", role: "switch", class: "switch", "aria-checked": String(chosen.has(module)), "aria-label": t(`module.${module}`) });
+    toggle.addEventListener("click", () => {
+      if (chosen.has(module)) chosen.delete(module);
+      else chosen.add(module);
+      toggle.setAttribute("aria-checked", String(chosen.has(module)));
+      mark.classList.toggle("module-icon--on", chosen.has(module));
+      onChange();
+    });
+    return h("div", { class: "row" }, mark, h("span", { class: "row__main row__title" }, t(`module.${module}`)), toggle);
+  });
 }
 
 const ERRORS = ["credentials", "code_invalid", "blocked", "expired", "reauthenticate", "modules_invalid", "assistants_forbidden"];
@@ -58,30 +106,13 @@ export async function authorizeView({ params }) {
       h("div", { class: "empty stack" }, h("p", {}, errorText(error)), h("a", { class: "btn btn--secondary", href: "#/" }, t("assistants.authorize.home"))),
     ];
   }
-  let access = "read";
-  const chosen = new Set(data.modules);
+  const saved = takeChoice(params[0]);
+  const access = accessPicker(saved?.access === "write" ? "write" : "read");
+  const chosen = new Set(saved ? data.modules.filter((m) => saved.modules?.includes(m)) : data.modules);
   const problem = h("div", { class: "form-errors", role: "alert", tabindex: "-1" });
-  const accessBox = h("div");
-  const drawAccess = () => replaceChildren(accessBox, choiceList(t("assistants.access"), [
-    { id: "read", title: t("assistants.access.read"), detail: t("assistants.access.read.detail") },
-    { id: "write", title: t("assistants.access.write"), detail: t("assistants.access.write.detail") },
-  ], access, (value) => { access = value; drawAccess(); accessBox.querySelector("[aria-checked=true]")?.focus(); }));
-  drawAccess();
-  const moduleRow = (module) => {
-    const mark = h("span", { class: `module-icon ${chosen.has(module) ? "module-icon--on" : ""}` }, icon(MODULE_ICONS[module]));
-    const toggle = h("button", { type: "button", role: "switch", class: "switch", "aria-checked": String(chosen.has(module)), "aria-label": t(`module.${module}`) });
-    toggle.addEventListener("click", () => {
-      if (chosen.has(module)) chosen.delete(module);
-      else chosen.add(module);
-      toggle.setAttribute("aria-checked", String(chosen.has(module)));
-      mark.classList.toggle("module-icon--on", chosen.has(module));
-      approve.disabled = chosen.size === 0;
-    });
-    return h("div", { class: "row" }, mark, h("span", { class: "row__main row__title" }, t(`module.${module}`)), toggle);
-  };
   const password = h("input", { class: "field", id: "a-password", type: "password", autocomplete: "current-password", maxlength: "500" });
   const code = h("input", { class: "field", id: "a-code", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "40" });
-  const approve = h("button", { type: "submit", class: "btn btn--primary btn--block btn--lg", disabled: data.modules.length === 0 }, t("assistants.authorize.allow"));
+  const approve = h("button", { type: "submit", class: "btn btn--primary btn--block btn--lg", disabled: chosen.size === 0 }, t("assistants.authorize.allow"));
   const refuse = h("button", { type: "button", class: "btn btn--secondary btn--block" }, t("assistants.authorize.refuse"));
 
   let proof = null;
@@ -93,7 +124,10 @@ export async function authorizeView({ params }) {
     approve.disabled = true;
     proof = h("div", { class: "stack stack--sm" },
       h("p", { class: "small" }, t("assistants.authorize.reconnect.text", { name: data.oidc?.name ?? "" })),
-      h("a", { class: "btn btn--secondary btn--block", href: "/auth/oidc", onClick: () => rememberNext(location.hash) }, icon("user"), t("auth.oidc.button", { name: data.oidc?.name ?? "" })));
+      h("a", { class: "btn btn--secondary btn--block", href: "/auth/oidc", onClick: () => {
+        rememberNext(location.hash);
+        saveChoice(params[0], access.value(), [...chosen]);
+      } }, icon("user"), t("auth.oidc.button", { name: data.oidc?.name ?? "" })));
   }
 
   const form = h("form", { class: "stack", novalidate: true },
@@ -103,11 +137,11 @@ export async function authorizeView({ params }) {
       infoRow(t("assistants.authorize.return"), data.redirect_host),
       infoRow(t("assistants.authorize.account"), data.account.name || data.account.username)),
     h("p", { class: "muted small" }, t("assistants.authorize.check", { host: data.redirect_host })),
-    h("div", { class: "card stack stack--sm" }, h("p", { class: "label" }, t("assistants.access")), accessBox),
+    h("div", { class: "card stack stack--sm" }, h("p", { class: "label" }, t("assistants.access")), access.node),
     h("div", { class: "card stack stack--sm" },
       h("p", { class: "label" }, t("assistants.authorize.sees")),
       data.modules.length
-        ? h("div", { class: "group group--flat" }, data.modules.map(moduleRow))
+        ? h("div", { class: "group group--flat" }, moduleRows(data.modules, chosen, () => { approve.disabled = chosen.size === 0; }))
         : h("p", { class: "muted small" }, t("assistants.authorize.no_module")),
       h("p", { class: "muted small" }, t("assistants.authorize.households"))),
     proof,
@@ -137,7 +171,7 @@ export async function authorizeView({ params }) {
       password.focus();
       return;
     }
-    leave(() => approveAssistant(params[0], { access, modules: data.modules.filter((m) => chosen.has(m)), password: password.value, code: code.value.trim() }));
+    leave(() => approveAssistant(params[0], { access: access.value(), modules: data.modules.filter((m) => chosen.has(m)), password: password.value, code: code.value.trim() }));
   });
   refuse.addEventListener("click", () => leave(() => refuseAssistant(params[0])));
   return [
@@ -187,6 +221,39 @@ async function logSheet(connection, onDisconnect) {
     } }, t("assistants.disconnect.named", { name: connection.client.name })));
 }
 
+function editSheet(connection, modules, onSaved) {
+  const access = accessPicker(connection.access);
+  const shown = modules.length ? modules : connection.modules;
+  const chosen = new Set(connection.modules.filter((m) => shown.includes(m)));
+  const problem = h("div", { class: "form-errors", role: "alert", tabindex: "-1" });
+  const save = h("button", { type: "submit", class: "btn btn--primary", disabled: chosen.size === 0 }, t("common.save"));
+  const form = h("form", { class: "stack", novalidate: true },
+    access.node,
+    h("div", { class: "stack stack--xs" },
+      h("p", { class: "label" }, t("assistants.authorize.sees")),
+      h("div", { class: "group group--flat" }, moduleRows(shown, chosen, () => { save.disabled = chosen.size === 0; }))),
+    h("p", { class: "muted small" }, t("assistants.edit.hint", { name: connection.client.name })),
+    problem,
+    h("div", { class: "sheet__actions" },
+      h("button", { type: "button", class: "btn btn--secondary", onClick: () => dialog.close() }, t("common.cancel")),
+      save));
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    save.disabled = true;
+    replaceChildren(problem);
+    try {
+      const data = await updateAssistant(connection.id, { access: access.value(), modules: shown.filter((m) => chosen.has(m)) });
+      dialog.close();
+      onSaved(data);
+    } catch (error) {
+      replaceChildren(problem, h("p", {}, errorText(error)));
+      problem.focus();
+      save.disabled = chosen.size === 0;
+    }
+  });
+  const dialog = sheet(t("assistants.edit.title", { name: connection.client.name }), form);
+}
+
 export async function assistantsFold({ toast }) {
   let data = await getAssistants();
   if (!data.enabled) return null;
@@ -215,9 +282,16 @@ export async function assistantsFold({ toast }) {
         h("span", { class: "row__title" }, connection.client.name),
         h("span", { class: "muted small" }, t(connection.client.verified ? "assistants.host.document" : "assistants.host.declared", { host: connection.redirect_host })),
         h("div", { class: "assistant-conn__chips" }, chips),
-        h("span", { class: "muted small" }, t("assistants.connected", { day: day(connection.created_at), used })),
+        h("span", { class: "muted small" }, t("assistants.connected", { day: day(connection.created_at), used }))),
+      h("div", { class: "assistant-conn__actions" },
+        h("div", { class: "grid-2" },
+          h("button", { type: "button", class: "btn btn--secondary", onClick: () => logSheet(connection, () => disconnect(connection)) }, t("assistants.log.button")),
+          h("button", { type: "button", class: "btn btn--secondary", "aria-label": t("assistants.edit.named", { name: connection.client.name }), onClick: () => editSheet(connection, data.modules ?? [], (next) => {
+            data = next;
+            toast(t("assistants.edit.done"));
+            draw();
+          }) }, icon("pencil", "icon--sm"), t("assistants.edit"))),
         h("div", { class: "row-actions row-actions--wrap" },
-          h("button", { type: "button", class: "btn btn--secondary btn--fit", onClick: () => logSheet(connection, () => disconnect(connection)) }, t("assistants.log.button")),
           h("button", { type: "button", class: "btn btn--ghost btn--danger-text btn--fit", "aria-label": t("assistants.disconnect.named", { name: connection.client.name }), onClick: () => disconnect(connection) }, t("assistants.disconnect")))));
   }
 

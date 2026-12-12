@@ -13,7 +13,7 @@ Cette porte n'existe que si l'administrateur l'a ouverte sur votre installation,
    - **Lecture seule** : il lit, cherche et propose ; vous faites les changements ;
    - **Lecture et écriture** : il peut aussi ajouter une recette, prévoir un repas, noter une bouteille entamée ou sortie, retirer ou ajouter au stock.
 5. Choisissez **ce qu'il voit** : Recettes, Planning, Cave, Stock, parmi les modules que vous avez. Le stock et la cave suivent vos accès dans chaque foyer : il ne voit pas plus que vous.
-6. Si vous êtes connecté par mot de passe, saisissez-le (et votre code de double authentification s'il est actif), puis « Autoriser ». Si vous êtes connecté par le fournisseur d'identité, aucun mot de passe n'est demandé : une connexion de moins de quelques minutes suffit, sinon reconnectez-vous d'abord par lui.
+6. Si vous êtes connecté par mot de passe, saisissez-le (et votre code de double authentification s'il est actif), puis « Autoriser ». Si vous êtes connecté par le fournisseur d'identité, aucun mot de passe n'est demandé : une connexion de moins de quelques minutes suffit, sinon reconnectez-vous d'abord par lui : vos choix d'accès et de fonctions sont gardés pendant la reconnexion.
 
 ![L'écran Autoriser un assistant IA](images/assistants-autoriser.webp)
 
@@ -27,11 +27,12 @@ Jamais, quel que soit l'accès : supprimer quoi que ce soit ; toucher aux compte
 
 Une recette ajoutée par l'assistant porte la mention « Ajoutée par Claude pour Camille » en bas de sa fiche, et ses champs la pastille « Ajouté par Claude » tant que vous ne les modifiez pas.
 
-## Suivre et déconnecter
+## Suivre, modifier et déconnecter
 
 Le bloc **Assistants IA** liste vos connexions : l'accès, ce qu'elles voient, la date de connexion et le dernier usage.
 
 - **Ce qu'il a fait** : les 30 derniers jours, chaque ajout en détail avec un lien vers ce qui a été ajouté, et les lectures résumées par jour.
+- **Modifier** : changez l'accès (lecture seule, ou lecture et écriture) et ce qu'il voit, sans le reconnecter. Le changement vaut dès sa prochaine demande ; s'il ne voit pas encore ses nouveaux outils, ouvrez une nouvelle conversation avec lui.
 - **Déconnecter** : l'assistant ne peut plus rien lire ni écrire. « Tout déconnecter » apparaît quand il y en a plusieurs.
 
 ![Réglages › Connexions › Assistants IA](images/assistants-connexions.webp)
