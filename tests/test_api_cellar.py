@@ -137,6 +137,13 @@ def test_label_reading(logged_client, monkeypatch):
     assert c.get("/api/cellar/settings").json()["vision"] == {"available": True, "remote": True, "service": "Anthropic (Claude)"}
     assert c.get("/api/me/ai").json()["used"] == 1
     assert c.post("/api/cellar/label", json={"household_id": hid, "photo_id": "0" * 32}).json()["detail"]["code"] == "photo_invalid"
+    # Échec précis : le code et ses précisions reviennent au navigateur.
+    def timeout(key, model, image):
+        raise vision.VisionError("vision_remote_timeout", seconds=120)
+
+    monkeypatch.setattr(vision, "ask_claude", timeout)
+    failed = c.post("/api/cellar/label", json={"household_id": hid, "photo_id": photo})
+    assert failed.status_code == 503 and failed.json()["detail"] == {"code": "vision_remote_timeout", "seconds": 120}
     assert c.put("/api/me/ai", json={"mode": "cloud"}).json()["detail"]["code"] == "vision_mode_invalid"
     assert c.put("/api/me/ai", json={"unknown": 1}).status_code == 422
 
@@ -157,7 +164,15 @@ def test_ai_service_and_house_model(logged_client, settings, monkeypatch):
     assert c.get("/api/me/ai").json()["house"] == {"configured": True, "model": "llava"}
     assert c.put("/api/admin/house-model", json={"url": "nas"}).json()["detail"]["code"] == "vision_url_invalid"
     monkeypatch.setattr(vision.httpx, "get", lambda url, timeout: httpx.Response(200, json={"models": [{"name": "llava:latest"}]}, request=httpx.Request("GET", url)))
-    assert c.post("/api/admin/house-model/test").json()["model_found"] is True
+    monkeypatch.setattr(vision.httpx, "post", lambda url, json, timeout: httpx.Response(
+        200, json={"message": {"content": '{"text": "POPOTE 2019"}'}}, request=httpx.Request("POST", url)))
+    tested = c.post("/api/admin/house-model/test").json()
+    assert tested["model_found"] is True and tested["trial"]["ok"] and tested["trial"]["text"] == "POPOTE 2019"
+    # Modèle absent du serveur au moment de lire : son nom revient avec le code.
+    monkeypatch.setattr(vision.httpx, "post", lambda url, json, timeout: httpx.Response(
+        404, json={"error": "model 'llava' not found"}, request=httpx.Request("POST", url)))
+    trial = c.post("/api/admin/house-model/test").json()["trial"]
+    assert trial["ok"] is False and trial["code"] == "vision_local_model_missing" and trial["model"] == "llava"
     # Réservé à l'administrateur.
     conn = connect(settings.db_path)
     conn.execute("UPDATE users SET is_admin = 0")

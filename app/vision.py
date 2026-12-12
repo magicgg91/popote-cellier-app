@@ -31,7 +31,9 @@ que la personne relit avant d'ajouter la bouteille.
 from __future__ import annotations
 
 import base64
+import io
 import json
+import logging
 import sqlite3
 import time
 from datetime import datetime, timezone
@@ -43,6 +45,8 @@ from . import cellar
 from .config import Settings
 from .sealing import Sealer
 
+log = logging.getLogger("popote.vision")
+
 MODES = ("house_first", "house", "mine", "off")
 DEFAULT_MODE = "house_first"
 DEFAULT_LIMIT = 50
@@ -50,6 +54,13 @@ MAX_LIMIT = 10_000
 OLLAMA_TIMEOUT = 180.0
 REMOTE_TIMEOUT = 120.0
 CHECK_TIMEOUT = 15.0
+# Essai de lecture du test de l'administrateur : le premier appel charge le modèle en mémoire.
+TRIAL_TIMEOUT = 120.0
+# Le modèle de la maison reçoit une photo réduite (moins d'éléments d'image à traiter), reste
+# chargé en mémoire entre deux lectures et ne réfléchit pas avant de répondre.
+HOUSE_IMAGE_SIDE = 1024
+HOUSE_KEEP_ALIVE = "30m"
+HOUSE_MAX_TOKENS = 512
 # Services proposés : adresse de l'API et modèle suggéré (modifiable). « custom » : adresse libre.
 PROVIDERS = {
     "openai": {"name": "OpenAI (ChatGPT)", "short": "ChatGPT", "url": "https://api.openai.com/v1", "model": "gpt-5-mini"},
@@ -107,6 +118,30 @@ SCHEMA = {
 }
 
 
+# Lecture rapide pour le modèle de la maison (Ollama, souvent sans carte graphique) : le but est
+# d'abord le nom ; consigne courte, réponse à plat (une chaîne par champ et la liste des champs
+# douteux), sans cépages ni fenêtre de dégustation. La réponse est remise au format des triplets.
+HOUSE_FIELDS = (
+    "name", "producer", "appellation", "region", "country", "vintage", "color", "abv", "volume_cl", "subtype", "age",
+)
+HOUSE_PROMPT = """Read this bottle label. Copy only what is printed; leave a field empty if it is not printed.
+type: wine, whisky, rum, gin or other_spirit. name: product or cuvée name, without the producer.
+producer: estate, distillery or brand. region, country: in French. vintage: 4-digit year.
+color (wine only): red, white, rose, sparkling, sweet or orange. abv: number, e.g. 13.5.
+volume_cl: number, e.g. 70. subtype (other_spirit only): kind in French, e.g. Calvados. age: years, e.g. 12.
+unsure: the fields you are not sure of."""
+HOUSE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "type": {"type": "string", "enum": list(cellar.TYPES)},
+        **{field: {"type": "string"} for field in HOUSE_FIELDS},
+        "unsure": {"type": "array", "items": {"type": "string"}},
+    },
+    "required": ["type", *HOUSE_FIELDS, "unsure"],
+    "additionalProperties": False,
+}
+
+
 # Lecture d'une recette (photos de pages, ou texte d'un PDF) : le modèle recopie, le
 # découpage des ingrédients (quantité, unité, nom) reste celui de l'import par texte.
 RECIPE_PROMPT = """You read a cooking recipe from photos of its pages (in order), or from its text.
@@ -160,6 +195,57 @@ class Task:
 
 
 LABEL = Task("bottle_label", PROMPT, SCHEMA, OLLAMA_TIMEOUT, REMOTE_TIMEOUT)
+HOUSE_LABEL = Task("bottle_label", HOUSE_PROMPT, HOUSE_SCHEMA, OLLAMA_TIMEOUT, REMOTE_TIMEOUT)
+TRIAL_TEXT = "POPOTE 2019"
+TRIAL = Task("trial", "Copy the text printed in this image.", {
+    "type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"], "additionalProperties": False,
+}, TRIAL_TIMEOUT, TRIAL_TIMEOUT)
+
+
+def from_house(answer: dict) -> dict:
+    """Réponse à plat de la lecture rapide, remise en triplets {value, printed, sure}."""
+    if not isinstance(answer, dict):
+        raise TypeError("réponse qui n'est pas un objet")
+    unsure = answer.get("unsure") if isinstance(answer.get("unsure"), list) else []
+    result = {"type": answer.get("type")}
+    for field in HOUSE_FIELDS:
+        value = answer.get(field)
+        value = "" if value is None else str(value).strip()
+        result[field] = {"value": value, "printed": bool(value), "sure": field not in unsure}
+    return result
+
+
+def shrink(image: bytes, side: int = HOUSE_IMAGE_SIDE) -> bytes:
+    """Photo ramenée à `side` pixels de côté au plus (JPEG) ; la photo telle quelle si elle ne
+    peut pas être lue."""
+    try:
+        from PIL import Image
+
+        with Image.open(io.BytesIO(image)) as picture:
+            if max(picture.size) <= side:
+                return image
+            picture = picture.convert("RGB")
+            picture.thumbnail((side, side))
+            out = io.BytesIO()
+            picture.save(out, "JPEG", quality=85)
+            return out.getvalue()
+    except Exception:  # noqa: BLE001 — une photo illisible part telle quelle
+        return image
+
+
+def trial_image() -> str:
+    """Petite image de test (texte noir sur fond blanc), en base64."""
+    from PIL import Image, ImageDraw, ImageFont
+
+    picture = Image.new("RGB", (480, 160), "white")
+    try:
+        font = ImageFont.load_default(size=56)
+    except (TypeError, OSError):
+        font = ImageFont.load_default()
+    ImageDraw.Draw(picture).text((30, 45), TRIAL_TEXT, fill="black", font=font)
+    out = io.BytesIO()
+    picture.save(out, "JPEG", quality=90)
+    return base64.b64encode(out.getvalue()).decode()
 
 
 def recipe_task(text: str = "") -> Task:
@@ -176,10 +262,12 @@ def _images(images) -> list[str]:
 class VisionError(Exception):
     """Lecture impossible, expliquée par un code (traduit dans l'interface) et un statut HTTP."""
 
-    def __init__(self, code: str, status: int = 503):
+    def __init__(self, code: str, status: int = 503, **values):
         super().__init__(code)
         self.code = code
         self.status = status
+        # Précisions reprises dans le message (nom du modèle, délai…).
+        self.values = values
 
 
 # --- Modèle de la maison (administrateur)
@@ -231,7 +319,8 @@ def update_house(conn: sqlite3.Connection, changes: dict) -> None:
 
 
 def check_house(conn: sqlite3.Connection, settings: Settings) -> dict:
-    """Vérifie que le serveur Ollama répond, et que le modèle y est installé."""
+    """Vérifie que le serveur Ollama répond et que le modèle y est installé, puis lui fait lire
+    une petite image de test : le résultat donne le temps de réponse."""
     current = house(conn, settings)
     if not current["url"]:
         raise VisionError("vision_house_missing", 409)
@@ -239,12 +328,29 @@ def check_house(conn: sqlite3.Connection, settings: Settings) -> dict:
         response = httpx.get(f"{current['url']}/api/tags", timeout=CHECK_TIMEOUT)
         response.raise_for_status()
         names = [str(m.get("name", "")) for m in response.json().get("models", [])]
-    except (httpx.HTTPError, ValueError, AttributeError, TypeError) as error:
+    except httpx.HTTPStatusError as error:
+        log.warning("Ollama %s : liste des modèles refusée (HTTP %s)", current["url"], error.response.status_code)
         raise VisionError("vision_local_failed") from error
+    except httpx.HTTPError as error:
+        log.warning("Ollama %s injoignable : %s", current["url"], _cause(error))
+        raise VisionError("vision_local_unreachable") from error
+    except (ValueError, AttributeError, TypeError) as error:
+        log.warning("Ollama %s : liste des modèles illisible (%s)", current["url"], _cause(error))
+        raise VisionError("vision_local_unreadable") from error
     _put_setting(conn, "ollama_checked_at", datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
     wanted = current["model"]
-    found = any(name == wanted or name.split(":")[0] == wanted.split(":")[0] and ":" not in wanted for name in names)
-    return {"ok": True, "model_found": found, "models": names[:50]}
+    # Ollama lit un nom sans étiquette comme « :latest » : « qwen3-vl » ne désigne pas « qwen3-vl:8b ».
+    found = (wanted if ":" in wanted else f"{wanted}:latest") in names
+    result = {"ok": True, "model_found": found, "models": names[:50]}
+    if found:
+        started = time.monotonic()
+        try:
+            answer = ask_ollama(current["url"], wanted, trial_image(), TRIAL)
+            text = " ".join(str(answer.get("text") or "").split())[:80]
+            result["trial"] = {"ok": True, "seconds": round(time.monotonic() - started, 1), "text": text}
+        except VisionError as error:
+            result["trial"] = {"ok": False, "code": error.code, "seconds": round(time.monotonic() - started, 1), **error.values}
+    return result
 
 
 # --- Réglages de la personne
@@ -493,23 +599,56 @@ def adopt_legacy(conn: sqlite3.Connection, sealer: Sealer) -> bool:
 # --- Appels aux modèles (remplacés dans les tests)
 
 
-def ask_ollama(url: str, model: str, image_b64, task: Task = LABEL) -> dict:
+def _cause(error: BaseException) -> str:
+    """Cause d'une erreur pour les journaux, sans le contenu envoyé."""
+    return f"{type(error).__name__}: {str(error)[:200]}"
+
+
+def ask_ollama(url: str, model: str, image_b64, task: Task = HOUSE_LABEL) -> dict:
+    """Protocole d'Ollama (`/api/chat`). Chaque échec a sa cause : serveur injoignable, modèle
+    absent, délai dépassé ou réponse illisible, notée dans les journaux du serveur."""
+    images = _images(image_b64)
+    body = {
+        "model": model,
+        "messages": [{"role": "user", "content": task.prompt, **({"images": images} if images else {})}],
+        "stream": False,
+        "format": task.schema,
+        "think": False,
+        "keep_alive": HOUSE_KEEP_ALIVE,
+        "options": {"temperature": 0, **({"num_predict": HOUSE_MAX_TOKENS} if task in (HOUSE_LABEL, TRIAL) else {})},
+    }
+    where = f"Ollama {url} ({model}, {task.name})"
+    started = time.monotonic()
     try:
-        response = httpx.post(
-            f"{url}/api/chat",
-            json={
-                "model": model,
-                "messages": [{"role": "user", "content": task.prompt, **({"images": _images(image_b64)} if _images(image_b64) else {})}],
-                "stream": False,
-                "format": task.schema,
-                "options": {"temperature": 0},
-            },
-            timeout=task.local_timeout,
-        )
-        response.raise_for_status()
-        return json.loads(response.json()["message"]["content"])
-    except (httpx.HTTPError, KeyError, ValueError, TypeError) as error:
+        response = httpx.post(f"{url}/api/chat", json=body, timeout=task.local_timeout)
+        # Un modèle qui ne sait pas couper sa réflexion refuse « think » : nouvelle demande sans.
+        if response.status_code == 400 and "think" in response.text:
+            body.pop("think")
+            response = httpx.post(f"{url}/api/chat", json=body, timeout=task.local_timeout)
+    except (httpx.ConnectError, httpx.ConnectTimeout) as error:
+        log.warning("%s injoignable : %s", where, _cause(error))
+        raise VisionError("vision_local_unreachable") from error
+    except httpx.TimeoutException as error:
+        log.warning("%s : pas de réponse en %.0f s", where, task.local_timeout)
+        raise VisionError("vision_local_timeout", seconds=int(task.local_timeout)) from error
+    except httpx.HTTPError as error:
+        log.warning("%s : échec de la demande : %s", where, _cause(error))
         raise VisionError("vision_local_failed") from error
+    if response.status_code == 404:
+        log.warning("%s : modèle absent (%s)", where, response.text[:200])
+        raise VisionError("vision_local_model_missing", model=model)
+    if response.status_code >= 400:
+        log.warning("%s : HTTP %s (%s)", where, response.status_code, response.text[:200])
+        raise VisionError("vision_local_failed")
+    try:
+        answer = json.loads(response.json()["message"]["content"])
+        if task is HOUSE_LABEL:
+            answer = from_house(answer)
+    except (KeyError, ValueError, TypeError) as error:
+        log.warning("%s : réponse illisible : %s (%s)", where, _cause(error), response.text[:200])
+        raise VisionError("vision_local_unreadable") from error
+    log.info("%s : réponse en %.1f s", where, time.monotonic() - started)
+    return answer
 
 
 def _json_text(text: str) -> dict:
@@ -553,11 +692,16 @@ def ask_openai(url: str, key: str, model: str, image_b64, task: Task = LABEL) ->
                 json={"model": model, "messages": [message], "response_format": response_format},
                 headers=headers, timeout=task.remote_timeout,
             )
+        except httpx.TimeoutException as error:
+            log.warning("Service %s (%s) : pas de réponse en %.0f s", url, model, task.remote_timeout)
+            raise VisionError("vision_remote_timeout", seconds=int(task.remote_timeout)) from error
         except httpx.HTTPError as error:
+            log.warning("Service %s (%s) : échec de la demande : %s", url, model, _cause(error))
             raise VisionError("vision_remote_failed") from error
         if response.status_code == 400 and attempt == 0:
             continue
         if response.status_code >= 400:
+            log.warning("Service %s (%s) : HTTP %s", url, model, response.status_code)
             raise _remote_error(response.status_code)
         try:
             return _json_text(response.json()["choices"][0]["message"]["content"])
@@ -709,6 +853,13 @@ def draft(answer: dict, reader: str) -> dict:
     return {"fields": fields, "origin": origin, "bottle": bottle}
 
 
+def _house_images(image_b64: str) -> str:
+    """Photo d'étiquette réduite pour le modèle de la maison."""
+    image = base64.b64decode(image_b64)
+    smaller = shrink(image)
+    return image_b64 if smaller is image else base64.b64encode(smaller).decode()
+
+
 def _ask_each(conn: sqlite3.Connection, settings: Settings, sealer: Sealer, user_id: int, images: list[str], task: Task | None, enough) -> dict:
     """Essaie les lecteurs de la personne dans l'ordre, jusqu'à une réponse jugée suffisante
     (enough) ou le dernier lecteur. task None : lecture d'étiquette (appel d'origine)."""
@@ -734,7 +885,7 @@ def _ask_each(conn: sqlite3.Connection, settings: Settings, sealer: Sealer, user
         try:
             if reader == "house":
                 home = house(conn, settings)
-                answer = ask_ollama(home["url"], home["model"], image_arg, **extra)
+                answer = ask_ollama(home["url"], home["model"], _house_images(image_arg) if task is None else image_arg, **extra)
             elif row["provider"] == "anthropic":
                 answer = ask_claude(_key(conn, sealer, user_id, row), row["model"], image_arg, **extra)
             else:

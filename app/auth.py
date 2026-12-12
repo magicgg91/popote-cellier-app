@@ -59,8 +59,9 @@ class OidcClient:
         return self._oauth
 
 
-def refuse(code: str, status: int = 400):
-    raise HTTPException(status_code=status, detail={"code": code})
+def refuse(code: str, status: int = 400, **values):
+    """Refus expliqué par un code, avec ses précisions éventuelles (nom d'un modèle, délai…)."""
+    raise HTTPException(status_code=status, detail={"code": code, **values})
 
 
 def method_allowed(settings: Settings, row, method: str) -> bool:

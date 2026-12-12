@@ -177,7 +177,7 @@ def put_house_model(body: HouseModelIn, request: Request, _: int = Depends(admin
     try:
         vision.update_house(conn, body.model_dump(exclude_none=True))
     except vision.VisionError as error:
-        refuse(error.code, error.status)
+        refuse(error.code, error.status, **error.values)
     return vision.house_status(conn, request.app.state.settings)
 
 
@@ -187,8 +187,8 @@ def check_house_model(request: Request, _: int = Depends(admin_id), conn=Depends
     try:
         result = vision.check_house(conn, settings)
     except vision.VisionError as error:
-        refuse(error.code, error.status)
-    return {**vision.house_status(conn, settings), "model_found": result["model_found"], "models": result["models"]}
+        refuse(error.code, error.status, **error.values)
+    return {**vision.house_status(conn, settings), **{k: v for k, v in result.items() if k != "ok"}}
 
 
 

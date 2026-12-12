@@ -96,7 +96,7 @@ def import_text(body: TextIn, user_id: int = Depends(current_user_id), conn=Depe
 
 
 def _vision_failed(error: vision.VisionError) -> HTTPException:
-    return HTTPException(status_code=error.status, detail={"code": error.code, "message": ""})
+    return HTTPException(status_code=error.status, detail={"code": error.code, "message": "", **error.values})
 
 
 def _from_reading(conn, request: Request, user_id: int, kind: str, images: list[bytes], text: str = "", pages: int = 0) -> dict:

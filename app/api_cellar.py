@@ -347,7 +347,7 @@ def read_label(body: LabelIn, request: Request, user_id: int = Depends(current_u
     try:
         result = vision.read(conn, state.settings, state.sealer, user_id, path.read_bytes())
     except VisionError as error:
-        refuse(error.code, error.status)
+        refuse(error.code, error.status, **error.values)
     fields = result["fields"]
     fields["photo_id"] = body.photo_id
     result["origin"]["photo"] = {"source": "label", "method": "read", "confidence": "high", "reader": result["reader"]}
@@ -573,7 +573,7 @@ def _vision(action):
     try:
         return action()
     except VisionError as error:
-        refuse(error.code, error.status)
+        refuse(error.code, error.status, **error.values)
 
 
 @ai_router.get("")
