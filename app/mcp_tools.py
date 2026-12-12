@@ -24,6 +24,7 @@ from .api_recipes import RecipeIn
 from .cellar import CellarError
 from .planning import PlanningError
 from .stock import StockError
+from .units import fold
 
 PER_PAGE = 50
 MAX_PER_PAGE = 200
@@ -254,6 +255,21 @@ def read_bottle(conn, ctx: Context, args: dict) -> dict:
     }
 
 
+def list_places(conn, ctx: Context, args: dict) -> dict:
+    household_id = cellar.current_household(conn, ctx.user_id)
+    if household_id is None:
+        return {"household": None, "places": []}
+    data = cellar.places(conn, household_id, ctx.user_id)
+    places = []
+    for p in data["places"]:
+        place = _pick(p, ("id", "room", "name", "kind", "bottles"))
+        if p["kind"] == "grid":
+            place["free_slots"] = p["rows"] * p["cols"] - p["bottles"]
+        places.append(place)
+    household = conn.execute("SELECT id, name FROM households WHERE id = ?", (household_id,)).fetchone()
+    return {"household": {"id": household["id"], "name": household["name"]}, "places": places}
+
+
 def wines_for_recipe(conn, ctx: Context, args: dict) -> dict:
     recipe_id = _int(args, "recipe_id")
     if not recipes.exists(conn, recipe_id):
@@ -368,6 +384,90 @@ def bottle_taken_out(conn, ctx: Context, args: dict) -> dict:
     return {"item_id": item_id, "name": name, "status": status, "_log": (name, "bottle", item_id)}
 
 
+MAX_ADDED = 24
+NEW_ITEM_FIELDS = ("name", "producer", "subtype", "country", "region", "vintage", "abv")
+NEW_ITEM_DETAILS = ("color", "appellation", "grapes", "drink_from", "drink_until", "category", "age")
+
+
+def _bottles(conn, ctx: Context, args: dict, household_id: int, defaults: dict) -> list[dict]:
+    """Bouteilles à ajouter : même emplacement et contenance pour toutes ; dans une grille, les premières cases libres."""
+    count = _int(args, "count", required=False, high=MAX_ADDED) or 1
+    place_id = _int(args, "place_id", required=False)
+    if place_id is None:
+        place_id = defaults.get("place_id")
+    volume = _int(args, "volume_ml", required=False, high=30000)
+    if volume is None:
+        volume = defaults.get("volume_ml")
+    gift = args.get("gift") is True
+    price = args.get("price")
+    if price is not None and (isinstance(price, bool) or not isinstance(price, (int, float))):
+        raise ToolError("« price » : nombre attendu.")
+    bottle = {
+        "place_id": place_id, "volume_ml": volume, "price": price, "gift": gift,
+        "purchased_on": _text(args, "purchased_on", 10) or ctx.today.isoformat(),
+        "purchased_at": _text(args, "purchased_at", 120), "gift_from": _text(args, "gift_from", 120),
+    }
+    place = place_id and conn.execute("SELECT kind FROM cellar_places WHERE id = ? AND household_id = ?", (place_id, household_id)).fetchone()
+    if not place or place["kind"] != "grid":
+        return [dict(bottle) for _ in range(count)]
+    slots = cellar.free_slots(conn, place_id, count)
+    if len(slots) < count:
+        raise ToolError(f"Le casier n'a que {len(slots)} case(s) libre(s) : choisissez un autre emplacement ou moins de bouteilles.")
+    return [{**bottle, "slot_row": row, "slot_col": col} for row, col in slots]
+
+
+def add_cellar_item(conn, ctx: Context, args: dict) -> dict:
+    household_id = cellar.current_household(conn, ctx.user_id)
+    if household_id is None:
+        raise ToolError("Aucun foyer : la cave demande un foyer.")
+    kind = _text(args, "type", 20, required=True)
+    name = _text(args, "name", 120, required=True)
+    producer = _text(args, "producer", 120)
+    vintage = _int(args, "vintage", required=False, low=1800, high=2200)
+    same = [
+        m for m in cellar.matches(conn, household_id, ctx.user_id, kind, name, producer, vintage, limit=10)
+        if fold(m["name"]) == fold(name) and m["vintage"] == vintage and (not producer or not m["producer"] or fold(m["producer"]) == fold(producer))
+    ]
+    if same:
+        raise ToolError(
+            f"Déjà en cave : « {same[0]['name']} » (item_id {same[0]['id']}, {same[0]['count']} bouteille(s))."
+            " Ajoutez-y les bouteilles avec bottles_added."
+        )
+    data = {"type": kind, **{k: args.get(k) for k in NEW_ITEM_FIELDS if args.get(k) is not None}}
+    data["details"] = {k: args[k] for k in NEW_ITEM_DETAILS if args.get(k) not in (None, "", [])}
+    if kind != "wine":
+        for key in ("color", "appellation", "drink_from", "drink_until"):
+            data["details"].pop(key, None)
+    if kind not in ("whisky", "rum"):
+        data["details"].pop("category", None)
+    if kind == "wine":
+        data["details"].pop("age", None)
+    count = _int(args, "count", required=False, low=0, high=MAX_ADDED)
+    bottles = [] if count == 0 else _bottles(conn, ctx, args, household_id, {})
+    filled = [k for k in NEW_ITEM_FIELDS if data.get(k) not in (None, "")] + list(data["details"])
+    origin = {f: {"source": "assistant", "method": "read", "confidence": "medium", "reader": ctx.client_name[:60]} for f in filled}
+    item_id = cellar.create_item(conn, ctx.user_id, household_id, data, bottles, origin)
+    label = _bottle_name(conn, item_id)
+    return {
+        "item_id": item_id, "name": label, "bottles_added": len(bottles),
+        "_log": (f"{label} ({len(bottles)})", "bottle", item_id),
+    }
+
+
+def bottles_added(conn, ctx: Context, args: dict) -> dict:
+    item_id = _int(args, "item_id")
+    item = cellar.item(conn, item_id, ctx.user_id, ctx.today)
+    last = item["bottles"][-1] if item["bottles"] else None
+    defaults = {"place_id": last and last["place_id"], "volume_ml": last and last["volume_ml"]}
+    household_id = conn.execute("SELECT household_id FROM cellar_items WHERE id = ?", (item_id,)).fetchone()["household_id"]
+    ids = cellar.add_bottles(conn, item_id, ctx.user_id, _bottles(conn, ctx, args, household_id, defaults))
+    label = _bottle_name(conn, item_id)
+    return {
+        "item_id": item_id, "name": label, "bottles_added": len(ids),
+        "_log": (f"{label} ({len(ids)})", "bottle", item_id),
+    }
+
+
 def _product(conn, product_id: int) -> sqlite3.Row:
     row = conn.execute("SELECT id, household_id, name, unit FROM stock_products WHERE id = ?", (product_id,)).fetchone()
     if row is None:
@@ -401,6 +501,15 @@ def stock_added(conn, ctx: Context, args: dict) -> dict:
 # --- Catalogue.
 
 ID = {"type": "integer", "minimum": 1}
+BOTTLES = {
+    "place_id": {"type": "integer", "minimum": 1, "description": "Emplacement (list_places) ; aucun par défaut pour une nouvelle fiche."},
+    "volume_ml": {"type": "integer", "minimum": 1, "maximum": 30000, "description": "Contenance en ml (750, 700, 1500…)."},
+    "price": {"type": "number", "minimum": 0, "description": "Prix d'une bouteille, en euros."},
+    "purchased_on": {"type": "string", "format": "date", "description": "Date d'achat ou de réception (aujourd'hui par défaut)."},
+    "purchased_at": {"type": "string", "maxLength": 120, "description": "Lieu d'achat."},
+    "gift": {"type": "boolean", "description": "Bouteille offerte (ni prix ni lieu d'achat)."},
+    "gift_from": {"type": "string", "maxLength": 120, "description": "Qui l'a offerte."},
+}
 SERVINGS = {"type": "integer", "minimum": 1, "maximum": 100, "description": "Nombre de personnes (celui de la recette par défaut)."}
 
 TOOLS: list[Tool] = [
@@ -430,6 +539,9 @@ TOOLS: list[Tool] = [
     Tool("read_bottle", "Lire une fiche de la cave",
          "Fiche complète : bouteilles (avec leur id, utile pour les écritures), emplacement, notes et dégustations." + DATA_NOTE,
          ("cellar",), False, _schema({"item_id": ID}, ("item_id",)), read_bottle),
+    Tool("list_places", "Lister les emplacements de la cave",
+         "Emplacements de la cave du foyer affiché (id, pièce, nom, type grid/shelf/box, bouteilles rangées, cases libres d'un casier), pour ranger les bouteilles ajoutées." + DATA_NOTE,
+         ("cellar",), False, _schema({}), list_places),
     Tool("wines_for_recipe", "Vins pour une recette", "Bouteilles en cave qui s'accordent avec la recette, les mieux placées d'abord." + DATA_NOTE,
          ("recipes", "cellar"), False, _schema({"recipe_id": ID}, ("recipe_id",)), wines_for_recipe),
     Tool("recipes_for_bottle", "Recettes pour un vin", "Recettes qui s'accordent avec une fiche de vin de la cave." + DATA_NOTE,
@@ -469,6 +581,36 @@ TOOLS: list[Tool] = [
          "Sort une bouteille de la cave : drunk (bue), gifted (offerte) ou broken (cassée). bottle_id vient de read_bottle."
          " Confirmez avec la personne avant d'écrire.",
          ("cellar",), True, _schema({"bottle_id": ID, "status": {"type": "string", "enum": list(cellar.OUT)}}, ("bottle_id",)), bottle_taken_out),
+    Tool("add_cellar_item", "Ajouter une bouteille à la cave",
+         "Crée une fiche dans la cave du foyer affiché (un vin d'un millésime, ou un spiritueux) avec ses bouteilles (count, 1 par défaut ; 0 pour la fiche seule)."
+         " Refusé si la cave a déjà la même fiche : utilisez alors bottles_added. place_id vient de list_places ; dans un casier, les premières cases libres."
+         " Les champs remplis sont marqués comme venant de l'assistant. Confirmez avec la personne avant d'écrire.",
+         ("cellar",), True,
+         _schema({
+             "type": {"type": "string", "enum": list(cellar.TYPES)},
+             "name": {"type": "string", "maxLength": 120, "description": "Nom du vin ou du spiritueux, sans le millésime."},
+             "producer": {"type": "string", "maxLength": 120, "description": "Domaine, château, maison ou distillerie."},
+             "subtype": {"type": "string", "maxLength": 60, "description": "Pour other_spirit : cognac, armagnac, calvados…"},
+             "vintage": {"type": "integer", "minimum": 1800, "maximum": 2200},
+             "country": {"type": "string", "maxLength": 60}, "region": {"type": "string", "maxLength": 80},
+             "abv": {"type": "number", "minimum": 0, "maximum": 100, "description": "Degré d'alcool."},
+             "color": {"type": "string", "enum": list(cellar.COLORS), "description": "Vin seulement."},
+             "appellation": {"type": "string", "maxLength": 120, "description": "Vin seulement."},
+             "grapes": {"type": "array", "items": {"type": "string", "maxLength": 60}, "maxItems": 30, "description": "Cépages, vin seulement."},
+             "drink_from": {"type": "integer", "minimum": 1800, "maximum": 2300, "description": "À boire dès (année), vin seulement."},
+             "drink_until": {"type": "integer", "minimum": 1800, "maximum": 2300, "description": "À boire jusqu'à (année), vin seulement."},
+             "category": {"type": "string", "description": "Whisky : single_malt, blended_malt, single_grain, blend, bourbon, rye, other ; rhum : agricole, traditional, molasses, spiced, other."},
+             "age": {"type": "integer", "minimum": 0, "maximum": 100, "description": "Âge en années, spiritueux seulement."},
+             **BOTTLES,
+             "count": {"type": "integer", "minimum": 0, "maximum": MAX_ADDED, "description": "Nombre de bouteilles (1 par défaut)."},
+         }, ("type", "name")),
+         add_cellar_item),
+    Tool("bottles_added", "Ajouter des bouteilles à une fiche",
+         "Ajoute des bouteilles à une fiche existante de la cave (item_id vient de list_bottles ou search). Sans place_id ni volume_ml, ceux de la dernière bouteille."
+         " Dans un casier, les premières cases libres. Confirmez avec la personne avant d'écrire.",
+         ("cellar",), True,
+         _schema({"item_id": ID, **BOTTLES, "count": {"type": "integer", "minimum": 1, "maximum": MAX_ADDED, "description": "Nombre de bouteilles (1 par défaut)."}}, ("item_id",)),
+         bottles_added),
     Tool("stock_used", "Retirer du stock", "Retire une quantité d'un produit (dans son unité), le lot qui périme le plus tôt d'abord."
          " Confirmez avec la personne avant d'écrire.",
          ("stock",), True, _schema({"product_id": ID, "quantity": {"type": "number", "exclusiveMinimum": 0}}, ("product_id", "quantity")), stock_used),

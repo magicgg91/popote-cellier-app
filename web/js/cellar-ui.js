@@ -196,6 +196,9 @@ export function originPill(entry) {
   } else if (entry.source === "lmdw") {
     tone = "base";
     text = t("cellar.origin.lmdw");
+  } else if (entry.source === "assistant") {
+    tone = "base";
+    text = t("cellar.origin.assistant");
   }
   if (entry.method === "deduced") {
     tone = "deduced";
