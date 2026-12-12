@@ -9,7 +9,7 @@ export function cellarErrorText(error) {
   const detail = error instanceof ApiError ? error.detail : null;
   const code = detail && typeof detail === "object" ? detail.code : null;
   if (code && t(`cellar.error.${code}`) !== `cellar.error.${code}`) {
-    return t(`cellar.error.${code}`, { seconds: detail.retry_after ?? 30 });
+    return t(`cellar.error.${code}`, { ...detail, seconds: detail.retry_after ?? detail.seconds ?? 30 });
   }
   // fetch a échoué : pas de réseau (et la modification n'est pas de celles qui attendent).
   if (error instanceof TypeError) return t("offline.unavailable");

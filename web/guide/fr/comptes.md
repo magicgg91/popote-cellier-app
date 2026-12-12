@@ -37,11 +37,11 @@ Dans la partie **Sécurité** de la fiche :
 Réglages › Administration, onglet **Réglages**, bloc **Modèle de la maison** (avec le module Cave), à toucher pour l'ouvrir ; fermé, il dit le modèle réglé : un modèle de vision servi par [Ollama](https://ollama.com) sur le serveur de la famille, que tous les comptes peuvent utiliser pour lire les étiquettes. Il ne demande ni clé ni abonnement, et aucune photo ne quitte le serveur.
 
 - **Adresse d'Ollama** : par exemple `http://ollama:11434` si Ollama tourne dans un conteneur voisin.
-- **Modèle** : un modèle de vision déjà téléchargé dans Ollama (`ollama pull qwen2.5vl`, par exemple).
+- **Modèle** : un modèle de vision déjà téléchargé dans Ollama, sous son nom exact, étiquette comprise, tel que l'affiche `ollama list` (`qwen3-vl:8b`, par exemple). Sans étiquette, Ollama cherche la version `:latest`.
 
 ![Administration, onglet Réglages](images/modele-maison.webp)
 
-« Tester la connexion » vérifie qu'Ollama répond et qu'il a bien ce modèle. « Retirer le modèle de la maison » le désactive pour tout le monde : seuls les comptes qui ont relié leur propre service d'IA peuvent alors lire les étiquettes. Si une adresse est déjà donnée par la configuration du serveur (`POPOTE_OLLAMA_URL`), la page la reprend ; ce qui est enregistré ici la remplace.
+« Tester la connexion » vérifie qu'Ollama répond et qu'il a bien ce modèle, puis lui fait lire une petite image de test : la page dit le texte lu et le temps mis. Le premier essai est plus long (le modèle se charge en mémoire, où il reste ensuite une demi-heure) ; si l'essai dépasse une trentaine de secondes, une étiquette sera pénible à lire, et un modèle plus petit ou une carte graphique aidera. Pour aller vite, le modèle de la maison reçoit une photo réduite et une consigne courte : il cherche d'abord le nom, le domaine ou la distillerie, le millésime, le degré et la contenance, sans les cépages ni la période de dégustation. En cas d'échec, le message dit la cause (serveur injoignable, modèle non installé, délai dépassé ou réponse illisible), et le détail est noté dans les journaux du serveur. « Retirer le modèle de la maison » le désactive pour tout le monde : seuls les comptes qui ont relié leur propre service d'IA peuvent alors lire les étiquettes. Si une adresse est déjà donnée par la configuration du serveur (`POPOTE_OLLAMA_URL`), la page la reprend ; ce qui est enregistré ici la remplace.
 
 Chaque personne choisit ensuite, dans ses propres réglages de la [cave](cave.md), qui lit ses étiquettes : le modèle de la maison, son propre service d'IA, ou l'un puis l'autre.
 

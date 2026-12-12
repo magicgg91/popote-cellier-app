@@ -52,8 +52,11 @@ def calls(monkeypatch):
     """Simule les deux lecteurs ; chaque test règle ce qu'ils répondent."""
     seen = {"ollama": [], "claude": [], "openai": [], "local": LABEL, "remote": LABEL}
 
-    def ollama(url, model, image_b64):
+    def ollama(url, model, image_b64, task=None):
         seen["ollama"].append((url, model))
+        seen["ollama_image"] = image_b64
+        if task is vision.TRIAL:
+            return {"text": vision.TRIAL_TEXT}
         if isinstance(seen["local"], Exception):
             raise seen["local"]
         return seen["local"]
@@ -258,10 +261,39 @@ def test_house_model_set_in_the_interface(conn, tmp_path, calls, monkeypatch):
         return httpx.Response(200, json={"models": [{"name": "qwen2.5vl:latest"}, {"name": "llava:7b"}]}, request=httpx.Request("GET", url))
 
     monkeypatch.setattr(vision.httpx, "get", tags)
-    assert vision.check_house(conn, s)["model_found"] is True
-    assert vision.house_status(conn, s)["checked_at"]
+    checked = vision.check_house(conn, s)
+    assert checked["model_found"] is True and vision.house_status(conn, s)["checked_at"]
+    # Le test fait lire une petite image au modèle : réponse et temps.
+    assert checked["trial"]["ok"] is True and checked["trial"]["text"] == vision.TRIAL_TEXT
+    assert calls["ollama"][-1] == ("http://nas-maison:11434", "qwen2.5vl")
     vision.update_house(conn, {"model": "mistral"})
+    checked = vision.check_house(conn, s)
+    assert checked["model_found"] is False and "trial" not in checked
+    # Sans étiquette, Ollama cherche « :latest » : « llava » ne désigne pas « llava:7b ».
+    vision.update_house(conn, {"model": "llava"})
     assert vision.check_house(conn, s)["model_found"] is False
+    vision.update_house(conn, {"model": "llava:7b"})
+    assert vision.check_house(conn, s)["model_found"] is True
+
+
+def test_house_check_reports_trial_failure(conn, tmp_path, monkeypatch):
+    s = settings(tmp_path)
+    monkeypatch.setattr(vision.httpx, "get", lambda url, timeout: httpx.Response(
+        200, json={"models": [{"name": "qwen2.5vl:latest"}]}, request=httpx.Request("GET", url)))
+
+    def slow(url, json, timeout):
+        assert json["format"] == vision.TRIAL.schema and json["messages"][0]["images"]
+        raise httpx.ReadTimeout("trop long")
+
+    monkeypatch.setattr(vision.httpx, "post", slow)
+    trial = vision.check_house(conn, s)["trial"]
+    assert trial["ok"] is False and trial["code"] == "vision_local_timeout" and trial["seconds"] >= 0
+
+    def down(url, timeout):
+        raise httpx.ConnectError("refusé")
+
+    monkeypatch.setattr(vision.httpx, "get", down)
+    assert code(lambda: vision.check_house(conn, s)) == "vision_local_unreachable"
 
 
 def test_ask_openai_request(monkeypatch):
@@ -304,24 +336,105 @@ def test_list_models(monkeypatch):
     assert code(lambda: vision.list_models("openai", "https://x.example/v1", "mauvaise-cle")) == "vision_key_rejected"
 
 
+def ollama_reply(content, status=200):
+    def post(url, json, timeout):
+        return httpx.Response(status, json={"message": {"content": content}} if status == 200 else {"error": content}, request=httpx.Request("POST", url))
+
+    return post
+
+
 def test_ask_ollama_request(monkeypatch, tmp_path):
     sent = {}
+    flat = {"type": "gin", "name": "Gin d'Essai", "producer": "Distillerie Fictive", "abv": "41.5", "unsure": ["abv"]}
 
     def post(url, json, timeout):
-        sent.update(url=url, body=json)
-        return httpx.Response(200, json={"message": {"content": '{"type": "gin"}'}}, request=httpx.Request("POST", url))
+        sent.update(url=url, body=json, timeout=timeout)
+        return httpx.Response(200, json={"message": {"content": vision.json.dumps(flat)}}, request=httpx.Request("POST", url))
 
     monkeypatch.setattr(vision.httpx, "post", post)
-    assert vision.ask_ollama("http://ollama:11434", "qwen2.5vl", "aW1hZ2U=") == {"type": "gin"}
+    answer = vision.ask_ollama("http://ollama:11434", "qwen2.5vl", "aW1hZ2U=")
+    # Lecture rapide de la maison : consigne courte, réponse à plat remise en triplets.
     assert sent["url"] == "http://ollama:11434/api/chat"
-    assert sent["body"]["model"] == "qwen2.5vl" and sent["body"]["format"] == vision.SCHEMA
-    assert sent["body"]["messages"][0]["images"] == ["aW1hZ2U="]
+    body = sent["body"]
+    assert body["model"] == "qwen2.5vl" and body["format"] == vision.HOUSE_SCHEMA
+    assert body["messages"][0]["content"] == vision.HOUSE_PROMPT and body["messages"][0]["images"] == ["aW1hZ2U="]
+    assert body["think"] is False and body["keep_alive"] == vision.HOUSE_KEEP_ALIVE
+    assert body["options"] == {"temperature": 0, "num_predict": vision.HOUSE_MAX_TOKENS}
+    assert answer["type"] == "gin" and answer["name"] == field("Gin d'Essai")
+    assert answer["abv"] == field("41.5", sure=False) and answer["vintage"] == field("", False, True)
+    draft = vision.draft(answer, "house")
+    assert draft["fields"]["name"] == "Gin d'Essai" and draft["origin"]["abv"]["confidence"] != draft["origin"]["name"]["confidence"]
 
+
+def test_ask_ollama_retries_without_think(monkeypatch):
+    bodies = []
+
+    def post(url, json, timeout):
+        bodies.append(dict(json))
+        if "think" in json:
+            return httpx.Response(400, json={"error": "model does not support thinking: think"}, request=httpx.Request("POST", url))
+        return httpx.Response(200, json={"message": {"content": '{"type": "rum", "name": "Rhum"}'}}, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(vision.httpx, "post", post)
+    assert vision.ask_ollama("http://ollama:11434", "llava", "aW1hZ2U=")["name"]["value"] == "Rhum"
+    assert "think" in bodies[0] and "think" not in bodies[1]
+
+
+@pytest.mark.parametrize("failure, expected, values", [
+    (httpx.ConnectError("refusé"), "vision_local_unreachable", {}),
+    (httpx.ConnectTimeout("pas de réponse"), "vision_local_unreachable", {}),
+    (httpx.ReadTimeout("trop long"), "vision_local_timeout", {"seconds": int(vision.OLLAMA_TIMEOUT)}),
+    (httpx.RemoteProtocolError("coupé"), "vision_local_failed", {}),
+])
+def test_ask_ollama_failures(monkeypatch, caplog, failure, expected, values):
     def broken(url, json, timeout):
-        raise httpx.ConnectError("refusé")
+        raise failure
 
     monkeypatch.setattr(vision.httpx, "post", broken)
-    assert code(lambda: vision.ask_ollama("http://ollama:11434", "qwen2.5vl", "aW1hZ2U=")) == "vision_local_failed"
+    with pytest.raises(VisionError) as raised, caplog.at_level("WARNING", logger="popote.vision"):
+        vision.ask_ollama("http://ollama:11434", "qwen2.5vl", "aW1hZ2U=")
+    assert raised.value.code == expected and raised.value.values == values
+    # La cause est notée dans les journaux, sans l'image.
+    assert "http://ollama:11434" in caplog.text and "aW1hZ2U=" not in caplog.text
+
+
+def test_ask_ollama_answers(monkeypatch, caplog):
+    monkeypatch.setattr(vision.httpx, "post", ollama_reply("model 'qwen3-vl' not found", 404))
+    with pytest.raises(VisionError) as raised:
+        vision.ask_ollama("http://ollama:11434", "qwen3-vl", "aW1hZ2U=")
+    assert raised.value.code == "vision_local_model_missing" and raised.value.values == {"model": "qwen3-vl"}
+    monkeypatch.setattr(vision.httpx, "post", ollama_reply("plus de mémoire", 500))
+    assert code(lambda: vision.ask_ollama("http://ollama:11434", "m", "aW1hZ2U=")) == "vision_local_failed"
+    with caplog.at_level("WARNING", logger="popote.vision"):
+        monkeypatch.setattr(vision.httpx, "post", ollama_reply('{"type": "wine", "name": "coup'))
+        assert code(lambda: vision.ask_ollama("http://ollama:11434", "m", "aW1hZ2U=")) == "vision_local_unreadable"
+        monkeypatch.setattr(vision.httpx, "post", ollama_reply('["pas un objet"]'))
+        assert code(lambda: vision.ask_ollama("http://ollama:11434", "m", "aW1hZ2U=")) == "vision_local_unreadable"
+    assert "illisible" in caplog.text
+
+
+def jpeg(width, height):
+    import io
+
+    from PIL import Image
+
+    out = io.BytesIO()
+    Image.new("RGB", (width, height), "white").save(out, "JPEG")
+    return out.getvalue()
+
+
+def test_house_gets_a_smaller_photo(conn, tmp_path, calls):
+    from PIL import Image
+
+    s = settings(tmp_path)
+    vision.read(conn, s, SEALER, ME, jpeg(1600, 1200))
+    sent = Image.open(vision.io.BytesIO(vision.base64.b64decode(calls["ollama_image"])))
+    assert sent.size == (vision.HOUSE_IMAGE_SIDE, 768)
+    # Photo déjà petite, ou illisible : envoyée telle quelle.
+    small = jpeg(800, 600)
+    assert vision.shrink(small) is small and vision.shrink(b"jpeg") == b"jpeg"
+    vision.read(conn, s, SEALER, ME, b"jpeg")
+    assert calls["ollama_image"] == vision.base64.b64encode(b"jpeg").decode()
 
 
 def test_ask_claude_request(monkeypatch):

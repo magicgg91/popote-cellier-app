@@ -1,6 +1,16 @@
 {
   "entries": [
     {
+      "version": 65,
+      "date": "2026-12-12",
+      "items": [
+        { "kind": "better", "fr": "Lecture des étiquettes par le modèle de la maison plus rapide : photo réduite et consigne plus courte, centrée sur le nom.", "en": "Label reading by the house model is faster: a smaller photo and a shorter prompt, focused on the name." },
+        { "kind": "better", "fr": "Quand la lecture échoue, le message dit pourquoi : serveur injoignable, modèle non installé, délai dépassé ou réponse illisible.", "en": "When reading fails, the message says why: server unreachable, model not installed, timed out or unreadable answer." },
+        { "kind": "fix", "fr": "Modèle de la maison : un nom sans étiquette (« qwen3-vl ») n'est plus dit disponible quand seul « qwen3-vl:8b » est installé ; le test propose le nom exact.", "en": "House model: a name without a tag (“qwen3-vl”) is no longer reported as available when only “qwen3-vl:8b” is installed; the test suggests the exact name.", "admin": true },
+        { "kind": "better", "fr": "Modèle de la maison : « Tester la connexion » fait lire une petite image au modèle et donne le temps mis.", "en": "House model: “Test the connection” has the model read a small image and shows the time taken.", "admin": true }
+      ]
+    },
+    {
       "version": 64,
       "date": "2026-12-12",
       "items": [
