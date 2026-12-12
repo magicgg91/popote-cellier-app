@@ -958,7 +958,7 @@
   "common.saved": "Saved",
   "cellar.title": "Cellar",
   "cellar.add": "Add a bottle",
-  "cellar.add.label": "Photograph the label",
+  "cellar.add.label": "Label photo",
   "cellar.add.label.local": "Read on the family server.",
   "cellar.add.label.remote": "The photo may be sent to {service}.",
   "cellar.add.label.off": "Label reading isn't set up (cellar settings).",
