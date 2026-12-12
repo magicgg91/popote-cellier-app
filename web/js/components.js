@@ -1,4 +1,5 @@
 // Composants partagés entre les vues : choix du thème, de la couleur, des modules.
+import { photoUrl } from "./api.js";
 import { h, icon } from "./dom.js";
 import { getLocale, t } from "./i18n.js";
 
@@ -178,4 +179,25 @@ export function pickerField(input) {
     h("span", { class: "field picker__face", "aria-hidden": "true" }, icon(type === "time" ? "clock" : "calendar", "icon--sm"), value, icon("chev-d", "icon--xs")),
     input,
   );
+}
+
+// Photo agrandie : plein écran sur fond sombre ; un appui n'importe où, Échap ou la croix la referme.
+export function showPhoto(photoId, label) {
+  const dialog = h(
+    "dialog",
+    { class: "photo-viewer", "aria-label": label },
+    h("img", { class: "photo-viewer__img", src: photoUrl(photoId), alt: label }),
+    h("button", { type: "button", class: "icon-btn icon-btn--glass photo-viewer__close", "aria-label": t("common.close") }, icon("close")),
+  );
+  dialog.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => dialog.remove());
+  document.body.append(dialog);
+  dialog.showModal();
+  return dialog;
+}
+
+// Miniature qui s'ouvre en grand d'un appui : `className` garde le dessin de l'image.
+export function photoButton(photoId, className, label) {
+  return h("button", { type: "button", class: "photo-button", "aria-label": t("photo.enlarge"), onClick: () => showPhoto(photoId, label) },
+    h("img", { class: className, src: photoUrl(photoId, "thumb"), alt: "" }));
 }

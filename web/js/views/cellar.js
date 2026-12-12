@@ -2,14 +2,14 @@
 // avis, dégustations), réglages de la personne.
 import {
   addCellarBottles, addCellarTasting, applyWine, createHousehold, deleteCellarBottle, deleteCellarItem, deleteCellarTasting, getCellar, getCellarItem,
-  getAiService, getCellarPlace, getCellarSettings, openCellarBottle, photoUrl, restoreCellarBottle, reviewCellarItem, saveCellarSettings, setCellarBottleLevel, setCellarRebuy, takeOutCellarBottle,
+  getAiService, getCellarPlace, getCellarSettings, openCellarBottle, restoreCellarBottle, reviewCellarItem, saveCellarSettings, setCellarBottleLevel, setCellarRebuy, takeOutCellarBottle,
   updateCellarBottle, updateCellarTasting,
 } from "../api.js";
 import {
   attempt, categoryText, itemDot, itemRow, itemTile, itemTitle, levelGauge, levelText, number, fieldOriginPill, parseNumber, placeText, slotText, sourceLine,
   styleText, typeText, volumeText, windowBadge, windowYears,
 } from "../cellar-ui.js";
-import { pickerField, segmentedChoice } from "../components.js";
+import { photoButton, pickerField, segmentedChoice } from "../components.js";
 import { wasQueued } from "../offline.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t, tn } from "../i18n.js";
@@ -1263,7 +1263,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
         h("div", { class: "card item-top" }, h(
           "div",
           { class: "cellar-hero" },
-          item.photo_id ? h("img", { class: "cellar-hero__photo", src: photoUrl(item.photo_id, "thumb"), alt: "" }) : h("div", { class: "cellar-hero__photo cellar-hero__photo--empty", "aria-hidden": "true" }, itemDot(item), icon("bottle", "icon--lg")),
+          item.photo_id ? photoButton(item.photo_id, "cellar-hero__photo", itemTitle(item)) : h("div", { class: "cellar-hero__photo cellar-hero__photo--empty", "aria-hidden": "true" }, itemDot(item), icon("bottle", "icon--lg")),
           h(
             "div",
             { class: "stack stack--xs cellar-hero__text" },

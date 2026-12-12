@@ -55,7 +55,7 @@ At the bottom of the draft, choose the number of bottles, their place, size and 
 
 ![A wine entry](images/cave-fiche.webp)
 
-At the top, the photo, the name, the type, the **household rating** in stars, with the number of reviews when there are several (tap it, or “Rate” if there is none yet, to open the Review tab), then the **number of bottles** in the cellar (“2 btl”), with − and + right next to it; on the right, across these two lines, the gauge of an opened bottle. The estate, category and country are in the details. In the header, the paper plane shares it through a public link (see [Share a recipe or a bottle](partage.md)), the bookmark marks the wine “To buy again” (see below) and the pencil edits the entry.
+At the top, the photo (tap it to see it full size, here as in the form), the name, the type, the **household rating** in stars, with the number of reviews when there are several (tap it, or “Rate” if there is none yet, to open the Review tab), then the **number of bottles** in the cellar (“2 btl”), with − and + right next to it; on the right, across these two lines, the gauge of an opened bottle. The estate, category and country are in the details. In the header, the paper plane shares it through a public link (see [Share a recipe or a bottle](partage.md)), the bookmark marks the wine “To buy again” (see below) and the pencil edits the entry.
 
 Below, the **Details** card shows all the fields of the entry, in boxes on two columns; each imported field keeps its source. Then tabs:
 
@@ -153,6 +153,10 @@ The places icon, at the top of the list, opens the rooms (Cellar, Living room, G
 ![A rack](images/casier.webp)
 
 In a rack, tap a bottle, then the slot to put it in. Tap an occupied slot: the two bottles swap. “Open entry” opens the entry of the chosen bottle.
+
+A place's page shows its bottles like the cellar list, as rows or tiles (the button at the top, next to the pencil, keeps the same choice as the cellar), with the number of bottles next to the name. One row per wine, whatever its type: each row says what it is. Under a rack's grid, “In the rack” gives each wine's slot in a badge (A3, or B3, B4, B5 for several bottles); “No slot” lists the ones still to store: tap one, then its slot.
+
+![A rack's bottles, with their slot](images/casier-liste.webp)
 
 Adding, renaming or deleting a place needs “Edit” access to the cellar. A rack cannot shrink while bottles sit in the slots to remove. Bottles from a deleted place stay in the cellar, with no place.
 

@@ -2,11 +2,11 @@
 // partagé avec la modification. Rien n'est enregistré avant « Ajouter à la cave » :
 // la personne relit le brouillon, chaque champ lu garde sa pastille de provenance tant qu'elle n'y touche pas.
 import {
-  ApiError, createCellarItem, getCellar, getCellarItem, getCellarSettings, lookupCellarBarcode, photoUrl, readCellarLabel, readLmdw, updateCellarItem, uploadPhoto,
+  ApiError, createCellarItem, getCellar, getCellarItem, getCellarSettings, lookupCellarBarcode, readCellarLabel, readLmdw, updateCellarItem, uploadPhoto,
 } from "../api.js";
 import { GIN_STYLES, attempt, cellarErrorText, fieldOriginPill, itemTitle, parseNumber } from "../cellar-ui.js";
 import { h, icon, replaceChildren } from "../dom.js";
-import { segmentedChoice, selectBox } from "../components.js";
+import { photoButton, segmentedChoice, selectBox } from "../components.js";
 import { t } from "../i18n.js";
 import { todayIso } from "../recipe-ui.js";
 import { cameraAvailable, startScanner, validBarcode } from "../scanner.js";
@@ -196,7 +196,7 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
     pills.photo = pills.photo ?? h("span", { class: "pill-host" });
     replaceChildren(
       photoBox,
-      values.photo_id ? h("img", { class: "product-photo__img", src: photoUrl(values.photo_id, "thumb"), alt: "" }) : h("div", { class: "product-photo__img cellar-photo--empty", "aria-hidden": "true" }, icon("bottle", "icon--lg")),
+      values.photo_id ? photoButton(values.photo_id, "product-photo__img", t("cellar.photo")) : h("div", { class: "product-photo__img cellar-photo--empty", "aria-hidden": "true" }, icon("bottle", "icon--lg")),
       h("div", { class: "product-photo__actions" },
         h("div", { class: "label-row" }, h("p", { class: "label" }, t("cellar.photo")), pills.photo),
         h("div", { class: "product-photo__buttons" },

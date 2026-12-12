@@ -274,7 +274,7 @@ export async function cellarPlaceView({ params, query, toast }) {
   }
 
   function listOf(items, { movable = false } = {}) {
-    if (view === "grid" && !movable) return h("div", { class: "cellar-grid" }, items.map((item) => itemTile(item, { showType: true })));
+    if (view === "grid" && !movable) return h("div", { class: "cellar-grid" }, items.map((item) => itemTile(item, { showType: true, slots: item.slots })));
     return h("div", { class: "group cellar-list" }, items.map((item) => {
       if (!movable) return itemRow(item, { slots: item.slots, showType: true });
       // Sans case, dans un casier : toucher la ligne choisit la bouteille à ranger.

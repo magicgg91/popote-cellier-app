@@ -55,7 +55,7 @@ En bas du brouillon, choisissez le nombre de bouteilles, leur emplacement, leur 
 
 ![La fiche d'un vin](images/cave-fiche.webp)
 
-En haut, la photo, le nom, le type, la **note du foyer** en étoiles, avec le nombre d'avis quand il y en a plusieurs (touchez-la, ou « Noter » s'il n'y en a pas encore, pour ouvrir l'onglet Avis), puis le **nombre de bouteilles** en cave (« 2 bt »), avec − et + juste à côté ; à droite, sur ces deux lignes, la jauge d'une bouteille entamée. Le domaine, la catégorie et le pays sont dans les détails. Dans l'en-tête, l'avion en papier la partage par un lien public (voir [Partager une recette ou une bouteille](partage.md)), le signet marque le vin « À racheter » (voir plus bas) et le crayon modifie la fiche.
+En haut, la photo (touchez-la pour l'ouvrir en grand, ici comme dans le formulaire), le nom, le type, la **note du foyer** en étoiles, avec le nombre d'avis quand il y en a plusieurs (touchez-la, ou « Noter » s'il n'y en a pas encore, pour ouvrir l'onglet Avis), puis le **nombre de bouteilles** en cave (« 2 bt »), avec − et + juste à côté ; à droite, sur ces deux lignes, la jauge d'une bouteille entamée. Le domaine, la catégorie et le pays sont dans les détails. Dans l'en-tête, l'avion en papier la partage par un lien public (voir [Partager une recette ou une bouteille](partage.md)), le signet marque le vin « À racheter » (voir plus bas) et le crayon modifie la fiche.
 
 Dessous, la carte **Détails** montre tous les champs de la fiche, en cases sur deux colonnes ; chaque champ importé garde sa source. Puis des onglets :
 
@@ -153,6 +153,10 @@ L'icône des emplacements, en haut de la liste, ouvre les pièces (Cave, Salon, 
 ![Un casier](images/casier.webp)
 
 Dans un casier, touchez une bouteille, puis la case où la mettre. Touchez une case occupée : les deux bouteilles s'échangent. « Voir la fiche » ouvre la fiche de la bouteille choisie.
+
+La page d'un emplacement montre ses bouteilles comme la liste de la cave, en lignes ou en vignettes (le bouton en haut, à côté du crayon, garde le même choix que la cave), avec le nombre de bouteilles à côté du nom. Une ligne par vin, quel que soit son type : chaque ligne dit ce que c'est. Sous la grille d'un casier, « Dans le casier » donne la case de chaque vin dans une pastille (A3, ou B3, B4, B5 pour plusieurs bouteilles) ; « Sans case » liste celles qui restent à ranger : touchez-en une, puis sa case.
+
+![Les bouteilles d'un casier, avec leur case](images/casier-liste.webp)
 
 Ajouter, renommer ou supprimer un emplacement demande l'accès « Modifier » à la cave. Un casier ne rétrécit pas tant que des bouteilles occupent les cases à retirer. Les bouteilles d'un emplacement supprimé restent en cave, sans emplacement.
 

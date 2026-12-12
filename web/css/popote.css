@@ -1196,6 +1196,9 @@ h3.guide__title { font-size: var(--text-item); }
 .cellar-meta { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .cellar-meta__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cellar-meta .wine-dot { width: 9px; height: 9px; }
+/* Case d'un casier : pastille lisible d'un coup d'œil (page d'un emplacement). */
+.cellar-slot { flex: none; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 7px; border-radius: var(--radius-pill); background: var(--color-accent-soft); color: var(--color-accent-ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.cellar-tile__slot { position: absolute; top: 6px; left: 6px; max-width: calc(100% - 60px); font-size: 13px; box-shadow: var(--shadow-1); }
 .cellar-state { font-weight: 600; }
 .cellar-state--open { color: var(--color-accent-ink); }
 .cellar-state--ready { color: var(--color-success-ink); }
@@ -1720,3 +1723,15 @@ a.stepper__btn[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
 .lmdw-result .row__main { flex: 1; min-width: 0; }
 .card .lmdw-result { gap: 10px; padding-inline: var(--space-1); }
 .lmdw-result .btn { padding-inline: 12px; }
+
+/* Photo agrandie d'un appui : la miniature est un bouton sans dessin propre. */
+.photo-button { flex: none; padding: 0; border: 0; background: none; border-radius: var(--radius-md); cursor: zoom-in; }
+.photo-button > img { display: block; }
+.photo-viewer {
+  width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+  background: #000; display: grid; place-items: center; cursor: zoom-out;
+}
+.photo-viewer:not([open]) { display: none; }
+.photo-viewer::backdrop { background: rgb(0 0 0 / 0.92); }
+.photo-viewer__img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.photo-viewer__close { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px; }

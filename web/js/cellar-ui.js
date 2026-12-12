@@ -119,13 +119,23 @@ export function itemThumb(item, className) {
 }
 
 // « ● Rouge · Domaine · Région » : la pastille seulement pour un vin, avec sa couleur en toutes lettres.
-// slots : cases d'un casier (« B3, B4 »), en tête pour rester visibles.
+// Cases d'un casier (« B3, B4 ») dans une pastille bien visible ; lue « Cases B3, B4 ».
+function slotBadge(slots, className) {
+  if (!slots?.length) return null;
+  const text = slots.join(", ");
+  return h("span", { class: className },
+    h("span", { class: "visually-hidden" }, t(slots.length === 1 ? "cellar.place.slots.one" : "cellar.place.slots.other", { slots: text })),
+    h("span", { "aria-hidden": "true" }, text));
+}
+
+// slots : cases d'un casier, en tête pour rester visibles.
 function itemMeta(item, { where = null, showType = false, slots = null } = {}) {
   const kind = item.type === "wine"
     ? (item.color ? t(`cellar.color.short.${item.color}`) : showType && t("cellar.type.wine"))
     : (showType || item.type === "other_spirit") && typeText(item);
-  const parts = [slots?.length ? slots.join(", ") : null, kind, item.producer, item.region, where?.length ? where.join(", ") : null].filter(Boolean);
+  const parts = [kind, item.producer, item.region, where?.length ? where.join(", ") : null].filter(Boolean);
   return h("span", { class: "muted small cellar-meta" },
+    slotBadge(slots, "cellar-slot"),
     item.type === "wine" && item.color && itemDot(item),
     h("span", { class: "cellar-meta__text" }, parts.join(" · ")));
 }
@@ -163,7 +173,7 @@ export function itemRow(item, { where = null, showType = false, slots = null, on
 }
 
 // Une vignette : photo en grand, nombre de bouteilles et niveau par-dessus.
-export function itemTile(item, { showType = false } = {}) {
+export function itemTile(item, { showType = false, slots = null } = {}) {
   const open = firstOpen(item);
   return h(
     "a",
@@ -171,6 +181,7 @@ export function itemTile(item, { showType = false } = {}) {
     h("span", { class: "cellar-tile__img" },
       itemThumb(item, "cellar-tile__photo"),
       countBadge(item, "cellar-tile__count"),
+      slotBadge(slots, "cellar-slot cellar-tile__slot"),
       item.count > 0 && open?.level && h("span", { class: "cellar-tile__level" }, levelGauge(open.level, { label: false }))),
     h("span", { class: "cellar-tile__name" }, itemTitle(item)),
     itemMeta(item, { showType }),
