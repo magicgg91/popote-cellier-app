@@ -1645,3 +1645,10 @@ a.stepper__btn[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
 /* Parties d'un bloc repliable (Connexions › Lecture par IA) : un filet et un petit titre. */
 .fold__part { border-top: 1px solid var(--color-border); padding-top: var(--space-2); }
 .fold__subtitle { margin: 0; font-size: var(--text-base, 1rem); font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+/* Recherche whisky.fr : miniature et ligne entière cliquable. */
+.lmdw-thumb { width: 48px; height: 56px; flex: none; border-radius: var(--radius-sm); object-fit: contain; background: #FFFFFF; }
+.lmdw-thumb--empty { display: grid; place-items: center; background: var(--color-neutral-soft); color: var(--color-text-2); }
+.lmdw-result--button { width: 100%; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.lmdw-result .row__main { flex: 1; min-width: 0; }
+.card .lmdw-result { gap: 10px; padding-inline: var(--space-1); }
+.lmdw-result .btn { padding-inline: 12px; }
