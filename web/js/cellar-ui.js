@@ -2,7 +2,6 @@
 import { ApiError, photoUrl } from "./api.js";
 import { h, icon } from "./dom.js";
 import { getLocale, t } from "./i18n.js";
-import { formatDay } from "./recipe-ui.js";
 
 // Refus du serveur → texte « cellar.error.<code> » (GrapeMinds et lecture d'étiquette compris).
 export function cellarErrorText(error) {
@@ -95,8 +94,6 @@ export function levelGauge(level, { label = true } = {}) {
   );
 }
 
-const shortDay = (iso) => formatDay(iso, { day: "numeric", month: "short" });
-
 // Première bouteille entamée d'une fiche (la plus ancienne) : sa date et son niveau.
 function firstOpen(item) {
   return [...(item.open_bottles ?? [])].sort((a, b) => String(a.opened_on).localeCompare(String(b.opened_on)))[0] ?? null;
@@ -112,10 +109,12 @@ export function shortCountText(item) {
 }
 
 // Photo de la fiche, sinon une bouteille dessinée.
-export function itemThumb(item, className) {
+// extra : classe en plus (taille), sans toucher au suffixe « --empty ».
+export function itemThumb(item, className, extra = "") {
+  const classes = (...names) => [...names, extra].filter(Boolean).join(" ");
   return item.photo_id
-    ? h("img", { class: className, src: photoUrl(item.photo_id, "thumb"), alt: "", loading: "lazy", decoding: "async" })
-    : h("span", { class: `${className} ${className}--empty`, "aria-hidden": "true" }, icon("bottle"));
+    ? h("img", { class: classes(className), src: photoUrl(item.photo_id, "thumb"), alt: "", loading: "lazy", decoding: "async" })
+    : h("span", { class: classes(className, `${className}--empty`), "aria-hidden": "true" }, icon("bottle"));
 }
 
 // « ● Rouge · Domaine · Région » : la pastille seulement pour un vin, avec sa couleur en toutes lettres.
@@ -128,24 +127,45 @@ function slotBadge(slots, className) {
     h("span", { "aria-hidden": "true" }, text));
 }
 
+// « ● France · Domaine des Trois Chênes » : pays, puis domaine, marque ou distillerie.
+// La pastille de couleur seulement pour un vin ; showType ajoute le type (pages qui mêlent les types).
 // slots : cases d'un casier, en tête pour rester visibles.
 function itemMeta(item, { where = null, showType = false, slots = null } = {}) {
-  const kind = item.type === "wine"
-    ? (item.color ? t(`cellar.color.short.${item.color}`) : showType && t("cellar.type.wine"))
-    : (showType || item.type === "other_spirit") && typeText(item);
-  const parts = [kind, item.producer, item.region, where?.length ? where.join(", ") : null].filter(Boolean);
+  const kind = showType ? typeText(item) : item.type === "other_spirit" && item.subtype;
+  const parts = [kind, item.country, item.producer, where?.length ? where.join(", ") : null].filter(Boolean);
   return h("span", { class: "muted small cellar-meta" },
     slotBadge(slots, "cellar-slot"),
     item.type === "wine" && item.color && itemDot(item),
     h("span", { class: "cellar-meta__text" }, parts.join(" · ")));
 }
 
-// Troisième ligne : « Entamée le 5 déc. », sinon la garde du vin.
+// « 46 % » : le degré, sans zéro inutile.
+export const abvText = (item) => (item.abv != null ? `${number(item.abv)}\u00a0%` : null);
+
+// Troisième ligne : la région et la garde d'un vin (« Bourgogne · À boire »), le degré d'un spiritueux (« 46 % »).
 function itemState(item) {
+  const first = item.type === "wine" ? item.region || item.appellation || null : abvText(item);
+  const window = item.count && item.window ? h("span", { class: `cellar-state--${item.window}` }, t(`cellar.window.${item.window}`)) : null;
+  if (!first && !window) return null;
+  return h("span", { class: "small cellar-state" }, first, first && window && " · ", window);
+}
+
+// Ordinateur, affichage en table : une ligne par fiche, colonnes alignées.
+export function itemTableHead() {
+  return h("div", { class: "cellar-table__head", "aria-hidden": "true" },
+    h("span"), ...["name", "country", "producer", "abv", "window", "count"].map((key) => h("span", { class: `cellar-table__c cellar-table__c--${key}` }, t(`cellar.col.${key}`))));
+}
+export function itemTableRow(item) {
   const open = firstOpen(item);
-  if (item.count && open?.opened_on) return h("span", { class: "small cellar-state cellar-state--open" }, t("cellar.state.opened", { date: shortDay(open.opened_on) }));
-  if (item.count && item.window) return h("span", { class: `small cellar-state cellar-state--${item.window}` }, t(`cellar.window.${item.window}`));
-  return null;
+  return h("a", { class: "cellar-table__row", href: `#/cave/${item.id}` },
+    itemThumb(item, "cellar-thumb", "cellar-thumb--sm"),
+    h("span", { class: "cellar-table__c cellar-table__c--name" }, item.type === "wine" && item.color && itemDot(item), h("span", { class: "cellar-table__title" }, itemTitle(item))),
+    h("span", { class: "cellar-table__c muted" }, item.country ?? ""),
+    h("span", { class: "cellar-table__c muted" }, item.producer ?? ""),
+    h("span", { class: "cellar-table__c cellar-table__c--abv" }, abvText(item) ?? ""),
+    h("span", { class: `cellar-table__c small cellar-state--${item.window ?? "none"}` }, item.count && item.window ? t(`cellar.window.${item.window}`) : ""),
+    h("span", { class: "cellar-table__c cellar-table__c--count" }, item.count > 0 && open?.level && levelGauge(open.level, { label: false }), countBadge(item, "cellar-count")),
+  );
 }
 
 function countBadge(item, className) {
