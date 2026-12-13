@@ -6,7 +6,7 @@ import {
   updateCellarBottle, updateCellarTasting,
 } from "../api.js";
 import {
-  attempt, categoryText, itemDot, itemRow, itemTableHead, itemTableRow, itemTile, itemTitle, levelGauge, levelText, number, fieldOriginPill, parseNumber, placeText, slotText, sourceLine,
+  attempt, categoryText, itemDot, cellarErrorText, itemRow, itemTable, itemTile, TABLE_COLUMNS, itemTitle, levelGauge, levelText, number, fieldOriginPill, parseNumber, placeText, slotText, sourceLine,
   styleText, typeText, volumeText, windowBadge, windowYears,
 } from "../cellar-ui.js";
 import { photoButton, pickerField, segmentedChoice } from "../components.js";
@@ -107,6 +107,23 @@ export function saveView(view) {
     localStorage.setItem(VIEW_KEY, view);
   } catch {
     // Sans stockage, la vue revient en liste à la prochaine visite.
+  }
+}
+
+// Tri de la table de chaque type, gardé sur l'appareil : { type: { key, dir } }.
+const SORT_KEY = "popote.cellar.sort";
+function savedSorts() {
+  try {
+    return JSON.parse(localStorage.getItem(SORT_KEY)) ?? {};
+  } catch {
+    return {};
+  }
+}
+function saveSorts(sorts) {
+  try {
+    localStorage.setItem(SORT_KEY, JSON.stringify(sorts));
+  } catch {
+    // Sans stockage, la table revient dans l'ordre des noms à la prochaine visite.
   }
 }
 
@@ -253,11 +270,61 @@ export async function cellarView({ query, profile, toast, rerender, onLeave }) {
     draw();
   }
 
-  const listOf = (list) => (state.view === "grid"
-    ? h("div", { class: "cellar-grid" }, list.map((item) => itemTile(item)))
-    : DESKTOP.matches
-      ? h("div", { class: "cellar-table" }, itemTableHead(), list.map((item) => itemTableRow(item)))
-      : h("div", { class: "group cellar-list" }, list.map((item) => itemRow(item))));
+  // Table (ordinateur) : colonnes choisies par type (réglage du compte), tri gardé sur l'appareil.
+  const placeMap = new Map(places.map((place) => [place.id, place]));
+  const sorts = savedSorts();
+  let columns = data.table_columns;
+  function columnSettings(type) {
+    const chosen = new Set(columns[type]);
+    const keys = TABLE_COLUMNS.map((c) => c.key).filter((key) => data.column_types[key].includes(type));
+    const save = async (next) => {
+      try {
+        columns = (await saveCellarSettings({ table_columns: { [type]: next } })).table_columns;
+      } catch (error) {
+        toast(cellarErrorText(error));
+      }
+      replaceChildren(boxes, drawBoxes());
+      draw();
+    };
+    const boxes = h("div", { class: "stack stack--sm" });
+    const drawBoxes = () => {
+      const now = new Set(columns[type]);
+      return keys.map((key) => {
+        const input = h("input", { type: "checkbox", checked: now.has(key) });
+        input.addEventListener("change", () => {
+          if (input.checked) chosen.add(key);
+          else chosen.delete(key);
+          save(keys.filter((k) => chosen.has(k)));
+        });
+        return h("label", { class: "check" }, input, h("span", {}, t(`cellar.col.${key}`)));
+      });
+    };
+    replaceChildren(boxes, drawBoxes());
+    const reset = h("button", { type: "button", class: "btn btn--ghost btn--block" }, t("cellar.col.reset"));
+    reset.addEventListener("click", () => {
+      chosen.clear();
+      data.default_columns[type].forEach((key) => chosen.add(key));
+      save([...data.default_columns[type]]);
+    });
+    sheet(t("cellar.col.title", { type: t(`cellar.group.${type}`) }), h("p", { class: "muted small" }, t("cellar.col.help")), boxes, reset);
+  }
+  const listOf = (list, type) => {
+    if (state.view === "grid") return h("div", { class: "cellar-grid" }, list.map((item) => itemTile(item)));
+    if (!DESKTOP.matches) return h("div", { class: "group cellar-list" }, list.map((item) => itemRow(item)));
+    return itemTable(list, {
+      keys: columns[type] ?? [],
+      sort: sorts[type] ?? null,
+      places: placeMap,
+      id: type,
+      onSort: (key, dir) => {
+        sorts[type] = { key, dir };
+        saveSorts(sorts);
+        draw();
+        results.querySelector(`[data-focus-key="sort:${type}:${key}"]`)?.focus();
+      },
+      onSettings: () => columnSettings(type),
+    });
+  };
 
   function draw() {
     if (!items.length) {
@@ -289,7 +356,7 @@ export async function cellarView({ query, profile, toast, rerender, onLeave }) {
       groups.map((group) =>
         h("section", { class: "stack stack--sm" },
           groups.length > 1 && h("h2", { class: "group-name" }, t(`cellar.group.${group.type}`)),
-          listOf(group.items))),
+          listOf(group.items, group.type))),
     );
   }
 

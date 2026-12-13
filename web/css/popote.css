@@ -1733,23 +1733,36 @@ a.stepper__btn[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
   .cellar-head__add { display: inline-flex; }
   .cellar-fab, .cellar-fab-space { display: none; }
   .cellar-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
-  .cellar-table { display: flex; flex-direction: column; background: var(--color-surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-1); overflow: hidden; }
+  .cellar-table { display: flex; flex-direction: column; background: var(--color-surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-1); overflow-x: auto; position: relative; }
+  /* Beaucoup de colonnes : chaque ligne garde sa largeur minimale et la table défile de côté. */
+  .cellar-table__head, .cellar-table__row { min-width: min-content; }
+  /* La dernière colonne (bouteilles, roue des colonnes) reste visible quand la table défile. */
+  .cellar-table__last, .cellar-table__c--count { position: sticky; right: 0; z-index: 1; align-self: stretch; margin-right: -16px; padding-right: 16px; background: var(--color-surface); }
+  .cellar-table__row:hover .cellar-table__c--count { background: var(--color-neutral-soft); }
   .cellar-table__head, .cellar-table__row {
-    display: grid; align-items: center; column-gap: 16px; padding: 0 16px;
-    grid-template-columns: 36px minmax(0, 2.2fr) minmax(0, 0.8fr) minmax(0, 1.1fr) minmax(0, 1.8fr) 64px 112px 96px;
+    display: grid; align-items: center; column-gap: 12px; padding: 0 16px;
   }
   .cellar-table__head { min-height: 40px; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-text-2); border-bottom: 1px solid var(--color-border); }
   .cellar-table__row { min-height: 60px; color: inherit; text-decoration: none; border-bottom: 1px solid var(--color-border); }
   .cellar-table__row:last-child { border-bottom: 0; }
   .cellar-table__row:hover { background: var(--color-neutral-soft); }
   .cellar-table__c { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .cellar-table__head .cellar-table__c { white-space: normal; line-height: 1.2; padding-block: 6px; }
+  .cellar-table__head .cellar-table__c { white-space: normal; line-height: 1.2; }
   .cellar-table__c--name { display: flex; align-items: center; gap: 8px; font-weight: 600; }
   .cellar-table__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .cellar-table__c--abv { font-variant-numeric: tabular-nums; text-align: right; }
-  .cellar-table__head .cellar-table__c--abv { text-align: right; }
+  .cellar-table__c--end { font-variant-numeric: tabular-nums; text-align: right; }
+  /* En-têtes : boutons de tri, discrets ; la flèche dit le sens. */
+  .cellar-table__sort { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-height: 40px; margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; text-align: inherit; cursor: pointer; }
+  .cellar-table__sort--end { justify-content: flex-end; }
+  .cellar-table__sort:hover .cellar-table__label { color: var(--color-text); }
+  .cellar-table__label { min-width: 0; overflow-wrap: break-word; hyphens: auto; }
+  .cellar-table__arrow { width: 14px; height: 14px; flex: none; color: var(--color-accent-ink); }
+  .cellar-table__arrow--desc { transform: rotate(180deg); }
+  .cellar-table__last { display: flex; align-items: center; justify-content: flex-end; gap: 2px; overflow: visible; }
+  .cellar-table__gear { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; margin: -12px -14px -12px -6px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--color-text-2); cursor: pointer; }
+  .cellar-table__gear .icon { width: 18px; height: 18px; }
+  .cellar-table__gear:hover { background: var(--color-neutral-soft); color: var(--color-text); }
   .cellar-table__c--count { display: flex; align-items: center; justify-content: flex-end; gap: 10px; text-align: right; }
-  .cellar-table__head .cellar-table__c--count { display: block; }
   .cellar-thumb--sm { width: 36px; height: 48px; border-radius: 6px; }
   .cellar-thumb--sm .icon { width: 18px; height: 18px; }
 }
