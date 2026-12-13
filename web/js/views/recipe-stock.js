@@ -4,6 +4,7 @@ import { deductStock, forgetBottle, forgetIngredient, getIngredientBottles, getR
 import { cellarErrorText, itemTitle, levelText, number, typeText } from "../cellar-ui.js";
 import { segmentedChoice } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
+import { attachMenu, householdItems } from "../menu.js";
 import { getLocale, t } from "../i18n.js";
 import { scaleIngredient } from "../quantities.js";
 import { formatDay, loadMeta, servingsText, sheet, todayIso } from "../recipe-ui.js";
@@ -42,17 +43,9 @@ function head(back, subtitle, title) {
 // Foyer dont on regarde le stock : un menu s'il y en a plusieurs.
 function householdPicker(data, onChoose) {
   if (data.households.length < 2) return h("strong", {}, data.household.name);
-  const button = h("button", { type: "button", class: "household-switch household-switch--inline", "aria-label": t("stock.household.current", { name: data.household.name }), onClick: () => {
-    const dialog = sheet(
-      t("stock.household.choose"),
-      h("div", { class: "group" }, data.households.map((item) =>
-        h("button", { type: "button", class: "row row--link row--button", "aria-current": item.id === data.household.id ? "true" : null, onClick: () => {
-          dialog.close();
-          onChoose(item.id);
-        } }, h("span", { class: "row__main" }, h("span", { class: "row__title" }, item.name)), item.id === data.household.id && icon("check", "accent-text")),
-      )),
-    );
-  } }, data.household.name, icon("chev-d", "icon--sm"));
+  const button = h("button", { type: "button", class: "household-switch household-switch--inline", "aria-label": t("stock.household.current", { name: data.household.name }) },
+    data.household.name, icon("chev-d", "icon--sm"));
+  attachMenu(button, { label: t("stock.household.choose"), items: householdItems(data.households, data.household.id, { onChoose }) });
   return button;
 }
 

@@ -4,6 +4,7 @@ import { createHousehold, getCellarPlace } from "../api.js";
 import { attempt, number, parseNumber, placeText, slotText, volumeText } from "../cellar-ui.js";
 import { pickerField, segmentedChoice } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
+import { attachMenu, householdItems } from "../menu.js";
 import { t } from "../i18n.js";
 import { formatDay, sheet, todayIso } from "../recipe-ui.js";
 
@@ -19,25 +20,6 @@ export function head(title, back, kicker, ...actions) {
   );
 }
 
-function householdSheet(data, current, base) {
-  const dialog = sheet(
-    t("stock.household.choose"),
-    h(
-      "div",
-      { class: "group" },
-      data.households.map((item) =>
-        h(
-          "a",
-          { class: "row row--link", href: `${base}${base.includes("?") ? "&" : "?"}foyer=${item.id}`, "aria-current": item.id === current.id ? "true" : null, onClick: () => dialog.close() },
-          h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, item.name), item.access === "read" && h("span", { class: "muted small" }, t("stock.read_only"))),
-          item.id === current.id && icon("check", "accent-text"),
-        ),
-      ),
-    ),
-    h("a", { class: "btn btn--ghost btn--block", href: "#/reglages/foyers", onClick: () => dialog.close() }, t("households.title")),
-  );
-}
-
 // « kicker » : petit, au-dessus du titre de la page.
 export function householdButton(data, household, base, variant = null) {
   const kicker = variant === "kicker";
@@ -45,11 +27,13 @@ export function householdButton(data, household, base, variant = null) {
   if (data.households.length <= 1) {
     return h("span", { class: kicker ? "household-kicker" : "household-switch household-switch--static" }, icon("home", size), household.name);
   }
-  return h(
+  const button = h(
     "button",
-    { type: "button", class: kicker ? "household-kicker household-kicker--button" : "household-switch", onClick: () => householdSheet(data, household, base), "aria-label": t("stock.household.current", { name: household.name }) },
+    { type: "button", class: kicker ? "household-kicker household-kicker--button" : "household-switch", "aria-label": t("stock.household.current", { name: household.name }) },
     icon("home", size), household.name, icon("chev-d", size),
   );
+  const link = (id) => `${base}${base.includes("?") ? "&" : "?"}foyer=${id}`;
+  return attachMenu(button, { label: t("stock.household.choose"), items: householdItems(data.households, household.id, { link, manage: true }) });
 }
 
 // Aucun foyer lisible : en créer un, ou en rejoindre un.
