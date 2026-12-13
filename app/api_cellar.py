@@ -4,10 +4,10 @@ emplacements, lecture d'étiquette et code-barres, réglages."""
 from __future__ import annotations
 
 from datetime import date, datetime, timezone
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from . import cellar, grapeminds, importer, lmdw, openfoodfacts, pairing, photos, recipe_cellar, users, vision
 from .auth import current_user_id, module_user, refuse
@@ -120,6 +120,8 @@ class NewPlaceIn(PlaceIn):
 class SettingsIn(Strict):
     hidden_types: list[Literal[cellar.TYPES]] | None = Field(default=None, max_length=10)  # type: ignore[valid-type]
     alert_months: int | None = None
+    # Colonnes de la table par type (seuls les types donnés changent).
+    table_columns: dict[str, list[Annotated[str, StringConstraints(max_length=20)]]] | None = Field(default=None, max_length=10)
 
 
 class LmdwIn(Strict):
@@ -336,7 +338,7 @@ def get_settings(request: Request, user_id: int = Depends(current_user_id), conn
 
 @router.put("/settings")
 def put_settings(body: SettingsIn, request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
-    _run(lambda: cellar.update_settings(conn, user_id, body.hidden_types, body.alert_months))
+    _run(lambda: cellar.update_settings(conn, user_id, body.hidden_types, body.alert_months, body.table_columns))
     return get_settings(request, user_id, conn)
 
 
