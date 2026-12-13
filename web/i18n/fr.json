@@ -243,6 +243,7 @@
   "common.undo": "Annuler",
   "error.notfound": "Cette page n'existe pas ou plus.",
   "recipes.add": "Ajouter une recette",
+  "recipes.split": "Recette à côté de la liste",
   "recipes.search.label": "Rechercher une recette",
   "recipes.search.placeholder": "Titre, ingrédient, étiquette…",
   "recipes.filter.label": "Filtres rapides",

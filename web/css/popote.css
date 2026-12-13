@@ -561,6 +561,8 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 34px; 
 .view--flush { padding-top: 0; padding-left: 0; padding-right: 0; }
 .hero { position: relative; height: 260px; }
 .hero__photo { width: 100%; height: 100%; object-fit: cover; display: block; background: var(--color-accent-soft); }
+/* La photo s'agrandit d'un appui. */
+.hero__zoom { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
 .hero__photo--empty { display: grid; place-items: center; color: var(--color-accent-ink); }
 .hero__bar { position: absolute; top: var(--space-2); left: var(--space-2); right: var(--space-2); display: flex; gap: var(--space-1); }
 .sheet-body {
@@ -956,6 +958,18 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 34px; 
 .split__detail .hero { height: 240px; }
 .split__empty { height: 100%; display: grid; place-content: center; justify-items: center; gap: 12px; padding: var(--space-4); text-align: center; }
 .recipe-card[aria-current="page"] { box-shadow: inset 3px 0 0 var(--color-accent), var(--shadow-1); }
+/* Bouton « fiche à côté de la liste » : seulement là où la liste et la fiche tiennent côte à côte. */
+.split-toggle { display: none; }
+.split-toggle[aria-pressed="true"] { background: var(--color-accent-soft); color: var(--color-accent-ink); }
+@media (min-width: 1200px) { .split-toggle { display: grid; } }
+/* « Ajouter une recette » : dans l'en-tête sur ordinateur, en bouton flottant sur téléphone. */
+.recipes-head-add { display: none; }
+@media (min-width: 1024px) { .recipes-head-add { display: grid; } .recipes-fab { display: none; } }
+/* Fiches ouvertes en grand : la liste occupe la largeur, sur plusieurs colonnes. */
+@media (min-width: 1024px) {
+  .view--wide .recipe-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--space-2); align-items: start; }
+  .view--wide .recipe-results > :not(.recipe-card) { grid-column: 1 / -1; }
+}
 
 /* Mode cuisine en paysage sur tablette : l'étape à gauche, les ingrédients à droite. */
 .cook--wide {
@@ -1726,6 +1740,13 @@ a.stepper__btn[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
 .photo-viewer::backdrop { background: rgb(0 0 0 / 0.92); }
 .photo-viewer__img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .photo-viewer__close { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px; }
+/* Sur ordinateur : une fenêtre sur la page assombrie plutôt qu'un plein écran noir. */
+@media (min-width: 1024px) {
+  .photo-viewer { background: transparent; }
+  .photo-viewer::backdrop { background: rgb(0 0 0 / 0.78); }
+  .photo-viewer__img { max-width: min(1200px, 90vw); max-height: 86dvh; border-radius: var(--radius-lg); box-shadow: 0 12px 48px rgb(0 0 0 / 0.45); }
+  .photo-viewer__close { top: 20px; right: 20px; }
+}
 
 /* Cave sur ordinateur : filtres au-dessus de la liste, bouton « Ajouter » dans l'en-tête (pas de bouton flottant), table alignée. */
 .cellar-head__add { display: none; }

@@ -3,7 +3,7 @@ import { listRecipes, searchCellar, searchStock } from "../api.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t, tn } from "../i18n.js";
 import { formatMinutes } from "../quantities.js";
-import { chip, loadMeta, recipePhoto, sheet, sourceLabel, servingsText, todayIso } from "../recipe-ui.js";
+import { chip, loadMeta, recipePhoto, setSplitWanted, sheet, sourceLabel, servingsText, splitWanted, todayIso } from "../recipe-ui.js";
 import { recipeTabs } from "../recipe-tabs.js";
 
 // Filtres gardés tant que l'application est ouverte : on les retrouve en revenant d'une fiche.
@@ -64,9 +64,9 @@ async function cellarResults(q) {
   );
 }
 
-// pane : liste affichée à côté d'une fiche (ordinateur) ; le bouton d'ajout passe dans l'en-tête.
+// pane : liste affichée à côté d'une fiche (ordinateur). Sur ordinateur, le bouton d'ajout est dans l'en-tête.
 // search : onglet Chercher, qui cherche aussi dans le stock quand le module est actif.
-export async function recipesView({ search = false, query, pane = false, profile, toast }) {
+export async function recipesView({ search = false, query, pane = false, profile, toast, rerender }) {
   const stockEnabled = profile.modules.some((module) => module.id === "stock" && module.enabled);
   const withStock = search && stockEnabled;
   const withCellar = search && profile.modules.some((module) => module.id === "cellar" && module.enabled);
@@ -75,7 +75,7 @@ export async function recipesView({ search = false, query, pane = false, profile
   if (query.get("filtre") === "favorites") filters.quick = "favorites";
   if (query.get("filtre") === "stock") filters.quick = "stock";
   const meta = await loadMeta({ refresh: true });
-  const results = h("div", { class: "stack stack--sm", "aria-live": "polite" });
+  const results = h("div", { class: "stack stack--sm recipe-results", "aria-live": "polite" });
   const count = h("span", { class: "muted count" });
   let timer;
   let latest = 0;
@@ -249,14 +249,27 @@ export async function recipesView({ search = false, query, pane = false, profile
       "header",
       { class: "page-head" },
       h("h1", { class: "title page-head__text" }, t("recipes.title"), " ", count),
+      // Ordinateur : fiche à côté de la liste, ou ouverte en grand.
+      h("button", {
+        type: "button",
+        class: "icon-btn split-toggle",
+        "aria-pressed": String(splitWanted()),
+        "aria-label": t("recipes.split"),
+        title: t("recipes.split"),
+        "data-focus-key": "recipes:split",
+        onClick: () => {
+          setSplitWanted(!splitWanted());
+          rerender();
+        },
+      }, icon("columns")),
       h("a", { class: "icon-btn", href: "#/importer", "aria-label": t("import.title") }, icon("import")),
       h("button", { type: "button", class: "icon-btn", "aria-label": t("recipes.options"), onClick: openOptions }, icon("sliders")),
-      pane && h("a", { class: "icon-btn icon-btn--accent", href: "#/recettes/nouvelle", "aria-label": t("recipes.add") }, icon("plus")),
+      h("a", { class: "icon-btn icon-btn--accent recipes-head-add", href: "#/recettes/nouvelle", "aria-label": t("recipes.add") }, icon("plus")),
     ),
     // Onglets « Semaine » et « Repas » (pas dans la recherche globale).
     !search && tabs,
     h("div", { class: "stack stack--sm list-head" }, h("label", { class: "search" }, icon("search", "icon--sm"), searchInput), chipsRow),
     results,
-    !pane && h("a", { class: "fab", href: "#/recettes/nouvelle", "aria-label": t("recipes.add") }, icon("plus")),
+    !pane && h("a", { class: "fab recipes-fab", href: "#/recettes/nouvelle", "aria-label": t("recipes.add") }, icon("plus")),
   ];
 }

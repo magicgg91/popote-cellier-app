@@ -30,6 +30,7 @@ import { recipeEditView } from "./views/recipe-edit.js";
 import { recipeDeductView, recipeMissingView } from "./views/recipe-stock.js";
 import { recipeView } from "./views/recipe.js";
 import { recipesView } from "./views/recipes.js";
+import { splitWanted } from "./recipe-ui.js";
 import { passwordView, totpView } from "./views/security.js";
 import { aboutView, appearanceView, modulesView, myAccountView, settingsView } from "./views/settings.js";
 import { mealEditView, mealView, mealsView } from "./views/meals.js";
@@ -42,11 +43,12 @@ import { welcomeView } from "./views/welcome.js";
 // layout « bare » : sans barre de navigation sur téléphone (« rail » : avec le menu latéral
 // sur tablette et ordinateur) ; « flush » : sans marges en haut ; « full » : plein écran.
 // wide : contenu plus large sur grand écran. split : sur ordinateur, liste des recettes
-// à gauche et fiche à droite (« list » : la liste seule, « detail » : une fiche ouverte).
+// à gauche et fiche à droite (« list » : la liste seule, « detail » : une fiche ouverte),
+// sauf si la personne a choisi d'ouvrir les fiches en grand.
 const ROUTES = [
   { path: /^$/, view: homeView, nav: "home", wide: true },
   { path: /^accueil\/modifier$/, redirect: "#/reglages/accueil" },
-  { path: /^recettes$/, view: recipesView, nav: "recipes", module: "recipes", split: "list" },
+  { path: /^recettes$/, view: recipesView, nav: "recipes", module: "recipes", wide: true, split: "list" },
   { path: /^chercher$/, view: (context) => recipesView({ ...context, search: true }), nav: "search", module: "recipes", split: "list" },
   { path: /^importer$/, view: importView, nav: "recipes", module: "recipes", title: "import.title" },
   { path: /^importer\/relecture$/, view: (context) => recipeEditView({ ...context, mode: "import" }), nav: "recipes", module: "recipes", layout: "bare", rail: true, wide: true, title: "edit.title.import" },
@@ -471,7 +473,7 @@ function render() {
   const onLeave = (cleanup) => (token === renderToken ? cleanups.push(cleanup) : cleanup());
   const context = { profile: state.profile, state, params, query, changeSettings, changeModule, signOut, signedIn, rerender: render, toast, onLeave };
   const focusKey = document.activeElement?.getAttribute("data-focus-key");
-  const splitMode = Boolean(route.split) && SPLIT_QUERY.matches;
+  const splitMode = Boolean(route.split) && SPLIT_QUERY.matches && splitWanted();
   viewElement.classList.toggle("view--bare", route.layout === "bare");
   viewElement.classList.toggle("view--flush", route.layout === "flush" && !splitMode);
   viewElement.classList.toggle("view--full", route.layout === "full");

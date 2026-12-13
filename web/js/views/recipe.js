@@ -4,6 +4,7 @@ import { h, icon, replaceChildren } from "../dom.js";
 import { t, tn } from "../i18n.js";
 import { formatMinutes, scaleIngredient } from "../quantities.js";
 import { confirmAction, formatDay, isUrl, loadMeta, recipePhoto, sheet, servingsText as portions, sourceLabel, starRating, todayIso } from "../recipe-ui.js";
+import { showPhoto } from "../components.js";
 import { shareControls } from "../share.js";
 import { shoppingActions } from "../shopping.js";
 
@@ -93,7 +94,8 @@ export async function recipeView({ params, profile, toast, pane = false }) {
     "div",
     { class: "hero" },
     recipe.photo_id
-      ? h("img", { class: "hero__photo", src: photoUrl(recipe.photo_id), alt: "" })
+      ? h("button", { type: "button", class: "hero__zoom", "aria-label": t("photo.enlarge"), onClick: () => showPhoto(recipe.photo_id, recipe.title) },
+        h("img", { class: "hero__photo", src: photoUrl(recipe.photo_id), alt: "" }))
       : h("div", { class: "hero__photo hero__photo--empty", "aria-hidden": "true" }, icon("book", "icon--lg")),
     h(
       "div",

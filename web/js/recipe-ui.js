@@ -22,6 +22,24 @@ export async function loadMeta({ refresh = false } = {}) {
 }
 
 // Vignette ou grande photo ; sans photo, un aplat avec l'icône du livre.
+// Sur ordinateur, la fiche s'ouvre à côté de la liste (par défaut) ou en grand ; l'appareil retient le choix.
+const SPLIT_KEY = "popote.recipes.split";
+export function splitWanted() {
+  try {
+    return localStorage.getItem(SPLIT_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+export function setSplitWanted(on) {
+  try {
+    if (on) localStorage.removeItem(SPLIT_KEY);
+    else localStorage.setItem(SPLIT_KEY, "off");
+  } catch {
+    // Stockage indisponible : le choix vaut jusqu'au prochain rechargement.
+  }
+}
+
 export function recipePhoto(photoId, { size = "thumb", className = "" } = {}) {
   if (!photoId) return h("div", { class: `recipe-photo recipe-photo--empty ${className}`.trim(), "aria-hidden": "true" }, icon("book", "icon--lg"));
   return h("img", { class: `recipe-photo ${className}`.trim(), src: photoUrl(photoId, size), alt: "", loading: "lazy", decoding: "async" });
