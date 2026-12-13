@@ -5,6 +5,7 @@ import { t, tn } from "../i18n.js";
 import { formatMinutes, scaleIngredient } from "../quantities.js";
 import { confirmAction, formatDay, isUrl, loadMeta, recipePhoto, sheet, servingsText as portions, sourceLabel, starRating, todayIso } from "../recipe-ui.js";
 import { showPhoto } from "../components.js";
+import { actionMenu } from "../menu.js";
 import { shareControls } from "../share.js";
 import { shoppingActions } from "../shopping.js";
 
@@ -53,39 +54,30 @@ export async function recipeView({ params, profile, toast, pane = false }) {
   drawFavorite();
 
   const canDelete = recipe.created_by === profile.user.id || profile.user.is_admin;
-  function openActions() {
-    const dialog = sheet(
-      t("recipe.actions"),
-      h(
-        "div",
-        { class: "stack stack--sm" },
-        h("a", { class: "btn btn--secondary btn--block", href: `#/recettes/${id}/modifier`, onClick: () => dialog.close() }, icon("pencil"), t("recipe.edit")),
-        h("a", { class: "btn btn--secondary btn--block", href: `#/recettes/${id}/variante`, onClick: () => dialog.close() }, icon("copy"), t("recipe.variant")),
-        canDelete &&
-          h("button", {
-            type: "button",
-            class: "btn btn--danger-outline btn--block",
-            onClick: async () => {
-              dialog.close();
-              const ok = await confirmAction({
-                title: t("recipe.delete.title"),
-                text: t("recipe.delete.text", { title: recipe.title }),
-                confirm: t("recipe.delete.confirm"),
-                danger: true,
-              });
-              if (!ok) return;
-              try {
-                await deleteRecipe(id);
-                toast(t("recipe.deleted"));
-                location.hash = "#/recettes";
-              } catch {
-                toast(t("error.save"));
-              }
-            },
-          }, icon("trash"), t("recipe.delete")),
-      ),
-    );
+  // Supprimer : derrière le menu ⋯, avec confirmation.
+  async function removeRecipe() {
+    const ok = await confirmAction({
+      title: t("recipe.delete.title"),
+      text: t("recipe.delete.text", { title: recipe.title }),
+      confirm: t("recipe.delete.confirm"),
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await deleteRecipe(id);
+      toast(t("recipe.deleted"));
+      location.hash = "#/recettes";
+    } catch {
+      toast(t("error.save"));
+    }
   }
+  const actions = actionMenu({
+    label: t("recipe.actions"),
+    items: [
+      { icon: "copy", text: t("recipe.variant"), href: `#/recettes/${id}/variante` },
+      canDelete && { icon: "trash", text: t("recipe.delete"), onSelect: removeRecipe, danger: true },
+    ],
+  });
 
   // Partager : un lien public (le bouton reste caché si l'administrateur a coupé les liens).
   const share = shareControls({ kind: "recipe", objectId: id, title: recipe.title, toast });
@@ -103,8 +95,9 @@ export async function recipeView({ params, profile, toast, pane = false }) {
       !pane && h("a", { class: "icon-btn icon-btn--glass", href: "#/recettes", "aria-label": t("recipe.back") }, icon("chev-l")),
       h("span", { class: "spacer" }),
       share.button,
+      h("a", { class: "icon-btn icon-btn--glass", href: `#/recettes/${id}/modifier`, "aria-label": t("recipe.edit") }, icon("pencil")),
       favButton,
-      h("button", { type: "button", class: "icon-btn icon-btn--glass", "aria-label": t("recipe.actions"), onClick: openActions }, icon("more")),
+      actions,
     ),
   );
 

@@ -505,6 +505,21 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 34px; 
 }
 .form-errors ul { list-style: disc; padding-left: 20px; margin-top: var(--space-0); }
 
+/* Menu déroulant d'actions (⋯), accroché sous son bouton. */
+.action-menu {
+  position: fixed; z-index: 40; min-width: 220px; max-width: calc(100vw - 16px); padding: var(--space-0);
+  border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text);
+  box-shadow: var(--shadow-pop);
+}
+.action-menu__item {
+  display: flex; align-items: center; gap: var(--space-1); width: 100%; min-height: var(--tap-min); padding: 0 var(--space-2);
+  border: 0; border-radius: var(--radius-sm); background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer;
+}
+.action-menu__item:hover, .action-menu__item:focus-visible { background: var(--color-accent-soft); }
+.action-menu__item:focus-visible { outline-offset: -2px; }
+.action-menu__item--danger { color: var(--color-danger-ink); }
+.action-menu__item--danger:hover, .action-menu__item--danger:focus-visible { background: var(--color-danger-soft); }
+
 /* Feuille du bas (dialog natif). */
 .sheet {
   width: min(100%, var(--content-max)); max-width: 100%; max-height: 88vh; margin: auto auto 0; padding: 0;

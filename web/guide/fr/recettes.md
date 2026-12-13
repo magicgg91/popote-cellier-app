@@ -56,8 +56,7 @@ Bouton « Ajouter une recette » (ou + dans la liste) :
 
 ## Modifier, créer une variante, supprimer
 
-Le menu ⋯ de la fiche propose :
+Le crayon, en haut de la fiche, ouvre la recette en modification (pour toute la famille). Le menu ⋯, juste à côté, déroule :
 
-- **Modifier la recette** : pour toute la famille.
 - **Créer une variante** : une nouvelle recette reliée à l'originale (sans gluten, pour 2, version de mamie…). L'originale ne change pas, et chacune affiche le lien vers l'autre.
 - **Supprimer la recette** : pour toute la famille, avec les notes et commentaires de chacun. Une confirmation est demandée.

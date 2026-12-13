@@ -56,8 +56,7 @@ The “Add a recipe” button (or + in the list):
 
 ## Editing, creating a variant, deleting
 
-The ⋯ menu on the recipe page offers:
+The pencil at the top of the recipe page opens the recipe for editing (for the whole family). The ⋯ menu right next to it drops down:
 
-- **Edit the recipe**: for the whole family.
 - **Create a variant**: a new recipe linked to the original (gluten-free, for 2, Grandma's version…). The original doesn't change, and each one shows the link to the other.
 - **Delete the recipe**: for the whole family, along with everyone's ratings and comments. You're asked to confirm.
