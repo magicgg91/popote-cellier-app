@@ -452,7 +452,7 @@ button { cursor: pointer; }
 .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-1); }
 .link-list { display: grid; gap: var(--space-0); margin-top: var(--space-0); }
 /* Liens dans le texte ; les liens-composants (cartes, tuiles, boutons) gardent leur couleur. */
-a:not([class]), .source-link, .tile__more { color: var(--color-accent-ink); }
+a:not([class]), .tile__more { color: var(--color-accent-ink); }
 
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip {
@@ -593,7 +593,6 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 34px; 
   position: relative; margin-top: calc(-1 * var(--space-3)); padding: 20px var(--space-2) 0;
   border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: var(--color-bg);
 }
-.source-link { display: inline-flex; align-items: center; gap: 4px; min-height: var(--tap-min); }
 .rating-card { display: flex; align-items: center; gap: 12px; }
 .rating-card__main { flex: 1; }
 .card-label { font-size: var(--text-sm); font-weight: 400; color: var(--color-text-2); margin: 0; }

@@ -77,6 +77,8 @@ export async function recipeView({ params, profile, toast, pane = false }) {
     label: t("recipe.actions"),
     items: () => [
       !share.button.hidden && { icon: "send", text: t("share.button"), onSelect: () => share.button.click() },
+      // Le site d'où vient la recette, dans un nouvel onglet.
+      isUrl(recipe.source) && { icon: "link", text: t("recipe.source.open"), href: recipe.source, external: true },
       { icon: "copy", text: t("recipe.variant"), href: `#/recettes/${id}/variante` },
       canDelete && { icon: "trash", text: t("recipe.delete"), onSelect: removeRecipe, danger: true },
     ],
@@ -351,9 +353,7 @@ export async function recipeView({ params, profile, toast, pane = false }) {
         h("button", { type: "button", class: "btn btn--secondary btn--block", onClick: () => markCooked() }, icon("check"), t("recipe.cooked.mark"))),
       versions.length > 0 && h("div", { class: "card stack stack--sm" }, versions),
       share.status,
-      h("p", { class: "recipe-footer muted small" },
-        recipe.author && h("span", {}, addedBy(recipe)),
-        isUrl(recipe.source) && h("a", { class: "source-link", href: recipe.source, target: "_blank", rel: "noopener noreferrer" }, t("recipe.source.open"), icon("ext-link", "icon--xs"))),
+      recipe.author && h("p", { class: "recipe-footer muted small" }, h("span", {}, addedBy(recipe))),
     ),
   ];
 }

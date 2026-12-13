@@ -27,7 +27,7 @@ On a computer, the “Add a recipe” button (+) is at the top of the page. On a
   - **My rating**: from half a star to five stars. It's used by the “My highest rated” sort. Next to it, how many times you've cooked it, and when you last did.
   - **My comment**: a tip, an oven setting; only you can see it. The pencil adds or edits it.
   - **I cooked this recipe**: counts one more time, with today's date. A mistaken tap can be fixed with “Undo”, right after.
-  - **At the very bottom**: who added the recipe and when, and, if it comes from a website, the **See the original recipe** link.
+  - **At the very bottom**: who added the recipe and when.
 
 ## Drink with
 
@@ -59,5 +59,6 @@ The “Add a recipe” button (or + in the list):
 The pencil at the top of the recipe page opens the recipe for editing (for the whole family). The ⋯ menu right next to it drops down:
 
 - **Share**: see [Share a recipe or a bottle](partage.md). Missing if the administrator has turned public links off.
+- **See the original recipe**: if it comes from a website, opens it in a new tab.
 - **Create a variant**: a new recipe linked to the original (gluten-free, for 2, Grandma's version…). The original doesn't change, and each one shows the link to the other.
 - **Delete the recipe**: for the whole family, along with everyone's ratings and comments. You're asked to confirm.
