@@ -4,7 +4,7 @@ Une recette ou une bouteille de la cave s'envoie à quelqu'un qui n'a pas de com
 
 ## Partager
 
-Sur la fiche d'une recette ou d'une bouteille, touchez l'avion en papier, en haut.
+Sur la fiche d'une recette, ouvrez le menu ⋯ en haut, puis **Partager**. Sur la fiche d'une bouteille, touchez l'avion en papier, en haut.
 
 ![La feuille avant le premier partage](images/partage-feuille.webp)
 
@@ -15,7 +15,7 @@ La première fois, une feuille dit ce que la page montre et ce qu'elle ne montre
 
 « Partager » crée le lien et ouvre le menu de partage du téléphone : choisissez une messagerie, le lien part avec un message déjà écrit (« Je te partage ma recette : … »), ou « Copier ». Sur un ordinateur sans ce menu, le lien est copié.
 
-Ensuite, l'avion en papier ouvre directement le menu : c'est toujours le même lien.
+Ensuite, « Partager » ouvre directement le menu : c'est toujours le même lien.
 
 ## La page partagée
 

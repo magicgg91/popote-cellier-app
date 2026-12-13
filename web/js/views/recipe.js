@@ -71,16 +71,16 @@ export async function recipeView({ params, profile, toast, pane = false }) {
       toast(t("error.save"));
     }
   }
+  // Partager : un lien public, dans le menu ⋯ (absent si l'administrateur a coupé les liens).
+  const share = shareControls({ kind: "recipe", objectId: id, title: recipe.title, toast });
   const actions = actionMenu({
     label: t("recipe.actions"),
-    items: [
+    items: () => [
+      !share.button.hidden && { icon: "send", text: t("share.button"), onSelect: () => share.button.click() },
       { icon: "copy", text: t("recipe.variant"), href: `#/recettes/${id}/variante` },
       canDelete && { icon: "trash", text: t("recipe.delete"), onSelect: removeRecipe, danger: true },
     ],
   });
-
-  // Partager : un lien public (le bouton reste caché si l'administrateur a coupé les liens).
-  const share = shareControls({ kind: "recipe", objectId: id, title: recipe.title, toast });
 
   const hero = h(
     "div",
@@ -94,7 +94,6 @@ export async function recipeView({ params, profile, toast, pane = false }) {
       { class: "hero__bar" },
       !pane && h("a", { class: "icon-btn icon-btn--glass", href: "#/recettes", "aria-label": t("recipe.back") }, icon("chev-l")),
       h("span", { class: "spacer" }),
-      share.button,
       h("a", { class: "icon-btn icon-btn--glass", href: `#/recettes/${id}/modifier`, "aria-label": t("recipe.edit") }, icon("pencil")),
       favButton,
       actions,

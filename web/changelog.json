@@ -5,7 +5,7 @@
       "date": "2026-12-13",
       "items": [
         { "kind": "better", "fr": "Recettes : un crayon en haut de la fiche ouvre directement la modification.", "en": "Recipes: a pencil at the top of the recipe page opens editing directly." },
-        { "kind": "better", "fr": "Recettes : le menu ⋯ de la fiche se déroule sous le bouton au lieu d'ouvrir une fenêtre.", "en": "Recipes: the ⋯ menu on the recipe page drops down under the button instead of opening a window." },
+        { "kind": "better", "fr": "Recettes : le menu ⋯ de la fiche se déroule sous le bouton au lieu d'ouvrir une fenêtre ; « Partager » y passe.", "en": "Recipes: the ⋯ menu on the recipe page drops down under the button instead of opening a window; “Share” moves into it." },
         { "kind": "fix", "fr": "Recettes : le glisser de la poignée ⠿ résiste mieux à la souris (pas de sélection de texte ni de glisser du navigateur en cours de route).", "en": "Recipes: dragging the ⠿ handle copes better with a mouse (no text selection or browser drag along the way)." }
       ]
     },

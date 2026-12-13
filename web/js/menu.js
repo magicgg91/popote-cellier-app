@@ -3,6 +3,7 @@
 import { h, icon } from "./dom.js";
 
 // items : [{ icon, text, href } | { icon, text, onSelect, danger }] ; les entrées fausses sont ignorées.
+// Une fonction qui rend cette liste est relue à chaque ouverture (entrées qui vont et viennent).
 export function actionMenu({ label, items, buttonClass = "icon-btn icon-btn--glass", buttonIcon = "more" }) {
   const trigger = h("button", {
     type: "button",
@@ -24,7 +25,7 @@ export function actionMenu({ label, items, buttonClass = "icon-btn icon-btn--gla
   }
 
   function open() {
-    const entries = items.filter(Boolean).map((item) => {
+    const entries = (typeof items === "function" ? items() : items).filter(Boolean).map((item) => {
       const props = { role: "menuitem", tabindex: "-1", class: `action-menu__item${item.danger ? " action-menu__item--danger" : ""}` };
       const content = [icon(item.icon), h("span", { text: item.text })];
       if (item.href) return h("a", { ...props, href: item.href, onClick: () => close(false) }, content);

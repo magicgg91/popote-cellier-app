@@ -4,7 +4,7 @@ A recipe or a bottle from the cellar can be sent to someone who has no account: 
 
 ## Sharing
 
-On a recipe or a bottle, tap the paper plane at the top.
+On a recipe, open the ⋯ menu at the top, then **Share**. On a bottle, tap the paper plane at the top.
 
 ![The sheet before the first share](images/partage-feuille.webp)
 
@@ -15,7 +15,7 @@ The first time, a sheet says what the page shows and what it never shows:
 
 “Share” creates the link and opens your phone's share menu: pick a messaging app and the link goes with a ready-made message (“Here's my recipe: …”), or pick “Copy”. On a computer without that menu, the link is copied.
 
-After that, the paper plane opens the menu straight away: it's always the same link.
+After that, “Share” opens the menu straight away: it's always the same link.
 
 ## The shared page
 
