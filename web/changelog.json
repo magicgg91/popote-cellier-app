@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "version": 85,
+      "date": "2026-12-13",
+      "items": [
+        { "kind": "better", "fr": "Après une mise à jour du serveur, l'appli prend la nouvelle version d'elle-même, même restée ouverte : au prochain changement d'écran, jamais au milieu d'une saisie.", "en": "After a server update, the app picks up the new version by itself, even when left open: at the next change of screen, never in the middle of typing." },
+        { "kind": "new", "fr": "Réglages › À propos : « Vider le cache de l'appli » reprend tout au serveur ; réglages et modifications en attente gardés.", "en": "Settings › About: “Clear the app cache” fetches everything again from the server; settings and pending changes are kept." }
+      ]
+    },
+    {
       "version": 84,
       "date": "2026-12-13",
       "items": [
