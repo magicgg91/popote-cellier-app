@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "version": 77,
+      "date": "2026-12-13",
+      "items": [
+        { "kind": "new", "fr": "Assistant IA : avant d'ajouter une bouteille, il cherche le produit dans GrapeMinds (vin) ou sur whisky.fr (spiritueux), vous laisse choisir, puis complète la fiche (photo, région, notes, accords, garde) sans toucher à ce qui est déjà rempli.", "en": "AI assistant: before adding a bottle, it looks the product up on GrapeMinds (wine) or whisky.fr (spirits), lets you choose, then fills in the entry (photo, region, notes, pairings, drinking window) without touching what is already filled." },
+        { "kind": "new", "fr": "Assistant IA : il peut noter une bouteille entamée avec son niveau (¼, ½, ¾), et changer ce niveau ensuite.", "en": "AI assistant: it can mark a bottle opened with its level (¼, ½, ¾), and change that level later." }
+      ]
+    },
+    {
       "version": 76,
       "date": "2026-12-13",
       "items": [
