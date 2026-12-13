@@ -491,13 +491,46 @@ function renderNav(activeNav) {
   );
 }
 
+// Erreur du serveur ou du réseau, ou erreur du code de l'appli (souvent deux versions mélangées).
+const serverFailure = (error) => error instanceof ApiError || Boolean(error?.network);
+
+// Erreur du code : une seule fois par minute, on demande la nouvelle version et on recharge.
+const RECOVER_KEY = "popote-recover";
+function recoverOnce() {
+  try {
+    const last = Number(sessionStorage.getItem(RECOVER_KEY));
+    if (last && Date.now() - last < 60000) return false;
+    sessionStorage.setItem(RECOVER_KEY, String(Date.now()));
+  } catch {
+    return false;
+  }
+  const update = navigator.serviceWorker?.getRegistration().then((registration) => registration?.update());
+  Promise.resolve(update).catch(() => {}).finally(() => location.reload());
+  return true;
+}
+
 function errorView(error) {
   const missing = error instanceof ApiError && error.status === 404;
+  if (serverFailure(error)) {
+    return h(
+      "div",
+      { class: "card empty", role: "alert" },
+      h("p", {}, t(missing ? "error.notfound" : "error.server")),
+      h("a", { class: "btn btn--secondary", href: "#/" }, t("nav.home")),
+    );
+  }
+  console.error(error);
+  if (recoverOnce()) return h("p", { class: "loading muted", role: "status" }, t("error.app.recovering"));
   return h(
     "div",
     { class: "card empty", role: "alert" },
-    h("p", {}, t(missing ? "error.notfound" : "error.server")),
-    h("a", { class: "btn btn--secondary", href: "#/" }, t("nav.home")),
+    h("p", {}, t("error.app")),
+    h(
+      "div",
+      { class: "row-actions" },
+      h("button", { type: "button", class: "btn btn--primary", onClick: () => location.reload() }, t("error.app.reload")),
+      h("a", { class: "btn btn--secondary", href: "#/" }, t("nav.home")),
+    ),
   );
 }
 
@@ -700,7 +733,7 @@ async function start() {
       location.replace("#/connexion");
       return;
     }
-    replaceChildren(viewElement, h("div", { class: "empty" }, h("p", {}, t("error.server"))));
+    replaceChildren(viewElement, serverFailure(error) ? h("div", { class: "empty" }, h("p", {}, t("error.server"))) : errorView(error));
     return;
   }
   applyAppearance(state.profile.settings);

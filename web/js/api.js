@@ -41,6 +41,8 @@ export async function api(path, { method = "GET", body, timeout } = {}) {
     // Pas de réseau : une modification permise est gardée et la fiche à jour renvoyée.
     const queued = method !== "GET" && queueWrite(path, method, body);
     if (queued) return queued;
+    // Marque l'échec comme réseau : l'écran d'erreur le distingue d'une erreur du code.
+    if (error && typeof error === "object") error.network = true;
     throw error;
   }
   if (response.status === 204) return null;
