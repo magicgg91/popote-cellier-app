@@ -1,17 +1,24 @@
-// Petit menu déroulant accroché à un bouton (⋯) : une courte liste d'actions, sans fenêtre.
-// Se ferme au choix d'une action, à Échap, à Tab, à un toucher ailleurs, au défilement.
+// Petit menu déroulant accroché à un bouton (⋯, foyer, options) : une courte liste, sans fenêtre.
+// Se ferme au choix d'une entrée, à Échap, à Tab, à un toucher ailleurs, au défilement de la page.
 import { h, icon } from "./dom.js";
+import { t } from "./i18n.js";
 
-// items : [{ icon, text, href, external } | { icon, text, onSelect, danger }] ; les entrées fausses sont ignorées.
+// items : liste d'entrées ; les entrées fausses sont ignorées.
+//   { icon, text, hint, href, external }      lien (external : autre site, nouvel onglet)
+//   { icon, text, hint, onSelect, danger }     action
+//   { ..., checked: true | false }             choix exclusif (coche sur le choix en cours)
+//   { heading: "Trier par" }                   intitulé d'un groupe
+//   { separator: true }                        trait de séparation
 // Une fonction qui rend cette liste est relue à chaque ouverture (entrées qui vont et viennent).
 export function actionMenu({ label, items, buttonClass = "icon-btn icon-btn--glass", buttonIcon = "more" }) {
-  const trigger = h("button", {
-    type: "button",
-    class: buttonClass,
-    "aria-label": label,
-    "aria-haspopup": "menu",
-    "aria-expanded": "false",
-  }, icon(buttonIcon));
+  const trigger = h("button", { type: "button", class: buttonClass, "aria-label": label }, icon(buttonIcon));
+  return attachMenu(trigger, { label, items });
+}
+
+// Accroche le menu à un bouton déjà construit (texte, icônes) ; rend ce bouton.
+export function attachMenu(trigger, { label, items }) {
+  trigger.setAttribute("aria-haspopup", "menu");
+  trigger.setAttribute("aria-expanded", "false");
   let menu = null;
   let cleanup = null;
 
@@ -24,23 +31,50 @@ export function actionMenu({ label, items, buttonClass = "icon-btn icon-btn--gla
     if (refocus) trigger.focus();
   }
 
+  function entry(item) {
+    if (item.separator) return h("div", { class: "action-menu__sep", role: "separator" });
+    const choice = typeof item.checked === "boolean";
+    const props = {
+      role: choice ? "menuitemradio" : "menuitem",
+      "aria-checked": choice ? String(item.checked) : null,
+      tabindex: "-1",
+      class: `action-menu__item${item.danger ? " action-menu__item--danger" : ""}`,
+    };
+    const text = item.hint
+      ? h("span", { class: "action-menu__text" }, h("span", { text: item.text }), h("span", { class: "muted small", text: item.hint }))
+      : h("span", { text: item.text });
+    const content = [item.icon && icon(item.icon), text, item.checked && icon("check", "icon--sm action-menu__end accent-text")];
+    if (item.href) {
+      const target = item.external ? { target: "_blank", rel: "noopener noreferrer" } : {};
+      return h("a", { ...props, ...target, href: item.href, onClick: () => close(false) }, content, item.external && icon("ext-link", "icon--xs action-menu__end"));
+    }
+    return h("button", { ...props, type: "button", onClick: () => { close(true); item.onSelect(); } }, content);
+  }
+
   function open() {
-    const entries = (typeof items === "function" ? items() : items).filter(Boolean).map((item) => {
-      const props = { role: "menuitem", tabindex: "-1", class: `action-menu__item${item.danger ? " action-menu__item--danger" : ""}` };
-      const content = [icon(item.icon), h("span", { text: item.text })];
-      // external : page d'un autre site, ouverte dans un nouvel onglet.
-      if (item.href) {
-        const target = item.external ? { target: "_blank", rel: "noopener noreferrer" } : {};
-        return h("a", { ...props, ...target, href: item.href, onClick: () => close(false) }, content, item.external && icon("ext-link", "icon--xs action-menu__ext"));
-      }
-      return h("button", { ...props, type: "button", onClick: () => { close(true); item.onSelect(); } }, content);
-    });
-    menu = h("div", { class: "action-menu", role: "menu", "aria-label": label }, entries);
+    // Un intitulé ouvre un groupe (role=group) jusqu'au prochain trait ou intitulé.
+    const nodes = [];
+    let group = null;
+    for (const item of (typeof items === "function" ? items() : items).filter(Boolean)) {
+      if (item.heading) {
+        group = h("div", { role: "group", "aria-label": item.heading }, h("div", { class: "action-menu__heading", "aria-hidden": "true" }, item.heading));
+        nodes.push(group);
+      } else if (item.separator) {
+        group = null;
+        nodes.push(entry(item));
+      } else (group ? group.append(entry(item)) : nodes.push(entry(item)));
+    }
+    menu = h("div", { class: "action-menu", role: "menu", "aria-label": label }, nodes);
+    // Sous le bouton, aligné sur son bord le plus proche du milieu de l'écran ; défile s'il est long.
     const box = trigger.getBoundingClientRect();
+    const width = document.documentElement.clientWidth;
     menu.style.top = `${Math.round(box.bottom + 4)}px`;
-    menu.style.right = `${Math.max(8, Math.round(document.documentElement.clientWidth - box.right))}px`;
+    menu.style.maxHeight = `${Math.max(160, Math.round(window.innerHeight - box.bottom - 16))}px`;
+    if (box.left + box.width / 2 < width / 2) menu.style.left = `${Math.max(8, Math.round(box.left))}px`;
+    else menu.style.right = `${Math.max(8, Math.round(width - box.right))}px`;
     document.body.append(menu);
     trigger.setAttribute("aria-expanded", "true");
+    const entries = [...menu.querySelectorAll("[tabindex='-1']")];
 
     const focusAt = (index) => entries[(index + entries.length) % entries.length].focus();
     menu.addEventListener("keydown", (event) => {
@@ -57,7 +91,10 @@ export function actionMenu({ label, items, buttonClass = "icon-btn icon-btn--gla
     const outside = (event) => {
       if (!menu.contains(event.target) && !trigger.contains(event.target)) close(false);
     };
-    const away = () => close(false);
+    const away = (event) => {
+      if (event?.type === "scroll" && menu.contains(event.target)) return;
+      close(false);
+    };
     document.addEventListener("pointerdown", outside, true);
     window.addEventListener("scroll", away, true);
     window.addEventListener("resize", away);
@@ -68,7 +105,8 @@ export function actionMenu({ label, items, buttonClass = "icon-btn icon-btn--gla
       window.removeEventListener("resize", away);
       window.removeEventListener("hashchange", away);
     };
-    focusAt(0);
+    const checked = entries.findIndex((node) => node.getAttribute("aria-checked") === "true");
+    focusAt(Math.max(0, checked));
   }
 
   trigger.addEventListener("click", () => (menu ? close(true) : open()));
@@ -79,4 +117,19 @@ export function actionMenu({ label, items, buttonClass = "icon-btn icon-btn--gla
     }
   });
   return trigger;
+}
+
+// Entrées du choix de foyer : un foyer par ligne (coche sur celui affiché), puis « Foyers » si manage.
+// link(id) donne l'adresse d'un foyer ; à défaut, onChoose(id) est appelé.
+export function householdItems(households, currentId, { link, onChoose, manage = false }) {
+  return [
+    ...households.map((item) => ({
+      text: item.name,
+      hint: item.access === "read" ? t("stock.read_only") : null,
+      checked: item.id === currentId,
+      ...(link ? { href: link(item.id) } : { onSelect: () => onChoose(item.id) }),
+    })),
+    manage && { separator: true },
+    manage && { icon: "users", text: t("households.title"), href: "#/reglages/foyers" },
+  ];
 }

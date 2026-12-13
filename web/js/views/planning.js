@@ -5,6 +5,7 @@
 import { addMeal, deleteMeal, getPlanning, getPlanningIdeas, getPlanningSettings, getPlanningShopping, listRecipes, markMealCooked, moveMeal, savePlanningSettings, unmarkMealCooked, updateMeal } from "../api.js";
 import { segmentedChoice } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
+import { attachMenu, householdItems } from "../menu.js";
 import { t, tn } from "../i18n.js";
 import { formatDay, recipePhoto, sheet, todayIso } from "../recipe-ui.js";
 import { recipeTabs } from "../recipe-tabs.js";
@@ -779,19 +780,9 @@ export async function planningView({ profile, query, toast, onLeave }) {
 
   function householdButton() {
     if (data.households.length < 2) return null;
-    return h("button", {
-      type: "button", class: "chip chip--btn plan-household", "aria-label": t("planning.household.change", { name: data.household.name }),
-      onClick: () => {
-        const dialog = sheet(t("planning.household"), h("div", { class: "group" }, data.households.map((home) =>
-          h("button", {
-            type: "button", class: "sheet-row", "aria-pressed": String(home.id === data.household.id),
-            onClick: () => {
-              dialog.close();
-              go({ foyer: home.id });
-            },
-          }, icon("home"), h("span", { class: "spacer" }, home.name), home.id === data.household.id && icon("check")))));
-      },
-    }, icon("home", "icon--sm"), data.household.name, icon("chev-d", "icon--sm"));
+    const button = h("button", { type: "button", class: "chip chip--btn plan-household", "aria-label": t("planning.household.change", { name: data.household.name }) },
+      icon("home", "icon--sm"), data.household.name, icon("chev-d", "icon--sm"));
+    return attachMenu(button, { label: t("planning.household"), items: householdItems(data.households, data.household.id, { onChoose: (id) => go({ foyer: id }) }) });
   }
 
   function draw() {

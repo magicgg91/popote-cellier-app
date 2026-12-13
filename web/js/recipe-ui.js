@@ -182,6 +182,10 @@ export function confirmAction({ title, text, confirm, danger = false }) {
         ),
       ),
     );
+    // Fenêtre centrée sur tous les écrans, sans croix : Annuler ou Échap.
+    dialog.classList.add("sheet--alert");
+    dialog.setAttribute("role", "alertdialog");
+    dialog.querySelector(".sheet__body .btn")?.focus();
     dialog.addEventListener("close", () => resolve(answer));
   });
 }

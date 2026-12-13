@@ -96,8 +96,8 @@ export async function recipeView({ params, profile, toast, pane = false }) {
       { class: "hero__bar" },
       !pane && h("a", { class: "icon-btn icon-btn--glass", href: "#/recettes", "aria-label": t("recipe.back") }, icon("chev-l")),
       h("span", { class: "spacer" }),
-      h("a", { class: "icon-btn icon-btn--glass", href: `#/recettes/${id}/modifier`, "aria-label": t("recipe.edit") }, icon("pencil")),
       favButton,
+      h("a", { class: "icon-btn icon-btn--glass", href: `#/recettes/${id}/modifier`, "aria-label": t("recipe.edit") }, icon("pencil")),
       actions,
     ),
   );

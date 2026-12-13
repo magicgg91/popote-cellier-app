@@ -3,8 +3,9 @@ import { listRecipes, searchCellar, searchStock } from "../api.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t, tn } from "../i18n.js";
 import { formatMinutes } from "../quantities.js";
-import { chip, loadMeta, recipePhoto, setSplitWanted, sheet, sourceLabel, servingsText, splitWanted, todayIso } from "../recipe-ui.js";
+import { chip, loadMeta, recipePhoto, setSplitWanted, sourceLabel, servingsText, splitWanted, todayIso } from "../recipe-ui.js";
 import { recipeTabs } from "../recipe-tabs.js";
+import { actionMenu } from "../menu.js";
 
 // Filtres gardés tant que l'application est ouverte : on les retrouve en revenant d'une fiche.
 const filters = { q: "", quick: "all", sort: "title", tag: "" };
@@ -197,46 +198,25 @@ export async function recipesView({ search = false, query, pane = false, profile
     }, 200);
   });
 
-  function openOptions() {
-    const sortGroup = h(
-      "div",
-      { class: "stack stack--sm", role: "radiogroup", "aria-label": t("recipes.sort.label") },
-      SORTS.map((sort) =>
-        h(
-          "label",
-          { class: "option" },
-          h("input", {
-            type: "radio",
-            name: "sort",
-            value: sort,
-            checked: filters.sort === sort,
-            onChange: () => {
-              filters.sort = sort;
-              refresh();
-            },
-          }),
-          t(`recipes.sort.${sort}`),
-        ),
-      ),
-    );
-    const tagButtons = meta.tags.map(({ tag, count: n }) =>
-      h("button", {
-        type: "button",
-        class: "filter-chip",
-        "aria-pressed": String(filters.tag === tag),
-        onClick: (event) => {
-          filters.tag = filters.tag === tag ? "" : tag;
-          for (const button of event.currentTarget.parentElement.children) button.setAttribute("aria-pressed", String(button === event.currentTarget && filters.tag === tag));
+  // Trier et filtrer : menu déroulant (tri, puis étiquette) ; relu à chaque ouverture.
+  function optionItems() {
+    return [
+      { heading: t("recipes.sort.label") },
+      ...SORTS.map((sort) => ({ text: t(`recipes.sort.${sort}`), checked: filters.sort === sort, onSelect: () => {
+        filters.sort = sort;
+        refresh();
+      } })),
+      meta.tags.length > 0 && { separator: true },
+      meta.tags.length > 0 && { heading: t("recipes.tags") },
+      ...(meta.tags.length ? [{ tag: "", n: null }, ...meta.tags.map(({ tag, count: n }) => ({ tag, n }))] : []).map(({ tag, n }) => ({
+        text: tag ? `${tag} (${n})` : t("recipes.filter.all"),
+        checked: filters.tag === tag,
+        onSelect: () => {
+          filters.tag = tag;
           refresh();
         },
-      }, `${tag} (${n})`),
-    );
-    sheet(
-      t("recipes.options"),
-      h("h3", { class: "section-title" }, t("recipes.sort.label")),
-      sortGroup,
-      meta.tags.length > 0 && [h("h3", { class: "section-title sheet__gap" }, t("recipes.tags")), h("div", { class: "filter-row filter-row--wrap" }, tagButtons)],
-    );
+      })),
+    ];
   }
 
   const tabs = recipeTabs(profile, "recipes");
@@ -263,7 +243,7 @@ export async function recipesView({ search = false, query, pane = false, profile
         },
       }, icon("columns")),
       h("a", { class: "icon-btn", href: "#/importer", "aria-label": t("import.title") }, icon("import")),
-      h("button", { type: "button", class: "icon-btn", "aria-label": t("recipes.options"), onClick: openOptions }, icon("sliders")),
+      actionMenu({ label: t("recipes.options"), items: optionItems, buttonClass: "icon-btn", buttonIcon: "sliders" }),
       h("a", { class: "icon-btn icon-btn--accent recipes-head-add", href: "#/recettes/nouvelle", "aria-label": t("recipes.add") }, icon("plus")),
     ),
     // Onglets « Semaine » et « Repas » (pas dans la recherche globale).

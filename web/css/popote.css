@@ -509,7 +509,7 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 34px; 
 .action-menu {
   position: fixed; z-index: 40; min-width: 220px; max-width: calc(100vw - 16px); padding: var(--space-0);
   border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text);
-  box-shadow: var(--shadow-pop);
+  box-shadow: var(--shadow-pop); overflow-y: auto; overscroll-behavior: contain;
 }
 .action-menu__item {
   display: flex; align-items: center; gap: var(--space-1); width: 100%; min-height: var(--tap-min); padding: 0 var(--space-2);
@@ -518,7 +518,12 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 34px; 
 .action-menu__item:hover, .action-menu__item:focus-visible { background: var(--color-accent-soft); }
 .action-menu__item:focus-visible { outline-offset: -2px; }
 .action-menu__item--danger { color: var(--color-danger-ink); }
-.action-menu__ext { margin-left: auto; color: var(--color-text-2); }
+.action-menu__end { margin-left: auto; flex: none; }
+.action-menu__item .icon--xs.action-menu__end { color: var(--color-text-2); }
+.action-menu__item[aria-checked="true"] { font-weight: 600; }
+.action-menu__text { display: flex; flex-direction: column; padding: 6px 0; line-height: var(--lh-tight); }
+.action-menu__heading { padding: 10px var(--space-2) 4px; color: var(--color-text-2); font-size: 13px; font-weight: 600; }
+.action-menu__sep { height: 1px; margin: var(--space-0) 0; background: var(--color-border); }
 .action-menu__item--danger:hover, .action-menu__item--danger:focus-visible { background: var(--color-danger-soft); }
 
 /* Feuille du bas (dialog natif). */
@@ -537,6 +542,18 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 34px; 
 .sheet__actions { display: flex; gap: var(--space-1); justify-content: flex-end; flex-wrap: wrap; }
 .sheet__actions .btn { flex: 1; }
 .sheet__gap { margin-top: var(--space-1); }
+/* Tablette et ordinateur : la feuille devient une fenêtre centrée (le téléphone garde la feuille du bas). */
+@media (min-width: 768px) {
+  .sheet { width: min(540px, calc(100vw - 32px)); max-height: 86vh; margin: auto; border-radius: var(--radius-lg); }
+  .sheet__body { padding-bottom: var(--space-3); }
+}
+/* Confirmation : fenêtre centrée, compacte, sur tous les écrans. */
+.sheet.sheet--alert { width: min(420px, calc(100vw - 32px)); margin: auto; border-radius: var(--radius-lg); }
+.sheet--alert .sheet__head { padding: 20px 20px 0; }
+.sheet--alert .sheet__head .icon-btn { display: none; }
+.sheet--alert .sheet__title { font-size: 18px; }
+.sheet--alert .sheet__body { padding: 8px 20px 20px; }
+.sheet--alert .sheet__body > p { margin: 0; }
 .option {
   display: flex; align-items: center; gap: 12px; min-height: var(--tap); padding: 0 var(--space-2);
   background: var(--color-surface); border-radius: var(--radius-sm);

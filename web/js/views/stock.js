@@ -5,6 +5,7 @@ import {
 } from "../api.js";
 import { field } from "../auth-ui.js";
 import { h, icon, replaceChildren } from "../dom.js";
+import { attachMenu, householdItems } from "../menu.js";
 import { selectBox } from "../components.js";
 import { t, tn } from "../i18n.js";
 import { confirmAction, sheet, todayIso } from "../recipe-ui.js";
@@ -159,27 +160,6 @@ export async function stockView({ query, profile, toast, rerender }) {
     );
   }
 
-  function openSwitcher() {
-    const dialog = sheet(
-      t("stock.household.choose"),
-      h(
-        "div",
-        { class: "group" },
-        data.households.map((item) =>
-          h("a", {
-            class: "row row--link",
-            href: `#/stock?foyer=${item.id}`,
-            "aria-current": item.id === household.id ? "true" : null,
-            onClick: () => dialog.close(),
-          },
-          h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, item.name), item.access === "read" && h("span", { class: "muted small" }, t("stock.read_only"))),
-          item.id === household.id && icon("check", "accent-text")),
-        ),
-      ),
-      h("a", { class: "btn btn--ghost btn--block", href: "#/reglages/foyers", onClick: () => dialog.close() }, t("households.title")),
-    );
-  }
-
   const searchInput = h("input", {
     type: "search",
     class: "search__input",
@@ -197,7 +177,8 @@ export async function stockView({ query, profile, toast, rerender }) {
   draw();
   const switcher =
     data.households.length > 1
-      ? h("button", { type: "button", class: "household-switch", onClick: openSwitcher, "aria-label": t("stock.household.current", { name: household.name }) }, icon("home", "icon--sm"), household.name, icon("chev-d", "icon--sm"))
+      ? attachMenu(h("button", { type: "button", class: "household-switch", "aria-label": t("stock.household.current", { name: household.name }) }, icon("home", "icon--sm"), household.name, icon("chev-d", "icon--sm")),
+        { label: t("stock.household.choose"), items: householdItems(data.households, household.id, { link: (id) => `#/stock?foyer=${id}`, manage: true }) })
       : h("span", { class: "household-switch household-switch--static" }, icon("home", "icon--sm"), household.name);
 
   return [
