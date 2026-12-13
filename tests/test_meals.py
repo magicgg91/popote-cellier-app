@@ -130,7 +130,7 @@ def test_archive_after_seven_days(party):
     assert code(lambda: meals.update(conn, meal["id"], alix, {"title": "x"}, TODAY)) == "meal_archived"
     with pytest.raises(public_links.LinkError) as refused:
         public_links.create(conn, alix, "meal", meal["id"])
-    assert refused.value.code == "not_found"
+    assert refused.value.code == "meal_archived"
 
 
 def test_responses_are_limited(party):

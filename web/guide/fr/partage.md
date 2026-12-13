@@ -33,6 +33,12 @@ Réglages › **Liens publics** rassemble tous vos liens, chacun avec « Retirer
 
 Un lien s'arrête aussi tout seul quand la recette ou la bouteille est supprimée, ou quand votre compte est désactivé.
 
+## Si le lien ne s'ouvre pas
+
+- **« Ce lien n'est plus actif »** : le lien a été retiré, ou il mène à une autre adresse que celle de Popote. Au moment du partage, Popote prévient quand le lien mène à une autre adresse que celle que vous utilisez : l'administrateur vérifie alors l'adresse publique de l'application.
+- **« Trop de visites pour le moment »** : la page a été ouverte trop souvent en une minute depuis la même connexion. Il suffit de réessayer un peu plus tard.
+- Une invitation à un repas passé depuis plus de 7 jours ne se partage plus.
+
 ## Pour l'administrateur
 
-Dans Administration › Réglages, **Autoriser les liens publics** coupe tous les liens d'un coup : ils ne s'ouvrent plus et le bouton Partager disparaît, mais rien n'est supprimé ; les rallumer les rouvre. Une restauration depuis une archive retire tous les liens publics.
+Dans Administration › Réglages, **Autoriser les liens publics** coupe tous les liens d'un coup : ils ne s'ouvrent plus et le bouton Partager disparaît, mais rien n'est supprimé ; les rallumer les rouvre. Une restauration depuis une archive retire tous les liens publics. Le lien est bâti sur l'adresse publique de l'application (POPOTE_PUBLIC_URL) ; quand un lien est refusé, le journal du conteneur en donne la raison, sans le lien lui-même.

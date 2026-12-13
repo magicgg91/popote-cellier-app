@@ -206,6 +206,11 @@ def gone(t: Texts) -> str:
     return _document(t, t("public.gone.title"), body)
 
 
+def busy(t: Texts) -> str:
+    body = f'<div class="pub__gone"><h1 class="title">{escape(t("public.busy.title"))}</h1><p class="muted">{escape(t("public.busy.text"))}</p></div>'
+    return _document(t, t("public.busy.title"), body)
+
+
 def recipe(t: Texts, view: dict, portions: int, url: str, photo_url: str | None, absolute_photo: str | None) -> str:
     factor = portions / view["servings"] if view["servings"] else 1
     facts = [t(f"category.{view['category']}")] if view["category"] else []

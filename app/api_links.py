@@ -7,8 +7,9 @@ de la réponse (aucun cookie de compte).
 
 from __future__ import annotations
 
+import logging
 from typing import Literal
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, urlsplit
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
@@ -21,6 +22,8 @@ from .db import get_db
 from .limiter import Throttle
 from .meals import MealError
 from .public_links import LinkError
+
+log = logging.getLogger("popote.links")
 
 router = APIRouter(prefix="/api/links")
 admin_router = APIRouter(prefix="/api/admin/public-links")
@@ -42,6 +45,8 @@ MEAL_HEADERS = {
     # contrôle d'origine. « same-origin » ne donne toujours l'adresse à aucun autre site.
     "Referrer-Policy": "same-origin",
 }
+# Délai conseillé au visiteur qui a dépassé le débit des pages publiques (fenêtre de Throttle).
+BUSY_RETRY_SECONDS = 60
 INVITE_COOKIE = "popote_invite"
 INVITE_COOKIE_DAYS = 60
 FORM_MAX_BYTES = 4096
@@ -97,7 +102,17 @@ def create_link(body: LinkIn, request: Request, response: Response, user_id: int
     except LinkError as error:
         _fail(error)
     response.status_code = 201 if created else 200
+    if created:
+        _check_public_url(request)
     return _with_url(request, link)
+
+
+def _check_public_url(request: Request) -> None:
+    """Le lien est bâti sur POPOTE_PUBLIC_URL : une autre adresse que celle du site le rend introuvable."""
+    public = request.app.state.settings.public_url
+    used = request.headers.get("host", "")
+    if public and used and urlsplit(public).netloc.lower() != used.lower():
+        log.warning("lien public créé sur %s, mais POPOTE_PUBLIC_URL désigne %s : vérifiez cette adresse", used, urlsplit(public).netloc)
 
 
 @router.delete("/{link_id}", status_code=204)
@@ -133,15 +148,24 @@ def _texts(conn, row, request: Request) -> public_page.Texts:
     return public_page.Texts(users.language(conn, row["created_by"], request.headers.get("accept-language", "")))
 
 
+def _visitor_texts(request: Request, conn) -> public_page.Texts:
+    return public_page.Texts(users.language(conn, 0, request.headers.get("accept-language", "")))
+
+
 def _gone(request: Request, conn, status: int = 404) -> HTMLResponse:
-    language = users.language(conn, 0, request.headers.get("accept-language", ""))
-    return HTMLResponse(public_page.gone(public_page.Texts(language)), status_code=status, headers={**PUBLIC_HEADERS, "Cache-Control": "no-store"})
+    return HTMLResponse(public_page.gone(_visitor_texts(request, conn)), status_code=status, headers={**PUBLIC_HEADERS, "Cache-Control": "no-store"})
+
+
+def _busy(request: Request, conn) -> HTMLResponse:
+    """Trop de visites depuis la même adresse : une page à part, pas « lien plus actif »."""
+    headers = {**PUBLIC_HEADERS, "Cache-Control": "no-store", "Retry-After": str(BUSY_RETRY_SECONDS)}
+    return HTMLResponse(public_page.busy(_visitor_texts(request, conn)), status_code=429, headers=headers)
 
 
 @public_router.get("/{token}", response_class=HTMLResponse, include_in_schema=False)
 def public_page_view(token: str, request: Request, portions: str | None = None, conn=Depends(get_db)) -> HTMLResponse:
     if _throttled(request):
-        return _gone(request, conn, 429)
+        return _busy(request, conn)
     meals.archive_due(conn)
     row = public_links.resolve(conn, token)
     if row is None:
@@ -167,7 +191,7 @@ def public_page_view(token: str, request: Request, portions: str | None = None, 
 @public_router.get("/{token}/photo", include_in_schema=False)
 def public_photo(token: str, request: Request, conn=Depends(get_db)) -> Response:
     if _throttled(request):
-        return Response(status_code=429, headers=PUBLIC_HEADERS)
+        return Response(status_code=429, headers={**PUBLIC_HEADERS, "Retry-After": str(BUSY_RETRY_SECONDS)})
     row = public_links.resolve(conn, token)
     photo_id = public_links.photo_of(conn, row) if row else None
     path = photos.file_path(request.app.state.settings.data_dir, photo_id, "full") if photo_id else None
@@ -235,7 +259,7 @@ def _error(t, error: MealError) -> str:
 async def answer_invitation(token: str, request: Request, conn=Depends(get_db)) -> Response:
     """Nouvelle réponse sans compte : enregistrée, puis la page personnelle."""
     if _throttled(request):
-        return _gone(request, conn, 429)
+        return _busy(request, conn)
     found = _meal_link(request, conn, token)
     if found is None:
         return _gone(request, conn)
@@ -259,7 +283,7 @@ def my_answer(token: str, response_token: str, request: Request, modifier: str |
               apport: str | None = Query(default=None, max_length=12), conn=Depends(get_db)) -> Response:
     """Lien personnel : la réponse et ses apports, à changer depuis n'importe quel appareil."""
     if _throttled(request):
-        return _gone(request, conn, 429)
+        return _busy(request, conn)
     found = _meal_link(request, conn, token)
     mine = found and meals.response_by_token(conn, found[1]["id"], response_token)
     if not mine:
@@ -278,7 +302,7 @@ def my_answer(token: str, response_token: str, request: Request, modifier: str |
 async def change_answer(token: str, response_token: str, request: Request, conn=Depends(get_db)) -> Response:
     """Changer sa réponse, ou la retirer."""
     if _throttled(request):
-        return _gone(request, conn, 429)
+        return _busy(request, conn)
     found = _meal_link(request, conn, token)
     mine = found and meals.response_by_token(conn, found[1]["id"], response_token)
     if not mine:

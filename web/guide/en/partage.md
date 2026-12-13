@@ -33,6 +33,12 @@ Settings › **Public links** gathers all your links, each with “Remove”.
 
 A link also stops by itself when the recipe or bottle is deleted, or when your account is deactivated.
 
+## If the link does not open
+
+- **“This link is no longer active”**: the link was removed, or it leads to a different address from Popote's. When you share, Popote warns you if the link leads to a different address from the one you are using: the administrator should then check the app's public address.
+- **“Too many visits right now”**: the page was opened too often within a minute from the same connection. Just try again a little later.
+- An invitation to a meal more than 7 days ago can no longer be shared.
+
 ## For the administrator
 
-In Administration › Settings, **Allow public links** turns all links off at once: they no longer open and the Share button disappears, but nothing is deleted; turning them back on reopens them. Restoring from an archive removes all public links.
+In Administration › Settings, **Allow public links** turns all links off at once: they no longer open and the Share button disappears, but nothing is deleted; turning them back on reopens them. Restoring from an archive removes all public links. Links are built on the app's public address (POPOTE_PUBLIC_URL); when a link is refused, the container log gives the reason, without the link itself.

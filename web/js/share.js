@@ -45,36 +45,51 @@ export function shareControls({ kind, objectId, title, toast, flat = false, labe
   draw();
 
   // Menu de partage du téléphone ; s'il manque, le lien est copié.
-  function send(link) {
+  // note : avertissement à montrer avec le partage (adresse publique différente).
+  function send(link, note = "") {
     const text = t(`share.message.${kind}`, { title });
     if (navigator.share) {
+      if (note) toast(note);
       navigator.share({ title, text, url: link.url }).catch((error) => {
         if (error?.name === "AbortError") return;
         // Le navigateur exige un geste récent (après la création du lien) : un second toucher suffit.
         if (error?.name === "NotAllowedError") readySheet(link);
-        else copy(link);
+        else copy(link, note);
       });
       return;
     }
-    copy(link);
+    copy(link, note);
   }
 
-  function copy(link) {
-    if (!navigator.clipboard) return readySheet(link, false);
-    navigator.clipboard.writeText(link.url).then(() => toast(t("share.copied"))).catch(() => readySheet(link, false));
+  function copy(link, note = "") {
+    if (!navigator.clipboard) return readySheet(link, false, note);
+    navigator.clipboard.writeText(link.url).then(() => toast([t("share.copied"), note].filter(Boolean).join(" "))).catch(() => readySheet(link, false, note));
   }
 
   // Le lien est prêt : un bouton pour ouvrir le menu, et l'adresse à sélectionner au besoin.
-  function readySheet(link, canShare = true) {
+  function readySheet(link, canShare = true, note = "") {
     const dialog = sheet(
       t("share.ready.title"),
       h("div", { class: "stack" },
         h("p", { class: "share-url" }, link.url),
+        note && h("p", { class: "muted small" }, note),
         canShare && h("button", { type: "button", class: "btn btn--primary btn--block btn--lg", onClick: () => {
           dialog.close();
           send(link);
         } }, icon("send"), t("share.go"))),
     );
+  }
+
+  // Le lien est bâti sur l'adresse publique réglée sur le serveur : si elle diffère de celle
+  // du site ouvert, le lien peut mener ailleurs. On le dit, sans empêcher l'envoi.
+  function otherAddress(link) {
+    let host = "";
+    try {
+      host = new URL(link.url).host;
+    } catch {
+      return "";
+    }
+    return host && host !== location.host ? t("share.other_address", { address: host }) : "";
   }
 
   function confirmFirst() {
@@ -96,10 +111,10 @@ export function shareControls({ kind, objectId, title, toast, flat = false, labe
         state = { enabled: true, link };
         draw();
         dialog.close();
-        send(link);
+        send(link, otherAddress(link));
       } catch (error) {
         go.disabled = false;
-        toast(t({ links_disabled: "share.disabled", read_only: "share.read_only" }[error?.detail?.code] ?? "share.error"));
+        toast(t({ links_disabled: "share.disabled", read_only: "share.read_only", meal_archived: "share.meal_archived" }[error?.detail?.code] ?? "share.error"));
       }
     });
   }
