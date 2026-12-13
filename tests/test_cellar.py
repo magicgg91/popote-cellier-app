@@ -363,10 +363,32 @@ def test_delete_item_and_export(conn, home):
 
 def test_settings(conn, home):
     _, p = home
-    assert cellar.settings(conn, p["Alix"]) == {"hidden_types": [], "alert_months": 12}
+    assert cellar.settings(conn, p["Alix"]) == {"hidden_types": [], "alert_months": 12, "table_columns": cellar.DEFAULT_COLUMNS}
     assert code(lambda: cellar.update_settings(conn, p["Alix"], hidden_types=["beer"])) == "type_invalid"
     assert code(lambda: cellar.update_settings(conn, p["Alix"], alert_months=99)) == "alert_months_invalid"
-    assert cellar.update_settings(conn, p["Alix"], ["gin", "rum"], 6) == {"hidden_types": ["rum", "gin"], "alert_months": 6}
+    result = cellar.update_settings(conn, p["Alix"], ["gin", "rum"], 6)
+    assert (result["hidden_types"], result["alert_months"]) == (["rum", "gin"], 6)
+
+
+def test_table_columns(conn, home):
+    _, p = home
+    defaults = cellar.settings(conn, p["Alix"])["table_columns"]
+    assert defaults["wine"] == ["country", "region", "producer", "abv", "window"]
+    assert defaults["whisky"] == ["country", "region", "producer", "abv"]
+    # Ordre fixe, quel que soit l'ordre donné ; seuls les types donnés changent.
+    chosen = cellar.update_settings(conn, p["Alix"], columns={"wine": ["window", "places", "vintage", "rating"]})["table_columns"]
+    assert chosen["wine"] == ["vintage", "rating", "places", "window"]
+    assert chosen["whisky"] == defaults["whisky"]
+    chosen = cellar.update_settings(conn, p["Alix"], columns={"whisky": ["age", "category"], "gin": []})["table_columns"]
+    assert chosen["wine"] == ["vintage", "rating", "places", "window"]
+    assert (chosen["whisky"], chosen["gin"]) == (["category", "age"], [])
+    # La garde et le millésime ne valent que pour les vins ; l'âge, pas pour le vin.
+    assert code(lambda: cellar.update_settings(conn, p["Alix"], columns={"rum": ["window"]})) == "column_invalid"
+    assert code(lambda: cellar.update_settings(conn, p["Alix"], columns={"wine": ["age"]})) == "column_invalid"
+    assert code(lambda: cellar.update_settings(conn, p["Alix"], columns={"beer": ["country"]})) == "type_invalid"
+    assert code(lambda: cellar.update_settings(conn, p["Alix"], columns={"wine": ["price"]})) == "column_invalid"
+    # Chacun son choix ; la liste de la cave le donne aussi.
+    assert cellar.settings(conn, p["Dorian"])["table_columns"] == cellar.DEFAULT_COLUMNS
 
 
 def test_place_limit_must_be_in_the_household(conn, home):

@@ -204,6 +204,32 @@ def current_household(conn: sqlite3.Connection, user_id: int, requested: int | N
 
 # --- Réglages de la personne
 
+# Colonnes de la table (ordinateur), dans leur ordre d'affichage, avec les types qui les ont ;
+# le nom et le nombre de bouteilles sont toujours affichés.
+TABLE_COLUMNS = {
+    "vintage": ("wine",), "color": ("wine",), "country": TYPES, "region": TYPES, "appellation": ("wine",),
+    "producer": TYPES, "category": ("whisky", "rum", "gin"), "age": ("whisky", "rum", "other_spirit"), "abv": TYPES,
+    "rating": TYPES, "my_rating": TYPES, "bought_at": TYPES, "places": TYPES, "window": ("wine",),
+}
+DEFAULT_COLUMNS = {t: ["country", "region", "producer", "abv", *(["window"] if t == "wine" else [])] for t in TYPES}
+
+
+def table_columns(stored: str) -> dict[str, list[str]]:
+    """Colonnes de chaque type : le choix enregistré, sinon celles par défaut."""
+    try:
+        chosen = json.loads(stored or "{}")
+    except ValueError:
+        chosen = {}
+    return {t: chosen[t] if isinstance(chosen.get(t), list) else list(DEFAULT_COLUMNS[t]) for t in TYPES}
+
+
+def _columns_for(item_type: str, keys: list[str]) -> list[str]:
+    if item_type not in TYPES:
+        raise CellarError("type_invalid")
+    if any(item_type not in TABLE_COLUMNS.get(k, ()) for k in keys):
+        raise CellarError("column_invalid")
+    return [k for k in TABLE_COLUMNS if k in keys]
+
 
 def settings(conn: sqlite3.Connection, user_id: int) -> dict:
     row = _user_row(conn, user_id)
@@ -211,15 +237,29 @@ def settings(conn: sqlite3.Connection, user_id: int) -> dict:
     return {
         "hidden_types": [t for t in TYPES if t in hidden],
         "alert_months": row["alert_months"] if row else 12,
+        "table_columns": table_columns(row["table_columns"] if row else "{}"),
     }
 
 
-def update_settings(conn: sqlite3.Connection, user_id: int, hidden_types: list[str] | None = None, alert_months: int | None = None) -> dict:
+def update_settings(
+    conn: sqlite3.Connection, user_id: int, hidden_types: list[str] | None = None, alert_months: int | None = None,
+    columns: dict[str, list[str]] | None = None,
+) -> dict:
     if hidden_types is not None and any(t not in TYPES for t in hidden_types):
         raise CellarError("type_invalid")
     if alert_months is not None and not 0 <= alert_months <= 60:
         raise CellarError("alert_months_invalid")
+    if columns is not None:
+        row = _user_row(conn, user_id)
+        stored = json.loads(row["table_columns"]) if row else {}
+        stored.update({t: _columns_for(t, keys) for t, keys in columns.items()})
     with transaction(conn):
+        if columns is not None:
+            conn.execute(
+                "INSERT INTO cellar_user (user_id, table_columns) VALUES (?, ?)"
+                " ON CONFLICT (user_id) DO UPDATE SET table_columns = excluded.table_columns",
+                (user_id, json.dumps(stored, sort_keys=True)),
+            )
         if alert_months is not None:
             conn.execute(
                 "INSERT INTO cellar_user (user_id, alert_months) VALUES (?, ?)"
@@ -590,7 +630,11 @@ def overview(conn: sqlite3.Connection, user_id: int, requested: int | None, toda
     readable = readable_households(conn, user_id)
     household_id = current_household(conn, user_id, requested)
     mine = settings(conn, user_id)
-    base = {"households": readable, "types": list(TYPES), "colors": list(COLORS), **mine}
+    base = {
+        "households": readable, "types": list(TYPES), "colors": list(COLORS), **mine,
+        # Colonnes de la table : les types qui ont chacune, et le choix par défaut.
+        "column_types": {k: list(v) for k, v in TABLE_COLUMNS.items()}, "default_columns": DEFAULT_COLUMNS,
+    }
     if household_id is None:
         return {**base, "household": None, "items": [], "places": [], "counts": {}}
     access = require(conn, household_id, user_id)

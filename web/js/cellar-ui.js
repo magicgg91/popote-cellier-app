@@ -150,23 +150,88 @@ function itemState(item) {
   return h("span", { class: "small cellar-state" }, first, first && window && " · ", window);
 }
 
-// Ordinateur, affichage en table : une ligne par fiche, colonnes alignées.
-export function itemTableHead() {
-  return h("div", { class: "cellar-table__head", "aria-hidden": "true" },
-    h("span"), ...["name", "country", "region", "producer", "abv", "window", "count"].map((key) => h("span", { class: `cellar-table__c cellar-table__c--${key}` }, t(`cellar.col.${key}`))));
+// Ordinateur, affichage en table : une ligne par fiche, colonnes alignées. Chacun choisit les colonnes
+// de chaque type (réglage du compte) ; le nom et le nombre de bouteilles sont toujours là. L'ordre est fixe,
+// le même que sur le serveur. value : ce qui s'affiche ; sort : la clé de tri (vide en dernier).
+const WINDOW_ORDER = { past: 0, ending: 1, ready: 2, early: 3 };
+const text = (value) => value || "";
+export const TABLE_COLUMNS = [
+  { key: "vintage", width: "104px", end: true, value: (i) => i.vintage ?? "", sort: (i) => i.vintage },
+  { key: "color", width: "minmax(84px, 0.7fr)", value: (i) => (i.color ? t(`cellar.color.short.${i.color}`) : "") },
+  { key: "country", width: "minmax(84px, 0.8fr)", value: (i) => text(i.country) },
+  { key: "region", width: "minmax(104px, 1.1fr)", value: (i) => text(i.region || (i.type === "wine" ? i.appellation : "")) },
+  { key: "appellation", width: "minmax(124px, 1.2fr)", value: (i) => text(i.appellation) },
+  { key: "producer", width: "minmax(120px, 1.6fr)", value: (i) => text(i.producer) },
+  { key: "category", width: "minmax(108px, 1fr)", value: (i) => categoryText(i) },
+  { key: "age", width: "64px", end: true, value: (i) => (i.age != null ? t("cellar.age.value", { n: i.age }) : ""), sort: (i) => i.age },
+  { key: "abv", width: "68px", end: true, value: (i) => abvText(i) ?? "", sort: (i) => i.abv },
+  { key: "rating", width: "84px", end: true, value: (i) => (i.rating != null ? `${number(i.rating)} ★` : ""), sort: (i) => i.rating },
+  { key: "my_rating", width: "72px", end: true, value: (i) => (i.my_rating != null ? `${number(i.my_rating)} ★` : ""), sort: (i) => i.my_rating },
+  { key: "bought_at", width: "minmax(112px, 1fr)", value: (i) => text(i.bought_at) },
+  { key: "places", width: "minmax(132px, 1.1fr)", value: (i, places) => i.places.map((id) => places.get(id)?.name).filter(Boolean).join(", ") },
+  {
+    key: "window", width: "128px",
+    value: (i) => (i.count && i.window ? h("span", { class: `cellar-state--${i.window}` }, t(`cellar.window.${i.window}`)) : ""),
+    sort: (i) => (i.count && i.window ? WINDOW_ORDER[i.window] : null),
+  },
+];
+const NAME_COLUMN = { key: "name", sort: (i) => itemTitle(i) };
+const COUNT_COLUMN = { key: "count", sort: (i) => i.count };
+
+// Tri d'une colonne : nombres ou textes (sans accents ni casse) ; les cases vides toujours en dernier.
+const collator = () => new Intl.Collator(getLocale(), { sensitivity: "base", numeric: true });
+export function sortItems(items, key, dir, places = new Map()) {
+  const column = [NAME_COLUMN, COUNT_COLUMN, ...TABLE_COLUMNS].find((c) => c.key === key);
+  if (!column) return items;
+  const keyOf = column.sort ?? ((i) => { const v = column.value(i, places); return typeof v === "string" ? v : ""; });
+  const compare = collator().compare;
+  const sign = dir === "desc" ? -1 : 1;
+  return [...items].sort((a, b) => {
+    const x = keyOf(a), y = keyOf(b);
+    const emptyX = x == null || x === "", emptyY = y == null || y === "";
+    if (emptyX || emptyY) return emptyX === emptyY ? 0 : emptyX ? 1 : -1;
+    return sign * (typeof x === "number" && typeof y === "number" ? x - y : compare(String(x), String(y)));
+  });
 }
-export function itemTableRow(item) {
-  const open = firstOpen(item);
-  return h("a", { class: "cellar-table__row", href: `#/cave/${item.id}` },
-    itemThumb(item, "cellar-thumb", "cellar-thumb--sm"),
-    h("span", { class: "cellar-table__c cellar-table__c--name" }, item.type === "wine" && item.color && itemDot(item), h("span", { class: "cellar-table__title" }, itemTitle(item))),
-    h("span", { class: "cellar-table__c muted" }, item.country ?? ""),
-    h("span", { class: "cellar-table__c muted" }, item.region || item.appellation || ""),
-    h("span", { class: "cellar-table__c muted" }, item.producer ?? ""),
-    h("span", { class: "cellar-table__c cellar-table__c--abv" }, abvText(item) ?? ""),
-    h("span", { class: `cellar-table__c small cellar-state--${item.window ?? "none"}` }, item.count && item.window ? t(`cellar.window.${item.window}`) : ""),
-    h("span", { class: "cellar-table__c cellar-table__c--count" }, item.count > 0 && open?.level && levelGauge(open.level, { label: false }), countBadge(item, "cellar-count")),
-  );
+
+// keys : colonnes choisies pour ce type ; sort : { key, dir } ; places : Map id → emplacement.
+export function itemTable(items, { keys, sort = null, places = new Map(), id = "", onSort, onSettings }) {
+  const cols = keys.map((key) => TABLE_COLUMNS.find((c) => c.key === key)).filter(Boolean);
+  const style = `grid-template-columns: ${["36px", "minmax(160px, 2.2fr)", ...cols.map((c) => c.width), "120px"].join(" ")}`;
+  const withVintage = keys.includes("vintage");
+  // En-tête : chaque titre trie la table (un second appui inverse l'ordre).
+  const sortButton = (key, end = false) => {
+    const label = t(`cellar.col.${key}`);
+    const active = sort?.key === key;
+    return h("button", {
+      type: "button",
+      class: `cellar-table__sort${end ? " cellar-table__sort--end" : ""}`,
+      "data-focus-key": `sort:${id}:${key}`,
+      "aria-label": active ? t(`cellar.col.sorted.${sort.dir}`, { col: label }) : t("cellar.col.sort", { col: label }),
+      onClick: () => onSort(key, active && sort.dir === "asc" ? "desc" : "asc"),
+    }, h("span", { class: "cellar-table__label" }, label), active && icon("arrow-up", `cellar-table__arrow cellar-table__arrow--${sort.dir}`));
+  };
+  const head = h("div", { class: "cellar-table__head", style },
+    h("span"),
+    h("span", { class: "cellar-table__c" }, sortButton("name")),
+    ...cols.map((c) => h("span", { class: `cellar-table__c${c.end ? " cellar-table__c--end" : ""}` }, sortButton(c.key, c.end))),
+    h("span", { class: "cellar-table__c cellar-table__c--end cellar-table__last" },
+      sortButton("count", true),
+      h("button", { type: "button", class: "cellar-table__gear", "aria-label": t("cellar.col.settings"), onClick: onSettings }, icon("gear"))));
+  const shown = sort ? sortItems(items, sort.key, sort.dir, places) : items;
+  return h("div", { class: "cellar-table" }, head, shown.map((item) => {
+    const open = firstOpen(item);
+    const title = withVintage ? item.name : itemTitle(item);
+    return h("a", { class: "cellar-table__row", href: `#/cave/${item.id}`, style },
+      itemThumb(item, "cellar-thumb", "cellar-thumb--sm"),
+      h("span", { class: "cellar-table__c cellar-table__c--name" }, item.type === "wine" && item.color && itemDot(item), h("span", { class: "cellar-table__title", title }, title)),
+      ...cols.map((c) => {
+        const value = c.value(item, places);
+        return h("span", { class: `cellar-table__c muted${c.end ? " cellar-table__c--end" : ""}`, title: typeof value === "string" && value ? value : null }, value);
+      }),
+      h("span", { class: "cellar-table__c cellar-table__c--count" }, item.count > 0 && open?.level && levelGauge(open.level, { label: false }), countBadge(item, "cellar-count")),
+    );
+  }));
 }
 
 function countBadge(item, className) {

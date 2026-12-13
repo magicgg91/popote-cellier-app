@@ -23,9 +23,15 @@ Sous « Chercher », qui trouve un vin par son nom, son domaine, sa région ou s
 
 ![Les filtres de la cave](images/cave-filtres.webp)
 
-Sur un ordinateur, le bouton « Ajouter une bouteille » est en haut de la page, les filtres sont au-dessus de la liste comme sur le téléphone, et la liste devient une table aux colonnes alignées : nom, pays, région, domaine ou marque, degré, garde et bouteilles. Les vignettes, plus nombreuses par ligne, gardent le même contenu que sur le téléphone.
+Sur un ordinateur, le bouton « Ajouter une bouteille » est en haut de la page, les filtres sont au-dessus de la liste comme sur le téléphone, et la liste devient une table aux colonnes alignées : nom, pays, région, domaine ou marque, degré, garde (pour les vins) et bouteilles. Les vignettes, plus nombreuses par ligne, gardent le même contenu que sur le téléphone.
 
 ![La cave sur un ordinateur](images/cave-ordinateur.webp)
+
+La **roue crantée**, en haut à droite de chaque table, choisit les colonnes de ce type de bouteille : cochez ou décochez-les, la table suit aussitôt. Un vin peut montrer son millésime, sa couleur, son appellation et sa garde ; un whisky ou un rhum, sa catégorie et son âge ; tous, la note du foyer, votre note, le lieu d'achat et l'emplacement. Les colonnes gardent toujours le même ordre, et « Colonnes par défaut » revient au départ. Le choix vaut pour votre compte, sur tous vos appareils.
+
+![Le choix des colonnes d'un type](images/cave-colonnes.webp)
+
+Un clic sur le titre d'une colonne trie la table selon cette colonne ; un second clic inverse l'ordre. Les fiches sans valeur restent en bas. L'appareil retient le tri de chaque type. Quand les colonnes sont nombreuses, la table défile de côté, et la colonne des bouteilles reste en vue.
 
 L'onglet Chercher et la recherche de l'accueil trouvent aussi les bouteilles.
 

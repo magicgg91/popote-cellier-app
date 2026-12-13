@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "version": 75,
+      "date": "2026-12-13",
+      "items": [
+        { "kind": "new", "fr": "Cave sur ordinateur : la roue crantée en haut à droite de la table choisit les colonnes affichées pour chaque type de bouteille (millésime, couleur, appellation, âge, notes, lieu d'achat, emplacement…). Le choix est gardé pour votre compte.", "en": "Cellar on a computer: the gear at the top right of the table picks the columns shown for each bottle type (vintage, colour, appellation, age, ratings, place of purchase, place…). The choice is kept for your account." },
+        { "kind": "new", "fr": "Cave sur ordinateur : un clic sur le titre d'une colonne trie la table, un second inverse l'ordre.", "en": "Cellar on a computer: click a column heading to sort the table, click again to reverse the order." },
+        { "kind": "new", "fr": "Recettes sur grand écran : un bouton choisit d'ouvrir la recette à côté de la liste ou en grand ; en grand, la liste prend toute la largeur, sur plusieurs colonnes.", "en": "Recipes on a large screen: a button chooses whether a recipe opens beside the list or full size; full size, the list takes the full width, in several columns." },
+        { "kind": "new", "fr": "Recette : un appui sur la photo l'affiche en grand.", "en": "Recipe: tap the photo to see it full size." },
+        { "kind": "better", "fr": "Recettes sur ordinateur : le bouton « Ajouter une recette » est en haut de la page.", "en": "Recipes on a computer: the “Add a recipe” button is at the top of the page." }
+      ]
+    },
+    {
       "version": 74,
       "date": "2026-12-12",
       "items": [

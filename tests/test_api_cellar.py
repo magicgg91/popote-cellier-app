@@ -75,7 +75,9 @@ def test_settings_and_tiles(logged_client):
     c = logged_client
     hid = household(c)
     c.post("/api/cellar/items", json={"household_id": hid, "type": "wine", "name": "À Boire", "details": {"drink_until": 2025}, "bottles": [{}]})
-    assert c.get("/api/cellar/settings").json() == {"hidden_types": [], "alert_months": 12, "vision": {"available": False, "remote": False, "service": ""}}
+    first = c.get("/api/cellar/settings").json()
+    assert first == {"hidden_types": [], "alert_months": 12, "table_columns": first["table_columns"], "vision": {"available": False, "remote": False, "service": ""}}
+    assert first["table_columns"]["wine"] == ["country", "region", "producer", "abv", "window"]
     tiles = [{"id": "cellar_now", "width": "full", "content": "3"}, {"id": "cellar_tastings", "width": "half", "content": "3"}]
     c.put("/api/me/tiles", json={"tiles": tiles})
     data = c.get("/api/home").json()["data"]
@@ -84,6 +86,12 @@ def test_settings_and_tiles(logged_client):
     assert c.put("/api/cellar/settings", json={"hidden_types": ["wine"], "alert_months": 6}).json()["hidden_types"] == ["wine"]
     assert c.get("/api/home").json()["data"]["cellar_now"]["items"] == []
     assert c.put("/api/cellar/settings", json={"alert_months": 99}).status_code == 422
+    # Colonnes de la table : par compte, ordre fixe, garde réservée aux vins.
+    saved = c.put("/api/cellar/settings", json={"table_columns": {"wine": ["places", "vintage"]}}).json()
+    assert saved["table_columns"]["wine"] == ["vintage", "places"] and saved["hidden_types"] == ["wine"]
+    assert c.get(f"/api/cellar?household={hid}").json()["table_columns"]["wine"] == ["vintage", "places"]
+    refused = c.put("/api/cellar/settings", json={"table_columns": {"gin": ["window"]}})
+    assert refused.status_code == 422 and "column_invalid" in str(refused.json()["detail"])
 
 
 def test_rebuy_api(logged_client):

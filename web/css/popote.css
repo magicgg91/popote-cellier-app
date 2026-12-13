@@ -561,6 +561,8 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 34px; 
 .view--flush { padding-top: 0; padding-left: 0; padding-right: 0; }
 .hero { position: relative; height: 260px; }
 .hero__photo { width: 100%; height: 100%; object-fit: cover; display: block; background: var(--color-accent-soft); }
+/* La photo s'agrandit d'un appui. */
+.hero__zoom { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
 .hero__photo--empty { display: grid; place-items: center; color: var(--color-accent-ink); }
 .hero__bar { position: absolute; top: var(--space-2); left: var(--space-2); right: var(--space-2); display: flex; gap: var(--space-1); }
 .sheet-body {
@@ -956,6 +958,18 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 34px; 
 .split__detail .hero { height: 240px; }
 .split__empty { height: 100%; display: grid; place-content: center; justify-items: center; gap: 12px; padding: var(--space-4); text-align: center; }
 .recipe-card[aria-current="page"] { box-shadow: inset 3px 0 0 var(--color-accent), var(--shadow-1); }
+/* Bouton « fiche à côté de la liste » : seulement là où la liste et la fiche tiennent côte à côte. */
+.split-toggle { display: none; }
+.split-toggle[aria-pressed="true"] { background: var(--color-accent-soft); color: var(--color-accent-ink); }
+@media (min-width: 1200px) { .split-toggle { display: grid; } }
+/* « Ajouter une recette » : dans l'en-tête sur ordinateur, en bouton flottant sur téléphone. */
+.recipes-head-add { display: none; }
+@media (min-width: 1024px) { .recipes-head-add { display: grid; } .recipes-fab { display: none; } }
+/* Fiches ouvertes en grand : la liste occupe la largeur, sur plusieurs colonnes. */
+@media (min-width: 1024px) {
+  .view--wide .recipe-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--space-2); align-items: start; }
+  .view--wide .recipe-results > :not(.recipe-card) { grid-column: 1 / -1; }
+}
 
 /* Mode cuisine en paysage sur tablette : l'étape à gauche, les ingrédients à droite. */
 .cook--wide {
@@ -1726,6 +1740,13 @@ a.stepper__btn[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
 .photo-viewer::backdrop { background: rgb(0 0 0 / 0.92); }
 .photo-viewer__img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .photo-viewer__close { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px; }
+/* Sur ordinateur : une fenêtre sur la page assombrie plutôt qu'un plein écran noir. */
+@media (min-width: 1024px) {
+  .photo-viewer { background: transparent; }
+  .photo-viewer::backdrop { background: rgb(0 0 0 / 0.78); }
+  .photo-viewer__img { max-width: min(1200px, 90vw); max-height: 86dvh; border-radius: var(--radius-lg); box-shadow: 0 12px 48px rgb(0 0 0 / 0.45); }
+  .photo-viewer__close { top: 20px; right: 20px; }
+}
 
 /* Cave sur ordinateur : filtres au-dessus de la liste, bouton « Ajouter » dans l'en-tête (pas de bouton flottant), table alignée. */
 .cellar-head__add { display: none; }
@@ -1733,23 +1754,36 @@ a.stepper__btn[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
   .cellar-head__add { display: inline-flex; }
   .cellar-fab, .cellar-fab-space { display: none; }
   .cellar-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
-  .cellar-table { display: flex; flex-direction: column; background: var(--color-surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-1); overflow: hidden; }
+  .cellar-table { display: flex; flex-direction: column; background: var(--color-surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-1); overflow-x: auto; position: relative; }
+  /* Beaucoup de colonnes : chaque ligne garde sa largeur minimale et la table défile de côté. */
+  .cellar-table__head, .cellar-table__row { min-width: min-content; }
+  /* La dernière colonne (bouteilles, roue des colonnes) reste visible quand la table défile. */
+  .cellar-table__last, .cellar-table__c--count { position: sticky; right: 0; z-index: 1; align-self: stretch; margin-right: -16px; padding-right: 16px; background: var(--color-surface); }
+  .cellar-table__row:hover .cellar-table__c--count { background: var(--color-neutral-soft); }
   .cellar-table__head, .cellar-table__row {
-    display: grid; align-items: center; column-gap: 16px; padding: 0 16px;
-    grid-template-columns: 36px minmax(0, 2.2fr) minmax(0, 0.8fr) minmax(0, 1.1fr) minmax(0, 1.8fr) 64px 112px 96px;
+    display: grid; align-items: center; column-gap: 12px; padding: 0 16px;
   }
   .cellar-table__head { min-height: 40px; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-text-2); border-bottom: 1px solid var(--color-border); }
   .cellar-table__row { min-height: 60px; color: inherit; text-decoration: none; border-bottom: 1px solid var(--color-border); }
   .cellar-table__row:last-child { border-bottom: 0; }
   .cellar-table__row:hover { background: var(--color-neutral-soft); }
   .cellar-table__c { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .cellar-table__head .cellar-table__c { white-space: normal; line-height: 1.2; padding-block: 6px; }
+  .cellar-table__head .cellar-table__c { white-space: normal; line-height: 1.2; }
   .cellar-table__c--name { display: flex; align-items: center; gap: 8px; font-weight: 600; }
   .cellar-table__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .cellar-table__c--abv { font-variant-numeric: tabular-nums; text-align: right; }
-  .cellar-table__head .cellar-table__c--abv { text-align: right; }
+  .cellar-table__c--end { font-variant-numeric: tabular-nums; text-align: right; }
+  /* En-têtes : boutons de tri, discrets ; la flèche dit le sens. */
+  .cellar-table__sort { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-height: 40px; margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; text-align: inherit; cursor: pointer; }
+  .cellar-table__sort--end { justify-content: flex-end; }
+  .cellar-table__sort:hover .cellar-table__label { color: var(--color-text); }
+  .cellar-table__label { min-width: 0; overflow-wrap: break-word; hyphens: auto; }
+  .cellar-table__arrow { width: 14px; height: 14px; flex: none; color: var(--color-accent-ink); }
+  .cellar-table__arrow--desc { transform: rotate(180deg); }
+  .cellar-table__last { display: flex; align-items: center; justify-content: flex-end; gap: 2px; overflow: visible; }
+  .cellar-table__gear { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; margin: -12px -14px -12px -6px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--color-text-2); cursor: pointer; }
+  .cellar-table__gear .icon { width: 18px; height: 18px; }
+  .cellar-table__gear:hover { background: var(--color-neutral-soft); color: var(--color-text); }
   .cellar-table__c--count { display: flex; align-items: center; justify-content: flex-end; gap: 10px; text-align: right; }
-  .cellar-table__head .cellar-table__c--count { display: block; }
   .cellar-thumb--sm { width: 36px; height: 48px; border-radius: 6px; }
   .cellar-thumb--sm .icon { width: 18px; height: 18px; }
 }
