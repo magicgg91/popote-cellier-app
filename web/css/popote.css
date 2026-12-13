@@ -537,6 +537,13 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 34px; 
 .sheet__actions { display: flex; gap: var(--space-1); justify-content: flex-end; flex-wrap: wrap; }
 .sheet__actions .btn { flex: 1; }
 .sheet__gap { margin-top: var(--space-1); }
+/* Confirmation : fenêtre centrée, compacte, sur tous les écrans. */
+.sheet.sheet--alert { width: min(420px, calc(100vw - 32px)); margin: auto; border-radius: var(--radius-lg); }
+.sheet--alert .sheet__head { padding: 20px 20px 0; }
+.sheet--alert .sheet__head .icon-btn { display: none; }
+.sheet--alert .sheet__title { font-size: 18px; }
+.sheet--alert .sheet__body { padding: 8px 20px 20px; }
+.sheet--alert .sheet__body > p { margin: 0; }
 .option {
   display: flex; align-items: center; gap: 12px; min-height: var(--tap); padding: 0 var(--space-2);
   background: var(--color-surface); border-radius: var(--radius-sm);
