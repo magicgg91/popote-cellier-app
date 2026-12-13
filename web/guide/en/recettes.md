@@ -46,7 +46,8 @@ The pencil opens **Dish families**: tap a family to add or remove it, then "Save
 The “Add a recipe” button (or + in the list):
 
 - **Title, servings, category, times** (prep, cooking, resting) and **tags**.
-- **Ingredients**: the quantity (2, 1/2, 2-3), the unit, then the ingredient; a detail after a comma (“butter, diced”). When importing and pasting, a preparation written after the name in French (“oignon émincé”, sliced onion; “persil finement haché”, finely chopped parsley) also becomes a detail: the shopping list says “oignon”. “+ Group” separates, for example, the pastry and the filling. “Paste a list” adds several ingredients at once, one line per ingredient. Units are recognised in French and as metric abbreviations (g, kg, ml, cl, l).
+- **Ingredients**: the quantity (2, 1/2, 2-3), the unit, then the ingredient; a detail after a comma (“butter, diced”). When importing and pasting, a preparation written after the name in French (“oignon émincé”, sliced onion; “persil finement haché”, finely chopped parsley) also becomes a detail: the shopping list says “oignon”. “+ Group” separates, for example, the pastry and the filling; each group then has its own “+ Ingredient” button. “Paste a list” adds several ingredients at once, one line per ingredient. Units are recognised in French and as metric abbreviations (g, kg, ml, cl, l).
+- **Order**: drag the ⠿ handle to the left of an ingredient, or under a step's number, with a finger or the mouse to move it; with a keyboard, the up and down arrows do the same. An ingredient dragged into another group joins it; an emptied group disappears. A moved step keeps its photo and timer, and the numbers follow.
 - **Steps**: a photo and a timer per step if needed. The timer can then be started with one tap while cooking.
 - **Photo**: taken with your phone, dragged or pasted.
 - **Source**: home recipe, book or original link.

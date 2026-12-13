@@ -639,11 +639,16 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 34px; 
 .tag__remove { width: 32px; height: 32px; border: 0; background: none; color: inherit; display: grid; place-items: center; }
 .chips--wrap { align-items: center; gap: var(--space-1); }
 .ingredient-rows { display: grid; gap: 6px; }
-.ingredient-row { display: grid; grid-template-columns: 56px 92px minmax(0, 1fr) 40px; gap: 6px; align-items: center; }
+.ingredient-row { display: grid; grid-template-columns: 28px 52px 72px minmax(0, 1fr) 40px; gap: 5px; align-items: center; }
 .ingredient-row .field { padding: 0 8px; }
 .ingredient-row .icon-btn { width: 40px; }
 .edit-step { display: flex; gap: 10px; }
 .edit-step .step__num { margin-top: 10px; }
+.edit-step__side { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.edit-step__side .reorder-handle { width: 28px; }
+.ingredient-item.is-dragging, .edit-step.is-dragging { position: relative; z-index: 1; background: var(--color-surface); border-radius: var(--radius-sm); box-shadow: var(--shadow-pop); opacity: 0.9; }
+.ingredient-row .reorder-handle { width: 28px; }
+.reorder-handle--none { display: block; }
 .edit-step__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .edit-step__tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
 .btn-small {
@@ -776,8 +781,9 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 34px; 
   background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md);
 }
 .tile-list__row--dragging { box-shadow: var(--shadow-pop); opacity: 0.9; }
-.tile-list__handle { touch-action: none; cursor: grab; width: var(--tap-min); }
-.tile-list__handle .icon { pointer-events: none; }
+.reorder-handle { touch-action: none; cursor: grab; }
+.reorder-handle .icon { pointer-events: none; }
+.tile-list__handle { width: var(--tap-min); }
 .tile-list__icon { width: var(--tap-min); flex: none; display: grid; place-items: center; color: var(--color-text-2); }
 .tile-list__name {
   flex: 1; min-width: 0; min-height: var(--tap); display: flex; align-items: center; gap: var(--space-1); padding: 4px 0;
@@ -942,7 +948,8 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 34px; 
   .edit-form { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: var(--space-3); align-items: start; padding: var(--space-3) var(--space-4); }
   .edit-form > :not(.edit-form__info, .edit-form__content) { grid-column: 1 / -1; }
   .edit-form .photo-drop { height: 180px; }
-  .ingredient-row { grid-template-columns: 80px 140px minmax(0, 1fr) 44px; }
+  .ingredient-row { grid-template-columns: 40px 80px 140px minmax(0, 1fr) 44px; }
+  .ingredient-row .reorder-handle { width: 40px; }
 }
 
 /* Fiche : ingrédients et étapes côte à côte dès que la place le permet. */
@@ -1308,8 +1315,8 @@ button.qty-gauge { cursor: pointer; }
 .qty-step--small .icon { width: 18px; height: 18px; }
 /* Zone tactile de 44 px au moins autour des petits contrôles, sans changer leur dessin :
    un pseudo-élément transparent déborde du bouton. */
-:is(.filter-chip, .stepper__btn, .tag__remove, .btn-small, button.chip, .ingredient-row .icon-btn--flat, .tabs__tab, .link-tap) { position: relative; }
-:is(.switch, .filter-chip, .stepper__btn, .tag__remove, .btn-small, button.chip, .ingredient-row .icon-btn--flat, .tabs__tab, .link-tap)::before {
+:is(.filter-chip, .stepper__btn, .tag__remove, .btn-small, button.chip, .ingredient-row .icon-btn--flat, .reorder-handle, .tabs__tab, .link-tap) { position: relative; }
+:is(.switch, .filter-chip, .stepper__btn, .tag__remove, .btn-small, button.chip, .ingredient-row .icon-btn--flat, button.reorder-handle, .tabs__tab, .link-tap)::before {
   content: ""; position: absolute; top: 50%; left: 50%;
   width: max(100%, var(--tap-min)); height: max(100%, var(--tap-min)); transform: translate(-50%, -50%);
 }
