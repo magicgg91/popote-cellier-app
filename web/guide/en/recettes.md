@@ -8,6 +8,10 @@ Recipes are shared by the whole family. Favourites, ratings, comments and histor
 - **Quick filters**: all recipes, or just your favourites; a category (starters, mains, desserts…). With the Stock module, "With my stock" shows what you can cook with the household's stock: see [Recipes and stock](recettes-et-stock.md).
 - **Sort and filter**: by title, by date added or by your rating; by tag.
 
+On a computer, the “Add a recipe” button (+) is at the top of the page. On a large screen, a recipe opens beside the list; the **Recipe beside the list** button at the top, left of import, changes this: off, the list takes the full width, in several columns, and a recipe opens full size. Press it again to go back to the list and the recipe side by side. The device remembers your choice.
+
+![Recipes on a computer, opened full size](images/recettes-ordinateur.webp)
+
 ## A recipe page
 
 ![A recipe page](images/recette.webp)
@@ -15,6 +19,7 @@ Recipes are shared by the whole family. Favourites, ratings, comments and histor
 - **At the top**: the preparation, cooking and resting times, then two buttons:
   - **Cooking mode**: see [Cooking mode](mode-cuisine.md).
   - **What's missing**: with the Stock module, see [Recipes and stock](recettes-et-stock.md). Without it, **Shopping list**: all the ingredients for the chosen number of people. Untick what you already have; “Copy the shopping list” copies them with their quantities, ready to paste into your shopping list; with Listo linked, “Send to Listo” sends them (see [Send to Listo](listo.md)).
+- **Photo**: tap it to see it full size; tap anywhere, press Escape or the cross to close it.
 - **Number of people**: the − and + buttons at the top of the ingredients recalculate all the quantities. The original recipe doesn't change.
 - **Favourite**: the heart adds it to your favourites and to the home page tile.
 - **Share**: the paper plane sends it to someone, even without an account (see [Share a recipe or a bottle](partage.md)).

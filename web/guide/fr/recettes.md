@@ -8,6 +8,10 @@ Les recettes sont communes à toute la famille. Les favoris, les notes, les comm
 - **Filtres rapides** : toutes les recettes, ou seulement vos favorites ; une catégorie (entrées, plats, desserts…). Avec le module Stock, « Avec mon stock » montre ce que vous pouvez cuisiner avec le stock du foyer : voir [Recettes et stock](recettes-et-stock.md).
 - **Trier et filtrer** : par titre, par date d'ajout ou par votre note ; par étiquette.
 
+Sur un ordinateur, le bouton « Ajouter une recette » (+) est en haut de la page. Sur un grand écran, la fiche s'ouvre à côté de la liste ; le bouton **Recette à côté de la liste**, en haut, à gauche de l'import, change cela : éteint, la liste prend toute la largeur, sur plusieurs colonnes, et une recette s'ouvre en grand. Touchez-le de nouveau pour revenir à la liste et la fiche côte à côte. L'appareil retient votre choix.
+
+![Les recettes sur un ordinateur, ouvertes en grand](images/recettes-ordinateur.webp)
+
 ## La fiche d'une recette
 
 ![Une fiche recette](images/recette.webp)
@@ -15,6 +19,7 @@ Les recettes sont communes à toute la famille. Les favoris, les notes, les comm
 - **En haut** : les temps de préparation, de cuisson et de repos, puis deux boutons :
   - **Mode cuisine** : voir [Le mode cuisine](mode-cuisine.md).
   - **Ce qui manque** : avec le module Stock, voir [Recettes et stock](recettes-et-stock.md). Sans lui, **Liste de courses** : tous les ingrédients pour le nombre de personnes choisi. Décochez ce que vous avez déjà ; « Copier la liste de courses » les copie avec leurs quantités, prêts à coller dans votre liste de courses ; avec Listo relié, « Envoyer à Listo » les envoie (voir [Envoyer à Listo](listo.md)).
+- **Photo** : touchez-la pour l'afficher en grand ; un appui n'importe où, Échap ou la croix la referme.
 - **Nombre de personnes** : les boutons − et + en tête des ingrédients recalculent toutes les quantités. La recette d'origine ne change pas.
 - **Favorite** : le cœur la range dans vos favorites et sur la tuile de l'accueil.
 - **Partager** : l'avion en papier l'envoie à quelqu'un, même sans compte (voir [Partager une recette ou une bouteille](partage.md)).
