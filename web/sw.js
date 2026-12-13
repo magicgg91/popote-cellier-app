@@ -95,6 +95,7 @@ const SHELL = [
   "/js/recipe-tabs.js",
   "/js/public-invite.js",
   "/js/shopping.js",
+  "/js/stock-text.js",
   "/js/timers.js",
   "/js/views/accounts.js",
   "/js/views/admin-security.js",
@@ -383,7 +384,11 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(cacheFirst(request, SHELL_CACHE, Infinity));
     return;
   }
-  event.respondWith(networkFirst(request, SHELL_CACHE, url.pathname));
+  // Fichiers de l'application (scripts, styles, textes, guide) : leur cache suit la version
+  // (l'empreinte de web/), ils ne changent donc pas pour une version donnée. Le cache d'abord :
+  // plus d'aller-retour de revalidation à chaque ouverture. Une nouvelle version arrive avec
+  // un nouveau sw.js, qui reprend tout au serveur à l'installation.
+  event.respondWith(cacheFirst(request, SHELL_CACHE, Infinity));
 });
 
 // Réseau d'abord ; s'il échoue ou tarde, la copie gardée, si elle existe (sinon fallback).

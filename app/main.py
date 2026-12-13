@@ -40,6 +40,7 @@ SECURITY_HEADERS = {
 HSTS = "max-age=31536000"
 # Le service worker reçoit l'empreinte des pages à la place de cette ligne.
 SW_VERSION_LINE = 'const VERSION = "dev";'
+LONG_CACHE = ("/icons/", "/vendor/", "/guide/fr/images/", "/guide/en/images/")
 log = logging.getLogger("popote")
 # Ping des connexions à Listo : une première fois peu après le démarrage, puis toutes les heures.
 KEEP_ALIVE_FIRST = 60
@@ -226,9 +227,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.middleware("http")
     async def revalidate_pages(request: Request, call_next):
-        """Pages, scripts et styles : toujours revérifiés auprès du serveur (réponse 304 si rien n'a changé)."""
+        """Pages, scripts et styles : toujours revérifiés auprès du serveur (réponse 304 si rien
+        n'a changé) ; une fois l'application installée, le service worker les sert de son cache,
+        propre à chaque version. Icônes, images du guide et bibliothèques tierces changent
+        rarement : gardées un jour."""
         response = await call_next(request)
-        if not request.url.path.startswith("/api/") and "cache-control" not in response.headers:
+        path = request.url.path
+        if path.startswith("/api/") or "cache-control" in response.headers:
+            return response
+        if response.status_code == 200 and path.startswith(LONG_CACHE):
+            response.headers["Cache-Control"] = "public, max-age=86400"
+        else:
             response.headers["Cache-Control"] = "no-cache"
         return response
 
@@ -285,14 +294,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     # Service worker : ses caches portent l'empreinte des pages, donc une nouvelle
     # version remplace d'elle-même l'ancienne copie gardée sur les appareils.
-    worker = (WEB_DIR / "sw.js").read_text(encoding="utf-8")
-    if SW_VERSION_LINE not in worker:
-        raise RuntimeError(f"web/sw.js doit contenir : {SW_VERSION_LINE}")
-    worker = worker.replace(SW_VERSION_LINE, f'const VERSION = "{app.state.build}";')
+    def build_worker(version: str) -> str:
+        worker = (WEB_DIR / "sw.js").read_text(encoding="utf-8")
+        if SW_VERSION_LINE not in worker:
+            raise RuntimeError(f"web/sw.js doit contenir : {SW_VERSION_LINE}")
+        return worker.replace(SW_VERSION_LINE, f'const VERSION = "{version}";')
+
+    worker = build_worker(app.state.build)
 
     @app.get("/sw.js", include_in_schema=False)
     def service_worker() -> Response:
-        return Response(worker, media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+        # En développement (POPOTE_DEV_USER), l'empreinte est recalculée à chaque fois : un
+        # fichier modifié sans redémarrer le serveur arrive quand même dans le navigateur.
+        body = build_worker(web_version()) if settings.dev_user else worker
+        return Response(body, media_type="text/javascript", headers={"Cache-Control": "no-cache"})
 
     # Les pages statiques en dernier : l'API reste prioritaire.
     app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")

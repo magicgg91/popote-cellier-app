@@ -9,7 +9,7 @@ import { scaleIngredient } from "../quantities.js";
 import { loadMeta, sheet, todayIso } from "../recipe-ui.js";
 import { shoppingActions } from "../shopping.js";
 import { currentMoment, mondayOf, weekRange, whenText } from "./planning.js";
-import { quantityText } from "./stock.js";
+import { quantityText } from "../stock-text.js";
 
 const IN_STOCK_SHOWN = 3;
 const cap = (text) => text.charAt(0).toLocaleUpperCase() + text.slice(1);

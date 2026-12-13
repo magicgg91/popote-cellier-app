@@ -77,3 +77,32 @@ def test_pages_are_revalidated(client):
     for path in ("/", "/js/app.js", "/css/popote.css", "/i18n/fr.json"):
         assert client.get(path).headers["cache-control"] == "no-cache", path
     assert "cache-control" not in client.get("/api/health").headers
+    assert client.get("/icons/icon.svg").headers["cache-control"] == "public, max-age=86400"
+    assert client.get("/icons/absente.svg").headers["cache-control"] == "no-cache"
+
+
+def test_first_screen_modules_are_preloaded():
+    """Chaque module importé d'emblée par app.js (directement ou non) est annoncé par un
+    modulepreload ; les vues chargées à la demande n'y sont pas."""
+    import posixpath
+
+    seen, todo = [], ["/js/app.js"]
+    while todo:
+        current = todo.pop(0)
+        if current in seen:
+            continue
+        seen.append(current)
+        source = (WEB / current.lstrip("/")).read_text(encoding="utf-8")
+        for match in re.finditer(r'^import [^;]*?from "(\.[^"]+)";', source, re.M):
+            todo.append(posixpath.normpath(posixpath.join(posixpath.dirname(current), match.group(1))))
+    index = (WEB / "index.html").read_text(encoding="utf-8")
+    preloaded = set(re.findall(r'<link rel="modulepreload" href="([^"]+)">', index))
+    assert preloaded == set(seen[1:])
+    assert "/js/views/cellar.js" not in seen and "/js/views/stock.js" not in seen
+
+
+def test_light_dark_fallback_is_up_to_date():
+    from tests.css_fallback import CSS, block, current
+
+    css = CSS.read_text(encoding="utf-8")
+    assert current(css) == block(css), "Relancer : python -m tests.css_fallback"

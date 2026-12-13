@@ -8,7 +8,7 @@ import { getLocale, t, tn } from "../i18n.js";
 import { listoAvailable, listoButton } from "../listo.js";
 import { currentSubscription, disablePush, enablePush, pushSupport } from "../push.js";
 import { formatDay, todayIso } from "../recipe-ui.js";
-import { quantityText } from "./stock.js";
+import { quantityText } from "../stock-text.js";
 import { section, settingsHead } from "./settings.js";
 
 const KIND_ICONS = { stock_low: "basket", use_by: "clock", cellar_drink: "wine", cellar_opened: "bottle", listo_waiting: "send", meal_news: "users", meal_reminder: "calendar" };

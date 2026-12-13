@@ -6,12 +6,15 @@ import {
 import { field } from "../auth-ui.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { selectBox } from "../components.js";
-import { getLocale, pluralForm, t, tn } from "../i18n.js";
-import { confirmAction, formatDay, sheet, todayIso } from "../recipe-ui.js";
+import { t, tn } from "../i18n.js";
+import { confirmAction, sheet, todayIso } from "../recipe-ui.js";
 import { cameraAvailable, startScanner, validBarcode } from "../scanner.js";
 import { shoppingActions } from "../shopping.js";
 import { listoAvailable, listoButton } from "../listo.js";
 import { wasQueued } from "../offline.js";
+import { dayText, number, quantityText, unitText } from "../stock-text.js";
+
+export { dayText, quantityText, unitText };
 
 const FILTERS = ["all", "soon", "below", "usual"];
 const SHOPPING_FILTERS = ["below", "usual"];
@@ -22,29 +25,10 @@ function toRebuy(product) {
   return quantityText(product.threshold - product.quantity, product.unit);
 }
 
-// --- Textes communs
-
-const numberFormats = new Map();
-const number = (value) => {
-  if (!numberFormats.has(getLocale())) numberFormats.set(getLocale(), new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 2 }));
-  return numberFormats.get(getLocale()).format(value);
-};
-
-export function unitText(unit, value) {
-  if (!unit) return "";
-  return t(pluralForm(value) === "one" ? `unit.${unit}` : `unit.${unit}.other`);
-}
-
-export function quantityText(value, unit) {
-  return [number(value), unitText(unit, value)].filter(Boolean).join(" ");
-}
-
 function parseNumber(text) {
   const value = Number(String(text).trim().replace(",", "."));
   return String(text).trim() && Number.isFinite(value) ? value : null;
 }
-
-export const dayText = (iso) => formatDay(iso, { day: "numeric", month: "short", year: iso.slice(0, 4) === todayIso().slice(0, 4) ? undefined : "numeric" });
 
 function errorText(error) {
   const code = error instanceof ApiError ? error.detail?.code : null;

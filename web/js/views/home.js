@@ -6,7 +6,7 @@ import { getLocale, t, tn } from "../i18n.js";
 import { listoAvailable } from "../listo.js";
 import { formatMinutes } from "../quantities.js";
 import { formatDay, loadMeta, recipePhoto, servingsText, todayIso } from "../recipe-ui.js";
-import { dayText, quantityText } from "./stock.js";
+import { dayText, quantityText } from "../stock-text.js";
 import { itemDot, itemTitle, number, typeText, windowBadge } from "../cellar-ui.js";
 
 export const TILE_ICONS = {

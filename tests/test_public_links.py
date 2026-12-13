@@ -175,6 +175,8 @@ def test_share_a_bottle(logged_client):
     assert "Highland d&#x27;essai" in html and "Distillerie Inventée" in html and "Fruits secs" in html and "Single malt" in html
     assert "12 ans" in html and "46 %" in html
     # Jamais : prix, emplacement, foyer ; ni les champs venus d'un site dont on ne peut pas republier le texte.
+    # Le jeton du lien (au hasard) est ôté avant : il pourrait contenir « 87 ».
+    html = html.replace(token_of(link), "")
     for hidden in ("87", "Casier secret", "Chez nous", "Texte d&#x27;un site marchand", "boutique.exemple.org"):
         assert hidden not in html, hidden
 

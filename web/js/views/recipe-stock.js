@@ -11,7 +11,7 @@ import { getLocale, t } from "../i18n.js";
 import { scaleIngredient } from "../quantities.js";
 import { formatDay, loadMeta, servingsText, sheet, todayIso } from "../recipe-ui.js";
 import { shoppingActions } from "../shopping.js";
-import { quantityText, unitText } from "./stock.js";
+import { quantityText, unitText } from "../stock-text.js";
 
 const servingsOf = (query) => {
   const asked = Number(query.get("personnes"));
