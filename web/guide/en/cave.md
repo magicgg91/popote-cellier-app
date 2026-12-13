@@ -27,7 +27,7 @@ On a computer, the “Add a bottle” button is at the top of the page, the filt
 
 ![The cellar on a computer](images/cave-ordinateur.webp)
 
-The **gear** at the top right of each table picks the columns for that bottle type: tick or untick them and the table follows at once. A wine can show its vintage, colour, appellation and window; a whisky or rum, its category and age; all of them, the household rating, your rating, the place of purchase and the place. Columns always keep the same order, and “Default columns” goes back to the start. The choice applies to your account, on all your devices.
+The **gear** at the top right of each table opens a small window to pick the columns for that bottle type: tick or untick them and the table follows at once. A wine can show its vintage, colour, appellation and window; a whisky or rum, its category and age; all of them, the household rating, your rating, the place of purchase and the place. Columns always keep the same order, and “Default columns” goes back to the start. The choice applies to your account, on all your devices.
 
 ![Choosing a type's columns](images/cave-colonnes.webp)
 
