@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import logging
 import sqlite3
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 log = logging.getLogger("popote.audit")
 KEEP_DAYS = 365
@@ -42,7 +42,7 @@ def record(
         "INSERT INTO audit_log (action, actor_id, target_id, ip, detail) VALUES (?, ?, ?, ?, ?)",
         (action, actor, target, (ip or "")[:64], detail),
     )
-    limit = (datetime.now(timezone.utc) - timedelta(days=KEEP_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    limit = (datetime.now(UTC) - timedelta(days=KEEP_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
     conn.execute("DELETE FROM audit_log WHERE at < ?", (limit,))
     log.info("audit %s actor=%s target=%s ip=%s %s", action, actor, target, ip, detail)
 

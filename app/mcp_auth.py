@@ -13,9 +13,9 @@ ou que son « époque » change (mot de passe changé, par exemple).
 from __future__ import annotations
 
 import base64
-import logging
 import hashlib
 import json
+import logging
 import secrets
 import sqlite3
 from datetime import UTC, datetime, timedelta
@@ -168,7 +168,7 @@ def register(conn: sqlite3.Connection, sites: tuple[str, ...], data: dict) -> di
         "client_id": client_id,
         "client_name": name,
         "redirect_uris": uris,
-        "token_endpoint_auth_method": "none",
+        "token_endpoint_auth_method": "none",  # nosec B105  # méthode d'authentification OAuth
         "grant_types": ["authorization_code", "refresh_token"],
         "response_types": ["code"],
     }
@@ -332,7 +332,7 @@ def _issue(conn: sqlite3.Connection, connection_id: int) -> dict:
         ],
     )
     conn.execute("DELETE FROM mcp_tokens WHERE connection_id = ? AND expires_at < ?", (connection_id, _iso(now)))
-    return {"access_token": access, "token_type": "Bearer", "expires_in": ACCESS_SECONDS, "refresh_token": refresh}
+    return {"access_token": access, "token_type": "Bearer", "expires_in": ACCESS_SECONDS, "refresh_token": refresh}  # nosec B105  # type de jeton OAuth
 
 
 def _token(conn: sqlite3.Connection, value: str, kind: str) -> sqlite3.Row | None:

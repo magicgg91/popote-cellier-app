@@ -19,7 +19,7 @@ def home(tmp_path):
     households.request_join(conn, hid, basile)
     households.accept(conn, hid, alix, basile, {"stock": "read", "cellar": "none"})
     stock.ensure_locations(conn, hid)
-    loc = {l["name"]: l["id"] for l in stock.locations(conn, hid)}
+    loc = {place["name"]: place["id"] for place in stock.locations(conn, hid)}
     add = lambda name, unit="", lots=(), **more: stock.create_product(conn, alix, hid, {"name": name, "unit": unit, **more}, list(lots))
     ids = {
         "eggs": add("Œufs", lots=[{"quantity": 10}], location_id=loc["Frigo"]),

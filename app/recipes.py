@@ -4,10 +4,9 @@
 from __future__ import annotations
 
 import logging
-
 import re
 import sqlite3
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from . import cooking, provenance
 from .units import fold
@@ -20,7 +19,7 @@ log = logging.getLogger("popote.recipes")
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _like(word: str) -> str:

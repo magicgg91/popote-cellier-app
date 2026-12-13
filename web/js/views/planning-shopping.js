@@ -2,7 +2,7 @@
 // module Stock est actif et que la personne y a accès, sinon la liste brute à décocher.
 // Le même écran sert aux courses d'un repas partagé (les recettes que nous y apportons).
 // Rien n'est retiré du stock : on prévoit seulement.
-import { ApiError, forgetIngredient, getMealShopping, getPlanningShopping, rememberIngredient } from "../api.js";
+import { forgetIngredient, getMealShopping, getPlanningShopping, rememberIngredient } from "../api.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t, tn } from "../i18n.js";
 import { scaleIngredient } from "../quantities.js";
@@ -10,17 +10,15 @@ import { loadMeta, sheet, todayIso } from "../recipe-ui.js";
 import { shoppingActions } from "../shopping.js";
 import { currentMoment, mondayOf, weekRange, whenText } from "./planning.js";
 import { quantityText } from "../stock-text.js";
+import { apiErrorText } from "../errors.js";
+
+const errorText = (error) => apiErrorText(error, "stock");
 
 const IN_STOCK_SHOWN = 3;
 const cap = (text) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
 const enabled = (profile, id) => profile.modules.some((module) => module.id === id && module.enabled);
 // Quantité dans l'unité de la recette (« 20 cl », « 3 »).
 const recipeAmount = (quantity, unit) => (quantity == null ? "" : scaleIngredient({ quantity, quantity_max: null, unit }, 1).text);
-
-function errorText(error) {
-  const code = error instanceof ApiError ? error.detail?.code : null;
-  return code && t(`stock.error.${code}`) !== `stock.error.${code}` ? t(`stock.error.${code}`) : t("error.server");
-}
 
 // Quantité d'une ligne : dans l'unité du produit si elle est suivie, sinon celle de la recette.
 function amountOf(item, value) {

@@ -84,7 +84,7 @@ export function recipeWinesCard(recipeId, { toast }) {
 
 // Feuille « Familles de plat » : celles déduites de la recette, à corriger d'un appui.
 // Revenir exactement aux familles déduites les laisse suivre la recette.
-export async function familiesSheet(recipeId, { toast, onSaved }) {
+async function familiesSheet(recipeId, { toast, onSaved }) {
   let data;
   try {
     data = await getRecipeFamilies(recipeId);

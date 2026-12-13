@@ -15,7 +15,37 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import __version__, netguard, api, api_account, api_admin, api_cellar, api_export, api_home, api_households, api_import, api_links, api_listo, api_mcp, api_meals, api_notifications, api_offline, api_planning, api_recipes, api_restore, api_stats, api_stock, auth, changelog, keys, listo, meals, notifications, photos, vision
+from . import (
+    __version__,
+    api,
+    api_account,
+    api_admin,
+    api_cellar,
+    api_export,
+    api_home,
+    api_households,
+    api_import,
+    api_links,
+    api_listo,
+    api_mcp,
+    api_meals,
+    api_notifications,
+    api_offline,
+    api_planning,
+    api_recipes,
+    api_restore,
+    api_stats,
+    api_stock,
+    auth,
+    changelog,
+    keys,
+    listo,
+    meals,
+    netguard,
+    notifications,
+    photos,
+    vision,
+)
 from .config import Settings
 from .db import connect, get_db, migrate
 from .limiter import Limiter, Throttle

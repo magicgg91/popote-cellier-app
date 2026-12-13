@@ -352,7 +352,7 @@ def uses(conn: sqlite3.Connection, user_id: int, item_id: int, today: date, limi
             # Cette fiche compte comme là (si elle a une bouteille), même si une autre est proposée.
             present = bool(found.bottles.get(item_id))
             missing = [
-                e["name"] for e, ing in zip(evaluated, ingredients)
+                e["name"] for e, ing in zip(evaluated, ingredients, strict=True)
                 if (ing is used and not present) or (ing is not used and e["status"] in ("missing", "partial"))
             ]
         result.append({

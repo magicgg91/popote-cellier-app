@@ -7,10 +7,13 @@ import { choiceList, fold, MODULE_ICONS } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { getLocale, t, tn } from "../i18n.js";
 import { confirmAction, formatDay, sheet } from "../recipe-ui.js";
+import { apiErrorText } from "../errors.js";
+
+const errorText = (error) => apiErrorText(error, "assistants", { fallback: "error.save" });
 
 // Après une connexion, on revient sur la page demandée : l'écran « Autoriser » d'un assistant,
 // ou la page en cours quand la session a expiré (app.js lit cette clé).
-export const NEXT_KEY = "popote.next";
+const NEXT_KEY = "popote.next";
 
 export function rememberNext(hash) {
   if (!/^#\/[A-Za-z0-9_\/?=&%.-]+$/.test(hash) || /^#\/(connexion|deconnecte)\b/.test(hash)) return;
@@ -79,12 +82,6 @@ function moduleRows(modules, chosen, onChange) {
   });
 }
 
-const ERRORS = ["credentials", "code_invalid", "blocked", "expired", "reauthenticate", "modules_invalid", "assistants_forbidden"];
-
-function errorText(error) {
-  const code = error instanceof ApiError ? error.detail?.code : null;
-  return t(ERRORS.includes(code) ? `assistants.error.${code}` : "error.save");
-}
 
 function infoRow(label, value) {
   return h("div", { class: "row" }, h("span", { class: "row__main row__main--col" }, h("span", { class: "muted small" }, label), h("span", { class: "row__title" }, value)));

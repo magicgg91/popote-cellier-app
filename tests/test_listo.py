@@ -13,7 +13,7 @@ import json
 import logging
 import secrets
 import threading
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from urllib.parse import parse_qs, urlsplit
 
 import httpx
@@ -245,7 +245,7 @@ def connected(conn, sealer, fake, user_id, scope=None):
 
 
 def move_clock(monkeypatch, delta):
-    moment = datetime.now(timezone.utc) + delta
+    moment = datetime.now(UTC) + delta
     monkeypatch.setattr(listo, "now", lambda: moment)
 
 

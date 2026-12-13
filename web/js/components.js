@@ -8,7 +8,7 @@ export const THEMES = [
   { id: "dark", icon: "moon" },
   { id: "auto", icon: "auto" },
 ];
-export const ACCENTS = ["terracotta", "olive", "blue", "plum", "fir", "graphite"];
+const ACCENTS = ["terracotta", "olive", "blue", "plum", "fir", "graphite"];
 export const MODULE_ICONS = { recipes: "book", stock: "basket", cellar: "wine", planning: "calendar", meals: "users", assistants: "sparkle" };
 
 // Bloc repliable : l'en-tête (icône, nom, état sur une ligne) reste, le contenu se redessine
@@ -136,7 +136,7 @@ function pickerFormat(options) {
   return pickerFormats.get(key);
 }
 
-export function pickerText(type, value, now = new Date()) {
+function pickerText(type, value, now = new Date()) {
   const [a, b, c] = value.split(/[-:]/).map(Number);
   if (type === "time") {
     const time = new Date(2000, 0, 1, a, b);

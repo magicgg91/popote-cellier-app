@@ -6,7 +6,6 @@ import json
 import zipfile
 
 import httpx
-
 from PIL import Image
 
 from app import importer, openfoodfacts, vision
@@ -247,7 +246,6 @@ def test_grapeminds_key_routes(logged_client, monkeypatch):
 
 def test_lmdw_route(logged_client, monkeypatch):
     from app import lmdw
-
     from tests.test_lmdw import PORT_CHARLOTTE, URL
 
     c = logged_client
@@ -303,7 +301,6 @@ def test_lmdw_search_routes(logged_client, monkeypatch):
 def test_lmdw_link_after_search(logged_client, monkeypatch):
     """Bouteille saisie à la main : la fiche choisie après une recherche est relue, puis reliée."""
     from app import lmdw
-
     from tests.test_lmdw import PORT_CHARLOTTE, URL
 
     c = logged_client
@@ -327,7 +324,6 @@ def test_lmdw_link_after_search(logged_client, monkeypatch):
 
 def test_lmdw_photo_kept(logged_client, monkeypatch):
     from app import lmdw
-
     from tests.test_lmdw import PORT_CHARLOTTE, URL
 
     c = logged_client
@@ -341,7 +337,6 @@ def test_lmdw_photo_kept(logged_client, monkeypatch):
 def test_lmdw_update(logged_client, monkeypatch):
     """Mise à jour d'une fiche depuis le site : champs qui diffèrent, état de chacun, application choisie."""
     from app import lmdw
-
     from tests.test_lmdw import PORT_CHARLOTTE, URL
 
     c = logged_client

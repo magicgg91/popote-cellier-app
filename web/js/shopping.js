@@ -6,14 +6,14 @@ import { t } from "./i18n.js";
 import { listoAvailable, listoButton } from "./listo.js";
 
 export const lower = (name) => name.charAt(0).toLocaleLowerCase() + name.slice(1);
-export const upper = (name) => name.charAt(0).toLocaleUpperCase() + name.slice(1);
+const upper = (name) => name.charAt(0).toLocaleUpperCase() + name.slice(1);
 
 // Une ligne : le nom, puis la quantité si elle est connue.
-export function shoppingLine(name, amount) {
+function shoppingLine(name, amount) {
   return [lower(name), amount].filter(Boolean).join(" ");
 }
 
-export function shoppingText(lines) {
+function shoppingText(lines) {
   return lines.filter(Boolean).join(" ; ");
 }
 

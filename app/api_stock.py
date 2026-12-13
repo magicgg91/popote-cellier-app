@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -75,7 +75,7 @@ def _day(day: str | None) -> date:
             return date.fromisoformat(day)
         except ValueError:
             refuse("date_invalid", 422)
-    return datetime.now(timezone.utc).date()
+    return datetime.now(UTC).date()
 
 
 def _product_fields(body: ProductIn) -> dict:

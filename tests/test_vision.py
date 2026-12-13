@@ -217,8 +217,8 @@ def test_check(conn, monkeypatch):
 
 
 def settings_path():
-    from pathlib import Path
     import tempfile
+    from pathlib import Path
 
     return make_settings(Path(tempfile.mkdtemp()))
 
@@ -460,8 +460,9 @@ def test_house_gets_a_smaller_photo(conn, tmp_path, calls):
 
 
 def test_ask_claude_request(monkeypatch):
-    import anthropic
     from types import SimpleNamespace
+
+    import anthropic
 
     sent = {}
 

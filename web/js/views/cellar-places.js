@@ -10,7 +10,7 @@ import { segmentedChoice } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
 import { confirmAction, sheet, todayIso } from "../recipe-ui.js";
-import { bottleBody, savedView, saveView } from "./cellar.js";
+import { bottleBody, savedView, saveView } from "./cellar-common.js";
 
 const KINDS = ["grid", "shelf", "box"];
 

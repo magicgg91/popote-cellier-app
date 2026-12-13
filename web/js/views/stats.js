@@ -6,8 +6,8 @@ import { itemTitle, number, typeText } from "../cellar-ui.js";
 import { segmentedChoice } from "../components.js";
 import { h, icon } from "../dom.js";
 import { t, tn } from "../i18n.js";
-import { formatDay, todayIso } from "../recipe-ui.js";
-import { householdButton } from "./cellar.js";
+import { formatDay, starIcons, todayIso } from "../recipe-ui.js";
+import { householdButton } from "./cellar-common.js";
 
 const PERIODS = ["3m", "12m", "all"];
 const GROUPS = ["red", "sparkling", "white", "rose", "spirits", "other"];
@@ -191,11 +191,7 @@ function countEnd(count, text) {
 }
 
 function stars(value) {
-  return h("span", { class: "stats-stars", role: "img", "aria-label": t("stats.rating.aria", { value: number(value) }) },
-    [1, 2, 3, 4, 5].map((n) => {
-      const fill = Math.max(0, Math.min(1, value - (n - 1)));
-      return h("span", { class: "star", style: `--fill: ${fill * 100}%` }, icon("star", "star__empty"), h("span", { class: "star__full" }, icon("star")));
-    }));
+  return h("span", { class: "stats-stars", role: "img", "aria-label": t("stats.rating.aria", { value: number(value) }) }, starIcons(value));
 }
 
 // --- Cave

@@ -1,8 +1,7 @@
 """Scan : code-barres, lecture sur Open Food Facts, provenance. Données et codes inventés."""
 
 import io
-import json
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 import httpx
 import pytest
@@ -157,7 +156,7 @@ def test_stock_photos_are_kept(conn, tmp_path):
     kept = photos.store(conn, tmp_path, png(), alix)["id"]
     lost = photos.store(conn, tmp_path, png(), alix)["id"]
     stock.create_product(conn, alix, home, {"name": "Confiture", "photo_id": kept}, [])
-    later = datetime.now(timezone.utc) + timedelta(days=30)
+    later = datetime.now(UTC) + timedelta(days=30)
     assert photos.collect_garbage(conn, tmp_path, later) == [lost]
     with pytest.raises(StockError) as error:
         stock.create_product(conn, alix, home, {"name": "Thé", "photo_id": lost}, [])

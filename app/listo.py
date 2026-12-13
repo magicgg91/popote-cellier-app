@@ -22,7 +22,7 @@ import re
 import secrets
 import sqlite3
 import threading
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from urllib.parse import urlencode, urlsplit
 
 import httpx
@@ -82,7 +82,7 @@ class ListoError(Exception):
 
 
 def now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _iso(moment: datetime) -> str:
@@ -90,7 +90,7 @@ def _iso(moment: datetime) -> str:
 
 
 def _moment(text: str) -> datetime:
-    return datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    return datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
 
 
 def _b64(raw: bytes) -> str:
@@ -235,7 +235,7 @@ def _register(meta: dict, redirect_uri: str) -> str:
         "redirect_uris": [redirect_uri],
         "grant_types": ["authorization_code", "refresh_token"],
         "response_types": ["code"],
-        "token_endpoint_auth_method": "none",
+        "token_endpoint_auth_method": "none",  # nosec B105  # méthode d'authentification OAuth
     }
     try:
         with _client() as client:
@@ -848,7 +848,7 @@ def _replay(conn: sqlite3.Connection, sealer: Sealer, user_id: int, items: list[
         return keep, 0
     results = send(conn, sealer, user_id, ready)["results"]
     gone = 0
-    for item, result in zip(ready, results):
+    for item, result in zip(ready, results, strict=False):
         code = result.get("code") if result["status"] == "error" else None
         if code in CONNECTION_ERRORS:
             keep.append(item)

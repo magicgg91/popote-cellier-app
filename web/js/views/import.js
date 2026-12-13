@@ -5,7 +5,7 @@ import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
 import { scanPanel } from "./import-scan.js";
 
-export const DRAFT_KEY = "popote.import.draft";
+const DRAFT_KEY = "popote.import.draft";
 const TAB_KEY = "popote.import.tab";
 const ERROR_CODES = [
   "address", "private", "unknown_host", "refused", "http", "too_big", "timeout", "unreachable",
@@ -19,7 +19,7 @@ const ERROR_CODES = [
 const TABS = ["url", "text", "photo"];
 
 // Brouillon gardé le temps de la relecture (onglet en cours seulement).
-export function storeDraft(draft) {
+function storeDraft(draft) {
   try {
     sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
     return true;
@@ -45,7 +45,7 @@ export function clearDraft() {
 }
 
 // Premier lien http(s) d'un texte partagé (« Regardez cette recette https://… »).
-export function firstLink(text) {
+function firstLink(text) {
   return (text ?? "").match(/https?:\/\/[^\s<>"]+/i)?.[0] ?? "";
 }
 

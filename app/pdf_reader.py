@@ -70,7 +70,7 @@ def _page_image(page) -> bytes | None:
             with warnings.catch_warnings():
                 warnings.simplefilter("error", Image.DecompressionBombWarning)
                 image = found.image
-        except Exception:  # image dans un format que Pillow ne lit pas : on passe
+        except Exception:  # nosec B112  # image dans un format que Pillow ne lit pas, on passe
             continue
         if image is not None and (best is None or image.width * image.height > best.width * best.height):
             best = image

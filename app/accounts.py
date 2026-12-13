@@ -17,7 +17,7 @@ from __future__ import annotations
 import re
 import sqlite3
 from contextlib import contextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from . import changelog, passwords
 
@@ -296,7 +296,7 @@ def resolve_oidc(conn: sqlite3.Connection, sub: str, username: str, display_name
 
 
 def _request(conn: sqlite3.Connection, sub: str, username: str, display_name: str) -> str:
-    limit = (datetime.now(timezone.utc) - timedelta(days=REFUSED_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    limit = (datetime.now(UTC) - timedelta(days=REFUSED_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
     conn.execute("DELETE FROM account_requests WHERE status = 'refused' AND refused_at < ?", (limit,))
     existing = conn.execute("SELECT status FROM account_requests WHERE oidc_sub = ?", (sub,)).fetchone()
     if existing:

@@ -41,7 +41,7 @@ class OidcClient:
 
     def __init__(self, settings: Settings):
         self.settings = settings
-        self._secret = ""
+        self._secret = ""  # nosec B105  # pas encore lu
         self._oauth: OAuth | None = None
 
     def get(self, conn, sealer) -> OAuth | None:
@@ -61,7 +61,7 @@ class OidcClient:
                 client_kwargs={
                     "scope": "openid profile",
                     "code_challenge_method": "S256",
-                    "token_endpoint_auth_method": "client_secret_basic",
+                    "token_endpoint_auth_method": "client_secret_basic",  # nosec B105  # méthode d'authentification OAuth
                 },
             )
             self._oauth, self._secret = oauth, secret

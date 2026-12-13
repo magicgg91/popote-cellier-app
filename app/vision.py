@@ -36,7 +36,7 @@ import json
 import logging
 import sqlite3
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from urllib.parse import urlsplit
 
 import httpx
@@ -352,7 +352,7 @@ def check_house(conn: sqlite3.Connection, settings: Settings) -> dict:
     except (ValueError, AttributeError, TypeError) as error:
         log.warning("Ollama %s : liste des modèles illisible (%s)", current["url"], _cause(error))
         raise VisionError("vision_local_unreadable") from error
-    _put_setting(conn, "ollama_checked_at", datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    _put_setting(conn, "ollama_checked_at", datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"))
     wanted = current["model"]
     # Ollama lit un nom sans étiquette comme « :latest » : « qwen3-vl » ne désigne pas « qwen3-vl:8b ».
     found = (wanted if ":" in wanted else f"{wanted}:latest") in names
@@ -374,7 +374,7 @@ def check_house(conn: sqlite3.Connection, settings: Settings) -> dict:
 
 
 def _month(now: datetime | None = None) -> str:
-    return (now or datetime.now(timezone.utc)).strftime("%Y-%m")
+    return (now or datetime.now(UTC)).strftime("%Y-%m")
 
 
 def _context(user_id: int) -> str:

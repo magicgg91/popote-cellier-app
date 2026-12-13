@@ -8,3 +8,28 @@ requires-python = ">=3.12"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+
+[tool.ruff]
+# Lignes longues acceptées (le code existant en a beaucoup) : 160 au plus.
+line-length = 160
+target-version = "py312"
+
+[tool.ruff.lint]
+# Erreurs (E, F), pièges courants (B), imports triés (I), modernisations sûres (UP).
+select = ["E", "F", "W", "B", "I", "UP"]
+ignore = [
+    "E501",  # longueur : vérifiée à la relecture plutôt qu'imposée ligne à ligne
+    "B008",  # Depends(...) en valeur par défaut : la façon de faire de FastAPI
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests : lambda appelée dans la même itération (B023), fixtures pytest importées puis
+# reçues en paramètre (F811), lambda nommée pour abréger (E731), pytest.raises(Exception)
+# là où seul l'échec compte (B017).
+"tests/*" = ["B011", "B017", "B023", "E731", "F811"]
+
+[tool.bandit]
+exclude_dirs = ["tests"]
+# B608 : requêtes SQL composées. Toutes ont été relues (audit du 13/12/2026) : les noms de
+# colonnes et de tables viennent de listes fermées, les valeurs passent toujours en paramètres.
+skips = ["B608"]

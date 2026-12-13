@@ -10,7 +10,7 @@ import { confirmAction, formatDay } from "../recipe-ui.js";
 
 const RETURNS = ["connected", "denied", "session", "expired", "read_only", "failed", "unreachable"];
 
-export const LISTO_SETTINGS = "#/reglages/connexions?listo";
+const LISTO_SETTINGS = "#/reglages/connexions?listo";
 
 const errorOf = (error) => (error instanceof ApiError && error.detail && typeof error.detail === "object" ? error.detail : {});
 

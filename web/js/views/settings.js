@@ -7,7 +7,7 @@ import { getLocale, t, tn } from "../i18n.js";
 import { accentPicker, moduleSwitch, MODULE_ICONS, segmentedChoice, THEMES, themePicker } from "../components.js";
 
 // Pastille « nouveautés à lire » : décorative, le texte voisin le dit.
-export const newDot = () => h("span", { class: "dot-new", "aria-hidden": "true" });
+const newDot = () => h("span", { class: "dot-new", "aria-hidden": "true" });
 
 export function linkRow(href, iconName, title, hint, extra = null) {
   return h(

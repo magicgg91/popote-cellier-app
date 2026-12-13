@@ -8,7 +8,7 @@ from app import keys
 from app.db import connect, migrate
 from app.main import create_app
 from app.sealing import Sealer
-from tests.conftest import BrowserClient, TEST_SECRET_KEY, make_settings
+from tests.conftest import TEST_SECRET_KEY, BrowserClient, make_settings
 
 PROD = {"POPOTE_DEV_USER": None, "POPOTE_PUBLIC_URL": "http://testserver"}
 

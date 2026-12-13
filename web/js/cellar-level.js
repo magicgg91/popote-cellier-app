@@ -7,7 +7,7 @@ import { t } from "./i18n.js";
 import { wasQueued } from "./offline.js";
 import { sheet, todayIso } from "./recipe-ui.js";
 
-export const LEVEL_CHOICES = [4, 3, 2, 1];
+const LEVEL_CHOICES = [4, 3, 2, 1];
 
 // Boutons radio du niveau ; save(level) enregistre et dit si c'est fait. onPicked suit un
 // choix enregistré, ou le niveau actuel touché de nouveau.

@@ -19,11 +19,12 @@ from __future__ import annotations
 import json
 import sqlite3
 import zipfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import BinaryIO
 
-from . import __version__, cellar, households, meals as shared_meals, photos, planning, provenance, stock, users
+from . import __version__, cellar, households, photos, planning, provenance, stock, users
+from . import meals as shared_meals
 
 FORMAT = "popote-cellier-export"
 # 2 : les tuiles de l'accueil ont une largeur (half, full) et un contenu au lieu d'une taille.
@@ -31,7 +32,7 @@ VERSION = 2
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _rating(value: int | None) -> float | None:

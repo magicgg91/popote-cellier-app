@@ -18,7 +18,7 @@ const isoDay = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).pa
 const daysBetween = (from, to) => Math.round((new Date(`${to}T12:00:00`) - new Date(`${from}T12:00:00`)) / DAY_MS);
 
 // Même phrase que le résumé du téléphone (app/notifications.py, fonction text).
-export function notificationText(item, today = todayIso()) {
+function notificationText(item, today = todayIso()) {
   const { kind, params } = item;
   const name = params.name ?? "";
   if (kind === "stock_low") return t("notif.stock_low", { name });

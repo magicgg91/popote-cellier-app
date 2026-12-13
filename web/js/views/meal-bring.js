@@ -2,13 +2,16 @@
 // « J'apporte » avec ses raccourcis (recette du livre, bouteille de la cave), et « Ce qu'il
 // faut » dans le formulaire du repas. Aucun apport n'est mis en évidence : seul le compteur
 // dit qu'il y en a en plus.
-import { addMealContribution, ApiError, getCellar, listRecipes, removeMealContribution, updateMealContribution } from "../api.js";
+import { addMealContribution, getCellar, listRecipes, removeMealContribution, updateMealContribution } from "../api.js";
 import { segmentedChoice } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t, tn } from "../i18n.js";
 import { confirmAction, sheet } from "../recipe-ui.js";
+import { apiErrorText } from "../errors.js";
 
-export const NEED_KINDS = ["aperitif", "starter", "main", "dessert", "drinks"];
+const errorText = (error) => apiErrorText(error, "meals");
+
+const NEED_KINDS = ["aperitif", "starter", "main", "dessert", "drinks"];
 const NEEDS_MAX = 12;
 const WANTED_MAX = 20;
 const FOR_MAX = 100;
@@ -16,14 +19,7 @@ const BOTTLES_MAX = 24;
 const ORIGINS = ["made", "bought", "any"];
 const enabled = (profile, id) => profile.modules.some((module) => module.id === id && module.enabled);
 
-function errorText(error) {
-  if (error instanceof TypeError) return t("offline.unavailable");
-  const code = error instanceof ApiError ? error.detail?.code : null;
-  const key = `meals.error.${code}`;
-  return code && t(key) !== key ? t(key) : t("error.server");
-}
-
-export const needName = (need) => (!need ? t("meals.need.other") : need.kind === "custom" ? need.label : t(`meals.need.kind.${need.kind}`));
+const needName = (need) => (!need ? t("meals.need.other") : need.kind === "custom" ? need.label : t(`meals.need.kind.${need.kind}`));
 
 // « 1 dessert, 1 boisson ».
 export function missingList(missing) {
@@ -33,7 +29,7 @@ export function missingList(missing) {
 }
 
 // « 1 / 2 », « 3 / 2 · 1 en plus » ; rien sans compteur.
-export function counterText(need) {
+function counterText(need) {
   if (!need.wanted) return "";
   const text = `${need.count} / ${need.wanted}`;
   return need.extra ? `${text} · ${t("meals.need.extra", { n: need.extra })}` : text;
@@ -169,7 +165,7 @@ function countStepper({ value, min, max, text, less, more, onChange }) {
   return h("div", { class: "stepper stepper--sm", role: "group" }, minus, label, plus);
 }
 
-export function bringSheet({ meal, profile, today, toast, reload, contribution = null }) {
+function bringSheet({ meal, profile, today, toast, reload, contribution = null }) {
   const editing = Boolean(contribution);
   const coming = (meal.counts.yes_people || 0) + (meal.counts.maybe_people || 0);
   const state = {

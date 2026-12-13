@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Response
@@ -90,7 +90,7 @@ def _date(value: str | None) -> date:
             return date.fromisoformat(value)
         except ValueError:
             refuse("date_invalid", 422)
-    return datetime.now(timezone.utc).date()
+    return datetime.now(UTC).date()
 
 
 @router.get("")

@@ -115,7 +115,7 @@ def send(body: SendIn, request: Request, user_id: int = Depends(current_user_id)
             if body.queue and error.code in listo.OUTBOX_ERRORS:
                 return {"results": [], "queued": listo.enqueue(conn, user_id, items)}
             raise
-        waiting = [item for item, r in zip(items, result["results"]) if r["status"] == "error" and r.get("code") in listo.OUTBOX_ERRORS]
+        waiting = [item for item, r in zip(items, result["results"], strict=False) if r["status"] == "error" and r.get("code") in listo.OUTBOX_ERRORS]
         if body.queue and waiting:
             result["queued"] = listo.enqueue(conn, user_id, waiting)
         return result

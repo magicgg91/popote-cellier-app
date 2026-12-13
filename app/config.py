@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 # Anciens fichiers de secrets, repris en base au démarrage puis supprimés (app/keys.py).
-OIDC_SECRET_FILE = "oidc-client-secret"
+OIDC_SECRET_FILE = "oidc-client-secret"  # nosec B105  # nom du fichier, pas un secret
 LEGACY_SESSION_FILE = "session.key"
 LEGACY_MASTER_FILE = "secret.key"
 # Clé fixe du mode développement seulement (refusé avec POPOTE_PUBLIC_URL).
@@ -28,11 +28,11 @@ RENAMED = {
     "LOG_LEVEL": "POPOTE_LOG_LEVEL",
     "OIDC_ISSUER": "POPOTE_OIDC_ISSUER",
     "OIDC_CLIENT_ID": "POPOTE_OIDC_CLIENT_ID",
-    "OIDC_CLIENT_SECRET": "Administration › Réglages",
+    "OIDC_CLIENT_SECRET": "Administration › Réglages",  # nosec B105  # où régler la valeur, pas un secret
     "OIDC_SCOPES": None,
     "OIDC_ADMIN_GROUP": None,
     "OIDC_ALLOWED_GROUPS": None,
-    "SESSION_SECRET": None,
+    "SESSION_SECRET": None,  # nosec B105  # variable sans valeur par défaut
     "AUTH_DEV_USER": "POPOTE_DEV_USER",
 }
 
@@ -84,7 +84,7 @@ class Settings:
         return self.session_days * 24 * 60 * 60
 
     @classmethod
-    def from_env(cls, env: dict[str, str] | None = None) -> "Settings":
+    def from_env(cls, env: dict[str, str] | None = None) -> Settings:
         env = os.environ if env is None else env
         invalid = []
         days = env.get("POPOTE_SESSION_DAYS", "30").strip() or "30"

@@ -1,7 +1,7 @@
 // Mon compte › Mot de passe (et fournisseur OIDC) ; Mon compte › Double authentification.
 import { changePassword, getAccount, oidcLink, totpDisable, totpEnable, totpRecovery, totpSetup } from "../api.js";
 import { field, passwordProps, recoveryCodes, submitter } from "../auth-ui.js";
-import { h, icon, replaceChildren } from "../dom.js";
+import { h, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
 import { settingsHead } from "./settings.js";
 

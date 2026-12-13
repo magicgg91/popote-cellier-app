@@ -1,14 +1,17 @@
 // Administration › Réglages › Restaurer depuis une archive : choix de l'archive, aperçu,
 // confirmation, fin ; et retour en arrière avec une copie de la base gardée 30 jours.
-import { ApiError, discardRestoreUpload, getRestore, restoreArchive, revertRestore, uploadRestore } from "../api.js";
+import { discardRestoreUpload, getRestore, restoreArchive, revertRestore, uploadRestore } from "../api.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { getLocale, t, tn } from "../i18n.js";
 import { refreshOfflineData } from "../offline.js";
 import { confirmAction } from "../recipe-ui.js";
 import { settingsHead as head } from "./settings.js";
+import { apiErrorText } from "../errors.js";
+
+const errorText = (error) => apiErrorText(error, "restore", { fallback: "error.save" });
 
 const ADMIN_SETTINGS = "#/reglages/comptes?onglet=reglages";
-export const RESTORE_PAGE = "#/reglages/comptes/restauration";
+const RESTORE_PAGE = "#/reglages/comptes/restauration";
 
 export function restoreRow() {
   return h(
@@ -25,13 +28,6 @@ const megabytes = (size) =>
 const day = (iso, options = { day: "numeric", month: "long", year: "numeric" }) => new Intl.DateTimeFormat(getLocale(), options).format(new Date(iso));
 const moment = (iso) => day(iso, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 const list = (names) => new Intl.ListFormat(getLocale(), { style: "long", type: "conjunction" }).format(names);
-
-function errorText(error) {
-  const code = error instanceof ApiError ? error.detail?.code : null;
-  return ["archive_invalid", "version_unsupported", "not_family", "archive_too_large", "archive_missing", "backup_missing"].includes(code)
-    ? t(`restore.error.${code}`)
-    : t("error.save");
-}
 
 // Contenu sous forme de phrase : « 85 recettes, 2 foyers, 240 produits, 497 bouteilles et 612 photos ».
 function contentText(counts) {

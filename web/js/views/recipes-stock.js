@@ -11,7 +11,7 @@ import { lower, shoppingActions } from "../shopping.js";
 // Sans accents ni majuscules, pour chercher dans les titres.
 const fold = (text) => String(text ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
-export function suggestionCard(recipe) {
+function suggestionCard(recipe) {
   const details = [formatMinutes(recipe.total_minutes), servingsText("recipe.servings.count", recipe.servings, recipe.category)].filter(Boolean);
   const href = `#/recettes/${recipe.id}`;
   return h(

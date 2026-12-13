@@ -19,7 +19,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from contextlib import contextmanager
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
 from . import households, photos
 from .units import fold
@@ -1173,7 +1173,7 @@ def set_level(conn: sqlite3.Connection, bottle_id: int, user_id: int, level, day
         if level == FULL:
             conn.execute("UPDATE cellar_bottles SET status = 'cellar', opened_on = NULL, level = NULL WHERE id = ?", (bottle_id,))
         elif bottle["status"] == "cellar":
-            opened_on = (day or datetime.now(timezone.utc).date()).isoformat()
+            opened_on = (day or datetime.now(UTC).date()).isoformat()
             conn.execute("UPDATE cellar_bottles SET status = 'opened', opened_on = ?, level = ? WHERE id = ?", (opened_on, level, bottle_id))
         else:
             conn.execute("UPDATE cellar_bottles SET level = ? WHERE id = ?", (level, bottle_id))

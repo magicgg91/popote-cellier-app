@@ -8,7 +8,7 @@ l'aperçu, décoche ce qu'il veut garder, puis applique : la préparation passe 
 from __future__ import annotations
 
 import sqlite3
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from .units import split_preparation
 
@@ -48,7 +48,7 @@ def apply(conn: sqlite3.Connection, ids: list[int]) -> dict:
     """Range les ingrédients choisis ; le changement est recalculé ici, jamais repris du navigateur."""
     wanted = sorted(set(ids))[:MAX_IDS]
     changed, recipes = 0, set()
-    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    stamp = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     conn.execute("BEGIN IMMEDIATE")
     try:
         for start in range(0, len(wanted), 500):

@@ -23,7 +23,7 @@ import re
 import secrets
 import sqlite3
 import zipfile
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from . import accounts, db, photos
@@ -58,7 +58,7 @@ class RestoreError(Exception):
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _stamp(moment: datetime) -> str:
@@ -187,7 +187,7 @@ def backups(data_dir: Path, now: datetime | None = None) -> list[dict]:
         match = BACKUP.match(path.name)
         if not match:
             continue
-        made = datetime.strptime(match.group(1), "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
+        made = datetime.strptime(match.group(1), "%Y%m%dT%H%M%SZ").replace(tzinfo=UTC)
         if now - made > KEEP:
             path.unlink(missing_ok=True)
             continue
@@ -688,7 +688,9 @@ def _meal_contributions(conn: sqlite3.Connection, meal_id: int, meal: dict, answ
             (meal_id, need["kind"], need.get("label") or "", need.get("wanted") or 0, position),
         )
         needs.append(cursor.lastrowid)
-    exists = lambda table, value: value is not None and conn.execute(f"SELECT 1 FROM {table} WHERE id = ?", (value,)).fetchone() is not None
+    def exists(table: str, value) -> bool:
+        return value is not None and conn.execute(f"SELECT 1 FROM {table} WHERE id = ?", (value,)).fetchone() is not None
+
     for item in meal.get("contributions", []):
         response = answers[item["response"]] if isinstance(item.get("response"), int) and 0 <= item["response"] < len(answers) else None
         if not item.get("by_hosts") and response is None:

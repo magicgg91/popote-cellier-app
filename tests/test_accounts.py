@@ -10,7 +10,7 @@ from app.limiter import Limiter
 from app.main import create_app
 from app.sealing import Sealer
 from tests.conftest import BrowserClient, add_user
-from tests.test_auth import PASSWORD, db, login, prod_settings, setup_admin
+from tests.test_auth import login, prod_settings, setup_admin
 
 
 @pytest.fixture
@@ -293,7 +293,7 @@ def test_limiter_is_atomic_under_parallel_attempts():
 def test_limiter_slows_an_account_down_instead_of_locking_it():
     now = [0.0]
     limiter = Limiter(now=lambda: now[0])
-    for i in range(10):
+    for _ in range(10):
         assert limiter.try_acquire(slow=["u:a"])
         now[0] += 0.1
     assert not limiter.try_acquire(slow=["u:a"])  # 1 s à attendre

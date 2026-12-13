@@ -12,7 +12,7 @@ import pytest
 from app import accounts, cellar, households, mcp_auth, recipe_cellar, recipes, stock
 from app.db import connect
 from app.main import create_app
-from tests.conftest import BrowserClient, TEST_SECRET_KEY, add_user, make_settings
+from tests.conftest import TEST_SECRET_KEY, BrowserClient, add_user, make_settings
 
 REDIRECT = "https://claude.ai/api/mcp/auth_callback"
 

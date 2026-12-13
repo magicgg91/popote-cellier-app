@@ -13,6 +13,10 @@ import { shoppingActions } from "../shopping.js";
 import { listoAvailable, listoButton } from "../listo.js";
 import { wasQueued } from "../offline.js";
 import { dayText, number, quantityText, unitText } from "../stock-text.js";
+import { apiErrorText, attempt as attemptWith } from "../errors.js";
+
+const errorText = (error) => apiErrorText(error, "stock");
+const attempt = (action, toast) => attemptWith(action, toast, errorText);
 
 export { dayText, quantityText, unitText };
 
@@ -28,22 +32,6 @@ function toRebuy(product) {
 function parseNumber(text) {
   const value = Number(String(text).trim().replace(",", "."));
   return String(text).trim() && Number.isFinite(value) ? value : null;
-}
-
-function errorText(error) {
-  const code = error instanceof ApiError ? error.detail?.code : null;
-  if (code && t(`stock.error.${code}`) !== `stock.error.${code}`) return t(`stock.error.${code}`);
-  // fetch a échoué : pas de réseau (et la modification n'est pas de celles qui attendent).
-  return error instanceof TypeError ? t("offline.unavailable") : t("error.server");
-}
-
-async function attempt(action, toast) {
-  try {
-    return await action();
-  } catch (error) {
-    toast(errorText(error));
-    return null;
-  }
 }
 
 // Badge de droite : sous le seuil, périmé, bientôt périmé, ou la date la plus proche.
@@ -537,7 +525,7 @@ function lotSheet({ title, lot, unit, onSave, onDelete }) {
 const EQUIV_UNITS = ["", "tsp", "tbsp", "cup", "glass", "pinch", "knob", "handful", "clove", "slice", "bunch", "sprig", "leaf", "can", "jar", "sachet", "packet", "cube", "stick", "g", "ml", "oz", "lb", "floz"];
 const oneUnit = (unit) => (unit ? `1 ${t(`unit.${unit}`)}` : t("stock.equiv.piece"));
 
-export function equivalenceText(eq, unit) {
+function equivalenceText(eq, unit) {
   return t("stock.equiv.line", { one: oneUnit(eq.unit), quantity: quantityText(eq.quantity, unit) });
 }
 

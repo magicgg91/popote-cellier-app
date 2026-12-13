@@ -1,6 +1,6 @@
 """Sessions côté serveur, blocage par paire (compte, adresse) et journal de sécurité. Données inventées."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from app import sessions
 from app.main import create_app
@@ -9,7 +9,7 @@ from tests.test_auth import PASSWORD, db, login, prod, prod_settings, setup_admi
 
 
 def stamp(**delta):
-    return (datetime.now(timezone.utc) - timedelta(**delta)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return (datetime.now(UTC) - timedelta(**delta)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def test_logout_invalidates_a_copied_cookie(prod):

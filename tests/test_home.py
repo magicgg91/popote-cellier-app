@@ -1,7 +1,7 @@
 """Accueil à tuiles. Jeux d'essai inventés."""
 
 import random
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
@@ -11,7 +11,7 @@ from tests.conftest import add_user
 
 
 def today():
-    return datetime.now(timezone.utc).date()
+    return datetime.now(UTC).date()
 
 
 def add(client, title, **extra):

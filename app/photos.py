@@ -10,7 +10,7 @@ import io
 import secrets
 import sqlite3
 import warnings
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from PIL import Image, ImageOps, UnidentifiedImageError
@@ -89,7 +89,7 @@ def exists(conn: sqlite3.Connection, photo_id: str) -> bool:
 
 def collect_garbage(conn: sqlite3.Connection, data_dir: Path, now: datetime | None = None) -> list[str]:
     """Supprime les photos qu'aucune recette, étape ni produit du stock n'utilise, passé le délai."""
-    limit = ((now or datetime.now(timezone.utc)) - ORPHAN_DELAY).strftime("%Y-%m-%dT%H:%M:%SZ")
+    limit = ((now or datetime.now(UTC)) - ORPHAN_DELAY).strftime("%Y-%m-%dT%H:%M:%SZ")
     orphans = [
         row[0]
         for row in conn.execute(

@@ -12,7 +12,7 @@ from __future__ import annotations
 import hashlib
 import secrets
 import sqlite3
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 IDLE_SECONDS = 7 * 24 * 60 * 60
 TOUCH_SECONDS = 5 * 60
@@ -28,7 +28,7 @@ def _stamp(moment: datetime) -> str:
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def create(conn: sqlite3.Connection, user_id: int, method: str, user_agent: str = "") -> str:
@@ -48,8 +48,8 @@ def check(conn: sqlite3.Connection, token: object, user_id: int, max_age: int) -
     if row is None or row["user_id"] != user_id:
         return False
     now = _now()
-    seen = datetime.strptime(row["last_seen_at"], FORMAT).replace(tzinfo=timezone.utc)
-    created = datetime.strptime(row["created_at"], FORMAT).replace(tzinfo=timezone.utc)
+    seen = datetime.strptime(row["last_seen_at"], FORMAT).replace(tzinfo=UTC)
+    created = datetime.strptime(row["created_at"], FORMAT).replace(tzinfo=UTC)
     if now - seen > timedelta(seconds=min(IDLE_SECONDS, max_age)) or now - created > timedelta(seconds=max_age):
         conn.execute("DELETE FROM sessions WHERE id = ?", (row["id"],))
         return False

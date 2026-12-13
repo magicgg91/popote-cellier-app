@@ -10,7 +10,7 @@ import { photoButton, segmentedChoice, selectBox } from "../components.js";
 import { t } from "../i18n.js";
 import { todayIso } from "../recipe-ui.js";
 import { cameraAvailable, startScanner, validBarcode } from "../scanner.js";
-import { bottlesEditor } from "./cellar.js";
+import { bottlesEditor } from "./cellar-common.js";
 import { grapeMindsSheet } from "./cellar-grapeminds.js";
 import { lmdwSearch } from "./cellar-lmdw.js";
 
