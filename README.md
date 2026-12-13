@@ -243,10 +243,28 @@ Voir [`CLAUDE.md`](CLAUDE.md) pour la pile, l'arborescence et les conventions. C
 
 ```bash
 python3.12 -m venv .venv && . .venv/bin/activate
-pip install -r requirements-dev.txt
+pip install --require-hashes -r requirements-dev.txt
 python -m pytest
+ruff check app tests && bandit -q -c pyproject.toml -r app && pip-audit --require-hashes -r requirements.txt
 POPOTE_DEV_USER=dev DATA_DIR=./data uvicorn --factory app.main:create_app --reload
 ```
+
+Les dépendances se déclarent dans `requirements.in` (production) et `requirements-dev.in` (tests et CI) ; `requirements.txt` et `requirements-dev.txt` en sont tirés avec toutes les dépendances indirectes et leurs empreintes :
+
+```bash
+pip-compile --generate-hashes --allow-unsafe --strip-extras requirements.in
+pip-compile --generate-hashes --allow-unsafe --strip-extras requirements-dev.in
+```
+
+Les tests du front (`tests/test_front.py` : chaque écran sans erreur ni violation d'accessibilité grave, en clair et en sombre) demandent Chromium et axe-core ; sans eux, ils sont sautés :
+
+```bash
+python -m playwright install chromium
+npm install --no-save --prefix /tmp/axe axe-core@4.14.1
+POPOTE_AXE=/tmp/axe/node_modules/axe-core/axe.min.js python -m pytest tests/test_front.py
+```
+
+Dependabot propose chaque semaine, sur `dev`, les mises à jour des dépendances Python, des actions GitHub et de l'image de base. L'image Docker est reconstruite sans cache chaque lundi et n'est publiée que si trivy n'y trouve aucune vulnérabilité haute ou critique corrigée.
 
 ## Licence
 

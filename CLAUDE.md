@@ -22,7 +22,7 @@ Toute configuration passe par des variables d'environnement, documentées dans `
 | Tests | pytest (`tests/`) |
 | Livraison | Un conteneur Docker (`Dockerfile`, `compose.yaml`), image amd64 sur `ghcr.io/magicgg91/popote-cellier-app` |
 
-**Aucun nouveau langage, cadriciel ou dépendance notable sans accord préalable du mainteneur**, arguments à l'appui. Les dépendances sont figées (`==`) dans `requirements.txt` (production) et `requirements-dev.txt` (tests).
+**Aucun nouveau langage, cadriciel ou dépendance notable sans accord préalable du mainteneur**, arguments à l'appui. Les dépendances se déclarent, figées (`==`), dans `requirements.in` (production) et `requirements-dev.in` (tests et CI) ; `requirements.txt` et `requirements-dev.txt` en sont tirés par `pip-compile --generate-hashes --allow-unsafe --strip-extras`, avec empreintes.
 
 ## Arborescence
 
@@ -44,8 +44,9 @@ tests/               tests pytest
 
 ```bash
 python3.12 -m venv .venv && . .venv/bin/activate
-pip install -r requirements-dev.txt
+pip install --require-hashes -r requirements-dev.txt
 python -m pytest
+ruff check app tests && bandit -q -c pyproject.toml -r app
 POPOTE_DEV_USER=dev DATA_DIR=./data uvicorn --factory app.main:create_app --reload
 docker build -t popote-cellier .
 ```
@@ -61,7 +62,7 @@ docker build -t popote-cellier .
 - **Modules** : chaque module fonctionnel peut être désactivé par utilisateur ; le code d'un module ne suppose jamais qu'un autre est actif.
 - **Guide d'utilisation** : toute fonction visible nouvelle ou changée met à jour sa page dans `web/guide/fr/` (et le sommaire `index.md`). Captures en WebP, sur des données inventées, 780 px de large au plus.
 - **Quoi de neuf** : chaque PR ajoute en tête de `web/changelog.json` une entrée dont `version` est son numéro de PR (repère interne, jamais affiché : l'écran montre une section par entrée, titrée par sa date), avec des lignes courtes en français et en anglais, sans rien d'interne (`admin: true` pour une ligne réservée à l'administrateur). Le workflow `Tests` vérifie que la première entrée porte le numéro de la PR.
-- **Tests** : toute fonction ou route nouvelle a ses tests ; `python -m pytest` passe avant chaque PR.
+- **Tests** : toute fonction ou route nouvelle a ses tests ; `python -m pytest` et `ruff check app tests` passent avant chaque PR. Un écran nouveau entre dans `ROUTES` de `tests/test_front.py`.
 - **Langue du code** : noms en anglais, commentaires, messages de commit et PR en français.
 
 ## Git
