@@ -58,6 +58,11 @@ def check(conn: sqlite3.Connection, token: object, user_id: int, max_age: int) -
     return True
 
 
+def key(token: object) -> str | None:
+    """Identifiant en base de la session de ce jeton (son empreinte), ou None."""
+    return _digest(token) if isinstance(token, str) and token else None
+
+
 def delete(conn: sqlite3.Connection, token: object) -> None:
     if isinstance(token, str) and token:
         conn.execute("DELETE FROM sessions WHERE id = ?", (_digest(token),))

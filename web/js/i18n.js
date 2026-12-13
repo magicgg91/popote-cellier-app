@@ -30,9 +30,20 @@ export function rememberedLanguage() {
   }
 }
 
+const FALLBACK = {
+  "error.server": "Le serveur ne répond pas. Réessayez dans un instant. / The server is not responding.",
+  "common.loading": "…",
+};
+
 export async function loadMessages(lang = "fr") {
-  const response = await fetch(`/i18n/${lang}.json`);
-  messages = response.ok ? await response.json() : {};
+  try {
+    const response = await fetch(`/i18n/${lang}.json`);
+    messages = response.ok ? await response.json() : {};
+  } catch {
+    // Textes injoignables (réseau coupé, cache vide) : l'application s'affiche quand même,
+    // avec un message minimal plutôt qu'une page blanche. Seule exception admise aux textes en dur.
+    messages = { ...FALLBACK };
+  }
   locale = messages["meta.locale"] ?? locale;
   language = lang;
   document.documentElement.lang = lang;

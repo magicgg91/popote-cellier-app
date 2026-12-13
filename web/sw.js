@@ -393,6 +393,8 @@ async function networkFirst(request, cacheName, key, fallback = null) {
   const network = fetch(request, { cache: "no-cache" }).then(async (response) => {
     // On ne garde que les vraies réponses : ni erreur, ni redirection vers la connexion.
     if (key && response.ok && response.type === "basic" && !response.redirected) await cache.put(key, response.clone());
+    // Plus connecté (session expirée ou fermée ailleurs) : les copies de données sont oubliées.
+    if (response.status === 401 && cacheName === DATA_CACHE) await Promise.all([caches.delete(DATA_CACHE), caches.delete(PHOTO_CACHE)]);
     return response;
   });
   network.catch(() => {});

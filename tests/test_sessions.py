@@ -146,3 +146,24 @@ def test_every_audit_action_has_a_label():
     for lang in ("fr", "en"):
         messages = json.loads((Path(__file__).parent.parent / "web" / "i18n" / f"{lang}.json").read_text(encoding="utf-8"))
         assert {action for action in audit.ACTIONS if f"admin.audit.action.{action}" not in messages} == set()
+
+
+def test_push_device_follows_its_session(tmp_path):
+    from tests.test_notifications import device
+
+    app = create_app(prod_settings(tmp_path))
+    with BrowserClient(app) as first, BrowserClient(app) as second:
+        setup_admin(first)
+        login(second)
+        for client, name in ((first, "un"), (second, "deux")):
+            _, sub = device()
+            body = {"endpoint": f"https://fcm.googleapis.com/fcm/send/{name}", "keys": {"p256dh": sub["p256dh"], "auth": sub["auth"]}}
+            assert client.post("/api/notifications/devices", json=body).json()["devices"] >= 1
+        conn = db(first)
+        assert conn.execute("SELECT COUNT(*) FROM push_subscriptions WHERE session_id IS NOT NULL").fetchone()[0] == 2
+        # Fermer les autres sessions arrête aussi les notifications de l'autre appareil.
+        first.post("/api/me/sessions/close-others")
+        assert [r[0] for r in conn.execute("SELECT endpoint FROM push_subscriptions")] == ["https://fcm.googleapis.com/fcm/send/un"]
+        # La déconnexion arrête celles de cet appareil.
+        first.post("/auth/logout")
+        assert conn.execute("SELECT COUNT(*) FROM push_subscriptions").fetchone()[0] == 0

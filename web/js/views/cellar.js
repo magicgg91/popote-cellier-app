@@ -1264,7 +1264,8 @@ export async function cellarItemView({ params, query, profile, toast }) {
   function rateNow() {
     currentTab = "review";
     drawTabs();
-    tabsBox.scrollIntoView({ behavior: "smooth", block: "start" });
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    tabsBox.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
     tabsBox.querySelector(".stars__input")?.focus({ preventScroll: true });
   }
 

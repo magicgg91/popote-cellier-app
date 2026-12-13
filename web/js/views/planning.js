@@ -684,9 +684,10 @@ export async function planningView({ profile, query, toast, onLeave }) {
     if (day < today) return h("div", { class: "plan-slot plan-slot--past" }, label, h("span", { class: "muted small" }, t("planning.nothing")));
     return h("button", {
       type: "button", class: "plan-slot plan-slot--add", "data-focus-key": `slot:${day}:${moment}`,
-      "aria-label": t("planning.add.at", { when: whenText(day, moment, today) }),
       onClick: () => addSheet({ day, moment, household: data.household.id, ...ctx() }),
-    }, label, h("span", { class: "plan-slot__plus", "aria-hidden": "true" }, icon("plus")), h("span", {}, t("planning.add")));
+    }, label, h("span", { class: "plan-slot__plus", "aria-hidden": "true" }, icon("plus")), h("span", {}, t("planning.add")),
+    // Nom lu = texte visible, puis le jour (WCAG 2.5.3 : la commande vocale « Ajouter » marche).
+    h("span", { class: "visually-hidden" }, t("planning.add.slot", { when: whenText(day, moment, today) })));
   }
 
   function daySection(day) {
@@ -740,9 +741,9 @@ export async function planningView({ profile, query, toast, onLeave }) {
           ? h("div", { class: "week-cell week-cell--blank" })
           : h("button", {
               type: "button", class: "week-cell week-cell--empty", "data-focus-key": `cell:${day}:${moment}`,
-              "aria-label": t("planning.add.at", { when: whenText(day, moment, today) }),
               onClick: () => addSheet({ day, moment, household: data.household.id, ...ctx() }),
-            }, icon("plus"), h("span", { "aria-hidden": "true" }, t("planning.add.short")));
+            }, icon("plus"), h("span", {}, t("planning.add.short")),
+            h("span", { class: "visually-hidden" }, t("planning.add.slot", { when: whenText(day, moment, today) })));
       if (meal) {
         node.addEventListener("dragstart", (event) => {
           dragged = meal;

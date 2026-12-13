@@ -18,7 +18,6 @@ from tests.test_mcp import connect_assistant, mcp_settings  # noqa: F401
 from tests.test_notifications import ENDPOINT, device
 
 
-
 @pytest.fixture
 def conn(tmp_path):
     conn = connect(tmp_path / "t.sqlite3")

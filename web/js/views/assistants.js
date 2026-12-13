@@ -8,11 +8,12 @@ import { h, icon, replaceChildren } from "../dom.js";
 import { getLocale, t, tn } from "../i18n.js";
 import { confirmAction, formatDay, sheet } from "../recipe-ui.js";
 
-// Après une connexion, on revient sur l'écran « Autoriser » (app.js lit cette clé).
+// Après une connexion, on revient sur la page demandée : l'écran « Autoriser » d'un assistant,
+// ou la page en cours quand la session a expiré (app.js lit cette clé).
 export const NEXT_KEY = "popote.next";
 
 export function rememberNext(hash) {
-  if (!/^#\/autoriser\/[A-Za-z0-9_-]+$/.test(hash)) return;
+  if (!/^#\/[A-Za-z0-9_\/?=&%.-]+$/.test(hash) || /^#\/(connexion|deconnecte)\b/.test(hash)) return;
   try {
     sessionStorage.setItem(NEXT_KEY, hash);
   } catch {
