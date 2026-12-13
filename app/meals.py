@@ -33,6 +33,8 @@ from contextlib import contextmanager
 from datetime import UTC, date, datetime, timedelta
 from urllib.parse import urlsplit
 
+from . import households
+
 ARCHIVE_DAYS = 7
 STATUSES = ("yes", "maybe", "no")
 TITLE_MAX = 100
@@ -140,6 +142,16 @@ def _host(conn: sqlite3.Connection, meal_id: int, user_id: int):
     if not is_host(conn, meal_id, user_id):
         raise MealError("not_found", 404)
     return row
+
+
+def can_delete(conn: sqlite3.Connection, row, user_id: int) -> bool:
+    """Supprimer efface invitations et réponses : réservé à qui a créé le repas et aux gestionnaires du foyer."""
+    if row["created_by"] == user_id:
+        return True
+    member = conn.execute(
+        "SELECT role FROM household_members WHERE household_id = ? AND user_id = ?", (row["household_id"], user_id)
+    ).fetchone()
+    return member is not None and member["role"] in households.MANAGERS
 
 
 def _open(row) -> None:
@@ -317,6 +329,7 @@ def detail(conn: sqlite3.Connection, meal_id: int, user_id: int, current: date) 
     else:
         out["responses"] = []
     if host:
+        out["can_delete"] = can_delete(conn, row, user_id)
         out["guests"] = [
             {"id": r["id"], "name": r["display_name"], "responded": r["responded"] is not None}
             for r in conn.execute(
@@ -385,7 +398,9 @@ def update(conn: sqlite3.Connection, meal_id: int, user_id: int, changes: dict, 
 
 
 def remove(conn: sqlite3.Connection, meal_id: int, user_id: int) -> None:
-    _host(conn, meal_id, user_id)
+    row = _host(conn, meal_id, user_id)
+    if not can_delete(conn, row, user_id):
+        raise MealError("delete_forbidden", 403)
     conn.execute("DELETE FROM shared_meals WHERE id = ?", (meal_id,))
 
 
