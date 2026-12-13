@@ -3,20 +3,27 @@
 import sqlite3
 
 import pytest
-from fastapi.testclient import TestClient
 
-from app import accounts, passwords, rescue, totp, users
+from app import accounts, households, passwords, rescue, totp, users
 from app.db import connect, list_migrations, migrate
 from app.limiter import Limiter
 from app.main import create_app
 from app.sealing import Sealer
-from tests.conftest import add_user
-from tests.test_auth import PASSWORD, db, login, prod_settings, setup_admin
+from tests.conftest import BrowserClient, add_user
+from tests.test_auth import login, prod_settings, setup_admin
+
+
+@pytest.fixture
+def conn(tmp_path):
+    connection = connect(tmp_path / "t.sqlite3")
+    migrate(connection)
+    yield connection
+    connection.close()
 
 
 @pytest.fixture
 def admin(tmp_path):
-    with TestClient(create_app(prod_settings(tmp_path))) as client:
+    with BrowserClient(create_app(prod_settings(tmp_path))) as client:
         setup_admin(client)
         yield client
 
@@ -88,7 +95,7 @@ def test_last_admin_with_password_is_kept(admin):
 
 def test_reset_password_closes_sessions(tmp_path):
     app = create_app(prod_settings(tmp_path))
-    with TestClient(app) as boss, TestClient(app) as user:
+    with BrowserClient(app) as boss, BrowserClient(app) as user:
         setup_admin(boss)
         temporary = boss.post("/api/admin/accounts", json={"username": "dominique"}).json()["temporary_password"]
         login(user, "dominique", temporary)
@@ -118,6 +125,52 @@ def test_export_never_contains_secrets(admin):
 
 
 # --- Migration des comptes créés avant les comptes locaux.
+
+
+def test_delete_account_keeps_shared_data(conn):
+    admin = add_user(conn, "alix", password="cuillere-en-bois")
+    dorian = add_user(conn, "dorian")
+    eden = add_user(conn, "eden")
+    alone = households.create(conn, dorian, "Studio")
+    shared = households.create(conn, dorian, "Maison")
+    other = households.create(conn, eden, "Chalet")
+    for household, owner, member in ((shared, dorian, eden), (other, eden, dorian)):
+        households.request_join(conn, household, member)
+        households.accept(conn, household, owner, member, {"stock": "read", "cellar": "none"})
+    recipe = conn.execute("INSERT INTO recipes (title, created_by) VALUES ('Gratin', ?)", (dorian,)).lastrowid
+    conn.execute("INSERT INTO recipe_user (user_id, recipe_id, favorite, comment) VALUES (?, ?, 1, 'note')", (dorian, recipe))
+
+    result = accounts.delete(conn, dorian)
+
+    assert result == {"households_deleted": 1, "households_handed": 1}
+    assert accounts.get(conn, dorian) is None
+    assert conn.execute("SELECT 1 FROM households WHERE id = ?", (alone,)).fetchone() is None
+    heir = conn.execute("SELECT role, stock_access, cellar_access FROM household_members WHERE household_id = ?", (shared,)).fetchall()
+    assert [tuple(row) for row in heir] == [("owner", "write", "write")]
+    assert conn.execute("SELECT COUNT(*) FROM household_members WHERE household_id = ?", (other,)).fetchone()[0] == 1
+    assert conn.execute("SELECT created_by FROM recipes WHERE id = ?", (recipe,)).fetchone()[0] is None
+    assert conn.execute("SELECT COUNT(*) FROM recipe_user WHERE user_id = ?", (dorian,)).fetchone()[0] == 0
+    with pytest.raises(accounts.AccountError) as missing:
+        accounts.delete(conn, dorian)
+    assert missing.value.status == 404
+    with pytest.raises(accounts.AccountError) as last:
+        accounts.delete(conn, admin)
+    assert last.value.code == "last_admin"
+
+
+def test_admin_deletes_account_after_confirmation(admin):
+    target = admin.post("/api/admin/accounts", json={"username": "dominique"}).json()["account"]["id"]
+    me = next(a["id"] for a in admin.get("/api/admin/accounts").json()["accounts"] if a["username"] != "dominique")
+    assert admin.request("DELETE", f"/api/admin/accounts/{me}", json={"confirm": "x"}).json()["detail"]["code"] == "self"
+    wrong = admin.request("DELETE", f"/api/admin/accounts/{target}", json={"confirm": "dominic"})
+    assert wrong.status_code == 422 and wrong.json()["detail"]["code"] == "confirm_mismatch"
+    done = admin.request("DELETE", f"/api/admin/accounts/{target}", json={"confirm": " Dominique "})
+    assert done.status_code == 200
+    assert [a["username"] for a in done.json()["accounts"]] == [a["username"] for a in admin.get("/api/admin/accounts").json()["accounts"]]
+    assert "dominique" not in [a["username"] for a in done.json()["accounts"]]
+    entry = admin.get("/api/admin/audit").json()["entries"][0]
+    assert entry["action"] == "account_deleted" and entry["detail"] == f"id={target}" and entry["target"] is None
+    assert admin.request("DELETE", f"/api/admin/accounts/{target}", json={"confirm": "dominique"}).status_code == 404
 
 
 def test_migration_keeps_existing_oidc_accounts(tmp_path):
@@ -177,7 +230,7 @@ def test_rescue_command(tmp_path, monkeypatch, capsys):
 
 def test_password_hash_roundtrip():
     digest = passwords.hash_password("crème brûlée")
-    assert digest.startswith("scrypt$32768$8$1$")
+    assert digest.startswith(f"scrypt${passwords.N}$8$1$")
     assert passwords.verify("crème brûlée", digest)
     assert passwords.verify("crème brûlée", digest)  # même texte, autre forme Unicode
     assert not passwords.verify("creme brulee", digest)
@@ -204,13 +257,94 @@ def test_sealer():
     assert sealer.code_hash("AB-CD") == sealer.code_hash("abcd")
 
 
+def test_owasp_scrypt_settings_and_rehash(monkeypatch):
+    import app.passwords as module
+
+    assert (module.N, module.R, module.P) == (2**10, 8, 1)  # réglage rapide des tests
+    old = passwords.hash_password("une-phrase-assez-longue")
+    monkeypatch.setattr(passwords, "N", 2**11)
+    assert passwords.needs_rehash(old) and not passwords.needs_rehash(passwords.hash_password("x" * 12))
+    assert not passwords.needs_rehash(None)
+
+
+def test_production_scrypt_fits_in_memory_limit():
+    # Réglage réel (N=2^17, r=8) : environ 128 Mio, sous la limite donnée à hashlib.
+    assert 128 * 8 * 2**17 < passwords.MAX_MEMORY
+
+
+def test_login_rehashes_weaker_digest(conn, monkeypatch):
+    add_user(conn, "camille", password="une-phrase-assez-longue")
+    monkeypatch.setattr(passwords, "N", 2**11)
+    assert accounts.password_login(conn, "camille", "une-phrase-assez-longue")
+    assert accounts.by_username(conn, "camille")["password_hash"].startswith("scrypt$2048$")
+    assert accounts.password_login(conn, "camille", "une-phrase-assez-longue")
+
+
+@pytest.mark.parametrize("password", ["password12", "aaaaaaaaaaaa", "abababababab", "1234567890", "qwertyuiop", "camille-2026!"])
+def test_weak_passwords_refused(password):
+    assert passwords.problem(password, "camille") == "password_common"
+
+
+def test_good_password_and_temporary_password_accepted(conn):
+    assert passwords.problem("cuillère-de-bois-42", "camille") is None
+    assert len(passwords.common_passwords()) > 5000
+    # Un mot de passe provisoire tiré au hasard n'est jamais refusé pour sa « faiblesse ».
+    user_id = add_user(conn, "abc")
+    accounts.set_password(conn, user_id, "abcabcabcabc", must_change=True)
+    with pytest.raises(accounts.AccountError, match="password_common"):
+        accounts.set_password(conn, user_id, "abcabcabcabc")
+
+
 def test_limiter_blocks_then_forgets():
     now = [0.0]
     limiter = Limiter(now=lambda: now[0])
     for _ in range(4):
-        limiter.fail(["u:a"])
+        assert limiter.try_acquire(["u:a"])
     assert not limiter.blocked(["u:a"])
-    limiter.fail(["u:a"])
+    assert limiter.try_acquire(["u:a"])  # cinquième essai réservé, puis bloqué
     assert limiter.blocked(["u:a", "ip:x"]) and not limiter.blocked(["ip:x"])
+    assert not limiter.try_acquire(["u:a"])
     now[0] = 15 * 60 + 1
     assert not limiter.blocked(["u:a"])
+
+
+def test_limiter_success_releases_its_attempt():
+    limiter = Limiter(now=lambda: 0.0)
+    for _ in range(4):
+        limiter.try_acquire({"ip:x": 5})
+    assert limiter.try_acquire({"ip:x": 5}) and limiter.blocked(["ip:x"])
+    limiter.release(["ip:x"])  # la cinquième tentative était la bonne
+    assert not limiter.blocked(["ip:x"])
+
+
+def test_limiter_is_atomic_under_parallel_attempts():
+    import threading
+
+    limiter = Limiter()
+    allowed = []
+    barrier = threading.Barrier(40)
+
+    def attempt():
+        barrier.wait()
+        allowed.append(limiter.try_acquire(["pair:a|x"]))
+
+    threads = [threading.Thread(target=attempt) for _ in range(40)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert allowed.count(True) == 5
+
+
+def test_limiter_slows_an_account_down_instead_of_locking_it():
+    now = [0.0]
+    limiter = Limiter(now=lambda: now[0])
+    for _ in range(10):
+        assert limiter.try_acquire(slow=["u:a"])
+        now[0] += 0.1
+    assert not limiter.try_acquire(slow=["u:a"])  # 1 s à attendre
+    now[0] += 1
+    assert limiter.try_acquire(slow=["u:a"])
+    assert not limiter.try_acquire(slow=["u:a"])  # puis 2 s
+    now[0] += 2
+    assert limiter.try_acquire(slow=["u:a"])

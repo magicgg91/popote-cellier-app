@@ -10,7 +10,18 @@ export class ApiError extends Error {
   }
 }
 
-export async function api(path, { method = "GET", body } = {}) {
+// Délais : une lecture répond vite ; une écriture peut appeler un service tiers (lecture
+// par IA, import, Listo) et a plus de temps. Au-delà, l'appel est abandonné.
+const READ_TIMEOUT = 20000;
+const WRITE_TIMEOUT = 120000;
+const timeoutSignal = (ms) => (typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined);
+
+// Session expirée ou fermée ailleurs : l'application revient à l'écran de connexion.
+function signedOutElsewhere(path) {
+  if (path.startsWith("/api/") && path !== "/api/me") window.dispatchEvent(new CustomEvent("popote:unauthorized"));
+}
+
+export async function api(path, { method = "GET", body, timeout } = {}) {
   const options = { method, headers: { Accept: "application/json" }, credentials: "same-origin" };
   if (body !== undefined) {
     options.headers["Content-Type"] = "application/json";
@@ -20,10 +31,13 @@ export async function api(path, { method = "GET", body } = {}) {
     const cancelled = cancelLocally(path, method);
     if (cancelled) return cancelled;
   }
+  options.signal = timeoutSignal(timeout ?? (method === "GET" ? READ_TIMEOUT : WRITE_TIMEOUT));
   let response;
   try {
     response = await fetch(path, options);
   } catch (error) {
+    // Délai dépassé : le serveur a peut-être reçu l'écriture, on ne la rejoue pas.
+    if (error?.name === "TimeoutError") throw new ApiError(0, "timeout");
     // Pas de réseau : une modification permise est gardée et la fiche à jour renvoyée.
     const queued = method !== "GET" && queueWrite(path, method, body);
     if (queued) return queued;
@@ -31,7 +45,10 @@ export async function api(path, { method = "GET", body } = {}) {
   }
   if (response.status === 204) return null;
   const data = await response.json().catch(() => null);
-  if (!response.ok) throw new ApiError(response.status, data?.detail);
+  if (!response.ok) {
+    if (response.status === 401) signedOutElsewhere(path);
+    throw new ApiError(response.status, data?.detail);
+  }
   return received(path, method, response, data);
 }
 
@@ -65,6 +82,7 @@ export const importFromPhotos = (photoIds) => api("/api/import/photos", { method
 export async function importFromPdf(file) {
   const response = await fetch("/api/import/pdf", {
     method: "POST",
+    signal: timeoutSignal(WRITE_TIMEOUT),
     credentials: "same-origin",
     headers: { Accept: "application/json", "Content-Type": "application/pdf" },
     body: file,
@@ -78,6 +96,7 @@ export async function importFromPdf(file) {
 export async function uploadPhoto(file) {
   const response = await fetch("/api/photos", {
     method: "POST",
+    signal: timeoutSignal(WRITE_TIMEOUT),
     credentials: "same-origin",
     headers: { Accept: "application/json", "Content-Type": file.type || "application/octet-stream" },
     body: file,
@@ -132,7 +151,9 @@ export const sendNewPassword = (password) => api("/api/auth/new-password", { met
 // --- Mon compte : mot de passe et double authentification.
 export const getAccount = () => api("/api/me/account");
 export const changePassword = (current, password) => api("/api/me/password", { method: "POST", body: { current, password } });
-export const totpSetup = () => api("/api/me/totp/setup", { method: "POST" });
+export const totpSetup = (password = "") => api("/api/me/totp/setup", { method: "POST", body: { password } });
+export const oidcLink = (password) => api("/api/me/oidc/link", { method: "POST", body: { password } });
+export const closeOtherSessions = () => api("/api/me/sessions/close-others", { method: "POST" });
 export const totpEnable = (code) => api("/api/me/totp/enable", { method: "POST", body: { code } });
 export const totpDisable = (code) => api("/api/me/totp/disable", { method: "POST", body: { code } });
 export const totpRecovery = (code) => api("/api/me/totp/recovery", { method: "POST", body: { code } });
@@ -144,6 +165,8 @@ export const adminChange = (id, changes) => api(`/api/admin/accounts/${id}`, { m
 export const adminResetPassword = (id) => api(`/api/admin/accounts/${id}/password`, { method: "POST" });
 export const adminDisableTotp = (id) => api(`/api/admin/accounts/${id}/totp`, { method: "DELETE" });
 export const adminUnlinkOidc = (id) => api(`/api/admin/accounts/${id}/oidc`, { method: "DELETE" });
+// Suppression définitive : « confirm » recopie l'identifiant du compte.
+export const adminDelete = (id, confirm) => api(`/api/admin/accounts/${id}`, { method: "DELETE", body: { confirm } });
 export const adminAccept = (id, body) => api(`/api/admin/requests/${id}/accept`, { method: "POST", body });
 export const adminRefuse = (id) => api(`/api/admin/requests/${id}/refuse`, { method: "POST" });
 export const adminGrantModule = (id, module, allowed) => api(`/api/admin/accounts/${id}/modules/${module}`, { method: "PUT", body: { allowed } });
@@ -332,3 +355,6 @@ export const deleteLink = (id) => api(`/api/links/${id}`, { method: "DELETE" });
 export const getLinks = () => api("/api/links");
 export const getLinksSetting = () => api("/api/admin/public-links");
 export const saveLinksSetting = (enabled) => api("/api/admin/public-links", { method: "PUT", body: { enabled } });
+export const getLocalHosts = () => api("/api/admin/local-hosts");
+export const saveLocalHosts = (hosts) => api("/api/admin/local-hosts", { method: "PUT", body: { hosts } });
+export const getAuditLog = (before = null) => api(`/api/admin/audit${before ? `?before=${before}` : ""}`);

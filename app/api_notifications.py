@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import notifications, users
+from . import notifications, sessions, users
 from .auth import current_user_id, refuse
 from .db import get_db
 from .notifications import NotificationError
@@ -78,7 +78,8 @@ def put_settings(body: SettingsIn, request: Request, user_id: int = Depends(curr
 
 @router.post("/devices")
 def post_device(body: SubscriptionIn, request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
-    result = _run(lambda: notifications.subscribe(conn, user_id, body.endpoint, body.keys.p256dh, body.keys.auth))
+    session_id = sessions.key(request.session.get("sid"))
+    result = _run(lambda: notifications.subscribe(conn, user_id, body.endpoint, body.keys.p256dh, body.keys.auth, session_id=session_id))
     return {**result, "push_key": notifications.push_key(conn, request.app.state.sealer)}
 
 

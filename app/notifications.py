@@ -14,7 +14,7 @@ import json
 import logging
 import sqlite3
 from contextlib import contextmanager
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -61,11 +61,11 @@ class NotificationError(Exception):
 
 
 def now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _iso(moment: datetime) -> str:
-    return moment.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 @contextmanager
@@ -416,20 +416,28 @@ def push_key(conn: sqlite3.Connection, sealer: Sealer) -> str:
     return webpush.public_key(keys.vapid_key(conn, sealer))
 
 
-def subscribe(conn: sqlite3.Connection, user_id: int, endpoint: str, p256dh: str, auth: str, moment: datetime | None = None) -> dict:
-    """Enregistre l'appareil (ou le confie à cette personne s'il servait à une autre)."""
+def subscribe(
+    conn: sqlite3.Connection, user_id: int, endpoint: str, p256dh: str, auth: str,
+    moment: datetime | None = None, session_id: str | None = None,
+) -> dict:
+    """Enregistre l'appareil. Un appareil déjà enregistré pour une autre personne lui est
+    confié seulement avec les mêmes clés (même navigateur) : connaître l'adresse ne suffit pas.
+    Il suit la session `session_id` : il cesse de recevoir quand elle se ferme."""
     try:
         webpush.check_subscription(endpoint, p256dh, auth)
     except PushError as error:
         raise NotificationError(error.code) from None
     with _transaction(conn):
-        owned = conn.execute("SELECT user_id FROM push_subscriptions WHERE endpoint = ?", (endpoint,)).fetchone()
+        owned = conn.execute("SELECT user_id, p256dh, auth FROM push_subscriptions WHERE endpoint = ?", (endpoint,)).fetchone()
+        if owned is not None and owned["user_id"] != user_id and (owned["p256dh"], owned["auth"]) != (p256dh, auth):
+            raise NotificationError("device_taken", 409)
         if owned is None and conn.execute("SELECT COUNT(*) FROM push_subscriptions WHERE user_id = ?", (user_id,)).fetchone()[0] >= MAX_DEVICES:
             raise NotificationError("too_many_devices")
         conn.execute(
-            "INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth, created_at) VALUES (?, ?, ?, ?, ?)"
-            " ON CONFLICT (endpoint) DO UPDATE SET user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth, failures = 0",
-            (user_id, endpoint, p256dh, auth, _iso(moment or now())),
+            "INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth, created_at, session_id) VALUES (?, ?, ?, ?, ?, ?)"
+            " ON CONFLICT (endpoint) DO UPDATE SET user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth,"
+            " session_id = excluded.session_id, failures = 0",
+            (user_id, endpoint, p256dh, auth, _iso(moment or now()), session_id),
         )
     return settings(conn, user_id)
 

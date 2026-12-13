@@ -31,6 +31,7 @@ In the **Security** part of the page:
 - **Turn off two-factor authentication**: for someone who has lost their phone and their recovery codes. They can turn it back on.
 - **Unlink** the identity provider: their next sign-in with it, with the same username, will link the account again.
 - **Disable the account**: the person is signed out and can no longer get in; their recipes and data remain. “Re-enable the account” gives them access again.
+- **Delete the account**: permanent. A sheet lists what goes (connections, sessions, keys, settings, favourites, personal notes and reviews, “cooked on” history, public links) and what stays: the family's recipes, planned and shared meals, without an author. A household where the person was alone is deleted with its stock and cellar; a shared household they owned goes to a co-owner, otherwise to the longest-standing member. To confirm, type the account's username. Ask the person to export their data first (My account › Export my data) if they want to keep it. Your own account cannot be deleted here. See also [Data and privacy](donnees.md).
 
 ## House model
 

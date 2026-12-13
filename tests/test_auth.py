@@ -5,13 +5,12 @@ import json
 import time
 
 import pytest
-from fastapi.testclient import TestClient
 
 from app import accounts, auth, keys, totp
 from app.db import connect, migrate
 from app.main import create_app
 from app.sealing import Sealer
-from tests.conftest import TEST_SECRET_KEY, add_user, make_settings
+from tests.conftest import TEST_SECRET_KEY, BrowserClient, add_user, make_settings
 
 PASSWORD = "cuillere-en-bois"
 ORIGIN = {"Origin": "http://testserver"}
@@ -24,7 +23,7 @@ def prod_settings(tmp_path, **env):
 
 @pytest.fixture
 def prod(tmp_path):
-    with TestClient(create_app(prod_settings(tmp_path))) as client:
+    with BrowserClient(create_app(prod_settings(tmp_path))) as client:
         yield client
 
 
@@ -139,7 +138,7 @@ def test_new_password_without_pending_login(prod):
 
 def test_change_own_password_closes_other_sessions(tmp_path):
     app = create_app(prod_settings(tmp_path))
-    with TestClient(app) as first, TestClient(app) as second:
+    with BrowserClient(app) as first, BrowserClient(app) as second:
         setup_admin(first)
         assert login(second, "camille").status_code == 200
         wrong = first.post("/api/me/password", json={"current": "faux-mot-de-passe", "password": "autre-mot-de-passe"})
@@ -164,7 +163,7 @@ def test_disabled_account(prod):
 
 def test_totp_enable_login_and_recovery_code(prod):
     setup_admin(prod)
-    start = prod.post("/api/me/totp/setup").json()
+    start = prod.post("/api/me/totp/setup", json={"password": PASSWORD}).json()
     assert start["uri"].startswith("otpauth://totp/") and start["qr_svg"].startswith("<svg")
     assert prod.post("/api/me/totp/enable", json={"code": "000000"}).status_code in (400, 422)
     enabled = prod.post("/api/me/totp/enable", json={"code": code_now(start["secret"])}).json()
@@ -189,14 +188,14 @@ def test_totp_enable_login_and_recovery_code(prod):
 
 def test_totp_secret_is_sealed_in_database(prod):
     setup_admin(prod)
-    start = prod.post("/api/me/totp/setup").json()
+    start = prod.post("/api/me/totp/setup", json={"password": PASSWORD}).json()
     stored = db(prod).execute("SELECT totp_secret FROM users").fetchone()[0]
     assert start["secret"] not in stored
 
 
 def test_totp_disable_needs_a_code(prod):
     setup_admin(prod)
-    start = prod.post("/api/me/totp/setup").json()
+    start = prod.post("/api/me/totp/setup", json={"password": PASSWORD}).json()
     codes = prod.post("/api/me/totp/enable", json={"code": code_now(start["secret"])}).json()["recovery_codes"]
     assert prod.post("/api/me/totp/disable", json={"code": "abcde-fghij"}).status_code == 400
     assert prod.post("/api/me/totp/disable", json={"code": codes[1]}).json()["totp"] is False
@@ -242,7 +241,7 @@ def oidc(tmp_path, monkeypatch):
     fake = FakeOIDC()
     monkeypatch.setattr(auth.OidcClient, "get", lambda self, conn, sealer: FakeOAuth(fake))
     settings = prod_settings(tmp_path, POPOTE_OIDC="on", POPOTE_OIDC_ISSUER="https://oidc.example", POPOTE_OIDC_NAME="Maison")
-    with TestClient(create_app(settings)) as client:
+    with BrowserClient(create_app(settings)) as client:
         client.fake = fake
         yield client
 
@@ -274,7 +273,7 @@ def test_oidc_client_uses_pkce_and_basic_secret_from_database(tmp_path):
 
 def test_oidc_button_hidden_until_secret_saved(tmp_path):
     env = {"POPOTE_OIDC": "on", "POPOTE_OIDC_ISSUER": "https://oidc.example", "POPOTE_OIDC_NAME": "Maison"}
-    with TestClient(create_app(prod_settings(tmp_path, **env))) as client:
+    with BrowserClient(create_app(prod_settings(tmp_path, **env))) as client:
         assert client.get("/api/auth/status").json()["oidc"] is None
         assert client.get("/auth/oidc").status_code == 404
         setup_admin(client)
@@ -295,7 +294,7 @@ def test_oidc_button_hidden_until_secret_saved(tmp_path):
 
 
 def test_oidc_secret_is_admin_only(tmp_path):
-    with TestClient(create_app(prod_settings(tmp_path))) as client:
+    with BrowserClient(create_app(prod_settings(tmp_path))) as client:
         setup_admin(client)
         add_user(db(client), "dominique", "Dominique", password=PASSWORD)
         client.post("/auth/logout")
@@ -310,7 +309,7 @@ def test_oidc_only_needs_secret_in_database(tmp_path):
         create_app(prod_settings(tmp_path, **env))
     assert "POPOTE_LOCAL_LOGIN=on" in str(stop.value.code)
     save_oidc_secret(prod_settings(tmp_path, **env))
-    with TestClient(create_app(prod_settings(tmp_path, **env))) as client:
+    with BrowserClient(create_app(prod_settings(tmp_path, **env))) as client:
         assert client.get("/api/auth/status").json()["oidc"] == {"name": "SSO"}
 
 
@@ -319,18 +318,57 @@ def test_oidc_off_by_default(prod):
     assert prod.get("/auth/callback").status_code == 404
 
 
-def test_oidc_links_account_with_same_username_once(oidc):
+def link_oidc(client, sub, password=PASSWORD):
+    """Mon compte › Relier au fournisseur : mot de passe redonné, puis retour du fournisseur."""
+    response = client.post("/api/me/oidc/link", json={"password": password})
+    assert response.json() == {"url": "/auth/oidc"}, response.text
+    client.fake.claims = {"sub": sub, "preferred_username": "peu-importe"}
+    return client.get("/auth/callback", follow_redirects=False).headers["location"]
+
+
+def test_oidc_never_links_a_local_account_by_username(oidc):
     assert oidc.get("/api/auth/status").json()["oidc"] == {"name": "Maison"}
     start = oidc.get("/auth/oidc", follow_redirects=False)
     assert "redirect_uri=http://testserver/auth/callback" in start.headers["location"]
     setup_admin(oidc)
-    assert oidc_login(oidc, sub="s-1", preferred_username="Camille", name="Camille") == "/"
+    # Une identité au même nom que l'admin ne prend pas son compte : elle devient une demande.
+    assert oidc_login(oidc, sub="s-1", preferred_username="Camille", name="Camille") == "/#/connexion?oidc=request"
+    assert oidc.get("/api/me").status_code == 401
+    assert accounts.by_username(db(oidc), "camille")["oidc_sub"] is None
+
+
+def test_oidc_link_from_my_account(oidc):
+    setup_admin(oidc)
+    assert oidc.post("/api/me/oidc/link", json={"password": "faux-mot-de-passe"}).json()["detail"]["code"] == "current_invalid"
+    assert link_oidc(oidc, "s-1") == "/#/reglages/compte?oidc=linked"
     me = oidc.get("/api/me/account").json()
-    assert me["oidc_linked"] is True and me["method"] == "oidc"
-    # Un autre compte du fournisseur avec le même identifiant est refusé.
-    assert oidc_login(oidc, sub="s-2", preferred_username="camille") == "/#/connexion?oidc=refused"
+    assert me["oidc_linked"] is True and me["method"] == "password"  # la session en cours reste ouverte
+    assert oidc.post("/api/me/oidc/link", json={"password": PASSWORD}).json()["detail"]["code"] == "oidc_linked"
     # Le compte relié entre même si son identifiant change chez le fournisseur.
     assert oidc_login(oidc, sub="s-1", preferred_username="camille.m") == "/"
+    assert oidc.get("/api/me/account").json()["method"] == "oidc"
+    # Une identité déjà reliée ne se relie pas à un second compte.
+    conn = db(oidc)
+    add_user(conn, "dominique", "Dominique", password=PASSWORD)
+    oidc.post("/auth/logout")
+    login(oidc, "dominique")
+    assert link_oidc(oidc, "s-1") == "/#/reglages/compte?oidc=oidc_taken"
+    actions = [row["action"] for row in conn.execute("SELECT action FROM audit_log ORDER BY id")]
+    assert actions.count("oidc_linked") == 1
+
+
+def test_oidc_link_needs_an_open_session_and_expires(oidc, monkeypatch):
+    setup_admin(oidc)
+    assert oidc.post("/api/me/oidc/link", json={"password": PASSWORD}).status_code == 200
+    oidc.post("/auth/logout")
+    oidc.fake.claims = {"sub": "s-1"}
+    # Sans session (déconnecté entre-temps), la liaison ne se fait pas.
+    assert oidc.get("/auth/callback", follow_redirects=False).headers["location"] == "/#/connexion?oidc=request"
+    login(oidc, "camille")
+    assert oidc.post("/api/me/oidc/link", json={"password": PASSWORD}).status_code == 200
+    real = time.time
+    monkeypatch.setattr(auth.time, "time", lambda: real() + auth.LINK_SECONDS + 1)
+    assert oidc.get("/auth/callback", follow_redirects=False).headers["location"] == "/#/reglages/compte?oidc=expired"
 
 
 def test_oidc_unknown_person_becomes_account_request(oidc):
@@ -367,23 +405,25 @@ def test_oidc_only_account_refuses_password(oidc):
     assert response.status_code == 403 and response.json()["detail"]["code"] == "oidc_only"
 
 
-def test_oidc_asks_popote_code_unless_provider_did_mfa(oidc):
+def test_oidc_always_asks_popote_code(oidc):
     setup_admin(oidc)
-    start = oidc.post("/api/me/totp/setup").json()
+    start = oidc.post("/api/me/totp/setup", json={"password": PASSWORD}).json()
     oidc.post("/api/me/totp/enable", json={"code": code_now(start["secret"])})
+    link_oidc(oidc, "s-1")
     assert oidc_login(oidc, sub="s-1", preferred_username="camille") == "/#/connexion?step=code"
     assert oidc.get("/api/auth/status").json()["step"] == "code"
     assert oidc.post("/api/auth/code", json={"code": code_now(start["secret"], 1)}).json() == {"next": None}
-    assert oidc_login(oidc, sub="s-1", preferred_username="camille", amr=["pwd", "mfa"]) == "/"
+    # Même si le fournisseur dit avoir fait une double authentification.
+    assert oidc_login(oidc, sub="s-1", preferred_username="camille", amr=["pwd", "mfa"]) == "/#/connexion?step=code"
 
 
 def test_local_login_off_closes_password_sessions(tmp_path, monkeypatch):
     env = {"POPOTE_OIDC": "on", "POPOTE_OIDC_ISSUER": "https://oidc.example"}
-    with TestClient(create_app(prod_settings(tmp_path, **env))) as client:
+    with BrowserClient(create_app(prod_settings(tmp_path, **env))) as client:
         setup_admin(client)
         cookie = client.cookies.get("popote_session")
     save_oidc_secret(prod_settings(tmp_path, **env))
-    with TestClient(create_app(prod_settings(tmp_path, POPOTE_LOCAL_LOGIN="off", **env))) as client:
+    with BrowserClient(create_app(prod_settings(tmp_path, POPOTE_LOCAL_LOGIN="off", **env))) as client:
         client.cookies.set("popote_session", cookie)
         assert client.get("/api/me").status_code == 401
         assert login(client, "camille").json()["detail"]["code"] == "local_login_off"
@@ -391,6 +431,7 @@ def test_local_login_off_closes_password_sessions(tmp_path, monkeypatch):
 
 def test_unlink_oidc(oidc):
     setup_admin(oidc)
+    link_oidc(oidc, "s-1")
     oidc_login(oidc, sub="s-1", preferred_username="camille")
     uid = oidc.get("/api/me").json()["user"]["id"]
     oidc.post("/auth/logout")

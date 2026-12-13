@@ -5,9 +5,9 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import accounts, keys, mcp_auth, passwords, preparations, twofactor, users, vision
+from . import accounts, audit, keys, mcp_auth, netguard, passwords, preparations, twofactor, users, vision
 from .accounts import AccountError
-from .auth import current_user_id, refuse
+from .auth import client_ip, current_user_id, refuse
 from .db import get_db
 
 router = APIRouter(prefix="/api/admin")
@@ -33,6 +33,11 @@ class AccountChange(BaseModel):
     is_admin: bool | None = None
     active: bool | None = None
     oidc_only: bool | None = None
+
+
+class AccountDelete(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    confirm: str = Field(max_length=100)
 
 
 class ModuleGrant(BaseModel):
@@ -68,6 +73,10 @@ def overview(request: Request, conn) -> dict:
     }
 
 
+def _audit(request: Request, conn, action: str, actor: int, target: int | None = None, detail: str = "") -> None:
+    audit.record(conn, action, actor=actor, target=target, ip=client_ip(request), detail=detail)
+
+
 def _run(action):
     try:
         return action()
@@ -81,7 +90,7 @@ def list_accounts(request: Request, _: int = Depends(admin_id), conn=Depends(get
 
 
 @router.post("/accounts", status_code=201)
-def create_account(body: AccountIn, request: Request, _: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
+def create_account(body: AccountIn, request: Request, me: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
     """Compte à mot de passe provisoire (renvoyé une seule fois), ou « OIDC seulement »."""
     settings = request.app.state.settings
     oidc_only = body.oidc_only or not settings.local_login
@@ -91,6 +100,7 @@ def create_account(body: AccountIn, request: Request, _: int = Depends(admin_id)
     user_id = _run(lambda: accounts.create(
         conn, body.username, body.name, is_admin=body.is_admin, password=temporary, must_change=True, oidc_only=oidc_only,
     ))
+    _audit(request, conn, "account_created", me, user_id, "admin" if body.is_admin else "")
     return {"account": accounts.public(accounts.get(conn, user_id)), "temporary_password": temporary}
 
 
@@ -103,6 +113,10 @@ def change_account(account_id: int, body: AccountChange, request: Request, me: i
     _run(lambda: accounts.update(
         conn, account_id, display_name=body.name, is_admin=body.is_admin, active=body.active, oidc_only=body.oidc_only,
     ))
+    changes = {"is_admin": body.is_admin, "active": body.active, "oidc_only": body.oidc_only}
+    detail = " ".join(f"{key}={int(value)}" for key, value in changes.items() if value is not None)
+    if detail:
+        _audit(request, conn, "account_updated", me, account_id, detail)
     return overview(request, conn)
 
 
@@ -124,36 +138,57 @@ def grant_module(account_id: int, module: str, body: ModuleGrant, request: Reque
 
 
 @router.post("/accounts/{account_id}/password")
-def reset_password(account_id: int, request: Request, _: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
+def reset_password(account_id: int, request: Request, me: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
     if not request.app.state.settings.local_login:
         refuse("local_login_off", 409)
     temporary = _run(lambda: accounts.reset_password(conn, account_id))
+    _audit(request, conn, "password_reset", me, account_id)
     return {"temporary_password": temporary, **overview(request, conn)}
 
 
 @router.delete("/accounts/{account_id}/totp")
-def disable_totp(account_id: int, request: Request, _: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
+def disable_totp(account_id: int, request: Request, me: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
     if accounts.get(conn, account_id) is None:
         refuse("not_found", 404)
     twofactor.disable(conn, account_id)
+    _audit(request, conn, "totp_disabled", me, account_id, "admin")
     return overview(request, conn)
 
 
 @router.delete("/accounts/{account_id}/oidc")
-def unlink_oidc(account_id: int, request: Request, _: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
+def unlink_oidc(account_id: int, request: Request, me: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
     _run(lambda: accounts.unlink_oidc(conn, account_id))
+    _audit(request, conn, "oidc_unlinked", me, account_id)
     return overview(request, conn)
 
 
+@router.delete("/accounts/{account_id}")
+def delete_account(account_id: int, body: AccountDelete, request: Request, me: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
+    """Suppression définitive, confirmée en recopiant l'identifiant du compte."""
+    if account_id == me:
+        refuse("self", 409)
+    row = accounts.get(conn, account_id)
+    if row is None:
+        refuse("not_found", 404)
+    if body.confirm.strip().lower() != row["username"]:
+        refuse("confirm_mismatch", 422)
+    result = _run(lambda: accounts.delete(conn, account_id))
+    # Le journal garde le numéro du compte, pas son nom.
+    _audit(request, conn, "account_deleted", me, None, f"id={account_id}")
+    return {**result, **overview(request, conn)}
+
+
 @router.post("/requests/{request_id}/accept", status_code=201)
-def accept_request(request_id: int, body: RequestAccept, request: Request, _: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
-    _run(lambda: accounts.accept_request(conn, request_id, body.username, body.name, body.is_admin))
+def accept_request(request_id: int, body: RequestAccept, request: Request, me: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
+    user_id = _run(lambda: accounts.accept_request(conn, request_id, body.username, body.name, body.is_admin))
+    _audit(request, conn, "request_accepted", me, user_id, "admin" if body.is_admin else "")
     return overview(request, conn)
 
 
 @router.post("/requests/{request_id}/refuse")
-def refuse_request(request_id: int, request: Request, _: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
+def refuse_request(request_id: int, request: Request, me: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
     _run(lambda: accounts.refuse_request(conn, request_id))
+    _audit(request, conn, "request_refused", me)
     return overview(request, conn)
 
 
@@ -191,6 +226,36 @@ def check_house_model(request: Request, _: int = Depends(admin_id), conn=Depends
     return {**vision.house_status(conn, settings), **{k: v for k, v in result.items() if k != "ok"}}
 
 
+# --- Journal de sécurité.
+
+
+@router.get("/audit")
+def audit_log(before: int | None = None, _: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
+    return audit.entries(conn, before)
+
+
+# --- Noms du réseau local que les services de chacun (IA, Listo) peuvent joindre.
+
+
+class LocalHostsIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    hosts: list[str] = Field(max_length=netguard.MAX_HOSTS * 2)
+
+
+@router.get("/local-hosts")
+def get_local_hosts(_: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
+    return {"hosts": netguard.load(conn), "max": netguard.MAX_HOSTS}
+
+
+@router.put("/local-hosts")
+def put_local_hosts(body: LocalHostsIn, request: Request, me: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
+    try:
+        hosts = netguard.save(conn, body.hosts)
+    except ValueError as error:
+        refuse("local_hosts_too_many" if str(error) == "too_many" else "local_host_invalid", 422)
+    _audit(request, conn, "local_hosts", me, detail=" ".join(hosts))
+    return {"hosts": hosts, "max": netguard.MAX_HOSTS}
+
 
 class OidcSecretIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -210,7 +275,7 @@ def get_secrets(request: Request, _: int = Depends(admin_id), conn=Depends(get_d
 
 
 @router.put("/secrets/oidc")
-def put_oidc_secret(body: OidcSecretIn, request: Request, _: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
+def put_oidc_secret(body: OidcSecretIn, request: Request, me: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
     settings = request.app.state.settings
     if not body.secret.strip() and settings.oidc and not settings.local_login:
         refuse("oidc_secret_required", 409)  # sinon plus personne ne pourrait se connecter
@@ -218,6 +283,7 @@ def put_oidc_secret(body: OidcSecretIn, request: Request, _: int = Depends(admin
         keys.set_oidc_secret(conn, request.app.state.sealer, body.secret)
     except keys.KeysError as error:
         refuse(error.code, error.status)
+    _audit(request, conn, "oidc_secret", me, detail="set" if body.secret.strip() else "cleared")
     return secrets_status(request, conn)
 
 

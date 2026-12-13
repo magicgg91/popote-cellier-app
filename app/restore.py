@@ -23,7 +23,7 @@ import re
 import secrets
 import sqlite3
 import zipfile
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from . import accounts, db, photos
@@ -58,7 +58,7 @@ class RestoreError(Exception):
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _stamp(moment: datetime) -> str:
@@ -187,7 +187,7 @@ def backups(data_dir: Path, now: datetime | None = None) -> list[dict]:
         match = BACKUP.match(path.name)
         if not match:
             continue
-        made = datetime.strptime(match.group(1), "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
+        made = datetime.strptime(match.group(1), "%Y%m%dT%H%M%SZ").replace(tzinfo=UTC)
         if now - made > KEEP:
             path.unlink(missing_ok=True)
             continue
@@ -237,12 +237,50 @@ def revert(conn: sqlite3.Connection, data_dir: Path, name: str) -> None:
     """Remet la base telle qu'elle était avant une restauration (copie gardée)."""
     if not BACKUP.match(name or "") or name not in {b["name"] for b in backups(data_dir)}:
         raise RestoreError("backup_missing", 404)
+    kept = _security_rows(conn)
     source = sqlite3.connect(backups_dir(data_dir) / name)
     try:
         source.backup(conn)
     finally:
         source.close()
     db.migrate(conn)
+    _put_back_security_rows(conn, kept)
+
+
+def _security_rows(conn: sqlite3.Connection) -> dict:
+    """Sessions ouvertes et journal de sécurité : ils ne reviennent pas en arrière avec la base."""
+    return {
+        "sessions": [dict(r) for r in conn.execute("SELECT * FROM sessions")],
+        "audit_log": [dict(r) for r in conn.execute("SELECT * FROM audit_log")],
+    }
+
+
+def _put_back_security_rows(conn: sqlite3.Connection, kept: dict) -> None:
+    users = {r[0] for r in conn.execute("SELECT id FROM users")}
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        conn.execute("DELETE FROM sessions")
+        for row in kept["sessions"]:
+            if row["user_id"] in users:
+                conn.execute(
+                    "INSERT INTO sessions (id, user_id, method, user_agent, created_at, last_seen_at) VALUES (?, ?, ?, ?, ?, ?)",
+                    (row["id"], row["user_id"], row["method"], row["user_agent"], row["created_at"], row["last_seen_at"]),
+                )
+        conn.execute("DELETE FROM audit_log")
+        for row in kept["audit_log"]:
+            conn.execute(
+                "INSERT INTO audit_log (id, at, action, actor_id, target_id, ip, detail) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (
+                    row["id"], row["at"], row["action"],
+                    row["actor_id"] if row["actor_id"] in users else None,
+                    row["target_id"] if row["target_id"] in users else None,
+                    row["ip"], row["detail"],
+                ),
+            )
+        conn.execute("COMMIT")
+    except BaseException:
+        conn.execute("ROLLBACK")
+        raise
 
 
 # --- Restauration
@@ -500,6 +538,18 @@ def _stock(conn: sqlite3.Connection, data: dict) -> None:
                 )
 
 
+def _safe_details(details) -> dict:
+    """Détails d'une fiche de cave : un lien d'origine qui n'est pas https est écarté,
+    comme à la saisie (une archive modifiée ne doit pas glisser un lien « javascript: »)."""
+    details = dict(details) if isinstance(details, dict) else {}
+    url = details.get("source_url")
+    if url is not None and not (
+        isinstance(url, str) and url.startswith("https://") and len(url) <= 500 and not any(c.isspace() for c in url)
+    ):
+        details.pop("source_url")
+    return details
+
+
 def _cellar(conn: sqlite3.Connection, data: dict, users: dict) -> None:
     access = {}
     for home in data.get("households", []):
@@ -521,7 +571,7 @@ def _cellar(conn: sqlite3.Connection, data: dict, users: dict) -> None:
                 " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     iid, hid, item["type"], item.get("subtype") or "", item["name"], item.get("producer") or "", item.get("country") or "",
-                    item.get("region") or "", item.get("vintage"), item.get("abv"), json.dumps(item.get("details") or {}, ensure_ascii=False),
+                    item.get("region") or "", item.get("vintage"), item.get("abv"), json.dumps(_safe_details(item.get("details")), ensure_ascii=False),
                     _photo(conn, item.get("photo_id")), users.get(item.get("created_by")), _when(item.get("created_at")), _when(item.get("updated_at")), item.get("rebuy_at"),
                 ),
             )
@@ -638,7 +688,9 @@ def _meal_contributions(conn: sqlite3.Connection, meal_id: int, meal: dict, answ
             (meal_id, need["kind"], need.get("label") or "", need.get("wanted") or 0, position),
         )
         needs.append(cursor.lastrowid)
-    exists = lambda table, value: value is not None and conn.execute(f"SELECT 1 FROM {table} WHERE id = ?", (value,)).fetchone() is not None
+    def exists(table: str, value) -> bool:
+        return value is not None and conn.execute(f"SELECT 1 FROM {table} WHERE id = ?", (value,)).fetchone() is not None
+
     for item in meal.get("contributions", []):
         response = answers[item["response"]] if isinstance(item.get("response"), int) and 0 <= item["response"] < len(answers) else None
         if not item.get("by_hosts") and response is None:

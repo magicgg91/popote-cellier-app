@@ -20,7 +20,7 @@ from .sealing import Sealer
 
 log = logging.getLogger("popote.keys")
 SESSION_KEY = "session_key"
-OIDC_SECRET = "oidc_client_secret"
+OIDC_SECRET = "oidc_client_secret"  # nosec B105  # nom de la clé en base, pas un secret
 VAPID_KEY = "vapid_private_key"
 
 

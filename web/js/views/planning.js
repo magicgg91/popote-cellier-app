@@ -2,10 +2,7 @@
 // glisser-déposer sur ordinateur), feuilles Ajouter, Repas, Déplacer, « Prévoir ce repas »
 // depuis une recette, réglage des moments montrés. Le code ne suppose aucun autre module :
 // recettes, stock et mode cuisine ne sont proposés que s'ils sont actifs.
-import {
-  addMeal, ApiError, deleteMeal, getPlanning, getPlanningIdeas, getPlanningSettings, getPlanningShopping, listRecipes,
-  markMealCooked, moveMeal, savePlanningSettings, unmarkMealCooked, updateMeal,
-} from "../api.js";
+import { addMeal, deleteMeal, getPlanning, getPlanningIdeas, getPlanningSettings, getPlanningShopping, listRecipes, markMealCooked, moveMeal, savePlanningSettings, unmarkMealCooked, updateMeal } from "../api.js";
 import { segmentedChoice } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t, tn } from "../i18n.js";
@@ -13,8 +10,12 @@ import { formatDay, recipePhoto, sheet, todayIso } from "../recipe-ui.js";
 import { recipeTabs } from "../recipe-tabs.js";
 import { settingsHead } from "./settings.js";
 import { shoppingHref, shoppingParams, shoppingSummary } from "./planning-shopping.js";
+import { apiErrorText, attempt as attemptWith } from "../errors.js";
 
-export const MOMENTS = ["breakfast", "lunch", "snack", "dinner"];
+const errorText = (error) => apiErrorText(error, "planning");
+const attempt = (action, toast) => attemptWith(action, toast, errorText);
+
+const MOMENTS = ["breakfast", "lunch", "snack", "dinner"];
 // Heure (locale) à partir de laquelle un moment de la journée est passé (tuile d'accueil).
 const PASSED_AT = { breakfast: 10, lunch: 14, snack: 17, dinner: 24 };
 
@@ -39,7 +40,7 @@ function iso(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
-export function addDays(day, n) {
+function addDays(day, n) {
   const date = parse(day);
   date.setDate(date.getDate() + n);
   return iso(date);
@@ -72,21 +73,6 @@ function servingsText(n) {
 
 function mealTitle(meal) {
   return meal.recipe ? meal.recipe.title : meal.label;
-}
-
-function errorText(error) {
-  const code = error instanceof ApiError ? error.detail?.code : null;
-  if (code && t(`planning.error.${code}`) !== `planning.error.${code}`) return t(`planning.error.${code}`);
-  return error instanceof TypeError ? t("offline.unavailable") : t("error.server");
-}
-
-async function attempt(action, toast) {
-  try {
-    return await action();
-  } catch (error) {
-    toast(errorText(error));
-    return null;
-  }
 }
 
 // Moments montrés un jour donné : ceux de la personne, plus ceux où quelqu'un a prévu un repas.
@@ -196,7 +182,7 @@ function sinceText(day, today) {
   return months >= 1 ? tn("planning.ideas.months", months, { n: months }) : tn("planning.ideas.weeks", Math.floor(days / 7), { n: Math.floor(days / 7) });
 }
 
-export function addSheet({ day, moment, household, today, profile, toast, onDone, meal = null }) {
+function addSheet({ day, moment, household, today, profile, toast, onDone, meal = null }) {
   const withRecipes = enabled(profile, "recipes") && !meal;
   const editing = Boolean(meal);
   const state = { mode: withRecipes ? "recipe" : "free", recipe: null, servings: 4, label: meal?.label ?? "", q: "" };
@@ -336,7 +322,7 @@ function sheetRow(iconName, label, { href, onClick, chevron = Boolean(href) } = 
     icon(iconName), h("span", { class: "spacer" }, label), chevron && icon("chev-r", "muted"));
 }
 
-export function mealSheet(meal, { today, profile, toast, onDone, household, moments }) {
+function mealSheet(meal, { today, profile, toast, onDone, household, moments }) {
   const withRecipes = enabled(profile, "recipes") && meal.recipe;
   let servings = meal.servings ?? meal.recipe?.servings ?? 4;
   let timer;
@@ -684,9 +670,10 @@ export async function planningView({ profile, query, toast, onLeave }) {
     if (day < today) return h("div", { class: "plan-slot plan-slot--past" }, label, h("span", { class: "muted small" }, t("planning.nothing")));
     return h("button", {
       type: "button", class: "plan-slot plan-slot--add", "data-focus-key": `slot:${day}:${moment}`,
-      "aria-label": t("planning.add.at", { when: whenText(day, moment, today) }),
       onClick: () => addSheet({ day, moment, household: data.household.id, ...ctx() }),
-    }, label, h("span", { class: "plan-slot__plus", "aria-hidden": "true" }, icon("plus")), h("span", {}, t("planning.add")));
+    }, label, h("span", { class: "plan-slot__plus", "aria-hidden": "true" }, icon("plus")), h("span", {}, t("planning.add")),
+    // Nom lu = texte visible, puis le jour (WCAG 2.5.3 : la commande vocale « Ajouter » marche).
+    h("span", { class: "visually-hidden" }, t("planning.add.slot", { when: whenText(day, moment, today) })));
   }
 
   function daySection(day) {
@@ -740,9 +727,9 @@ export async function planningView({ profile, query, toast, onLeave }) {
           ? h("div", { class: "week-cell week-cell--blank" })
           : h("button", {
               type: "button", class: "week-cell week-cell--empty", "data-focus-key": `cell:${day}:${moment}`,
-              "aria-label": t("planning.add.at", { when: whenText(day, moment, today) }),
               onClick: () => addSheet({ day, moment, household: data.household.id, ...ctx() }),
-            }, icon("plus"), h("span", { "aria-hidden": "true" }, t("planning.add.short")));
+            }, icon("plus"), h("span", {}, t("planning.add.short")),
+            h("span", { class: "visually-hidden" }, t("planning.add.slot", { when: whenText(day, moment, today) })));
       if (meal) {
         node.addEventListener("dragstart", (event) => {
           dragged = meal;

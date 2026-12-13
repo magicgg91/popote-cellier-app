@@ -6,12 +6,19 @@ import {
 import { field } from "../auth-ui.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { selectBox } from "../components.js";
-import { getLocale, pluralForm, t, tn } from "../i18n.js";
-import { confirmAction, formatDay, sheet, todayIso } from "../recipe-ui.js";
+import { t, tn } from "../i18n.js";
+import { confirmAction, sheet, todayIso } from "../recipe-ui.js";
 import { cameraAvailable, startScanner, validBarcode } from "../scanner.js";
 import { shoppingActions } from "../shopping.js";
 import { listoAvailable, listoButton } from "../listo.js";
 import { wasQueued } from "../offline.js";
+import { dayText, number, quantityText, unitText } from "../stock-text.js";
+import { apiErrorText, attempt as attemptWith } from "../errors.js";
+
+const errorText = (error) => apiErrorText(error, "stock");
+const attempt = (action, toast) => attemptWith(action, toast, errorText);
+
+export { dayText, quantityText, unitText };
 
 const FILTERS = ["all", "soon", "below", "usual"];
 const SHOPPING_FILTERS = ["below", "usual"];
@@ -22,44 +29,9 @@ function toRebuy(product) {
   return quantityText(product.threshold - product.quantity, product.unit);
 }
 
-// --- Textes communs
-
-const numberFormats = new Map();
-const number = (value) => {
-  if (!numberFormats.has(getLocale())) numberFormats.set(getLocale(), new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 2 }));
-  return numberFormats.get(getLocale()).format(value);
-};
-
-export function unitText(unit, value) {
-  if (!unit) return "";
-  return t(pluralForm(value) === "one" ? `unit.${unit}` : `unit.${unit}.other`);
-}
-
-export function quantityText(value, unit) {
-  return [number(value), unitText(unit, value)].filter(Boolean).join(" ");
-}
-
 function parseNumber(text) {
   const value = Number(String(text).trim().replace(",", "."));
   return String(text).trim() && Number.isFinite(value) ? value : null;
-}
-
-export const dayText = (iso) => formatDay(iso, { day: "numeric", month: "short", year: iso.slice(0, 4) === todayIso().slice(0, 4) ? undefined : "numeric" });
-
-function errorText(error) {
-  const code = error instanceof ApiError ? error.detail?.code : null;
-  if (code && t(`stock.error.${code}`) !== `stock.error.${code}`) return t(`stock.error.${code}`);
-  // fetch a échoué : pas de réseau (et la modification n'est pas de celles qui attendent).
-  return error instanceof TypeError ? t("offline.unavailable") : t("error.server");
-}
-
-async function attempt(action, toast) {
-  try {
-    return await action();
-  } catch (error) {
-    toast(errorText(error));
-    return null;
-  }
 }
 
 // Badge de droite : sous le seuil, périmé, bientôt périmé, ou la date la plus proche.
@@ -553,7 +525,7 @@ function lotSheet({ title, lot, unit, onSave, onDelete }) {
 const EQUIV_UNITS = ["", "tsp", "tbsp", "cup", "glass", "pinch", "knob", "handful", "clove", "slice", "bunch", "sprig", "leaf", "can", "jar", "sachet", "packet", "cube", "stick", "g", "ml", "oz", "lb", "floz"];
 const oneUnit = (unit) => (unit ? `1 ${t(`unit.${unit}`)}` : t("stock.equiv.piece"));
 
-export function equivalenceText(eq, unit) {
+function equivalenceText(eq, unit) {
   return t("stock.equiv.line", { one: oneUnit(eq.unit), quantity: quantityText(eq.quantity, unit) });
 }
 

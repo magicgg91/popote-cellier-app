@@ -8,12 +8,11 @@ import secrets
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
-from fastapi.testclient import TestClient
 
 from app import accounts, cellar, households, mcp_auth, recipe_cellar, recipes, stock
 from app.db import connect
 from app.main import create_app
-from tests.conftest import TEST_SECRET_KEY, add_user, make_settings
+from tests.conftest import TEST_SECRET_KEY, BrowserClient, add_user, make_settings
 
 REDIRECT = "https://claude.ai/api/mcp/auth_callback"
 
@@ -25,7 +24,7 @@ def mcp_settings(tmp_path):
 
 @pytest.fixture
 def client(mcp_settings):
-    with TestClient(create_app(mcp_settings), base_url="http://testserver") as test_client:
+    with BrowserClient(create_app(mcp_settings), base_url="http://testserver") as test_client:
         test_client.get("/auth/login", follow_redirects=False)
         yield test_client
 
@@ -91,7 +90,7 @@ def call(client, token, tool, **arguments):
 @pytest.fixture
 def closed(tmp_path):
     """Application sans POPOTE_MCP (le client de ce fichier a la porte ouverte)."""
-    with TestClient(create_app(make_settings(tmp_path / "closed")), base_url="http://testserver") as test_client:
+    with BrowserClient(create_app(make_settings(tmp_path / "closed")), base_url="http://testserver") as test_client:
         test_client.get("/auth/login", follow_redirects=False)
         yield test_client
 
@@ -188,7 +187,7 @@ def test_approve_and_refuse(client):
 def test_password_and_code_required(tmp_path):
     settings = make_settings(tmp_path, POPOTE_MCP="on", POPOTE_DEV_USER=None, POPOTE_PUBLIC_URL="http://testserver", POPOTE_SECRET_KEY=TEST_SECRET_KEY)
     conn = connect(settings.db_path)
-    with TestClient(create_app(settings), base_url="http://testserver") as c:
+    with BrowserClient(create_app(settings), base_url="http://testserver") as c:
         add_user(conn, "camille", "Camille", password="cuillere-en-bois-42")
         assert c.post("/api/auth/login", json={"username": "camille", "password": "cuillere-en-bois-42"}).json() == {"next": None}
         client_id = register(c).json()["client_id"]
@@ -202,14 +201,15 @@ def test_password_and_code_required(tmp_path):
 
 def test_oidc_session_confirms_by_oidc(tmp_path, monkeypatch):
     from app import auth
-    from tests.test_auth import FakeOAuth, FakeOIDC, oidc_login, prod_settings, setup_admin
+    from tests.test_auth import FakeOAuth, FakeOIDC, link_oidc, oidc_login, prod_settings, setup_admin
 
     fake = FakeOIDC()
     monkeypatch.setattr(auth.OidcClient, "get", lambda self, conn, sealer: FakeOAuth(fake))
     settings = prod_settings(tmp_path, POPOTE_MCP="on", POPOTE_OIDC="on", POPOTE_OIDC_ISSUER="https://oidc.example")
-    with TestClient(create_app(settings), base_url="http://testserver") as c:
+    with BrowserClient(create_app(settings), base_url="http://testserver") as c:
         c.fake = fake
         setup_admin(c)  # compte créé avec un mot de passe, puis relié au fournisseur
+        link_oidc(c, "s-1")
         assert oidc_login(c, sub="s-1", preferred_username="camille") == "/"
         client_id = register(c).json()["client_id"]
         _, challenge = pkce()

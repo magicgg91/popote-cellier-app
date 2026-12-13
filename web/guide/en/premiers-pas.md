@@ -17,6 +17,8 @@ Two screens welcome you: choosing your modules (Recipes, Stock, Cellar), then th
 
 The navigation bar (at the bottom on a phone, at the side on a tablet or computer) takes you to **Home**, **Recipes**, **Stock**, **Cellar**, **[Stats](statistiques.md)** and **Settings**. On a tablet or computer, it also takes you to **Search** (recipes and, with the Stock and Cellar modules, products and bottles); on a phone, search opens from the magnifier at the top of the home screen. A module you've hidden doesn't appear there.
 
+With a keyboard, the first Tab offers “Skip to content” and “Skip to menu”, to jump straight to the page or the navigation. Short messages (saved, sent…) are read out by screen readers and stay on screen while the pointer or focus is on them.
+
 The home page is made of tiles: recipe of the day, favourites, recent, search, adding or importing a recipe; with the Stock module, products to use soon, those below threshold and a shortcut to the scanner. You choose which ones, in what order, how wide and with what content (see [Settings](reglages.md)).
 
 ![The home page on a phone](images/accueil.webp)

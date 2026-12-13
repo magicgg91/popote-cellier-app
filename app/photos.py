@@ -10,13 +10,15 @@ import io
 import secrets
 import sqlite3
 import warnings
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 MAX_BYTES = 20 * 1024 * 1024
-MAX_PIXELS = 60_000_000
+# 50 Mpx : les plus grandes photos de téléphone. Un JPEG est décodé directement à une
+# taille réduite (draft), ce qui garde la mémoire d'un décodage sous 100 Mo environ.
+MAX_PIXELS = 50_000_000
 SIZES = {"full": 1600, "thumb": 480}
 ID_PATTERN = r"^[0-9a-f]{32}$"
 # Une photo envoyée mais jamais rattachée à une recette est supprimée après ce délai.
@@ -57,6 +59,9 @@ def write_files(data_dir: Path, photo_id: str, content: bytes) -> tuple[int, int
             image = Image.open(io.BytesIO(content))
             if image.width * image.height > MAX_PIXELS:
                 raise InvalidImage("Image trop grande")
+            if image.format == "JPEG":
+                # Décodage à 1/2, 1/4 ou 1/8 quand l'image dépasse largement la grande taille gardée.
+                image.draft("RGB", (SIZES["full"] * 2, SIZES["full"] * 2))
             image.load()
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError, Image.DecompressionBombWarning) as error:
         raise InvalidImage("Format d'image non reconnu") from error
@@ -84,7 +89,7 @@ def exists(conn: sqlite3.Connection, photo_id: str) -> bool:
 
 def collect_garbage(conn: sqlite3.Connection, data_dir: Path, now: datetime | None = None) -> list[str]:
     """Supprime les photos qu'aucune recette, étape ni produit du stock n'utilise, passé le délai."""
-    limit = ((now or datetime.now(timezone.utc)) - ORPHAN_DELAY).strftime("%Y-%m-%dT%H:%M:%SZ")
+    limit = ((now or datetime.now(UTC)) - ORPHAN_DELAY).strftime("%Y-%m-%dT%H:%M:%SZ")
     orphans = [
         row[0]
         for row in conn.execute(

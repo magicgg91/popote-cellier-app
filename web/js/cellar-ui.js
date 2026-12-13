@@ -2,27 +2,15 @@
 import { ApiError, photoUrl } from "./api.js";
 import { h, icon } from "./dom.js";
 import { getLocale, t } from "./i18n.js";
+import { apiErrorText, attempt as attemptWith } from "./errors.js";
 
 // Refus du serveur → texte « cellar.error.<code> » (GrapeMinds et lecture d'étiquette compris).
 export function cellarErrorText(error) {
-  const detail = error instanceof ApiError ? error.detail : null;
-  const code = detail && typeof detail === "object" ? detail.code : null;
-  if (code && t(`cellar.error.${code}`) !== `cellar.error.${code}`) {
-    return t(`cellar.error.${code}`, { ...detail, seconds: detail.retry_after ?? detail.seconds ?? 30 });
-  }
-  // fetch a échoué : pas de réseau (et la modification n'est pas de celles qui attendent).
-  if (error instanceof TypeError) return t("offline.unavailable");
-  return t("error.server");
+  const detail = error instanceof ApiError && error.detail && typeof error.detail === "object" ? error.detail : {};
+  return apiErrorText(error, "cellar", { params: { seconds: detail.retry_after ?? detail.seconds ?? 30 } });
 }
 
-export async function attempt(action, toast) {
-  try {
-    return await action();
-  } catch (error) {
-    toast(cellarErrorText(error));
-    return null;
-  }
-}
+export const attempt = (action, toast) => attemptWith(action, toast, cellarErrorText);
 
 const numberFormats = new Map();
 export function number(value, digits = 1) {
@@ -96,7 +84,7 @@ export function levelGauge(level, { label = true } = {}) {
 
 // Niveau montré dans la liste (l'entamée la plus ancienne, sinon la prochaine pleine) :
 // toujours pour un spiritueux, pour un vin seulement une fois entamé.
-export function listGauge(item) {
+function listGauge(item) {
   const gauge = item.count > 0 ? item.gauge : null;
   if (!gauge || (item.type === "wine" && !gauge.opened)) return null;
   return gauge;
@@ -123,18 +111,18 @@ function itemLink(item, attrs, children, clickable) {
   return h("div", { ...attrs, class: `${attrs.class} has-stretch` }, h("a", { class: "stretch-link", href, "aria-label": itemTitle(item) }), children);
 }
 
-export function countText(item) {
+function countText(item) {
   if (!item.count) return t("cellar.count.none");
   return t(item.count === 1 ? "cellar.count.one" : "cellar.count.other", { n: item.count });
 }
 
-export function shortCountText(item) {
+function shortCountText(item) {
   return t(item.count === 1 ? "cellar.count.short.one" : "cellar.count.short.other", { n: item.count });
 }
 
 // Photo de la fiche, sinon une bouteille dessinée.
 // extra : classe en plus (taille), sans toucher au suffixe « --empty ».
-export function itemThumb(item, className, extra = "") {
+function itemThumb(item, className, extra = "") {
   const classes = (...names) => [...names, extra].filter(Boolean).join(" ");
   return item.photo_id
     ? h("img", { class: classes(className), src: photoUrl(item.photo_id, "thumb"), alt: "", loading: "lazy", decoding: "async" })
@@ -164,7 +152,7 @@ function itemMeta(item, { where = null, showType = false, slots = null } = {}) {
 }
 
 // « 46 % » : le degré, sans zéro inutile.
-export const abvText = (item) => (item.abv != null ? `${number(item.abv)}\u00a0%` : null);
+const abvText = (item) => (item.abv != null ? `${number(item.abv)}\u00a0%` : null);
 
 // Troisième ligne : la région et la garde d'un vin (« Bourgogne · À boire »), le degré d'un spiritueux (« 46 % »).
 function itemState(item) {
@@ -204,7 +192,7 @@ const COUNT_COLUMN = { key: "count", sort: (i) => i.count };
 
 // Tri d'une colonne : nombres ou textes (sans accents ni casse) ; les cases vides toujours en dernier.
 const collator = () => new Intl.Collator(getLocale(), { sensitivity: "base", numeric: true });
-export function sortItems(items, key, dir, places = new Map()) {
+function sortItems(items, key, dir, places = new Map()) {
   const column = [NAME_COLUMN, COUNT_COLUMN, ...TABLE_COLUMNS].find((c) => c.key === key);
   if (!column) return items;
   const keyOf = column.sort ?? ((i) => { const v = column.value(i, places); return typeof v === "string" ? v : ""; });
@@ -306,7 +294,7 @@ export function fieldOriginPill(entry, type) {
   return warning ? originPill(entry) : null;
 }
 
-export function originPill(entry) {
+function originPill(entry) {
   if (!entry) return null;
   let tone = "label";
   let text = t("cellar.origin.label");

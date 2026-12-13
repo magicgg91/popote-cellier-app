@@ -3,6 +3,9 @@ name: Image Docker
 on:
   push:
     branches: [main]
+  # Reconstruction chaque semaine, sans cache : correctifs de sécurité de Debian et de Python.
+  schedule:
+    - cron: "23 4 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -27,11 +30,13 @@ jobs:
           tags: |
             type=raw,value=latest
             type=sha
+      # Construite une seule fois et gardée sur la machine : analysée, puis publiée.
       - uses: docker/build-push-action@v6
         with:
           context: .
           platforms: linux/amd64
-          push: true
+          load: true
+          no-cache: ${{ github.event_name == 'schedule' }}
           tags: ${{ steps.meta.outputs.tags }}
           build-args: |
             GIT_COMMIT=${{ github.sha }}
@@ -39,3 +44,11 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      # Vulnérabilités hautes ou critiques qui ont un correctif : l'image n'est pas publiée.
+      - name: Analyse de l'image (trivy)
+        run: >
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock
+          ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+          image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --no-progress
+          ghcr.io/${{ github.repository }}:latest
+      - run: docker push --all-tags ghcr.io/${{ github.repository }}

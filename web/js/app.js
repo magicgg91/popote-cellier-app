@@ -3,41 +3,73 @@ import { ApiError, getProfile, logout, saveModule, saveSettings } from "./api.js
 import { sendPendingChangelog } from "./changelog.js";
 import { h, icon, replaceChildren } from "./dom.js";
 import { getLocale, loadMessages, rememberedLanguage, resolveLanguage, t, tn, translatePage, useLanguage } from "./i18n.js";
-import { offlineStatus, onOfflineChange, startOffline } from "./offline.js";
+import { offlineStatus, onOfflineChange, pending, startOffline } from "./offline.js";
+import { disablePush } from "./push.js";
 import * as timers from "./timers.js";
-import { accountNewView, accountView, accountsView } from "./views/accounts.js";
 import { authorizeView, rememberNext, takeNext } from "./views/assistants.js";
-import { preparationsView } from "./views/preparations.js";
-import { restoreView } from "./views/restore.js";
-import { cellarItemView, cellarSettingsView, cellarView } from "./views/cellar.js";
-import { cellarAddView, cellarEditView } from "./views/cellar-form.js";
-import { changelogView } from "./views/changelog.js";
-import { cellarPlacesView, cellarPlaceView } from "./views/cellar-places.js";
-import { connectionsView } from "./views/connections.js";
-import { cookingView } from "./views/cooking.js";
-import { planningSettingsView, planningView } from "./views/planning.js";
-import { mealShoppingView, planningShoppingView } from "./views/planning-shopping.js";
-import { publicLinksView } from "./views/public-links.js";
-import { guideView } from "./views/guide.js";
-import { homeEditView } from "./views/home-edit.js";
-import { importView } from "./views/import.js";
 import { loginView } from "./views/login.js";
-import { notificationSettingsView, notificationsView } from "./views/notifications.js";
-import { offlinePendingView, offlineSettingsView } from "./views/offline.js";
 import { homeView } from "./views/home.js";
-import { householdsView, householdView, memberAccessView, requestAccessView } from "./views/households.js";
-import { recipeEditView } from "./views/recipe-edit.js";
-import { recipeDeductView, recipeMissingView } from "./views/recipe-stock.js";
-import { recipeView } from "./views/recipe.js";
-import { recipesView } from "./views/recipes.js";
-import { splitWanted } from "./recipe-ui.js";
-import { passwordView, totpView } from "./views/security.js";
-import { aboutView, appearanceView, modulesView, myAccountView, settingsView } from "./views/settings.js";
-import { mealEditView, mealView, mealsView } from "./views/meals.js";
+import { confirmAction, splitWanted } from "./recipe-ui.js";
 import { signedOutView } from "./views/signed-out.js";
-import { listoElsewhereView } from "./views/listo-settings.js";
-import { stockProductView, stockQuickView, stockScanView, stockView } from "./views/stock.js";
 import { welcomeView } from "./views/welcome.js";
+
+// Vues chargées à la demande : le premier écran ne télécharge que ce qu'il montre (PERF-03).
+// Une vue déjà chargée s'affiche ensuite sans attente, comme avant.
+function lazy(load, name) {
+  let view = null;
+  return (context) => (view ? view(context) : load().then((module) => (view = module[name])(context)));
+}
+const accountNewView = lazy(() => import("./views/accounts.js"), "accountNewView");
+const accountView = lazy(() => import("./views/accounts.js"), "accountView");
+const accountsView = lazy(() => import("./views/accounts.js"), "accountsView");
+const preparationsView = lazy(() => import("./views/preparations.js"), "preparationsView");
+const restoreView = lazy(() => import("./views/restore.js"), "restoreView");
+const cellarItemView = lazy(() => import("./views/cellar-item.js"), "cellarItemView");
+const cellarSettingsView = lazy(() => import("./views/cellar-settings.js"), "cellarSettingsView");
+const cellarView = lazy(() => import("./views/cellar.js"), "cellarView");
+const cellarAddView = lazy(() => import("./views/cellar-form.js"), "cellarAddView");
+const cellarEditView = lazy(() => import("./views/cellar-form.js"), "cellarEditView");
+const changelogView = lazy(() => import("./views/changelog.js"), "changelogView");
+const cellarPlacesView = lazy(() => import("./views/cellar-places.js"), "cellarPlacesView");
+const cellarPlaceView = lazy(() => import("./views/cellar-places.js"), "cellarPlaceView");
+const connectionsView = lazy(() => import("./views/connections.js"), "connectionsView");
+const cookingView = lazy(() => import("./views/cooking.js"), "cookingView");
+const planningSettingsView = lazy(() => import("./views/planning.js"), "planningSettingsView");
+const planningView = lazy(() => import("./views/planning.js"), "planningView");
+const mealShoppingView = lazy(() => import("./views/planning-shopping.js"), "mealShoppingView");
+const planningShoppingView = lazy(() => import("./views/planning-shopping.js"), "planningShoppingView");
+const publicLinksView = lazy(() => import("./views/public-links.js"), "publicLinksView");
+const guideView = lazy(() => import("./views/guide.js"), "guideView");
+const homeEditView = lazy(() => import("./views/home-edit.js"), "homeEditView");
+const importView = lazy(() => import("./views/import.js"), "importView");
+const notificationSettingsView = lazy(() => import("./views/notifications.js"), "notificationSettingsView");
+const notificationsView = lazy(() => import("./views/notifications.js"), "notificationsView");
+const offlinePendingView = lazy(() => import("./views/offline.js"), "offlinePendingView");
+const offlineSettingsView = lazy(() => import("./views/offline.js"), "offlineSettingsView");
+const householdsView = lazy(() => import("./views/households.js"), "householdsView");
+const householdView = lazy(() => import("./views/households.js"), "householdView");
+const memberAccessView = lazy(() => import("./views/households.js"), "memberAccessView");
+const requestAccessView = lazy(() => import("./views/households.js"), "requestAccessView");
+const recipeEditView = lazy(() => import("./views/recipe-edit.js"), "recipeEditView");
+const recipeDeductView = lazy(() => import("./views/recipe-stock.js"), "recipeDeductView");
+const recipeMissingView = lazy(() => import("./views/recipe-stock.js"), "recipeMissingView");
+const recipeView = lazy(() => import("./views/recipe.js"), "recipeView");
+const recipesView = lazy(() => import("./views/recipes.js"), "recipesView");
+const passwordView = lazy(() => import("./views/security.js"), "passwordView");
+const totpView = lazy(() => import("./views/security.js"), "totpView");
+const aboutView = lazy(() => import("./views/settings.js"), "aboutView");
+const appearanceView = lazy(() => import("./views/settings.js"), "appearanceView");
+const modulesView = lazy(() => import("./views/settings.js"), "modulesView");
+const myAccountView = lazy(() => import("./views/settings.js"), "myAccountView");
+const settingsView = lazy(() => import("./views/settings.js"), "settingsView");
+const mealEditView = lazy(() => import("./views/meals.js"), "mealEditView");
+const mealView = lazy(() => import("./views/meals.js"), "mealView");
+const mealsView = lazy(() => import("./views/meals.js"), "mealsView");
+const listoElsewhereView = lazy(() => import("./views/listo-settings.js"), "listoElsewhereView");
+const stockProductView = lazy(() => import("./views/stock.js"), "stockProductView");
+const stockQuickView = lazy(() => import("./views/stock.js"), "stockQuickView");
+const stockScanView = lazy(() => import("./views/stock.js"), "stockScanView");
+const stockView = lazy(() => import("./views/stock.js"), "stockView");
 
 // Chaque route : un motif sur le chemin après « #/ », la vue, l'onglet actif.
 // layout « bare » : sans barre de navigation sur téléphone (« rail » : avec le menu latéral
@@ -175,27 +207,50 @@ function restoreAppearance() {
   }
 }
 
-// --- Messages éphémères.
+// --- Messages éphémères. Le texte est aussi écrit dans une région « live » toujours présente
+// (#announcer), que les lecteurs d'écran annoncent de façon fiable (VoiceOver compris).
+// Un message avec une action reste 20 s, et le décompte s'arrête tant que le doigt, la souris
+// ou le focus sont dessus.
 let toastTimer;
+function announce(message) {
+  const region = document.getElementById("announcer");
+  if (!region) return;
+  region.textContent = "";
+  setTimeout(() => (region.textContent = message), 50);
+}
+
 function toast(message, action, { duration } = {}) {
   document.querySelector(".toast")?.remove();
+  clearTimeout(toastTimer);
   const element = h(
     "div",
-    { class: "toast", role: "status" },
+    { class: "toast" },
     h("span", {}, message),
     action &&
       h("button", {
         type: "button",
         class: "toast__action",
         onClick: () => {
+          clearTimeout(toastTimer);
           element.remove();
           action.onClick();
         },
       }, action.label),
   );
+  const delay = duration ?? (action ? 20000 : 5000);
+  const hold = () => clearTimeout(toastTimer);
+  const resume = () => {
+    clearTimeout(toastTimer);
+    if (element.matches(":hover") || element.contains(document.activeElement)) return;
+    toastTimer = setTimeout(() => element.remove(), delay);
+  };
+  element.addEventListener("pointerenter", hold);
+  element.addEventListener("focusin", hold);
+  element.addEventListener("pointerleave", resume);
+  element.addEventListener("focusout", () => setTimeout(resume));
   document.body.append(element);
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => element.remove(), duration ?? (action ? 7000 : 4000));
+  announce(action ? `${message} ${action.label}` : message);
+  toastTimer = setTimeout(() => element.remove(), delay);
 }
 
 // --- Minuteurs : l'alarme s'entend et s'affiche sur toutes les pages.
@@ -313,20 +368,69 @@ async function signedIn() {
   else location.hash = next;
 }
 
+// Ce qui reste sur l'appareil après la déconnexion : seulement l'apparence et la langue
+// (réglages de l'appareil, utiles à l'écran de connexion). Le reste appartient à la personne.
+const DEVICE_KEYS = new Set([APPEARANCE_KEY, "popote.language"]);
+// Session expirée (keepQueue) : les modifications pas encore envoyées restent, rangées au nom
+// de la personne ; elles partiront quand elle se reconnectera.
+const QUEUE_KEY = /^popote\.offline\.(queue|conflicts)\./;
+function forgetLocalData({ keepQueue = false } = {}) {
+  for (const storage of [localStorage, sessionStorage]) {
+    try {
+      for (const key of Object.keys(storage)) {
+        if (!key.startsWith("popote.") || DEVICE_KEYS.has(key) || (keepQueue && QUEUE_KEY.test(key))) continue;
+        storage.removeItem(key);
+      }
+    } catch {
+      // Stockage indisponible : rien à effacer.
+    }
+  }
+}
+
+async function forgetDevice(options) {
+  await clearCaches().catch(() => {});
+  forgetLocalData(options);
+  state.profile = null;
+}
+
 async function signOut() {
+  // Modifications faites hors ligne et pas encore envoyées : elles seraient perdues.
+  const waiting = pending().length;
+  if (waiting) {
+    const go = await confirmAction({
+      title: t("settings.logout.pending.title"),
+      text: tn("settings.logout.pending.text", waiting, { n: waiting }),
+      confirm: t("settings.logout"),
+      danger: true,
+    });
+    if (!go) return;
+  }
+  // Les notifications de cet appareil s'arrêtent avec la session (le serveur le fait aussi).
+  await disablePush().catch(() => {});
   try {
     await logout();
   } finally {
-    await clearCaches().catch(() => {});
-    try {
-      localStorage.removeItem(USER_KEY);
-    } catch {
-      // Rien à effacer.
-    }
-    state.profile = null;
+    await forgetDevice();
     location.hash = "#/deconnecte";
   }
 }
+
+// Session expirée ou fermée depuis un autre appareil, découverte au fil d'une action :
+// retour à l'écran de connexion, puis à la page en cours.
+let signingOut = false;
+window.addEventListener("popote:unauthorized", async () => {
+  if (!state.profile || signingOut) return;
+  signingOut = true;
+  try {
+    if (currentRoute().route.public) return;
+    const back = location.hash;
+    await forgetDevice({ keepQueue: true });
+    rememberNext(back);
+    location.replace("#/connexion");
+  } finally {
+    signingOut = false;
+  }
+});
 
 // --- Rendu.
 function currentRoute() {
@@ -509,6 +613,17 @@ window.addEventListener("keydown", (event) => {
 });
 
 let lastPath = null;
+// Liens d'évitement : la navigation passe par le « # » de l'adresse, ils déplacent donc
+// le focus eux-mêmes au lieu de changer l'adresse.
+for (const link of document.querySelectorAll(".skip-link")) {
+  link.addEventListener("click", (event) => {
+    event.preventDefault();
+    const target = document.getElementById(link.getAttribute("href").slice(1));
+    const focusable = target?.id === "nav" ? target.querySelector("a, button") : target;
+    focusable?.focus();
+  });
+}
+
 window.addEventListener("hashchange", () => {
   const { path } = currentRoute();
   state.previousPath = lastPath;

@@ -32,6 +32,7 @@ const SHELL = [
   "/changelog.json",
   "/css/popote.css",
   "/guide/fr/comptes.md",
+  "/guide/fr/donnees.md",
   "/guide/fr/foyers.md",
   "/guide/fr/importer.md",
   "/guide/fr/index.md",
@@ -51,6 +52,7 @@ const SHELL = [
   "/guide/fr/partage.md",
   "/guide/fr/assistants-ia.md",
   "/guide/en/comptes.md",
+  "/guide/en/donnees.md",
   "/guide/en/foyers.md",
   "/guide/en/importer.md",
   "/guide/en/index.md",
@@ -95,8 +97,11 @@ const SHELL = [
   "/js/recipe-tabs.js",
   "/js/public-invite.js",
   "/js/shopping.js",
+  "/js/stock-text.js",
+  "/js/errors.js",
   "/js/timers.js",
   "/js/views/accounts.js",
+  "/js/views/admin-security.js",
   "/js/views/assistants.js",
   "/js/views/preparations.js",
   "/js/views/restore.js",
@@ -108,6 +113,9 @@ const SHELL = [
   "/js/views/cellar-lmdw.js",
   "/js/views/cellar-places.js",
   "/js/views/cellar.js",
+  "/js/views/cellar-common.js",
+  "/js/views/cellar-item.js",
+  "/js/views/cellar-settings.js",
   "/js/views/changelog.js",
   "/js/views/connections.js",
   "/js/views/cooking.js",
@@ -382,7 +390,11 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(cacheFirst(request, SHELL_CACHE, Infinity));
     return;
   }
-  event.respondWith(networkFirst(request, SHELL_CACHE, url.pathname));
+  // Fichiers de l'application (scripts, styles, textes, guide) : leur cache suit la version
+  // (l'empreinte de web/), ils ne changent donc pas pour une version donnée. Le cache d'abord :
+  // plus d'aller-retour de revalidation à chaque ouverture. Une nouvelle version arrive avec
+  // un nouveau sw.js, qui reprend tout au serveur à l'installation.
+  event.respondWith(cacheFirst(request, SHELL_CACHE, Infinity));
 });
 
 // Réseau d'abord ; s'il échoue ou tarde, la copie gardée, si elle existe (sinon fallback).
@@ -392,6 +404,8 @@ async function networkFirst(request, cacheName, key, fallback = null) {
   const network = fetch(request, { cache: "no-cache" }).then(async (response) => {
     // On ne garde que les vraies réponses : ni erreur, ni redirection vers la connexion.
     if (key && response.ok && response.type === "basic" && !response.redirected) await cache.put(key, response.clone());
+    // Plus connecté (session expirée ou fermée ailleurs) : les copies de données sont oubliées.
+    if (response.status === 401 && cacheName === DATA_CACHE) await Promise.all([caches.delete(DATA_CACHE), caches.delete(PHOTO_CACHE)]);
     return response;
   });
   network.catch(() => {});

@@ -1,0 +1,237 @@
+"""Tests du front dans un vrai navigateur : chaque écran s'affiche sans erreur (console, CSP),
+avec un titre, et sans violation d'accessibilité grave ou critique (axe-core).
+
+Il faut Playwright (requirements-dev.txt), son Chromium (python -m playwright install chromium)
+et axe-core (POPOTE_AXE : chemin de axe.min.js, par exemple après npm install axe-core).
+Sans eux, ces tests sont sautés ; avec POPOTE_FRONT_TESTS=1 (la CI), ils échouent à la place.
+"""
+
+import json
+import os
+import socket
+import threading
+import time
+from pathlib import Path
+
+import pytest
+import uvicorn
+
+from app.main import create_app
+from tests.conftest import make_settings
+
+REQUIRED = os.environ.get("POPOTE_FRONT_TESTS") == "1"
+LABELS = json.loads((Path(__file__).parent.parent / "web" / "i18n" / "fr.json").read_text(encoding="utf-8"))
+
+
+def unavailable(reason):
+    if REQUIRED:
+        pytest.fail(reason)
+    pytest.skip(reason)
+
+
+# Écrans parcourus ; « {item} », « {place} », « {recipe} », « {product} » et « {household} »
+# viennent du jeu d'essai.
+ROUTES = [
+    "/",
+    "/recettes",
+    "/recettes/{recipe}",
+    "/recettes/{recipe}/cuisine",
+    "/recettes/nouvelle",
+    "/chercher",
+    "/semaine",
+    "/semaine/courses",
+    "/repas",
+    "/stock",
+    "/stock/{product}",
+    "/stock/nouveau",
+    "/cave",
+    "/cave/{item}",
+    "/cave/ajouter",
+    "/cave/emplacements",
+    "/cave/emplacements/{place}",
+    "/statistiques",
+    "/notifications",
+    "/reglages",
+    "/reglages/compte",
+    "/reglages/compte/apparence",
+    "/reglages/securite",
+    "/reglages/modules",
+    "/reglages/modules/cave",
+    "/reglages/connexions",
+    "/reglages/foyers",
+    "/reglages/foyers/{household}",
+    "/reglages/hors-ligne",
+    "/reglages/apropos",
+    "/reglages/comptes",
+    "/reglages/comptes/{account}",
+    "/aide",
+]
+
+
+@pytest.fixture(scope="module")
+def server(tmp_path_factory):
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    settings = make_settings(tmp_path_factory.mktemp("front"))
+    config = uvicorn.Config(create_app(settings), host="127.0.0.1", port=port, log_level="warning")
+    instance = uvicorn.Server(config)
+    thread = threading.Thread(target=instance.run, daemon=True)
+    thread.start()
+    deadline = time.monotonic() + 15
+    while not instance.started and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert instance.started, "le serveur d'essai n'a pas démarré"
+    yield f"http://127.0.0.1:{port}"
+    instance.should_exit = True
+    thread.join(10)
+
+
+@pytest.fixture(scope="module")
+def browser():
+    try:
+        from playwright.sync_api import Error, sync_playwright
+    except ImportError:
+        unavailable("Playwright n'est pas installé")
+    with sync_playwright() as playwright:
+        try:
+            # POPOTE_CHROMIUM : un Chromium déjà présent, à la place de celui de Playwright.
+            instance = playwright.chromium.launch(executable_path=os.environ.get("POPOTE_CHROMIUM") or None)
+        except Error as error:
+            unavailable(f"Chromium indisponible : {error}")
+        yield instance
+        instance.close()
+
+
+@pytest.fixture(scope="module")
+def axe_source():
+    path = os.environ.get("POPOTE_AXE")
+    if not path or not Path(path).is_file():
+        unavailable("axe-core introuvable (POPOTE_AXE)")
+    return Path(path).read_text(encoding="utf-8")
+
+
+@pytest.fixture(scope="module")
+def seeded(browser, server):
+    """Session de « Camille » (mode développeur) et un jeu d'essai inventé."""
+    # Sans animations : axe mesure les couleurs finales, pas une transition en cours.
+    context = browser.new_context(viewport={"width": 393, "height": 852}, locale="fr-FR", reduced_motion="reduce")
+    page = context.new_page()
+    page.goto(server + "/auth/login")
+
+    def call(method, path, data=None):
+        response = page.request.fetch(server + path, method=method, data=data, headers={"Origin": server})
+        assert response.ok, (path, response.status, response.text())
+        return response.json()
+
+    call("PATCH", "/api/me/settings", {"onboarded": True, "language": "fr"})
+    household = call("POST", "/api/households", {"name": "Maison d'essai"})["id"]
+    recipe = call("POST", "/api/recipes", {
+        "title": "Soupe de potiron",
+        "ingredients": [{"quantity": 500, "unit": "g", "name": "potiron"}, {"name": "sel"}],
+        "steps": [{"text": "Cuire le potiron."}, {"text": "Mixer.", "timer_minutes": 2}],
+    })["id"]
+    product = call("POST", "/api/stock/products", {"household_id": household, "name": "Farine", "unit": "g"})["id"]
+    place = call("POST", "/api/cellar/places", {"household_id": household, "room": "Cave", "name": "Casier", "kind": "grid", "rows": 3, "cols": 4})["id"]
+    item = call("POST", "/api/cellar/items", {
+        "household_id": household, "type": "wine", "name": "Cuvée d'essai", "vintage": 2018, "details": {"color": "red"},
+        "bottles": [{"place_id": place, "slot_row": 1, "slot_col": 1}],
+    })["id"]
+    account = call("POST", "/api/admin/accounts", {"username": "dorian", "name": "Dorian"})["account"]["id"]
+    ids = {"household": household, "recipe": recipe, "product": product, "place": place, "item": item, "account": account}
+    yield {"context": context, "ids": ids}
+    context.close()
+
+
+def watch(page):
+    """Erreurs de la page : exceptions, erreurs de console (dont les refus de la CSP)."""
+    errors = []
+    page.on("pageerror", lambda error: errors.append(f"exception : {error}"))
+    page.on("console", lambda message: message.type == "error" and errors.append(f"console : {message.text}"))
+    return errors
+
+
+def show(page, server, route):
+    page.goto(f"{server}/#{route}")
+    page.wait_for_load_state("networkidle")
+    # Un localisateur plutôt qu'une fonction attendue : celle-ci passerait par eval, refusé par la CSP.
+    page.locator("#view h1, #view [role=heading]").first.wait_for(timeout=10_000)
+
+
+def serious_violations(page, axe_source):
+    page.evaluate(axe_source)
+    result = page.evaluate("axe.run(document, { resultTypes: ['violations'] })")
+    return [
+        f"{violation['id']} ({violation['impact']}) : {', '.join(node['target'][0] for node in violation['nodes'][:3])}"
+        for violation in result["violations"]
+        if violation["impact"] in ("serious", "critical")
+    ]
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_every_screen_renders_without_error(server, seeded, axe_source, theme):
+    page = seeded["context"].new_page()
+    errors = watch(page)
+    page.emulate_media(color_scheme=theme)
+    problems = {}
+    for template in ROUTES:
+        route = template.format(**seeded["ids"])
+        errors.clear()
+        try:
+            show(page, server, route)
+        except Exception as error:  # noqa: BLE001 - on rassemble tous les écrans en défaut
+            problems[route] = [f"pas de titre : {error}"]
+            continue
+        found = list(errors) + serious_violations(page, axe_source)
+        if found:
+            problems[route] = found
+    page.close()
+    assert not problems, problems
+
+
+def test_cellar_quantity_button_adds_a_bottle(server, seeded):
+    page = seeded["context"].new_page()
+    errors = watch(page)
+    show(page, server, f"/cave/{seeded['ids']['item']}")
+    page.get_by_role("button", name=LABELS["cellar.qty.add"], exact=True).click()
+    page.wait_for_load_state("networkidle")
+    page.wait_for_timeout(300)
+    response = page.request.get(f"{server}/api/cellar/items/{seeded['ids']['item']}")
+    present = [b for b in response.json()["bottles"] if b["status"] in ("cellar", "opened")]
+    assert len(present) == 2
+    assert not errors
+    page.close()
+
+
+def test_recipe_search_filters_the_list(server, seeded):
+    page = seeded["context"].new_page()
+    errors = watch(page)
+    show(page, server, "/recettes")
+    page.get_by_role("searchbox").first.fill("potiron")
+    page.wait_for_timeout(400)
+    assert page.get_by_text("Soupe de potiron").first.is_visible()
+    page.get_by_role("searchbox").first.fill("introuvable")
+    page.wait_for_timeout(400)
+    assert not page.get_by_text("Soupe de potiron").first.is_visible()
+    assert not errors
+    page.close()
+
+
+def test_admin_deletes_an_account_after_typing_its_username(server, seeded):
+    page = seeded["context"].new_page()
+    errors = watch(page)
+    extra = page.request.post(f"{server}/api/admin/accounts", data={"username": "eden", "name": "Eden"}, headers={"Origin": server}).json()
+    show(page, server, f"/reglages/comptes/{extra['account']['id']}")
+    page.get_by_role("button", name=LABELS["accounts.delete"], exact=True).click()
+    dialog = page.get_by_role("dialog")
+    confirm = dialog.get_by_role("button", name=LABELS["accounts.delete"], exact=True)
+    assert confirm.is_disabled()
+    dialog.get_by_role("textbox").fill("Eden")
+    assert confirm.is_enabled()
+    confirm.click()
+    page.wait_for_url("**/#/reglages/comptes")
+    page.wait_for_load_state("networkidle")
+    names = [a["username"] for a in page.request.get(f"{server}/api/admin/accounts").json()["accounts"]]
+    assert "eden" not in names and "dorian" in names
+    assert not errors
+    page.close()

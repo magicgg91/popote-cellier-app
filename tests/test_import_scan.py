@@ -5,13 +5,12 @@ Les modèles sont simulés ; recettes et fichiers inventés."""
 import io
 
 import pytest
-from fastapi.testclient import TestClient
 from PIL import Image
 
 from app import importer, pdf_reader, vision
 from app.db import connect
 from app.main import create_app
-from tests.conftest import make_settings
+from tests.conftest import BrowserClient, make_settings
 
 READING = {
     "title": "Tarte d'essai aux pommes",
@@ -164,7 +163,7 @@ def settings(tmp_path):
 
 def test_read_recipe_shares_readers_and_limit(tmp_path, settings, readers):
     app = create_app(settings)
-    with TestClient(app):
+    with BrowserClient(app):
         conn = connect(settings.db_path)
         conn.execute("INSERT INTO users (username, display_name, is_admin) VALUES ('camille', 'Camille', 1)")
         found = vision.read_recipe(conn, settings, app.state.sealer, 1, [b"page1", b"page2"])
@@ -206,7 +205,7 @@ def test_pdf_text_and_scanned():
 
 @pytest.fixture
 def client(settings, readers):
-    with TestClient(create_app(settings), base_url="http://testserver") as test_client:
+    with BrowserClient(create_app(settings), base_url="http://testserver") as test_client:
         assert test_client.get("/auth/login", follow_redirects=False).status_code == 303
         yield test_client
 

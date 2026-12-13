@@ -8,8 +8,11 @@ Settings open on your account card, followed by two groups: **General** and **In
 
 The card at the top of the settings opens **My account**. Everything in it only affects you.
 
-- **Password**: changing it closes your open sessions on other devices. If the server has an identity provider, this page also says whether your account is linked to it: it gets linked the first time you sign in with it, with the same username.
-- **Two-factor authentication** (optional): the badge shows whether it's on. As well as the password, a 6-digit code from an authenticator app (Aegis, 2FAS, Google Authenticator, Bitwarden…). Scan the QR code, enter a code to check, then keep the **recovery codes** somewhere safe: they're only shown once, and each one replaces the phone code once.
+- **Security**:
+  - **Password**: changing it closes your open sessions on other devices.
+  - **Sessions**: the number of open sessions (your devices) and “Sign out of other devices”. A session unused for 7 days closes by itself.
+  - **Identity provider** (if the server has one): the page says whether your account is linked to it. Nothing is linked automatically: to link it, enter your password again and tap “Link to …”; you go through the provider, then come back to Popote. You can then sign in with it.
+- **Two-factor authentication** (optional): the badge shows whether it's on. As well as the password, a 6-digit code from an authenticator app (Aegis, 2FAS, Google Authenticator, Bitwarden…). To turn it on, enter your password again, scan the QR code, enter a code to check, then keep the **recovery codes** somewhere safe: they're only shown once, and each one replaces the phone code once.
 - **Appearance**: the row shows the current theme and colour; tap it to open its page. The theme: light, dark, or auto, which follows your phone. The accent colour (terracotta, olive, blue, plum, fir or graphite) tints the whole app. These choices only apply to you, on all your devices.
 - **Language**: French or English. “Automatic” follows your browser's language. This guide follows the same choice.
 - **Connections**: the services linked to Popote, one block per service. Closed, a block says in one line how the service stands (connected, key saved, requests left…); tap it to open it.
@@ -20,7 +23,8 @@ The card at the top of the settings opens **My account**. Everything in it only 
 
 ![Settings › Connections](images/connexions.webp)
 - **My data**: “Export my data” downloads a ZIP file: all the recipes and their photos, with your favourites, ratings, comments and history, your households, and the stock and cellar you can see (without your GrapeMinds key). The data is in JSON format, readable by other software.
-- **Sign out**, at the bottom of the page, ends the session on this device.
+- **Data and privacy**: the guide page on what goes to other services and what is kept ([Data and privacy](donnees.md)).
+- **Sign out**, at the bottom of the page, ends the session on the server and erases from this device the copy kept for offline use and your drafts; the phone no longer receives notifications (turn them back on in Settings › Notifications next time you sign in). If changes are still waiting for the network, a window says so first. A session closed elsewhere (timeout, another device, password changed) takes you to the sign-in screen, then back to the page you were on.
 
 ![My account](images/mon-compte.webp)
 
@@ -55,6 +59,11 @@ The recipes and bottles you've shared through a link, each with “Remove”. Se
 ## Administration
 
 For the administrator only: the family's accounts, a link to the **house model** (set in Connections › AI reading), the export of the whole family's data and restoring it. See [Family accounts](comptes.md).
+
+In the Settings tab, the **Security** section holds:
+
+- the **security log**: sign-ins and failures, password and two-factor changes, accounts created, changed or deleted, links to the provider, restores, permissions given to AI assistants… with the date, the person, the account concerned and the IP address. It is kept for one year;
+- the **local network**: the names of machines on your network (for example an Ollama or a Listo at home) that everyone's AI service and Listo servers may reach. Without them, only public sites can be reached.
 
 If the server is linked to an identity provider, the **Sign-in** section of the Settings tab keeps the **client secret** given by the provider: paste it, then “Save”. It is encrypted on the server and never shown again, only its last four characters. While it is missing, the “Sign in with …” button stays hidden.
 

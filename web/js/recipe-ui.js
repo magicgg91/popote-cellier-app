@@ -81,17 +81,21 @@ export function chip(text, className = "chip") {
   return h("span", { class: className }, text);
 }
 
+// Cinq étoiles remplies selon la note (0 à 5, fractions comprises) ; décoratives : le texte
+// de la note est donné à côté ou par l'étiquette du parent.
+export function starIcons(value) {
+  return [1, 2, 3, 4, 5].map((n) => {
+    const fill = Math.max(0, Math.min(1, value - (n - 1)));
+    return h("span", { class: "star", style: `--fill: ${fill * 100}%` }, icon("star", "star__empty"), h("span", { class: "star__full" }, icon("star")));
+  });
+}
+
 // Étoiles de 0 à 5 par demi-points : un curseur natif (clavier, lecteur d'écran)
 // posé sur cinq étoiles dessinées. `onChange` reçoit la nouvelle note.
 export function starRating(value, onChange, { label = t("rating.mine") } = {}) {
   const stars = h("span", { class: "stars__row", "aria-hidden": "true" });
   const draw = (current) => {
-    stars.replaceChildren(
-      ...[1, 2, 3, 4, 5].map((n) => {
-        const fill = Math.max(0, Math.min(1, current - (n - 1)));
-        return h("span", { class: "star", style: `--fill: ${fill * 100}%` }, icon("star", "star__empty"), h("span", { class: "star__full" }, icon("star")));
-      }),
-    );
+    stars.replaceChildren(...starIcons(current));
   };
   const text = (current) => (current ? t("rating.value", { value: new Intl.NumberFormat(getLocale()).format(current) }) : t("rating.none"));
   const input = h("input", {

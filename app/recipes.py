@@ -3,9 +3,10 @@
 
 from __future__ import annotations
 
+import logging
 import re
 import sqlite3
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from . import cooking, provenance
 from .units import fold
@@ -14,9 +15,11 @@ CATEGORIES = ("starter", "main", "side", "dessert", "sauce", "drink", "other")
 SORTS = ("title", "recent", "rating")
 _RECIPE_FIELDS = ("title", "category", "servings", "prep_minutes", "cook_minutes", "rest_minutes", "source", "photo_id")
 
+log = logging.getLogger("popote.recipes")
+
 
 def _now() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _like(word: str) -> str:
@@ -218,7 +221,9 @@ def save_recipe(conn: sqlite3.Connection, user_id: int, data: dict, recipe_id: i
         conn.execute("ROLLBACK")
         if "FOREIGN KEY" in str(error):
             raise ValueError("Photo inconnue") from error
-        raise ValueError(str(error)) from error
+        # Le texte de SQLite (noms de tables, contraintes) reste dans le journal du serveur.
+        log.warning("Recette refusée par la base : %s", error)
+        raise ValueError("Recette refusée : données incohérentes") from error
     except BaseException:
         conn.execute("ROLLBACK")
         raise

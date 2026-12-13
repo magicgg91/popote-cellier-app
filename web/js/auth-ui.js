@@ -9,7 +9,8 @@ const ERROR_CODES = [
   "credentials", "blocked", "disabled", "oidc_only", "local_login_off", "expired", "code_invalid",
   "username_invalid", "username_taken", "password_missing", "password_short", "password_long", "setup_done",
   "current_invalid", "password_unavailable", "last_admin", "self", "oidc_off", "oidc_taken", "admin_only",
-  "not_found", "totp_enabled", "mismatch",
+  "not_found", "totp_enabled", "mismatch", "password_common", "reauthenticate", "oidc_linked",
+  "confirm_mismatch",
 ];
 
 export function authError(error, params = {}) {
@@ -36,7 +37,7 @@ export function field(id, label, props = {}, hint = null) {
 export const passwordProps = (autocomplete) => ({ type: "password", autocomplete, minlength: "10", maxlength: "200", required: true });
 
 // Soumission d'un formulaire : bouton occupé, message d'erreur dans « status ».
-export function submitter(form, status, button, action) {
+export function submitter(form, status, button, action, params = {}) {
   let busy = false;
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -47,7 +48,7 @@ export function submitter(form, status, button, action) {
     try {
       await action();
     } catch (error) {
-      status.replaceChildren(h("p", {}, authError(error)));
+      status.replaceChildren(h("p", {}, authError(error, params)));
       status.focus();
     } finally {
       busy = false;

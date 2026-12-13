@@ -16,9 +16,10 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import __version__, accounts, mcp_auth, mcp_tools, twofactor
+from . import __version__, accounts, audit, mcp_auth, mcp_tools, twofactor
 from .auth import client_ip, current_user_id, refuse
 from .db import get_db
+from .limiter import IP_FAILURES, MAX_FAILURES
 from .mcp_auth import McpError
 
 log = logging.getLogger("popote.mcp")
@@ -126,7 +127,7 @@ def authorize(request: Request, conn=Depends(get_db), _=Depends(enabled)):
     if not request.app.state.mcp_throttle.allow(f"authorize:{client_ip(request)}"):
         return JSONResponse({"error": "slow_down"}, status_code=429)
     try:
-        request_id = mcp_auth.start(conn, settings_of(request).mcp_sites, dict(request.query_params))
+        request_id = mcp_auth.start(conn, settings_of(request).mcp_sites, dict(request.query_params), base_url(request))
     except McpError as error:
         if error.back:
             return RedirectResponse(mcp_auth.error_redirect(error.back, error.code, base_url(request)), status_code=302)
@@ -140,6 +141,8 @@ async def token(request: Request, conn=Depends(get_db), _=Depends(enabled)):
         data = await form(request)
         client_id = str(data.get("client_id") or "")
         grant = data.get("grant_type")
+        if not mcp_auth.resource_ok(data.get("resource"), base_url(request)):
+            raise McpError("invalid_target", "Ressource inconnue")
         if grant == "authorization_code":
             tokens = mcp_auth.exchange(conn, client_id, str(data.get("code") or ""), str(data.get("code_verifier") or ""), str(data.get("redirect_uri") or ""))
         elif grant == "refresh_token":
@@ -220,24 +223,23 @@ def approve(request_id: str, body: ApproveIn, request: Request, user_id: int = D
     row = accounts.get(conn, user_id)
     proof = _proof(request, row)
     limiter = request.app.state.limiter
-    keys = [f"mcp:{user_id}", f"ip:{client_ip(request)}"]
-    if limiter.blocked(keys):
-        refuse("blocked", 429)
+    keys = {f"mcp:{user_id}": MAX_FAILURES, f"ip:{client_ip(request)}": IP_FAILURES}
+    if proof == "oidc" and not _fresh(request):
+        refuse("reauthenticate", 409)
     if proof == "password":
+        if not limiter.try_acquire(keys):
+            refuse("blocked", 429)
         if accounts.password_login(conn, row["username"], body.password) is None:
-            limiter.fail(keys)
             refuse("credentials")
         if row["totp_enabled"] and not twofactor.check(conn, request.app.state.sealer, user_id, body.code):
-            limiter.fail(keys)
             refuse("code_invalid")
-    elif proof == "oidc" and not _fresh(request):
-        refuse("reauthenticate", 409)
-    limiter.reset(keys[:1])
+        limiter.reset([*keys][:1])
+        limiter.release([*keys][1:])
     try:
         redirect = mcp_auth.approve(conn, request_id, user_id, body.access, body.modules, base_url(request))
     except McpError as error:
         refuse(error.code, 404 if error.code == "expired" else 422)
-    log.info("Assistant IA autorisé pour le compte %s (%s)", row["username"], body.access)
+    audit.record(conn, "mcp_granted", actor=user_id, target=user_id, ip=client_ip(request), detail=body.access)
     return {"redirect": redirect}
 
 
@@ -288,12 +290,14 @@ def update_connection(connection_id: int, body: ConnectionIn, request: Request, 
 def disconnect(connection_id: int, request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
     if not mcp_auth.disconnect(conn, user_id, connection_id):
         refuse("not_found", 404)
+    audit.record(conn, "mcp_revoked", actor=user_id, target=user_id, ip=client_ip(request))
     return connections(request, user_id, conn)
 
 
 @router.delete("/api/mcp/connections")
 def disconnect_all(request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
     mcp_auth.disconnect(conn, user_id)
+    audit.record(conn, "mcp_revoked", actor=user_id, target=user_id, ip=client_ip(request), detail="all")
     return connections(request, user_id, conn)
 
 

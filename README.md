@@ -31,6 +31,8 @@ docker compose up -d
 
 L'application écoute sur le port 8000. Placez-la derrière un proxy inverse en HTTPS, puis ouvrez-la : le premier écran crée le compte administrateur. Faites-le tout de suite après le premier démarrage, avant d'ouvrir l'adresse aux autres : tant qu'aucun compte n'existe, la première personne qui arrive le crée.
 
+**Proxy inverse** : donnez son adresse vue du conteneur dans `FORWARDED_ALLOW_IPS` (par exemple l'adresse du conteneur du proxy sur le réseau Docker, ou la passerelle du réseau si le proxy tourne sur l'hôte). Sans elle, toutes les requêtes semblent venir du proxy : la limite des tentatives de connexion par adresse IP vaut alors pour tout le monde à la fois. N'y mettez jamais `*` : n'importe quel client pourrait alors choisir l'adresse sous laquelle il se présente.
+
 Mise à jour : `docker compose pull && docker compose up -d`. `compose.yaml` ne contient aucun secret.
 
 **Surveillance** : l'image porte son propre `HEALTHCHECK`, qui appelle `/api/health` (la base répond) toutes les 30 secondes ; `docker ps` affiche alors `healthy` ou `unhealthy`. Il marche même sans rien dans `compose.yaml`. Pour changer l'intervalle, le délai ou le nombre d'essais, décommentez le bloc `healthcheck` de `compose.yaml` ; pour le couper, `healthcheck: { disable: true }`.
@@ -43,6 +45,7 @@ Toute la configuration passe par des variables d'environnement, toutes visibles 
 | --- | --- | --- |
 | `POPOTE_PUBLIC_URL` | **À remplir.** Adresse publique, avec `https://`, sans `/` final | vide : refus de démarrer |
 | `POPOTE_SECRET_KEY` | **À remplir.** Clé maîtresse, 32 octets en base64 (`openssl rand -base64 32`), dans `.env` | vide : refus de démarrer |
+| `FORWARDED_ALLOW_IPS` | Adresses ou réseaux du proxy inverse, seuls crus pour `X-Forwarded-For` et `X-Forwarded-Proto` (voir « Proxy inverse ») | `127.0.0.1` |
 | `TZ` | Fuseau horaire (date du jour, heure du journal) | `UTC` |
 | `POPOTE_SESSION_DAYS` | Durée d'une session sans se reconnecter, en jours | `30` |
 | `POPOTE_OIDC` | `on` : connexion aussi par un fournisseur d'identité OIDC | désactivée |
@@ -66,8 +69,12 @@ Le dossier des données contient la base SQLite et les photos, aucun secret en f
 
 - **Premier lancement** : l'écran « Bienvenue » crée le compte administrateur (identifiant et mot de passe d'au moins 10 caractères).
 - **Autres comptes** : Réglages, « Comptes de la famille », « Ajouter un compte ». Un mot de passe provisoire s'affiche une fois ; la personne le remplace à sa première connexion.
-- **Double authentification** : facultative, pour chacun dans Réglages, « Connexion et sécurité » : un code à 6 chiffres d'une application d'authentification, et dix codes de secours à usage unique.
-- **Sécurité** : cinq erreurs de mot de passe en quinze minutes bloquent l'identifiant (ou l'adresse) quinze minutes. Changer de mot de passe ferme les sessions sur les autres appareils.
+- **Double authentification** : facultative, pour chacun dans Réglages › Mon compte › Sécurité : un code à 6 chiffres d'une application d'authentification, et dix codes de secours à usage unique.
+- **Tentatives** : cinq erreurs en quinze minutes pour un même compte depuis une même adresse IP la bloquent quinze minutes, et vingt erreurs bloquent l'adresse IP. Au-delà de dix erreurs sur un compte, toutes adresses confondues, chaque essai attend un délai qui double (cinq minutes au plus) : personne ne peut verrouiller le compte d'un autre. Ces compteurs sont gardés en mémoire : un redémarrage les remet à zéro, et l'application tourne en un seul processus.
+- **Mots de passe** : au moins 10 caractères, refusés s'ils figurent parmi les plus courants ; gardés hachés par scrypt (paramètres OWASP, environ 128 Mio de mémoire par calcul : laissez au conteneur au moins 512 Mio).
+- **Sessions** : gardées sur le serveur, qui n'en stocke qu'une empreinte. Une session non utilisée pendant 7 jours se ferme, et aucune ne dure plus de `POPOTE_SESSION_DAYS`. Se déconnecter ferme la session sur le serveur, désabonne le téléphone des notifications et efface les données gardées par le navigateur. Mon compte › Sécurité montre les sessions ouvertes et les ferme sur les autres appareils ; changer de mot de passe les ferme aussi.
+- **Journal de sécurité** : connexions, échecs, changements de mot de passe ou de double authentification, comptes créés, modifiés ou supprimés, restaurations… Gardé un an, il se lit dans Administration › Réglages › Journal de sécurité et part aussi dans le journal du serveur.
+- **Suppression d'un compte** : dans la fiche du compte, l'administrateur le supprime définitivement en recopiant son identifiant. Ses données personnelles partent avec lui ; un foyer où il était seul est supprimé, un foyer partagé passe à un autre membre, et les recettes de la famille restent, sans auteur.
 
 ### Connexion avec un fournisseur d'identité (facultative)
 
@@ -85,8 +92,9 @@ Avec un fournisseur OpenID Connect à la maison, chacun peut aussi se connecter 
 Quel compte s'ouvre :
 
 - le compte déjà relié à cette identité du fournisseur (son `sub`) ;
-- sinon, le compte Popote qui a le **même identifiant** (`preferred_username`, majuscules ignorées) et n'est relié à personne : il est relié à cette identité dès cette première connexion, et un autre compte du fournisseur portant le même nom sera ensuite refusé. Créez donc les comptes Popote avec les identifiants du fournisseur. Dans « Comptes de la famille », l'admin peut délier un compte ;
 - sinon, une **demande de compte** part à l'admin, qui l'accepte (en corrigeant l'identifiant et le nom) ou la refuse.
+
+Un compte à mot de passe n'est jamais relié d'office d'après son identifiant : la personne, connectée, le relie elle-même dans Mon compte › Sécurité, « Relier à … », mot de passe redonné. Dans « Comptes de la famille », l'admin peut délier un compte.
 
 La double authentification faite chez le fournisseur (`amr` contient `mfa`) suffit : Popote ne redemande alors pas son propre code.
 
@@ -111,6 +119,12 @@ Le compte redevient administrateur, actif, avec mot de passe ; sa double authent
 Ajoutez la ligne `POPOTE_SECRET_KEY` de `compose.yaml` (ci-dessus) à votre copie, puis `docker compose up -d` : la clé étant la même, `secret.key` est supprimé. Avec une clé différente, l'application refuse de démarrer plutôt que de perdre les secrets.
 
 Les anciennes variables (`APP_URL`, `OIDC_ISSUER`, `OIDC_CLIENT_SECRET`, `AUTH_DEV_USER`…) ne sont plus lues : l'application refuse de démarrer et dit laquelle remplacer. Les comptes déjà créés par OIDC restent reliés à leur identité et passent « fournisseur seulement » ; leur identifiant devient celui du fournisseur, ou `compte-<numéro>` s'il ne convient pas. Pour en faire un compte à mot de passe : `python -m app.rescue` (ci-dessus).
+
+## Navigateurs pris en charge
+
+Les versions récentes de Safari (iOS et macOS 17.5 ou plus), Chrome, Edge, Firefox et Samsung Internet. Sur un navigateur plus ancien qui ne connaît pas `light-dark()`, les couleurs du thème clair s'appliquent toujours. Les notifications sur iPhone demandent iOS 16.4 ou plus et l'application installée sur l'écran d'accueil.
+
+Le serveur compresse lui-même ses réponses (gzip) : inutile de le faire dans le proxy inverse, qui peut les transmettre telles quelles.
 
 ## Sur le téléphone
 
@@ -201,7 +215,16 @@ Les pages du guide sont des fichiers Markdown de `web/guide/fr/` et `web/guide/e
 
 ## Sauvegarde
 
-Tout l'état de l'application est dans le dossier `data/` (base SQLite et dossier `photos/`) : sauvegardez-le.
+Tout l'état de l'application est dans le dossier `data/` : la base SQLite `popote.sqlite3` et le dossier `photos/`. La base tourne en mode WAL : copier le fichier pendant une écriture, ou sans ses fichiers `-wal` et `-shm`, peut donner une copie incohérente. Deux façons sûres :
+
+- arrêter le conteneur (`docker compose stop`), copier `data/`, puis le relancer ;
+- ou, sans arrêt, faire d'abord une copie cohérente de la base par SQLite lui-même, puis sauvegarder `data/` :
+
+```bash
+docker exec popote-cellier python -c "import sqlite3; sqlite3.connect('/data/popote.sqlite3').execute(\"VACUUM INTO '/data/sauvegarde.sqlite3'\")"
+```
+
+`VACUUM INTO` refuse d'écraser un fichier existant : supprimez l'ancienne copie avant (`rm data/sauvegarde.sqlite3`). C'est `sauvegarde.sqlite3` qu'il faut alors restaurer, renommé en `popote.sqlite3`, conteneur arrêté. Gardez la clé `POPOTE_SECRET_KEY` de `.env` à part : sans elle, les secrets chiffrés de la base sont perdus.
 
 **Export** : une archive ZIP lisible sans l'application :
 
@@ -230,6 +253,8 @@ Derrière un pare-feu sortant, le serveur n'a besoin que de ce que vous utilisez
 | Notifications sur le téléphone | les services Web Push des navigateurs (Google, Apple, Mozilla, Microsoft) |
 | Vérification des mises à jour | `api.github.com` |
 
+Les adresses choisies par les comptes (service d'IA personnel, serveur Listo, pages importées) ne peuvent joindre que des sites publics : le nom est résolu une seule fois, l'adresse vérifiée, et la connexion part vers cette adresse-là. Pour un service hébergé sur votre réseau (un Ollama personnel, un Listo chez vous), l'administrateur autorise son nom dans Administration › Réglages › Réseau local. Le modèle de la maison, réglé par l'administrateur, n'est pas concerné.
+
 Seul ce qui est nécessaire part : le code-barres pour Open Food Facts, le domaine et le nom du vin pour GrapeMinds, la photo de l'étiquette pour le service d'IA choisi.
 
 ## Développement
@@ -238,10 +263,28 @@ Voir [`CLAUDE.md`](CLAUDE.md) pour la pile, l'arborescence et les conventions. C
 
 ```bash
 python3.12 -m venv .venv && . .venv/bin/activate
-pip install -r requirements-dev.txt
+pip install --require-hashes -r requirements-dev.txt
 python -m pytest
+ruff check app tests && bandit -q -c pyproject.toml -r app && pip-audit --require-hashes -r requirements.txt
 POPOTE_DEV_USER=dev DATA_DIR=./data uvicorn --factory app.main:create_app --reload
 ```
+
+Les dépendances se déclarent dans `requirements.in` (production) et `requirements-dev.in` (tests et CI) ; `requirements.txt` et `requirements-dev.txt` en sont tirés avec toutes les dépendances indirectes et leurs empreintes :
+
+```bash
+pip-compile --generate-hashes --allow-unsafe --strip-extras requirements.in
+pip-compile --generate-hashes --allow-unsafe --strip-extras requirements-dev.in
+```
+
+Les tests du front (`tests/test_front.py` : chaque écran sans erreur ni violation d'accessibilité grave, en clair et en sombre) demandent Chromium et axe-core ; sans eux, ils sont sautés :
+
+```bash
+python -m playwright install chromium
+npm install --no-save --prefix /tmp/axe axe-core@4.14.1
+POPOTE_AXE=/tmp/axe/node_modules/axe-core/axe.min.js python -m pytest tests/test_front.py
+```
+
+Dependabot propose chaque semaine, sur `dev`, les mises à jour des dépendances Python, des actions GitHub et de l'image de base. L'image Docker est reconstruite sans cache chaque lundi et n'est publiée que si trivy n'y trouve aucune vulnérabilité haute ou critique corrigée.
 
 ## Licence
 

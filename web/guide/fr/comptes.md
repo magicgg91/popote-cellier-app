@@ -31,6 +31,7 @@ Dans la partie **Sécurité** de la fiche :
 - **Désactiver la double authentification** : pour une personne qui a perdu son téléphone et ses codes de secours. Elle pourra la réactiver.
 - **Délier** le fournisseur d'identité : sa prochaine connexion avec lui, avec le même identifiant, reliera de nouveau le compte.
 - **Désactiver le compte** : la personne est déconnectée et ne peut plus entrer ; ses recettes et ses données restent. « Réactiver le compte » lui rend l'accès.
+- **Supprimer le compte** : définitif. Une feuille dit ce qui part (connexions, sessions, clés, réglages, favoris, notes et avis personnels, historique « cuisinée le », liens publics) et ce qui reste : les recettes de la famille, les repas prévus et partagés, sans auteur. Un foyer où la personne était seule est supprimé avec son stock et sa cave ; un foyer qu'elle partageait et qui lui appartenait passe à un copropriétaire, sinon au membre le plus ancien. Pour confirmer, recopiez l'identifiant du compte. Demandez d'abord à la personne d'exporter ses données (Mon compte › Exporter mes données) si elle veut les garder. Votre propre compte ne se supprime pas d'ici. Voir aussi [Données et confidentialité](donnees.md).
 
 ## Modèle de la maison
 

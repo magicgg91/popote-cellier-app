@@ -6,7 +6,7 @@ import zipfile
 
 from PIL import Image
 
-from app import households, users
+from app import households
 from app.db import connect
 from tests.conftest import add_user
 

@@ -1,9 +1,6 @@
 // Une recette face au stock d'un foyer : « Que me manque-t-il ? », puis le retrait après cuisson.
 // Écrans des deux modules à la fois : ils ne s'ouvrent que si Recettes et Stock sont actifs.
-import {
-  ApiError, deductStock, forgetBottle, forgetIngredient, getIngredientBottles, getRecipeStock, openCellarBottle, rememberBottle, rememberIngredient,
-  setCellarBottleLevel, takeOutCellarBottle,
-} from "../api.js";
+import { deductStock, forgetBottle, forgetIngredient, getIngredientBottles, getRecipeStock, openCellarBottle, rememberBottle, rememberIngredient, setCellarBottleLevel, takeOutCellarBottle } from "../api.js";
 import { cellarErrorText, itemTitle, levelText, number, typeText } from "../cellar-ui.js";
 import { segmentedChoice } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
@@ -11,7 +8,10 @@ import { getLocale, t } from "../i18n.js";
 import { scaleIngredient } from "../quantities.js";
 import { formatDay, loadMeta, servingsText, sheet, todayIso } from "../recipe-ui.js";
 import { shoppingActions } from "../shopping.js";
-import { quantityText, unitText } from "./stock.js";
+import { quantityText, unitText } from "../stock-text.js";
+import { apiErrorText } from "../errors.js";
+
+const errorText = (error) => apiErrorText(error, "stock");
 
 const servingsOf = (query) => {
   const asked = Number(query.get("personnes"));
@@ -21,11 +21,6 @@ const servingsOf = (query) => {
 // Quantité d'un ingrédient dans l'unité de la recette (« 20 cl », « 3 »).
 const recipeAmount = (quantity, unit) => (quantity == null ? "" : scaleIngredient({ quantity, quantity_max: null, unit }, 1).text);
 const cap = (name) => name.charAt(0).toLocaleUpperCase() + name.slice(1);
-
-function errorText(error) {
-  const code = error instanceof ApiError ? error.detail?.code : null;
-  return code && t(`stock.error.${code}`) !== `stock.error.${code}` ? t(`stock.error.${code}`) : t("error.server");
-}
 
 // Liste lisible de noms : « crème fraîche et lardons », « sel, poivre et muscade ».
 function joinNames(names) {

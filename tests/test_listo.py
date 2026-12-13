@@ -13,12 +13,11 @@ import json
 import logging
 import secrets
 import threading
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from urllib.parse import parse_qs, urlsplit
 
 import httpx
 import pytest
-from fastapi.testclient import TestClient
 
 from app import listo
 from app.db import connect, migrate
@@ -26,7 +25,7 @@ from app.listo import ListoError
 from app.main import HideListoReturn
 from app.sealing import Sealer
 from app.units import fold
-from tests.conftest import add_user
+from tests.conftest import BrowserClient, add_user
 
 BASE = "https://listo.test"
 COURSES = "11111111-1111-4111-8111-111111111111"
@@ -246,7 +245,7 @@ def connected(conn, sealer, fake, user_id, scope=None):
 
 
 def move_clock(monkeypatch, delta):
-    moment = datetime.now(timezone.utc) + delta
+    moment = datetime.now(UTC) + delta
     monkeypatch.setattr(listo, "now", lambda: moment)
 
 
@@ -643,7 +642,7 @@ def test_return_without_session(client, fake, logged_client):
     assert logged_client.get("/api/listo").json()["pending"] is True
     assert logged_client.post("/api/listo/resume").json() == {"result": "waiting"}
     # Autre fenêtre, sans les cookies de Popote.
-    elsewhere = TestClient(logged_client.app, base_url="http://testserver")
+    elsewhere = BrowserClient(logged_client.app, base_url="http://testserver")
     back = elsewhere.get("/listo/retour", params=answer, follow_redirects=False)
     assert back.headers["location"] == "/#/listo-fin"
     assert elsewhere.post("/api/listo/resume").status_code == 401

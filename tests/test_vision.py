@@ -7,7 +7,7 @@ import json
 import httpx
 import pytest
 
-from app import vision
+from app import netguard, vision
 from app.db import connect, migrate
 from app.sealing import Sealer
 from app.vision import VisionError
@@ -217,8 +217,8 @@ def test_check(conn, monkeypatch):
 
 
 def settings_path():
-    from pathlib import Path
     import tempfile
+    from pathlib import Path
 
     return make_settings(Path(tempfile.mkdtemp()))
 
@@ -299,42 +299,61 @@ def test_house_check_reports_trial_failure(conn, tmp_path, monkeypatch):
     assert code(lambda: vision.check_house(conn, s)) == "vision_local_unreachable"
 
 
+def mock_service(monkeypatch, handler):
+    """Faux service d'IA derrière la garde du réseau (netguard) : handler(request) → Response."""
+    monkeypatch.setattr(vision, "transport", httpx.MockTransport(handler))
+
+
 def test_ask_openai_request(monkeypatch):
     sent = []
 
-    def post(url, json, headers, timeout):
-        sent.append({"url": url, "body": json, "headers": headers})
-        if json["response_format"]["type"] == "json_schema" and len(sent) == 1 and refuse_schema["on"]:
-            return httpx.Response(400, json={"error": "response_format"}, request=httpx.Request("POST", url))
+    def post(request):
+        body = json.loads(request.content)
+        sent.append({"url": str(request.url), "body": body, "headers": request.headers})
+        if body["response_format"]["type"] == "json_schema" and len(sent) == 1 and refuse_schema["on"]:
+            return httpx.Response(400, json={"error": "response_format"})
         content = '```json\n{"type": "whisky"}\n```'
-        return httpx.Response(200, json={"choices": [{"message": {"content": content}}]}, request=httpx.Request("POST", url))
+        return httpx.Response(200, json={"choices": [{"message": {"content": content}}]})
 
     refuse_schema = {"on": False}
-    monkeypatch.setattr(vision.httpx, "post", post)
+    mock_service(monkeypatch, post)
     assert vision.ask_openai("https://api.essai.example/v1", KEY, "modele-essai", "aW1hZ2U=") == {"type": "whisky"}
     body = sent[0]["body"]
-    assert sent[0]["url"] == "https://api.essai.example/v1/chat/completions" and sent[0]["headers"] == {"Authorization": f"Bearer {KEY}"}
+    assert sent[0]["url"] == "https://api.essai.example/v1/chat/completions" and sent[0]["headers"]["authorization"] == f"Bearer {KEY}"
     assert body["model"] == "modele-essai" and body["response_format"]["json_schema"]["schema"] == vision.SCHEMA
     assert body["messages"][0]["content"][1]["image_url"]["url"] == "data:image/jpeg;base64,aW1hZ2U="
     # Un service qui ne connaît pas le schéma : seconde demande en JSON simple ; sans clé, pas d'en-tête.
     sent.clear()
     refuse_schema["on"] = True
     assert vision.ask_openai("http://pc:11434/v1", "", "m", "aW1hZ2U=") == {"type": "whisky"}
-    assert [s["body"]["response_format"]["type"] for s in sent] == ["json_schema", "json_object"] and sent[0]["headers"] == {}
+    assert [s["body"]["response_format"]["type"] for s in sent] == ["json_schema", "json_object"] and "authorization" not in sent[0]["headers"]
 
     for status, expected in ((401, "vision_key_rejected"), (429, "vision_busy"), (404, "vision_model_unknown"), (500, "vision_remote_failed")):
-        monkeypatch.setattr(vision.httpx, "post", lambda url, json, headers, timeout, status=status: httpx.Response(status, request=httpx.Request("POST", url)))
+        mock_service(monkeypatch, lambda request, status=status: httpx.Response(status))
         assert code(lambda: vision.ask_openai("https://x.example/v1", KEY, "m", "aW1hZ2U=")) == expected
 
 
-def test_list_models(monkeypatch):
-    def get(url, headers, timeout):
-        assert url == "https://x.example/v1/models"
-        if headers.get("Authorization") != f"Bearer {KEY}":
-            return httpx.Response(401, request=httpx.Request("GET", url))
-        return httpx.Response(200, json={"data": [{"id": "models/gemini-essai"}, {"id": "autre"}]}, request=httpx.Request("GET", url))
+def test_custom_service_on_local_network_needs_admin(monkeypatch):
+    """Un service d'IA sur le réseau local n'est joint que si l'administrateur autorise son nom."""
+    reached = []
+    mock_service(monkeypatch, lambda request: reached.append(request.url.host) or httpx.Response(200, json={"data": []}))
+    monkeypatch.setattr(netguard, "_local_hosts", frozenset())
+    assert code(lambda: vision.list_models("custom", "http://ollama.maison.lan:11434/v1", "")) == "vision_url_private"
+    assert code(lambda: vision.ask_openai("http://ollama.maison.lan/v1", "", "m", "aW1hZ2U=")) == "vision_url_private"
+    assert reached == []
+    monkeypatch.setattr(netguard, "_local_hosts", frozenset({"ollama.maison.lan"}))
+    assert vision.list_models("custom", "http://ollama.maison.lan:11434/v1", "") == []
+    assert reached == ["ollama.maison.lan"]
 
-    monkeypatch.setattr(vision.httpx, "get", get)
+
+def test_list_models(monkeypatch):
+    def get(request):
+        assert str(request.url) == "https://x.example/v1/models"
+        if request.headers.get("Authorization") != f"Bearer {KEY}":
+            return httpx.Response(401)
+        return httpx.Response(200, json={"data": [{"id": "models/gemini-essai"}, {"id": "autre"}]})
+
+    mock_service(monkeypatch, get)
     assert vision.list_models("gemini", "https://x.example/v1", KEY) == ["gemini-essai", "autre"]
     assert code(lambda: vision.list_models("openai", "https://x.example/v1", "mauvaise-cle")) == "vision_key_rejected"
 
@@ -441,8 +460,9 @@ def test_house_gets_a_smaller_photo(conn, tmp_path, calls):
 
 
 def test_ask_claude_request(monkeypatch):
-    import anthropic
     from types import SimpleNamespace
+
+    import anthropic
 
     sent = {}
 

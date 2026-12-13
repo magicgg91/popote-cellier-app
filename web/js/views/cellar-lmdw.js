@@ -9,7 +9,7 @@ import { t } from "../i18n.js";
 import { sheet } from "../recipe-ui.js";
 
 const LONG = ["description", "nose", "palate", "finish"];
-export const LMDW_URL = /^https:\/\/(www\.)?whisky\.fr\/\S+\.html/;
+const LMDW_URL = /^https:\/\/(www\.)?whisky\.fr\/\S+\.html/;
 
 // Miniature servie par Popote ; une icône si le site n'en a pas ou si elle ne se charge pas.
 function thumb(result) {

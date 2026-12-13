@@ -13,6 +13,7 @@ Ce guide suit la version installée de l'application et se lit aussi sans résea
 - [Partager une recette ou une bouteille](partage.md) : un lien public, ouvert sans compte, à envoyer par le menu de partage du téléphone ; le retirer.
 - [Utiliser Popote avec un assistant IA](assistants-ia.md) : relier Claude ou un autre assistant à votre compte, choisir ce qu'il voit et s'il peut écrire, voir ce qu'il a fait, changer ses autorisations, le déconnecter.
 - [Sans réseau](hors-ligne.md) : ce qui reste consultable, les modifications notées sur le téléphone et envoyées au retour du réseau, Réglages › Hors ligne.
+- [Données et confidentialité](donnees.md) : ce qui part vers d'autres services, ce qui est gardé et combien de temps, ce qui reste sur l'appareil, exporter ou effacer ses données.
 
 ## Recettes
 

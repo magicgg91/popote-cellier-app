@@ -19,11 +19,12 @@ from __future__ import annotations
 import json
 import sqlite3
 import zipfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import BinaryIO
 
-from . import __version__, cellar, households, meals as shared_meals, photos, planning, provenance, stock
+from . import __version__, cellar, households, photos, planning, provenance, stock, users
+from . import meals as shared_meals
 
 FORMAT = "popote-cellier-export"
 # 2 : les tuiles de l'accueil ont une largeur (half, full) et un contenu au lieu d'une taille.
@@ -31,7 +32,7 @@ VERSION = 2
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _rating(value: int | None) -> float | None:
@@ -122,12 +123,12 @@ def _recipes(conn: sqlite3.Connection) -> list[dict]:
     return result
 
 
-def _photos(conn: sqlite3.Connection, data_dir: Path, pantry: list[dict], cave: list[dict] = ()) -> list[dict]:
+def _photos(conn: sqlite3.Connection, data_dir: Path, pantry: list[dict], cave: list[dict] = (), with_recipes: bool = True) -> list[dict]:
     """Photos utilisées par une recette, une étape, un produit ou une fiche de cave exportés (les orphelines sont laissées)."""
     rows = conn.execute(
         "SELECT id, width, height, created_at FROM photos WHERE id IN"
         " (SELECT photo_id FROM recipes UNION SELECT photo_id FROM recipe_steps) ORDER BY id"
-    ).fetchall()
+    ).fetchall() if with_recipes else []
     known = {row["id"] for row in rows}
     stock_ids = sorted(
         ({p["photo_id"] for home in pantry for p in home["products"] if p["photo_id"]}
@@ -152,6 +153,8 @@ def snapshot(conn: sqlite3.Connection, data_dir: Path, user_id: int, family: boo
         else:
             user_ids = [user_id]
         me = conn.execute("SELECT id, display_name FROM users WHERE id = ?", (user_id,)).fetchone()
+        # Export personnel : seulement les modules que l'administrateur ouvre à la personne.
+        allowed = (lambda module: True) if family else (lambda module: users.module_allowed(conn, user_id, module))
         data = {
             "format": FORMAT,
             "version": VERSION,
@@ -160,22 +163,22 @@ def snapshot(conn: sqlite3.Connection, data_dir: Path, user_id: int, family: boo
             "scope": "family" if family else "me",
             "exported_by": {"id": me["id"], "name": me["display_name"]},
             "users": _users(conn, user_ids),
-            "recipes": _recipes(conn),
+            "recipes": _recipes(conn) if allowed("recipes") else [],
         }
         homes = households.export(conn, user_id, family)
         if homes:
             data["households"] = homes
-        pantry = stock.export(conn, user_id, family)
-        cave = cellar.export(conn, user_id, family)
-        data["photos"] = _photos(conn, data_dir, pantry, cave)
+        pantry = stock.export(conn, user_id, family) if allowed("stock") else []
+        cave = cellar.export(conn, user_id, family) if allowed("cellar") else []
+        data["photos"] = _photos(conn, data_dir, pantry, cave, allowed("recipes"))
         if pantry:
             data["stock"] = pantry
         if cave:
             data["cellar"] = cave
-        meals = planning.export(conn, user_id, family)
+        meals = planning.export(conn, user_id, family) if allowed("planning") else []
         if meals:
             data["planning"] = meals
-        gatherings = shared_meals.export(conn, user_id, family)
+        gatherings = shared_meals.export(conn, user_id, family) if allowed("meals") else []
         if gatherings:
             data["shared_meals"] = gatherings
         return data

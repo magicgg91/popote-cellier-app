@@ -1,6 +1,24 @@
 {
   "entries": [
     {
+      "version": 79,
+      "date": "2026-12-13",
+      "items": [
+        { "kind": "better", "fr": "Sécurité : se déconnecter ferme vraiment la session, efface les données gardées sur l'appareil et coupe les notifications de ce téléphone. Une session non utilisée pendant 7 jours se ferme d'elle-même.", "en": "Security: signing out really ends the session, erases the data kept on the device and stops notifications on this phone. A session unused for 7 days closes by itself." },
+        { "kind": "new", "fr": "Mon compte › Sécurité : vos sessions ouvertes, et « Se déconnecter des autres appareils ».", "en": "My account › Security: your open sessions, and “Sign out of other devices”." },
+        { "kind": "better", "fr": "Fournisseur d'identité : un compte n'y est plus relié d'office ; vous le reliez vous-même dans Mon compte › Sécurité, mot de passe redonné.", "en": "Identity provider: an account is no longer linked automatically; you link it yourself in My account › Security, with your password." },
+        { "kind": "better", "fr": "Après une déconnexion forcée, la reconnexion ramène à la page où vous étiez, et les modifications faites hors ligne sont gardées.", "en": "After being signed out, signing back in takes you to the page you were on, and changes made offline are kept." },
+        { "kind": "new", "fr": "Guide : nouvelle page « Données et confidentialité », aussi dans Mon compte.", "en": "Guide: new “Data and privacy” page, also in My account." },
+        { "kind": "better", "fr": "Accessibilité : liens « Aller au contenu » et « Aller au menu » au clavier, messages lus par les lecteurs d'écran, textes un peu plus grands, cases d'un casier mieux annoncées.", "en": "Accessibility: “Skip to content” and “Skip to menu” links for keyboards, messages read out by screen readers, slightly larger text, cellar rack slots announced better." },
+        { "kind": "better", "fr": "Plus rapide : chaque écran ne se charge qu'au premier usage, et les réponses du serveur sont compressées.", "en": "Faster: each screen loads only when first used, and server responses are compressed." },
+        { "kind": "fix", "fr": "Une requête qui ne répond pas s'arrête au bout d'un moment avec un message, au lieu de laisser l'écran en attente.", "en": "A request that doesn't answer now stops after a while with a message, instead of leaving the screen waiting." },
+        { "kind": "new", "fr": "Administration : supprimer définitivement un compte, en recopiant son identifiant ; ses foyers partagés passent à un autre membre.", "en": "Administration: permanently delete an account by typing its username; its shared households go to another member.", "admin": true },
+        { "kind": "new", "fr": "Administration › Réglages › Sécurité : le journal de sécurité (connexions, échecs, changements de compte…), gardé un an.", "en": "Administration › Settings › Security: the security log (sign-ins, failures, account changes…), kept for one year.", "admin": true },
+        { "kind": "new", "fr": "Administration › Réglages › Réseau local : les noms des services de votre réseau (Ollama, Listo) que les comptes peuvent joindre ; sinon, seuls les sites publics le sont.", "en": "Administration › Settings › Local network: the names of services on your network (Ollama, Listo) that accounts may reach; otherwise only public sites can be reached.", "admin": true },
+        { "kind": "better", "fr": "Mise à jour : tout le monde doit se reconnecter une fois. Donnez l'adresse de votre proxy inverse dans FORWARDED_ALLOW_IPS (voir le README), et laissez au conteneur au moins 512 Mio de mémoire.", "en": "Update: everyone has to sign in again once. Set your reverse proxy's address in FORWARDED_ALLOW_IPS (see the README), and give the container at least 512 MiB of memory.", "admin": true }
+      ]
+    },
+    {
       "version": 78,
       "date": "2026-12-13",
       "items": [

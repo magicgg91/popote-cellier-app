@@ -1,19 +1,17 @@
 """Restauration d'un export de la famille : aller-retour complet, comptes rapprochés par
 identifiant, copie de la base et retour en arrière, archives refusées. Données inventées."""
 
-import io
 import json
 import zipfile
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
 
-from app import accounts, households, photos, restore
+from app import households, photos, restore
 from app.db import connect
 from app.main import create_app
-from tests.conftest import add_user, make_settings
+from tests.conftest import BrowserClient, add_user, make_settings
 from tests.test_export import add_recipes, archive, upload
 
 
@@ -93,7 +91,7 @@ def comparable(data: dict) -> dict:
 
 def new_install(tmp_path: Path, name: str):
     settings = make_settings(tmp_path / name)
-    client = TestClient(create_app(settings), base_url="http://testserver")
+    client = BrowserClient(create_app(settings), base_url="http://testserver")
     client.__enter__()
     assert client.get("/auth/login", follow_redirects=False).status_code == 303
     return settings, client
@@ -218,7 +216,7 @@ def test_old_backups_purged_and_photo_files_collected(logged_client, settings, t
     assert photos.file_path(settings.data_dir, photo, "full").exists()
     assert restore.collect_photo_files(conn, settings.data_dir) == 0
 
-    later = datetime.now(timezone.utc) + timedelta(days=31)
+    later = datetime.now(UTC) + timedelta(days=31)
     assert restore.backups(settings.data_dir, later) == []
     assert not (restore.backups_dir(settings.data_dir) / done["backup"]["name"]).exists()
     assert restore.collect_photo_files(conn, settings.data_dir, later) == 2

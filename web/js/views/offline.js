@@ -8,7 +8,7 @@ import {
   saveOfflineSettings, sync,
 } from "../offline.js";
 import { linkRow, section, settingsHead } from "./settings.js";
-import { quantityText } from "./stock.js";
+import { quantityText } from "../stock-text.js";
 
 const PART_ICONS = { cellar: "bottle", stock: "basket", recipes: "book" };
 const PART_MODULES = { cellar: "cellar", stock: "stock", recipes: "recipes" };

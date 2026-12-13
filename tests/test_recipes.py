@@ -2,12 +2,12 @@
 Jeux d'essai inventés."""
 
 import io
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from PIL import Image
 
-from app import photos, recipes, users
+from app import photos, recipes
 from app.db import connect, migrate
 from tests.conftest import add_user
 
@@ -145,7 +145,7 @@ def test_cooked_history(logged_client):
     logged_client.post(url, json={"date": "2026-11-28"})
     data = logged_client.post(url, json={"date": "2026-12-02"}).json()
     assert [c["date"] for c in data["cooked"]] == ["2026-12-02", "2026-11-28"]
-    later = (datetime.now(timezone.utc) + timedelta(days=10)).date().isoformat()
+    later = (datetime.now(UTC) + timedelta(days=10)).date().isoformat()
     assert logged_client.post(url, json={"date": later}).status_code == 422
     assert logged_client.post(url, json={"date": "2026-02-30"}).status_code == 422
     entry = data["cooked"][0]["id"]

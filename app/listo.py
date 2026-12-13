@@ -22,12 +22,12 @@ import re
 import secrets
 import sqlite3
 import threading
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from urllib.parse import urlencode, urlsplit
 
 import httpx
 
-from . import __version__
+from . import __version__, netguard
 from .sealing import Sealer
 from .units import fold
 
@@ -82,7 +82,7 @@ class ListoError(Exception):
 
 
 def now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _iso(moment: datetime) -> str:
@@ -90,7 +90,7 @@ def _iso(moment: datetime) -> str:
 
 
 def _moment(text: str) -> datetime:
-    return datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    return datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
 
 
 def _b64(raw: bytes) -> str:
@@ -127,8 +127,9 @@ def clean_url(value: str) -> str:
 
 
 def _client() -> httpx.Client:
-    # Pas de redirection suivie, pas d'en-tête Origin : appel de serveur à serveur.
-    return httpx.Client(timeout=TIMEOUT, follow_redirects=False, transport=transport, headers={"User-Agent": f"PopoteCellier/{__version__}"})
+    # Pas de redirection suivie, pas d'en-tête Origin : appel de serveur à serveur. Adresse vérifiée
+    # par netguard : réseau local refusé, sauf les noms autorisés par l'administrateur.
+    return netguard.client(transport, timeout=TIMEOUT, headers={"User-Agent": f"PopoteCellier/{__version__}"})
 
 
 def _json(response: httpx.Response) -> dict:
@@ -234,7 +235,7 @@ def _register(meta: dict, redirect_uri: str) -> str:
         "redirect_uris": [redirect_uri],
         "grant_types": ["authorization_code", "refresh_token"],
         "response_types": ["code"],
-        "token_endpoint_auth_method": "none",
+        "token_endpoint_auth_method": "none",  # nosec B105  # méthode d'authentification OAuth
     }
     try:
         with _client() as client:
@@ -847,7 +848,7 @@ def _replay(conn: sqlite3.Connection, sealer: Sealer, user_id: int, items: list[
         return keep, 0
     results = send(conn, sealer, user_id, ready)["results"]
     gone = 0
-    for item, result in zip(ready, results):
+    for item, result in zip(ready, results, strict=False):
         code = result.get("code") if result["status"] == "error" else None
         if code in CONNECTION_ERRORS:
             keep.append(item)

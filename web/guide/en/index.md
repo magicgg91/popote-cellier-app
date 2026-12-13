@@ -13,6 +13,7 @@ This guide matches the installed version of the app and can also be read offline
 - [Share a recipe or a bottle](partage.md): a public link that opens without an account, sent from your phone's share menu; removing it.
 - [Using Popote with an AI assistant](assistants-ia.md): linking Claude or another assistant to your account, choosing what it sees and whether it can write, seeing what it did, changing its permissions, disconnecting it.
 - [Without a network](hors-ligne.md): what you can still view, changes saved on the phone and sent when the network is back, Settings › Offline.
+- [Data and privacy](donnees.md): what goes to other services, what is kept and for how long, what stays on the device, exporting or erasing your data.
 
 ## Recipes
 

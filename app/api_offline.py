@@ -8,12 +8,13 @@ Seules les fonctions activées par la personne sont incluses.
 
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
 from fastapi import APIRouter, Depends, Query, Request
 
 from . import cellar, home, recipes, stock, units, users
-from .api_home import _day as home_day, get_tiles
+from .api_home import _day as home_day
+from .api_home import get_tiles
 from .api_recipes import recipes_meta
 from .auth import current_user_id, refuse
 from .db import get_db
@@ -29,7 +30,7 @@ def _day(day: str | None) -> date:
             return date.fromisoformat(day)
         except ValueError:
             refuse("date_invalid", 422)
-    return datetime.now(timezone.utc).date()
+    return datetime.now(UTC).date()
 
 
 def _cellar(conn, user_id: int, today: date, entries: dict, thumbs: set) -> int:
@@ -131,7 +132,7 @@ def get_offline(
     if "recipes" in done:
         counts["recipes"] = _recipes(conn, user_id, entries, thumbs, full)
     return {
-        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "parts": done,
         "counts": counts,
         "entries": entries,

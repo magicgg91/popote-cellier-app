@@ -1,0 +1,12 @@
+# Dépendances des tests et de la CI. Source de requirements-dev.txt :
+#   pip-compile --generate-hashes --allow-unsafe requirements-dev.in
+-c requirements.txt
+-r requirements.in
+pytest==9.2.0
+httpx2==2.18.1
+# Qualité et sécurité (CI) : lint, analyse statique, vulnérabilités connues des dépendances.
+ruff==0.17.7
+bandit==1.9.4
+pip-audit==2.10.1
+# Tests du front dans un vrai navigateur (Chromium, installé à part : python -m playwright install).
+playwright==1.66.0

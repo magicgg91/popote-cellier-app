@@ -4,9 +4,10 @@ Règles (les mêmes que Listo) :
 - le premier compte, créé au premier lancement, est administrateur ;
 - l'admin crée les autres comptes, avec un mot de passe provisoire à changer
   à la première connexion ;
-- une connexion OIDC ouvre le compte relié à ce « sub » ; sinon le compte qui
-  porte le même identifiant (majuscules ignorées) et n'est relié à personne,
-  qui est alors relié ; sinon une demande de compte part à l'admin ;
+- une connexion OIDC ouvre le compte relié à ce « sub » ; sinon une demande de
+  compte part à l'admin. Un compte local n'est jamais relié d'office d'après
+  son identifiant : la personne le relie depuis une session ouverte, mot de
+  passe redonné (`link_oidc`) ;
 - il reste toujours au moins un admin actif qui peut entrer par mot de passe,
   pour le jour où le fournisseur est en panne.
 """
@@ -16,7 +17,7 @@ from __future__ import annotations
 import re
 import sqlite3
 from contextlib import contextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from . import changelog, passwords
 
@@ -106,8 +107,10 @@ def create(
 ) -> int:
     """Crée un compte ; sans mot de passe, il n'entre que par le fournisseur OIDC."""
     username = clean_username(username)
-    if password is not None and (error := passwords.problem(password)):
-        raise AccountError(error, 422)
+    # Un mot de passe provisoire (à changer) est tiré au hasard : seule la longueur compte.
+    if password is not None and (error := passwords.problem(password, "" if must_change else username)):
+        if not (must_change and error == "password_common"):
+            raise AccountError(error, 422)
     digest = passwords.hash_password(password) if password is not None else None
     with transaction(conn):
         return _insert(
@@ -119,7 +122,7 @@ def create(
 def setup_first_admin(conn: sqlite3.Connection, username: str, display_name: str, password: str) -> int:
     """Premier lancement : crée le compte admin, seulement si aucun compte n'existe."""
     username = clean_username(username)
-    if error := passwords.problem(password):
+    if error := passwords.problem(password, username):
         raise AccountError(error, 422)
     digest = passwords.hash_password(password)
     with transaction(conn):
@@ -144,7 +147,12 @@ def password_login(conn: sqlite3.Connection, username: str, password: str) -> sq
     row = by_username(conn, username or "")
     digest = row["password_hash"] if row and row["password_hash"] else passwords.dummy_hash()
     ok = passwords.verify(password, digest)
-    return row if ok and row and row["password_hash"] else None
+    if not (ok and row and row["password_hash"]):
+        return None
+    if passwords.needs_rehash(row["password_hash"]):
+        # Empreinte refaite avec les réglages actuels (plus forts), sans fermer de session.
+        conn.execute("UPDATE users SET password_hash = ? WHERE id = ?", (passwords.hash_password(password), row["id"]))
+    return row
 
 
 def touch_login(conn: sqlite3.Connection, user_id: int) -> None:
@@ -165,8 +173,11 @@ def _check_admin_fallback(conn: sqlite3.Connection) -> None:
 
 
 def set_password(conn: sqlite3.Connection, user_id: int, password: str, *, must_change: bool = False) -> None:
-    """Nouveau mot de passe : ferme les autres sessions du compte."""
-    if error := passwords.problem(password):
+    """Nouveau mot de passe : ferme les autres sessions du compte. Un mot de passe
+    provisoire (`must_change`) est tiré au hasard : seule sa longueur est vérifiée."""
+    row = get(conn, user_id)
+    error = passwords.problem(password, "" if must_change or row is None else row["username"])
+    if error and not (must_change and error == "password_common"):
         raise AccountError(error, 422)
     digest = passwords.hash_password(password)
     with transaction(conn):
@@ -217,13 +228,72 @@ def update(
         _check_admin_fallback(conn)
 
 
+def link_oidc(conn: sqlite3.Connection, user_id: int, sub: str) -> None:
+    """Relie le compte à cette identité du fournisseur (demandé depuis une session ouverte)."""
+    with transaction(conn):
+        row = get(conn, user_id)
+        if row is None:
+            raise AccountError("not_found", 404)
+        other = conn.execute("SELECT id FROM users WHERE oidc_sub = ?", (sub,)).fetchone()
+        if other is not None and other["id"] != user_id:
+            raise AccountError("oidc_taken")
+        if row["oidc_sub"] is not None and row["oidc_sub"] != sub:
+            raise AccountError("oidc_linked")
+        conn.execute("UPDATE users SET oidc_sub = ? WHERE id = ?", (sub, user_id))
+        # Une demande de compte en attente pour cette identité n'a plus d'objet.
+        conn.execute("DELETE FROM account_requests WHERE oidc_sub = ?", (sub,))
+
+
 def unlink_oidc(conn: sqlite3.Connection, user_id: int) -> None:
-    """Délie le compte : la prochaine connexion OIDC du même identifiant le reliera de nouveau."""
+    """Délie le compte : la personne pourra le relier de nouveau depuis Mon compte."""
     with transaction(conn):
         if get(conn, user_id) is None:
             raise AccountError("not_found", 404)
         conn.execute("UPDATE users SET oidc_sub = NULL WHERE id = ?", (user_id,))
         _bump(conn, user_id)
+
+
+def delete(conn: sqlite3.Connection, user_id: int) -> dict:
+    """Supprime le compte et ses données personnelles (droit à l'effacement).
+
+    - Un foyer dont la personne était seule membre disparaît, avec son stock et sa cave.
+    - Un foyer partagé reste ; s'il lui appartenait, il passe à un copropriétaire,
+      sinon au membre le plus ancien, avec tous les accès.
+    - Les recettes, partagées par la famille, restent, sans auteur ; de même pour les
+      repas prévus et partagés qu'elle a créés. Ses notes, favoris, avis, sessions,
+      connexions et clés partent avec le compte (clés étrangères en cascade).
+    Renvoie le nombre de foyers supprimés et transmis.
+    """
+    with transaction(conn):
+        row = get(conn, user_id)
+        if row is None:
+            raise AccountError("not_found", 404)
+        removed = handed = 0
+        rows = conn.execute("SELECT household_id, role FROM household_members WHERE user_id = ?", (user_id,)).fetchall()
+        for member in rows:
+            household = member["household_id"]
+            heir = conn.execute(
+                "SELECT user_id FROM household_members WHERE household_id = ? AND user_id != ?"
+                " ORDER BY role = 'coowner' DESC, joined_at, user_id LIMIT 1",
+                (household, user_id),
+            ).fetchone()
+            if heir is None:
+                conn.execute("DELETE FROM households WHERE id = ?", (household,))
+                removed += 1
+            elif member["role"] == "owner":
+                conn.execute("DELETE FROM household_members WHERE household_id = ? AND user_id = ?", (household, user_id))
+                conn.execute(
+                    "UPDATE household_members SET role = 'owner', stock_access = 'write', cellar_access = 'write',"
+                    " cellar_all_types = 1, cellar_all_places = 1 WHERE household_id = ? AND user_id = ?",
+                    (household, heir["user_id"]),
+                )
+                conn.execute("DELETE FROM household_cellar_types WHERE household_id = ? AND user_id = ?", (household, heir["user_id"]))
+                conn.execute("DELETE FROM household_cellar_places WHERE household_id = ? AND user_id = ?", (household, heir["user_id"]))
+                handed += 1
+        conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
+        if row["is_admin"]:
+            _check_admin_fallback(conn)
+    return {"households_deleted": removed, "households_handed": handed}
 
 
 def list_accounts(conn: sqlite3.Connection) -> list[dict]:
@@ -252,18 +322,9 @@ def public(row: sqlite3.Row) -> dict:
 
 
 def resolve_oidc(conn: sqlite3.Connection, sub: str, username: str, display_name: str) -> tuple[str, int | None]:
-    """Compte ouvert par une identité OIDC : ("ok", id), ("refused", None),
-    ("disabled", None), ou une demande : ("request" | "pending" | "request_refused" | "full", None)."""
+    """Compte ouvert par une identité OIDC : ("ok", id), ("disabled", None), ou une demande : ("request" | "pending" | "request_refused" | "full", None)."""
     with transaction(conn):
         row = conn.execute("SELECT * FROM users WHERE oidc_sub = ?", (sub,)).fetchone()
-        if row is None:
-            wanted = (username or "").strip().lower()
-            same = by_username(conn, wanted) if USERNAME.match(wanted) else None
-            if same is not None and same["oidc_sub"] is not None:
-                return "refused", None  # relié à un autre compte du fournisseur
-            if same is not None:
-                conn.execute("UPDATE users SET oidc_sub = ? WHERE id = ?", (sub, same["id"]))
-                row = get(conn, same["id"])
         if row is None:
             return _request(conn, sub, username, display_name), None
         if not row["active"]:
@@ -278,7 +339,7 @@ def resolve_oidc(conn: sqlite3.Connection, sub: str, username: str, display_name
 
 
 def _request(conn: sqlite3.Connection, sub: str, username: str, display_name: str) -> str:
-    limit = (datetime.now(timezone.utc) - timedelta(days=REFUSED_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    limit = (datetime.now(UTC) - timedelta(days=REFUSED_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
     conn.execute("DELETE FROM account_requests WHERE status = 'refused' AND refused_at < ?", (limit,))
     existing = conn.execute("SELECT status FROM account_requests WHERE oidc_sub = ?", (sub,)).fetchone()
     if existing:

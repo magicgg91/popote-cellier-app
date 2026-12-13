@@ -5,6 +5,10 @@ import { segmentedChoice } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
 import { confirmAction, sheet } from "../recipe-ui.js";
+import { apiErrorText, attempt as attemptWith } from "../errors.js";
+
+const errorText = (error) => apiErrorText(error, "households");
+const attempt = (action, toast) => attemptWith(action, toast, errorText);
 
 const LEVELS = ["none", "read", "write"];
 const BASE = "#/reglages/foyers";
@@ -23,22 +27,7 @@ const changeMember = (id, person, changes) => api(`/api/households/${id}/members
 const removeMember = (id, person) => api(`/api/households/${id}/members/${person}`, { method: "DELETE" });
 const giveOwnership = (id, person) => api(`/api/households/${id}/owner`, { method: "POST", body: { user_id: person } });
 
-const ERRORS = ["name_invalid", "access_invalid", "manager_only", "owner_only", "owner_leaves", "already_member", "self", "not_found", "request_not_found", "member_not_found"];
-function errorText(error) {
-  const code = error instanceof ApiError ? error.detail?.code : null;
-  return ERRORS.includes(code) ? t(`households.error.${code}`) : t("error.server");
-}
-
 // Lance une action ; en cas de refus, un message éphémère.
-async function attempt(action, toast) {
-  try {
-    return await action();
-  } catch (error) {
-    toast(errorText(error));
-    return null;
-  }
-}
-
 function head(title, back, kicker) {
   return h(
     "header",
@@ -52,7 +41,7 @@ const initial = (name) => (name || "?").trim().charAt(0).toUpperCase();
 const avatar = (name) => h("span", { class: "avatar", "aria-hidden": "true" }, initial(name));
 
 // Résumé d'un accès : « Stock et cave : modifier », « Cave : lire, whiskys seulement »…
-export function accessSummary(access) {
+function accessSummary(access) {
   if (!access) return "";
   const { stock, cellar, cellar_types: types } = access;
   if (stock === "none" && cellar === "none") return t("households.summary.none");

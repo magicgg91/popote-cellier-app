@@ -7,12 +7,34 @@
 <meta name="theme-color" content="#16110E" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Popote">
+<meta name="robots" content="noindex, nofollow">
 <title>Popote &amp; Cellier</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="stylesheet" href="/css/popote.css">
 <script type="module" src="/js/app.js"></script>
+<!-- Modules du premier écran, demandés tout de suite plutôt qu'en cascade ; les autres vues se chargent à la demande. -->
+<link rel="modulepreload" href="/js/api.js">
+<link rel="modulepreload" href="/js/changelog.js">
+<link rel="modulepreload" href="/js/dom.js">
+<link rel="modulepreload" href="/js/i18n.js">
+<link rel="modulepreload" href="/js/offline.js">
+<link rel="modulepreload" href="/js/push.js">
+<link rel="modulepreload" href="/js/timers.js">
+<link rel="modulepreload" href="/js/views/assistants.js">
+<link rel="modulepreload" href="/js/views/login.js">
+<link rel="modulepreload" href="/js/views/home.js">
+<link rel="modulepreload" href="/js/recipe-ui.js">
+<link rel="modulepreload" href="/js/views/signed-out.js">
+<link rel="modulepreload" href="/js/views/welcome.js">
+<link rel="modulepreload" href="/js/components.js">
+<link rel="modulepreload" href="/js/auth-ui.js">
+<link rel="modulepreload" href="/js/listo.js">
+<link rel="modulepreload" href="/js/quantities.js">
+<link rel="modulepreload" href="/js/stock-text.js">
+<link rel="modulepreload" href="/js/cellar-ui.js">
+<link rel="modulepreload" href="/js/errors.js">
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" hidden>
@@ -78,6 +100,9 @@
 <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 4v15.5M8 20h8M5 7.5h14M12 4.5l-7 3M12 4.5l7 3"/><path d="M5 7.5L2.5 14a2.5 2.5 0 0 0 5 0zM19 7.5L16.5 14a2.5 2.5 0 0 0 5 0z"/></symbol>
 <symbol id="i-cloud-off" viewBox="0 0 24 24"><path d="M7 18h10.5a3.5 3.5 0 0 0 .6-6.95A6 6 0 0 0 7.2 9.1 4.5 4.5 0 0 0 7 18zM4 4l16 16"/></symbol>
 </svg>
+<a class="skip-link" href="#view" data-i18n="a11y.skip.content">Aller au contenu</a>
+<a class="skip-link" href="#nav" data-i18n="a11y.skip.nav">Aller au menu</a>
+<div id="announcer" class="visually-hidden" role="status" aria-live="polite"></div>
 <div class="app">
   <p id="offline" class="offline" role="status" hidden></p>
   <main id="view" class="view" tabindex="-1"></main>

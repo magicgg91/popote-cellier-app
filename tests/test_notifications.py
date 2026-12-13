@@ -1,7 +1,7 @@
 """Notifications : calcul selon les modules, lecture, réglages, résumé du téléphone (Web Push)."""
 
 import json
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 import httpx
 import pytest
@@ -19,7 +19,7 @@ from app.webpush import PushError, b64url, unb64url
 from tests.conftest import add_user, make_settings
 
 # Midi à Paris (10 h UTC) le 6 décembre 2026.
-MOMENT = datetime(2026, 12, 6, 10, 0, tzinfo=timezone.utc)
+MOMENT = datetime(2026, 12, 6, 10, 0, tzinfo=UTC)
 TODAY = date(2026, 12, 6)
 ENDPOINT = "https://fcm.googleapis.com/fcm/send/appareil-essai"
 
@@ -147,7 +147,7 @@ def test_listo_waiting(conn, home, monkeypatch):
     listo.enqueue(conn, p["Alix"], [{"name": "Lait", "quantity": "", "list_id": ""}])
     # En attente depuis moins d'une heure : rien encore.
     assert kinds(conn, p["Alix"]) == []
-    later = datetime.now(timezone.utc) + timedelta(hours=2)
+    later = datetime.now(UTC) + timedelta(hours=2)
     found = notifications.listing(conn, p["Alix"], later)["items"]
     assert [(i["kind"], i["params"]["count"]) for i in found] == [("listo_waiting", 1)]
     assert notifications.text("fr", "listo_waiting", found[0]["params"], TODAY) == "Listo ne répond pas : 1 envoi en attente"

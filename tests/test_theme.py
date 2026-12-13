@@ -11,7 +11,7 @@ PAIR = re.compile(r"--color-([\w-]+): light-dark\((#[0-9A-F]{6}|rgba\([^)]*\)), 
 
 
 def palette(accent):
-    match = re.search(r'\[data-accent="%s"\] \{(.*?)\}' % accent, CSS, re.S)
+    match = re.search(rf'\[data-accent="{accent}"\] \{{(.*?)\}}', CSS, re.S)
     assert match, accent
     return {name: (light, dark) for name, light, dark in PAIR.findall(match.group(1))}
 

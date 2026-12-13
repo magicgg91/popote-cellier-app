@@ -10,7 +10,7 @@ import { segmentedChoice } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
 import { confirmAction, sheet, todayIso } from "../recipe-ui.js";
-import { bottleBody, savedView, saveView } from "./cellar.js";
+import { bottleBody, savedView, saveView } from "./cellar-common.js";
 
 const KINDS = ["grid", "shelf", "box"];
 
@@ -234,9 +234,12 @@ export async function cellarPlaceView({ params, query, toast }) {
         live.textContent = t("cellar.place.picked", { name: label(bottle), slot });
       }
     };
-    return h("button", { type: "button", class: classes, "aria-label": text, "aria-pressed": bottle ? String(Boolean(isSelected)) : null, "data-focus-key": `cell:${row}:${col}`, onClick },
-      bottle && !bottle.hidden && h("span", { class: "cell__name" }, bottle.name),
-      bottle?.vintage && h("span", { class: "cell__year" }, String(bottle.vintage).slice(-2)));
+    // Nom accessible complet dans un texte caché ; le nom et l'année abrégée visibles le doublent
+    // (« Case A1 : Cuvée 2018 ») et restent cachés aux lecteurs d'écran.
+    return h("button", { type: "button", class: classes, "aria-pressed": bottle ? String(Boolean(isSelected)) : null, "data-focus-key": `cell:${row}:${col}`, onClick },
+      h("span", { class: "visually-hidden" }, text),
+      bottle && !bottle.hidden && h("span", { class: "cell__name", "aria-hidden": "true" }, bottle.name),
+      bottle?.vintage && h("span", { class: "cell__year", "aria-hidden": "true" }, String(bottle.vintage).slice(-2)));
   }
 
   function selectionBar() {
@@ -314,7 +317,7 @@ export async function cellarPlaceView({ params, query, toast }) {
         h("p", { class: "muted small" }, t(canMove() ? "cellar.place.grid.help" : "cellar.place.grid.help.read")),
         selectionBar(),
         h("div", { class: "casier-scroll" },
-          h("div", { class: "casier", style: `--cols: ${place.cols}`, role: "grid", "aria-label": t("cellar.place.grid.label", { name: place.name }) },
+          h("div", { class: "casier", style: `--cols: ${place.cols}`, role: "group", "aria-label": t("cellar.place.grid.label", { name: place.name }) },
             h("span", { class: "casier__corner", "aria-hidden": "true" }),
             Array.from({ length: place.cols }, (_, c) => h("span", { class: "casier__head", "aria-hidden": "true" }, String(c + 1))),
             Array.from({ length: place.rows }, (_, r) => [

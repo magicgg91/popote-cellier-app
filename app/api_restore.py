@@ -7,9 +7,9 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import restore
+from . import audit, restore
 from .api_admin import admin_id
-from .auth import refuse
+from .auth import client_ip, refuse
 from .db import get_db
 
 router = APIRouter(prefix="/api/admin/restore")
@@ -78,9 +78,11 @@ def run(body: RestoreIn, request: Request, user_id: int = Depends(admin_id), con
     data_dir = request.app.state.settings.data_dir
     try:
         path = restore.upload_path(data_dir, body.token)
-        return restore.restore(conn, data_dir, path, user_id, keep_copy=body.keep_copy)
+        result = restore.restore(conn, data_dir, path, user_id, keep_copy=body.keep_copy)
     except restore.RestoreError as error:
         _fail(error)
+    audit.record(conn, "restore", actor=user_id, ip=client_ip(request))
+    return result
 
 
 @router.post("/backups/{name}/revert")
@@ -92,4 +94,5 @@ def revert(name: str, body: RevertIn, request: Request, user_id: int = Depends(a
         restore.revert(conn, data_dir, name)
     except restore.RestoreError as error:
         _fail(error)
+    audit.record(conn, "restore_reverted", actor=user_id, ip=client_ip(request), detail=name)
     return {"backups": restore.backups(data_dir)}

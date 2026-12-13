@@ -8,7 +8,7 @@ import { getLocale, t, tn } from "../i18n.js";
 import { listoAvailable, listoButton } from "../listo.js";
 import { currentSubscription, disablePush, enablePush, pushSupport } from "../push.js";
 import { formatDay, todayIso } from "../recipe-ui.js";
-import { quantityText } from "./stock.js";
+import { quantityText } from "../stock-text.js";
 import { section, settingsHead } from "./settings.js";
 
 const KIND_ICONS = { stock_low: "basket", use_by: "clock", cellar_drink: "wine", cellar_opened: "bottle", listo_waiting: "send", meal_news: "users", meal_reminder: "calendar" };
@@ -18,7 +18,7 @@ const isoDay = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).pa
 const daysBetween = (from, to) => Math.round((new Date(`${to}T12:00:00`) - new Date(`${from}T12:00:00`)) / DAY_MS);
 
 // Même phrase que le résumé du téléphone (app/notifications.py, fonction text).
-export function notificationText(item, today = todayIso()) {
+function notificationText(item, today = todayIso()) {
   const { kind, params } = item;
   const name = params.name ?? "";
   if (kind === "stock_low") return t("notif.stock_low", { name });

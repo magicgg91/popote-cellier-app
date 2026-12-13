@@ -68,7 +68,7 @@ function beep() {
   }
 }
 
-export function isRinging(timer, now = Date.now()) {
+function isRinging(timer, now = Date.now()) {
   return timer.done && now - timer.doneAt < RING_MS;
 }
 

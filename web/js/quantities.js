@@ -31,7 +31,7 @@ function convert(value, from, to) {
 }
 
 // Choisit l'unité de la même famille où la valeur se lit le mieux.
-export function readableUnit(value, unit) {
+function readableUnit(value, unit) {
   let current = unit;
   for (let guard = 0; guard < 4; guard += 1) {
     const up = UP[current];

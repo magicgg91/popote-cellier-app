@@ -2,20 +2,7 @@
 // Les hôtes (le foyer qui organise) créent le repas, partagent un seul lien d'invitation et
 // voient les réponses. Les comptes d'autres foyers, invités par leur nom, répondent ici.
 // Le nom affiché pour une réponse est toujours celui tapé par la personne.
-import {
-  addMealGuest,
-  answerMeal,
-  ApiError,
-  createSharedMeal,
-  deleteSharedMeal,
-  getMealAccounts,
-  getSharedMeal,
-  getSharedMeals,
-  removeMealGuest,
-  removeMealResponse,
-  updateSharedMeal,
-  withdrawMealAnswer,
-} from "../api.js";
+import { addMealGuest, answerMeal, createSharedMeal, deleteSharedMeal, getMealAccounts, getSharedMeal, getSharedMeals, removeMealGuest, removeMealResponse, updateSharedMeal, withdrawMealAnswer } from "../api.js";
 import { fold, pickerField, segmentedChoice, selectBox } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { getLocale, t, tn } from "../i18n.js";
@@ -23,6 +10,10 @@ import { confirmAction, sheet, todayIso } from "../recipe-ui.js";
 import { recipeTabs } from "../recipe-tabs.js";
 import { shareControls } from "../share.js";
 import { bringSection, missingList, needsEditor } from "./meal-bring.js";
+import { apiErrorText, attempt as attemptWith } from "../errors.js";
+
+const errorText = (error) => apiErrorText(error, "meals");
+const attempt = (action, toast) => attemptWith(action, toast, errorText);
 
 const STATUSES = ["yes", "maybe", "no"];
 const PEOPLE_MAX = 20;
@@ -30,24 +21,8 @@ const enabled = (profile, id) => profile.modules.some((module) => module.id === 
 const cap = (text) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
 const dateOf = (day) => new Date(`${day}T12:00:00`);
 
-function errorText(error) {
-  if (error instanceof TypeError) return t("offline.unavailable");
-  const code = error instanceof ApiError ? error.detail?.code : null;
-  const key = `meals.error.${code}`;
-  return code && t(key) !== key ? t(key) : t("error.server");
-}
-
-async function attempt(action, toast) {
-  try {
-    return await action();
-  } catch (error) {
-    toast(errorText(error));
-    return null;
-  }
-}
-
 // « Samedi 19 décembre, 19 h 30 » (l'heure est facultative).
-export function mealWhen(meal, month = "long") {
+function mealWhen(meal, month = "long") {
   const date = cap(new Intl.DateTimeFormat(getLocale(), { weekday: "long", day: "numeric", month }).format(dateOf(meal.day)));
   if (!meal.time) return date;
   const [hours, minutes] = meal.time.split(":");

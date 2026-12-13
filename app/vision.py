@@ -36,16 +36,19 @@ import json
 import logging
 import sqlite3
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from urllib.parse import urlsplit
 
 import httpx
 
-from . import cellar
+from . import cellar, netguard
 from .config import Settings
 from .sealing import Sealer
 
 log = logging.getLogger("popote.vision")
+# Transport HTTP du service d'IA de chacun, remplaçable par les tests (httpx.MockTransport).
+# Les appels passent par netguard : réseau local refusé, sauf les noms autorisés par l'administrateur.
+transport: httpx.BaseTransport | None = None
 
 MODES = ("house_first", "house", "mine", "off")
 DEFAULT_MODE = "house_first"
@@ -349,7 +352,7 @@ def check_house(conn: sqlite3.Connection, settings: Settings) -> dict:
     except (ValueError, AttributeError, TypeError) as error:
         log.warning("Ollama %s : liste des modèles illisible (%s)", current["url"], _cause(error))
         raise VisionError("vision_local_unreadable") from error
-    _put_setting(conn, "ollama_checked_at", datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    _put_setting(conn, "ollama_checked_at", datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"))
     wanted = current["model"]
     # Ollama lit un nom sans étiquette comme « :latest » : « qwen3-vl » ne désigne pas « qwen3-vl:8b ».
     found = (wanted if ":" in wanted else f"{wanted}:latest") in names
@@ -371,7 +374,7 @@ def check_house(conn: sqlite3.Connection, settings: Settings) -> dict:
 
 
 def _month(now: datetime | None = None) -> str:
-    return (now or datetime.now(timezone.utc)).strftime("%Y-%m")
+    return (now or datetime.now(UTC)).strftime("%Y-%m")
 
 
 def _context(user_id: int) -> str:
@@ -701,11 +704,15 @@ def ask_openai(url: str, key: str, model: str, image_b64, task: Task = LABEL) ->
     )
     for attempt, response_format in enumerate(formats):
         try:
-            response = httpx.post(
-                f"{url}/chat/completions",
-                json={"model": model, "messages": [message], "response_format": response_format},
-                headers=headers, timeout=task.remote_timeout,
-            )
+            with netguard.client(transport, timeout=task.remote_timeout) as http:
+                response = http.post(
+                    f"{url}/chat/completions",
+                    json={"model": model, "messages": [message], "response_format": response_format},
+                    headers=headers,
+                )
+        except netguard.Blocked as error:
+            log.warning("Service %s : adresse refusée (%s)", url, error.code)
+            raise VisionError("vision_url_private", 422) from error
         except httpx.TimeoutException as error:
             log.warning("Service %s (%s) : pas de réponse en %.0f s", url, model, task.remote_timeout)
             raise VisionError("vision_remote_timeout", seconds=int(task.remote_timeout)) from error
@@ -772,7 +779,10 @@ def list_models(provider: str, url: str, key: str) -> list[str]:
             raise VisionError("vision_remote_failed") from error
     headers = {"Authorization": f"Bearer {key}"} if key else {}
     try:
-        response = httpx.get(f"{url}/models", headers=headers, timeout=CHECK_TIMEOUT)
+        with netguard.client(transport, timeout=CHECK_TIMEOUT) as http:
+            response = http.get(f"{url}/models", headers=headers)
+    except netguard.Blocked as error:
+        raise VisionError("vision_url_private", 422) from error
     except httpx.HTTPError as error:
         raise VisionError("vision_remote_failed") from error
     if response.status_code >= 400:

@@ -354,12 +354,13 @@ def mark_cooked(conn: sqlite3.Connection, meal_id: int, user_id: int, day: str) 
 
 
 def unmark_cooked(conn: sqlite3.Connection, meal_id: int, user_id: int) -> dict:
-    """Le repas redevient prévu ; l'entrée « cuisinée le » ajoutée avec est retirée."""
+    """Le repas redevient prévu ; l'entrée « cuisinée le » ajoutée avec est retirée de
+    l'historique, seulement si c'est celle de la personne (celle d'un autre reste à lui)."""
     meal(conn, meal_id, user_id)
     with transaction(conn):
         row = conn.execute("SELECT cooked_entry FROM meal_plan WHERE id = ?", (meal_id,)).fetchone()
         if row["cooked_entry"] is not None:
-            conn.execute("DELETE FROM recipe_cooked WHERE id = ?", (row["cooked_entry"],))
+            conn.execute("DELETE FROM recipe_cooked WHERE id = ? AND user_id = ?", (row["cooked_entry"], user_id))
         conn.execute("UPDATE meal_plan SET cooked_on = NULL, cooked_entry = NULL WHERE id = ?", (meal_id,))
     return meal(conn, meal_id, user_id)
 

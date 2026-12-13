@@ -1,7 +1,7 @@
 // Mon compte › Mot de passe (et fournisseur OIDC) ; Mon compte › Double authentification.
-import { changePassword, getAccount, totpDisable, totpEnable, totpRecovery, totpSetup } from "../api.js";
+import { changePassword, getAccount, oidcLink, totpDisable, totpEnable, totpRecovery, totpSetup } from "../api.js";
 import { field, passwordProps, recoveryCodes, submitter } from "../auth-ui.js";
-import { h, icon, replaceChildren } from "../dom.js";
+import { h, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
 import { settingsHead } from "./settings.js";
 
@@ -69,20 +69,28 @@ function totpSection(account, box, render, toast) {
       actions,
     );
   }
-  const start = h("button", {
-    type: "button",
-    class: "btn btn--primary",
-    onClick: async () => {
-      start.disabled = true;
-      try {
-        replaceChildren(box, enrolment(await totpSetup(), render));
-      } catch {
-        start.disabled = false;
-        toast(t("error.server"));
-      }
-    },
-  }, t("security.totp.enable"));
-  return h("div", { class: "card stack" }, h("p", { class: "muted" }, t("security.totp.off.help")), start);
+  // Activer demande de redonner le mot de passe (sans mot de passe Popote : une connexion récente).
+  const status = statusBox();
+  const password = account.password && field("totp-password", t("security.password.current"), { type: "password", autocomplete: "current-password", required: true, maxlength: "200" });
+  const start = h("button", { type: "submit", class: "btn btn--primary" }, t("security.totp.enable"));
+  const form = h("form", { class: "stack stack--sm", novalidate: true }, status, password && password.node, start);
+  submitter(form, status, start, async () => {
+    replaceChildren(box, enrolment(await totpSetup(password ? password.input.value : ""), render));
+  }, { name: account.oidc?.name ?? "" });
+  return h("div", { class: "card stack" }, h("p", { class: "muted" }, t("security.totp.off.help")), form);
+}
+
+// Relier le compte au fournisseur : mot de passe redonné, puis passage chez le fournisseur.
+function linkForm(account) {
+  const status = statusBox();
+  const password = field("link-password", t("security.password.current"), { type: "password", autocomplete: "current-password", required: true, maxlength: "200" });
+  const button = h("button", { type: "submit", class: "btn btn--secondary" }, t("security.oidc.link", { name: account.oidc.name }));
+  const form = h("form", { class: "stack stack--sm", novalidate: true }, status, password.node, button);
+  submitter(form, status, button, async () => {
+    const { url } = await oidcLink(password.input.value);
+    window.location.assign(url);
+  });
+  return form;
 }
 
 // Activation : QR code (ou secret à recopier, ou lien sur le téléphone), puis un premier code.
@@ -131,7 +139,7 @@ export async function passwordView({ toast }) {
             "div",
             { class: "card stack stack--sm" },
             h("p", {}, account.method === "oidc" ? t("security.oidc.current", { name: account.oidc.name }) : account.oidc_linked ? t("security.oidc.linked", { name: account.oidc.name }) : t("security.oidc.unlinked", { name: account.oidc.name })),
-            !account.oidc_linked && h("a", { class: "btn btn--secondary align-start", href: "/auth/oidc" }, t("auth.oidc.button", { name: account.oidc.name })),
+            !account.oidc_linked && account.password && linkForm(account),
           ),
         ),
     ),

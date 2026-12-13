@@ -3,7 +3,7 @@ emplacements, lecture d'étiquette et code-barres, réglages."""
 
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
@@ -156,7 +156,7 @@ def _day(day: str | None) -> date:
             return date.fromisoformat(day)
         except ValueError:
             refuse("date_invalid", 422)
-    return datetime.now(timezone.utc).date()
+    return datetime.now(UTC).date()
 
 
 DAY = Query(default=None, max_length=10)

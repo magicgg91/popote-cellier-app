@@ -1,13 +1,13 @@
 // Réglages, sur le modèle de Listo : carte du compte, Général, Informations ;
 // puis Mon compte, Modules et À propos.
-import { checkUpdate, getAbout, getAccount, getUpdate } from "../api.js";
+import { checkUpdate, closeOtherSessions, getAbout, getAccount, getUpdate } from "../api.js";
 import { changelogNews } from "../changelog.js";
 import { h, icon, replaceChildren } from "../dom.js";
-import { getLocale, t } from "../i18n.js";
+import { getLocale, t, tn } from "../i18n.js";
 import { accentPicker, moduleSwitch, MODULE_ICONS, segmentedChoice, THEMES, themePicker } from "../components.js";
 
 // Pastille « nouveautés à lire » : décorative, le texte voisin le dit.
-export const newDot = () => h("span", { class: "dot-new", "aria-hidden": "true" });
+const newDot = () => h("span", { class: "dot-new", "aria-hidden": "true" });
 
 export function linkRow(href, iconName, title, hint, extra = null) {
   return h(
@@ -99,9 +99,34 @@ export function settingsView({ profile }) {
 }
 
 // Mon compte : identité, sécurité, apparence, langue, Listo, mes données, déconnexion.
-export async function myAccountView({ profile, changeSettings, signOut }) {
+// Sessions ouvertes : leur nombre, et « Se déconnecter des autres appareils ».
+function sessionsCard(account, toast) {
+  const text = h("p", { class: "row__title" });
+  const button = h("button", { type: "button", class: "btn btn--secondary btn--fit" }, t("security.sessions.close"));
+  const draw = (count) => {
+    text.textContent = tn("security.sessions.count", count, { count });
+    button.disabled = count <= 1;
+  };
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    try {
+      draw((await closeOtherSessions()).sessions);
+      toast(t("security.sessions.closed"));
+    } catch {
+      button.disabled = false;
+      toast(t("error.server"));
+    }
+  });
+  draw(account.sessions);
+  return h("div", { class: "card stack stack--sm" }, text, h("p", { class: "muted small" }, t("security.sessions.help")), h("div", {}, button));
+}
+
+export async function myAccountView({ profile, changeSettings, signOut, query, toast }) {
   const { user, settings } = profile;
   const account = await getAccount();
+  // Retour du fournisseur d'identité après « Relier mon compte ».
+  const linked = query?.get("oidc");
+  if (linked) toast(t(linked === "linked" ? "security.oidc.done" : `security.oidc.fail.${["oidc_taken", "expired"].includes(linked) ? linked : "other"}`, { name: account.oidc?.name ?? "" }));
   const listoHint = t(profile.listo?.status === "connected" ? "listo.hint.connected" : "listo.hint");
   return [
     settingsHead(t("settings.account")),
@@ -124,6 +149,7 @@ export async function myAccountView({ profile, changeSettings, signOut }) {
             h("span", { class: account.totp ? "badge badge--success" : "badge" }, t(account.totp ? "security.totp.on" : "security.totp.off")),
           ),
         ),
+        sessionsCard(account, toast),
       ),
       section(
         "me-appearance",
@@ -158,7 +184,7 @@ export async function myAccountView({ profile, changeSettings, signOut }) {
       section(
         "me-data",
         t("settings.data"),
-        h("div", { class: "group" }, exportRow("/api/export", t("settings.export"), t("settings.export.hint"))),
+        h("div", { class: "group" }, exportRow("/api/export", t("settings.export"), t("settings.export.hint")), linkRow("#/aide/donnees", "shield", t("settings.privacy"), t("settings.privacy.hint"))),
         h("p", { class: "muted small section-help" }, t("settings.export.help")),
       ),
       h("button", { type: "button", class: "btn btn--secondary btn--block btn--lg", onClick: signOut }, icon("logout"), t("settings.logout")),
