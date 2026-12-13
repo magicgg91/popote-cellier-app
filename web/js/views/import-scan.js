@@ -126,7 +126,6 @@ export function scanPanel({ read, status }) {
         h("a", { class: "btn btn--secondary btn--block", href: "#/reglages/connexions?ia" }, t("import.scan.settings")),
         h("p", { class: "label" }, t("import.scan.pdf_label")),
         pagesBlock(),
-        h("p", { class: "muted small" }, t("import.scan.pdf_help")),
         !pdf && h("button", { type: "button", class: "btn btn--secondary btn--block scan-pick", onClick: () => chooseInput.click() }, icon("import"), t("import.scan.choose_pdf")),
         pdf && button,
       );

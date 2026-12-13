@@ -147,7 +147,6 @@ export function offlinePendingView({ toast, onLeave }) {
     replaceChildren(
       box,
       conflictsNotice(),
-      h("p", { class: "muted" }, t("offline.pending.intro")),
       list(),
       status.pending > 0 && status.online && h("div", {}, h("button", {
         type: "button", class: "btn btn--secondary", disabled: sending,
@@ -160,7 +159,6 @@ export function offlinePendingView({ toast, onLeave }) {
           draw();
         },
       }, icon("send"), t("offline.send"))),
-      h("p", { class: "muted small section-help" }, t("offline.allowed")),
     );
   }
   draw();

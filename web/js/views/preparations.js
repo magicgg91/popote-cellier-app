@@ -84,7 +84,7 @@ export async function preparationsView({ toast }) {
       return;
     }
     drawGroups();
-    replaceChildren(box, status, h("p", { class: "muted" }, t("prep.intro")), groups, apply);
+    replaceChildren(box, status, groups, apply);
   }
 
   render(await getPreparations(), null);

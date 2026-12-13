@@ -96,7 +96,6 @@ export async function planningShoppingView({ query, profile, toast, rerender }) 
     const dialog = sheet(
       t("planning.shopping.meals.title"),
       h("div", { class: "stack" },
-        h("p", { class: "muted" }, t("planning.shopping.meals.lead")),
         list,
         h("p", { class: "muted small" }, t(data.free ? "planning.shopping.meals.note.free" : "planning.shopping.meals.note")),
         h("button", { type: "button", class: "btn btn--primary btn--block", onClick: () => {

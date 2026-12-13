@@ -65,7 +65,6 @@ function totpSection(account, box, render, toast) {
       "div",
       { class: "card stack" },
       h("p", { class: "row__title" }, h("span", { class: "badge badge--success" }, t("security.totp.on")), " ", t("security.recovery.left", { count: account.recovery_left })),
-      h("p", { class: "muted small" }, t("security.totp.on.help")),
       actions,
     );
   }
@@ -77,7 +76,7 @@ function totpSection(account, box, render, toast) {
   submitter(form, status, start, async () => {
     replaceChildren(box, enrolment(await totpSetup(password ? password.input.value : ""), render));
   }, { name: account.oidc?.name ?? "" });
-  return h("div", { class: "card stack" }, h("p", { class: "muted" }, t("security.totp.off.help")), form);
+  return h("div", { class: "card stack" }, form);
 }
 
 // Relier le compte au fournisseur : mot de passe redonné, puis passage chez le fournisseur.

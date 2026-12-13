@@ -211,7 +211,6 @@ async function logSheet(connection, onDisconnect) {
       h("p", { class: "muted small" }, when(entry.at)));
   });
   const dialog = sheet(t("assistants.log.title", { name: connection.client.name }),
-    h("p", { class: "muted small" }, t("assistants.log.intro", { name: connection.client.name })),
     items.length ? h("ul", { class: "assistant-log" }, items) : h("p", { class: "muted" }, t("assistants.log.empty")),
     h("button", { type: "button", class: "btn btn--ghost btn--danger-text btn--block", onClick: async () => {
       dialog.close();
@@ -230,7 +229,6 @@ function editSheet(connection, modules, onSaved) {
     h("div", { class: "stack stack--xs" },
       h("p", { class: "label" }, t("assistants.authorize.sees")),
       h("div", { class: "group group--flat" }, moduleRows(shown, chosen, () => { save.disabled = chosen.size === 0; }))),
-    h("p", { class: "muted small" }, t("assistants.edit.hint", { name: connection.client.name })),
     problem,
     h("div", { class: "sheet__actions" },
       h("button", { type: "button", class: "btn btn--secondary", onClick: () => dialog.close() }, t("common.cancel")),

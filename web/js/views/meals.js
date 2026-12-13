@@ -183,7 +183,6 @@ export async function mealEditView({ profile, params, mode, toast }) {
       showSwitch)),
     h("section", { class: "stack stack--sm", "aria-labelledby": "meal-needs-title" },
       h("h2", { class: "section-title", id: "meal-needs-title" }, t("meals.needs.title")),
-      h("p", { class: "muted small" }, t("meals.needs.help")),
       needs.element),
     save,
     editing && h("button", { type: "button", class: "btn btn--secondary btn--block", onClick: cancelOrRestore }, t(meal.cancelled ? "meals.restore" : "meals.cancel")),
@@ -259,7 +258,6 @@ export async function mealView({ profile, params, toast }) {
     if (!share) return null;
     return h("section", { class: "card stack stack--sm" },
       h("h2", { class: "meal-card__title" }, t("meals.invite")),
-      h("p", { class: "muted small" }, t("meals.invite.text")),
       share.button,
       share.status);
   }
@@ -341,8 +339,7 @@ export async function mealView({ profile, params, toast }) {
           h("span", { class: "row__title" }, guest.name),
           h("span", { class: "muted small" }, t(guest.responded ? "meals.guests.responded" : "meals.guests.waiting"))),
         h("button", { type: "button", class: "icon-btn icon-btn--flat", "aria-label": t("meals.guests.remove.label", { name: guest.name }), onClick: () => removeGuest(guest) }, icon("close"))))),
-      !meal.cancelled && h("button", { type: "button", class: "btn btn--secondary btn--block", "data-focus-key": "meal-guest-add", onClick: pickAccount }, icon("plus"), t("meals.guests.add")),
-      h("p", { class: "muted small" }, t("meals.guests.help")));
+      !meal.cancelled && h("button", { type: "button", class: "btn btn--secondary btn--block", "data-focus-key": "meal-guest-add", onClick: pickAccount }, icon("plus"), t("meals.guests.add")));
   }
 
   // Ma réponse (compte invité) : le nom tapé est celui que verront les autres.

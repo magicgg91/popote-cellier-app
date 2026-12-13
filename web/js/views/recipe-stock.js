@@ -275,7 +275,7 @@ export async function recipeMissingView({ params, query, profile, toast, rerende
       // Ingrédients non suivis : on peut quand même leur donner un produit.
       canWrite && untracked.length > 0 && h("div", { class: "filter-row filter-row--wrap" },
         untracked.map((item) => h("button", { type: "button", class: "filter-chip filter-chip--tap", "aria-label": t("stock.recipe.link.edit", { name: item.name }), onClick: () => chooseProduct(item) }, cap(item.name)))),
-      toBuy.length > 0 && h("div", { class: "stack stack--sm" }, actions.node, h("p", { class: "muted small center" }, t("shopping.copy.hint"))),
+      toBuy.length > 0 && h("div", { class: "stack stack--sm" }, actions.node),
       (canWrite || (cellarWrite && inCellar.length > 0)) && h("a", { class: "btn btn--ghost btn--block", href: `#/recettes/${id}/retrait?personnes=${data.servings}&foyer=${data.household.id}` },
         t(cellarWrite && inCellar.length > 0 ? "recipe.cellar.after.open" : "stock.deduct.open")),
     ),

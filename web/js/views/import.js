@@ -126,7 +126,6 @@ export async function importView({ query }) {
     },
     h("label", { class: "label", for: "import-url" }, t("import.url.label")),
     urlInput,
-    h("p", { class: "muted small" }, t("import.url.help")),
     urlButton,
   );
   const textForm = h(
@@ -145,7 +144,6 @@ export async function importView({ query }) {
       },
     },
     h("label", { class: "label", for: "import-text" }, t("import.text.label")),
-    h("p", { class: "muted small" }, t("import.text.help")),
     textArea,
     textButton,
   );
@@ -222,7 +220,7 @@ export async function importView({ query }) {
       h("a", { class: "icon-btn icon-btn--flat", href: "#/recettes", "aria-label": t("import.back") }, icon("chev-l")),
       h("div", { class: "page-head__text" }, h("p", { class: "muted small" }, t("nav.recipes")), h("h1", { class: "title" }, t("import.title"))),
     ),
-    h("div", { class: "stack import" }, tabs, status, panel, h("p", { class: "muted small" }, t("import.privacy")), recentBox),
+    h("div", { class: "stack import" }, tabs, status, panel, recentBox),
   ];
 }
 

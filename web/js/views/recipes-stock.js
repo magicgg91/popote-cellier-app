@@ -99,6 +99,5 @@ function suggestionLists(data, q, profile, toast, drinks) {
       almost.map(suggestionCard),
       h("button", { type: "button", class: "btn btn--secondary btn--block", onClick: () => openMissing(missing, { profile, toast }) },
         icon(listoAvailable(profile) ? "send" : "copy"), tn(listoAvailable(profile) ? "stock.suggest.send" : "stock.suggest.copy", missing.length, { n: missing.length }))),
-    h("p", { class: "muted small section-help" }, t("stock.suggest.basic")),
   ];
 }

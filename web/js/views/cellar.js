@@ -213,7 +213,7 @@ export async function cellarView({ query, profile, toast, rerender, onLeave }) {
       save([...data.default_columns[type]]);
     });
     // Fenêtre centrée et compacte : les cases sur deux colonnes, tout visible sans défiler.
-    const dialog = sheet(t("cellar.col.title", { type: t(`cellar.group.${type}`) }), h("p", { class: "muted small col-picker__help" }, t("cellar.col.help")), boxes, reset);
+    const dialog = sheet(t("cellar.col.title", { type: t(`cellar.group.${type}`) }), boxes, reset);
     dialog.classList.add("col-picker");
   }
   // Jauge touchée : le niveau se règle sur place, puis la liste se redessine.

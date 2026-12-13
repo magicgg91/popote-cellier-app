@@ -125,7 +125,6 @@ export async function restoreView({ toast }) {
           { class: "stack stack--sm", "aria-labelledby": "restore-backups" },
           h("h2", { class: "section-title", id: "restore-backups" }, t("restore.backups")),
           h("div", { class: "group" }, backups.map((backup) => backupRow(backup))),
-          h("p", { class: "muted small" }, t("restore.backups.help")),
         ),
     );
   }

@@ -233,7 +233,6 @@ async function cellarTab(query, period, periodChoice, go) {
 
   const windowTotal = WINDOWS.reduce((sum, w) => sum + data.windows[w.id], 0);
   const keeping = (windowTotal > 0 || data.window_unknown > 0) && card("window", t("stats.window.title"),
-    windowTotal > 0 && h("p", { class: "muted small stats-intro" }, t("stats.window.intro")),
     windowTotal > 0 && h("div", { class: "group" }, WINDOWS.filter((w) => data.windows[w.id] > 0).map((w) =>
       h("a", { class: "row row--link", href: `#/cave?foyer=${data.household.id}&fenetre=${w.id}${typeLink}` },
         h("span", { class: "module-icon module-icon--on" }, icon(w.icon)),

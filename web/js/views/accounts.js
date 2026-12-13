@@ -176,7 +176,6 @@ export async function accountsView({ profile, query, toast }) {
           "section",
           { class: "stack stack--sm", "aria-labelledby": "acc-requests" },
           h("h2", { class: "section-title", id: "acc-requests" }, t("accounts.requests", { count: data.requests.length })),
-          h("p", { class: "muted small" }, t("accounts.requests.help", { name: data.oidc?.name ?? "" })),
           data.requests.map((request) => requestCard(request, render, toast)),
         ),
       h(
@@ -369,7 +368,7 @@ export async function accountView({ params, profile, toast }) {
                   ),
                 ),
               ),
-          !account.is_admin && h("p", { class: "muted small section-help" }, t("accounts.modules.help"), "assistants" in account.modules ? ` ${t("accounts.assistants.help")}` : ""),
+          !account.is_admin && "assistants" in account.modules && h("p", { class: "muted small section-help" }, t("accounts.assistants.help")),
         ),
       oidc && data.local_login &&
         section(

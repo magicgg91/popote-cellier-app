@@ -723,7 +723,6 @@ export async function recipeEditView({ mode, params, query, state, toast, onLeav
       reviewNotices(),
       importedNote(),
       mode === "new" && h("p", { class: "muted small" }, t("edit.import.hint"), " ", h("a", { href: "#/importer" }, t("edit.import.link"))),
-      original && mode === "variant" && h("p", { class: "muted small" }, t("edit.variant.help", { title: original.title })),
       // Sur ordinateur, deux colonnes : informations à gauche, ingrédients et étapes à droite.
       h(
         "div",

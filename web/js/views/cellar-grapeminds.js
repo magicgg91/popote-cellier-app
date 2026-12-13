@@ -137,7 +137,7 @@ export function grapeMindsSheet({ household, name, producer, vintage, current, o
 
   function showCandidates(candidates, key) {
     if (!candidates.length) {
-      replaceChildren(body, status(t("cellar.grapeminds.none"), "notice--warn"), h("p", { class: "muted small" }, t("cellar.grapeminds.none.hint")), h("p", { class: "muted small" }, quotaText(key)));
+      replaceChildren(body, status(t("cellar.grapeminds.none"), "notice--warn"), h("p", { class: "muted small" }, quotaText(key)));
       return;
     }
     let chosen = candidates[0].id;
