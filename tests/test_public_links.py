@@ -251,3 +251,66 @@ def test_public_pages_are_throttled(logged_client):
     c.app.state.public_throttle = Throttle(limit=1)
     assert c.get(f"/p/{token_of(link)}").status_code == 200
     assert c.get(f"/p/{token_of(link)}").status_code == 429
+
+
+def test_throttled_page_says_so(logged_client):
+    """Trop de visites : une page à part (429, Retry-After), jamais « Ce lien n'est plus actif »."""
+    c = logged_client
+    link = share(c, "recipe", recipe(c)).json()
+    c.app.state.public_throttle = Throttle(limit=1)
+    c.get(f"/p/{token_of(link)}")
+    page = c.get(f"/p/{token_of(link)}")
+    assert page.status_code == 429 and page.headers["retry-after"] == "60"
+    assert "Trop de visites" in page.text and "plus actif" not in page.text
+    assert page.headers["cache-control"] == "no-store" and "<script" not in page.text
+    photo = c.get(f"/p/{token_of(link)}/photo")
+    assert photo.status_code == 429 and photo.headers["retry-after"] == "60"
+
+
+def test_refusal_reasons_are_logged_without_token(logged_client, settings, caplog):
+    c = logged_client
+    link = share(c, "recipe", recipe(c)).json()
+    token = token_of(link)
+    conn = connect(settings.db_path)
+    row, reason = public_links.refusal(conn, token)
+    assert reason is None and row["id"] == link["id"]
+    assert public_links.refusal(conn, "court")[1] == "malformed"
+    assert public_links.refusal(conn, "A" * 22)[1] == "unknown"
+    with caplog.at_level("INFO", logger="popote.links"):
+        assert c.get("/p/" + "B" * 22).status_code == 404
+    assert "lien public refusé : unknown" in caplog.text and "B" * 22 not in caplog.text
+    c.put("/api/admin/public-links", json={"enabled": False})
+    assert public_links.refusal(conn, token)[1] == "links_disabled"
+    conn.close()
+
+
+def test_link_url_uses_public_url(tmp_path, caplog):
+    """Le lien est bâti sur POPOTE_PUBLIC_URL ; créé depuis une autre adresse, le journal le signale."""
+    from app.main import create_app
+    from tests.conftest import TEST_SECRET_KEY, BrowserClient, make_settings
+
+    settings = make_settings(tmp_path, POPOTE_DEV_USER=None, POPOTE_PUBLIC_URL="https://popote.exemple.org", POPOTE_SECRET_KEY=TEST_SECRET_KEY)
+    with BrowserClient(create_app(settings), base_url="https://popote.exemple.org") as c:
+        assert c.post("/api/auth/setup", json={"username": "camille", "name": "Camille", "password": "Cuillere-Verte-2026"}).status_code == 200
+        with caplog.at_level("WARNING", logger="popote.links"):
+            link = share(c, "recipe", recipe(c)).json()
+        assert link["url"].startswith("https://popote.exemple.org/p/")
+        assert "POPOTE_PUBLIC_URL" not in caplog.text
+        rid = recipe(c)
+        with caplog.at_level("WARNING", logger="popote.links"):
+            other = c.post("/api/links", json={"kind": "recipe", "object_id": rid}, headers={"Host": "192.168.1.20:8000"})
+        assert other.status_code == 201 and other.json()["url"].startswith("https://popote.exemple.org/p/")
+        assert "POPOTE_PUBLIC_URL désigne popote.exemple.org" in caplog.text
+
+
+def test_past_meal_gets_no_link(logged_client, settings):
+    """Un repas passé depuis 7 jours est archivé : pas de lien qui ne répondrait plus."""
+    c = logged_client
+    home = c.post("/api/households", json={"name": "Chez nous"}).json()["id"]
+    meal = c.post("/api/meals", json={"household_id": home, "title": "Repas d'essai", "day": "2099-06-15", "host_name": "Camille"}).json()["id"]
+    conn = connect(settings.db_path)
+    conn.execute("UPDATE shared_meals SET day = '2020-01-01' WHERE id = ?", (meal,))
+    response = c.post("/api/links", json={"kind": "meal", "object_id": meal})
+    assert response.status_code == 409 and response.json()["detail"]["code"] == "meal_archived"
+    assert conn.execute("SELECT archived_at FROM shared_meals WHERE id = ?", (meal,)).fetchone()[0]
+    conn.close()

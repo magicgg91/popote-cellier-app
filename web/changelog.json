@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "version": 82,
+      "date": "2026-12-13",
+      "items": [
+        { "kind": "new", "fr": "Recettes : la poignée ⠿ déplace un ingrédient ou une étape, au doigt, à la souris ou aux flèches du clavier. Un ingrédient peut passer d'un groupe à l'autre ; une étape garde sa photo et son minuteur.", "en": "Recipes: the ⠿ handle moves an ingredient or a step, by finger, mouse or arrow keys. An ingredient can move to another group; a step keeps its photo and timer." },
+        { "kind": "better", "fr": "Recettes : avec plusieurs groupes d'ingrédients, chaque groupe a son bouton « + Ingrédient ».", "en": "Recipes: with several ingredient groups, each group has its own “+ Ingredient” button." },
+        { "kind": "fix", "fr": "Partage : une page ouverte trop souvent dit « Trop de visites pour le moment » au lieu de « Ce lien n'est plus actif ». Popote prévient quand le lien créé mène à une autre adresse que celle utilisée.", "en": "Sharing: a page opened too often now says “Too many visits right now” instead of “This link is no longer active”. Popote warns when a new link leads to a different address from the one in use." },
+        { "kind": "fix", "fr": "Repas partagés : une invitation à un repas passé depuis plus de 7 jours n'est plus proposée au partage.", "en": "Shared meals: an invitation to a meal more than 7 days ago can no longer be shared." },
+        { "kind": "better", "fr": "Liens publics : la raison d'un lien refusé est écrite dans le journal du conteneur, et la création d'un lien sur une autre adresse que POPOTE_PUBLIC_URL y est signalée.", "en": "Public links: the reason a link is refused is written to the container log, and creating a link from an address other than POPOTE_PUBLIC_URL is reported there.", "admin": true }
+      ]
+    },
+    {
       "version": 79,
       "date": "2026-12-13",
       "items": [

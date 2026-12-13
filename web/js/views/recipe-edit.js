@@ -6,6 +6,7 @@ import { getLocale, t } from "../i18n.js";
 import { clearDraft, loadDraft, sourceLabel } from "./import.js";
 import { formatMinutes, isKnownUnit, parseQuantity, quantityInput, scaleIngredient, unitLabel } from "../quantities.js";
 import { confirmAction, loadMeta, recipePhoto, sheet } from "../recipe-ui.js";
+import { moveItem, reorderHandle } from "../reorder.js";
 
 const UNIT_KEYS = ["g", "kg", "ml", "cl", "dl", "l", "oz", "lb", "floz", "tsp", "tbsp", "cup", "glass", "pinch", "dash", "drop", "knob", "handful", "clove", "slice", "bunch", "sprig", "leaf", "can", "jar", "sachet", "packet", "cube", "stick"];
 
@@ -319,8 +320,19 @@ export async function recipeEditView({ mode, params, query, state, toast, onLeav
 
   // --- Ingrédients, par groupes.
   const ingredientsBox = h("div", { class: "stack stack--sm" });
+  const addIngredientButton = h("button", { type: "button", class: "btn btn--soft btn--compact", onClick: () => addIngredient() }, icon("plus", "icon--sm"), t("edit.ingredient.add"));
+  // Déplacements annoncés aux lecteurs d'écran ; consigne de la poignée lue avec elle.
+  const moveStatus = h("p", { class: "visually-hidden", "aria-live": "polite" });
+  const moveHelp = h("p", { class: "visually-hidden", id: "edit-move-help" }, t("edit.move.help"));
+  const announce = (message) => (moveStatus.textContent = message);
   const unitList = h("datalist", { id: "unit-list" }, UNIT_KEYS.filter(isKnownUnit).map((key) => h("option", { value: unitLabel(key) })));
+  // Chaque ligne d'ingrédient se déplace par sa poignée, d'un groupe à l'autre au besoin.
+  const itemOf = new Map();
   function drawIngredients(focus) {
+    itemOf.clear();
+    const several = form.groups.length > 1;
+    const total = form.groups.reduce((n, group) => n + group.items.length, 0);
+    addIngredientButton.hidden = several;
     replaceChildren(
       ingredientsBox,
       form.groups.map((group, g) => [
@@ -339,6 +351,16 @@ export async function recipeEditView({ mode, params, query, state, toast, onLeav
             const row = h(
               "div",
               { class: item.raw ? "ingredient-row ingredient-row--doubt" : "ingredient-row" },
+              total > 1
+                ? reorderHandle({
+                    rows: () => [...ingredientsBox.querySelectorAll(".ingredient-item")],
+                    label: t("edit.ingredient.move", { name: label }),
+                    describedBy: "edit-move-help",
+                    focusKey: `move-ing:${g}:${i}`,
+                    onStep: (delta) => stepIngredient(item, delta),
+                    onDrop: () => dropIngredient(item),
+                  })
+                : h("span", { class: "reorder-handle reorder-handle--none", "aria-hidden": "true" }),
               h("input", { class: "field", value: item.qty, inputmode: "decimal", "aria-label": t("edit.ingredient.qty"), "data-key": `qty:${g}:${i}`, onInput: (e) => (item.qty = e.target.value) }),
               h("input", { class: "field", value: item.unit, list: "unit-list", "aria-label": t("edit.ingredient.unit"), onInput: (e) => (item.unit = e.target.value) }),
               h("input", { class: "field", value: item.text, placeholder: t("edit.ingredient.placeholder"), "aria-label": t("edit.ingredient.name"), "data-key": `name:${g}:${i}`, onInput: (e) => (item.text = e.target.value) }),
@@ -354,23 +376,76 @@ export async function recipeEditView({ mode, params, query, state, toast, onLeav
                 },
               }, icon("trash", "icon--sm")),
             );
-            if (!item.raw) return row;
             // Texte d'origine utile seulement s'il diffère de ce qui a été lu.
-            const same = item.raw.trim().toLowerCase() === `${item.qty} ${item.unit} ${item.text}`.trim().replace(/\s+/g, " ").toLowerCase();
-            return [row, h("p", { class: "ingredient-raw" }, same ? t("import.noquantity") : t("import.raw", { text: item.raw }))];
+            const same = item.raw && item.raw.trim().toLowerCase() === `${item.qty} ${item.unit} ${item.text}`.trim().replace(/\s+/g, " ").toLowerCase();
+            const wrapper = h(
+              "div",
+              { class: "ingredient-item", "data-reorder-row": "" },
+              row,
+              item.raw && h("p", { class: "ingredient-raw" }, same ? t("import.noquantity") : t("import.raw", { text: item.raw })),
+            );
+            itemOf.set(wrapper, item);
+            return wrapper;
           }),
         ),
+        several &&
+          h("button", {
+            type: "button",
+            class: "btn btn--soft btn--compact align-start",
+            "aria-label": group.name.trim() ? t("edit.ingredient.add.named", { group: group.name.trim() }) : t("edit.ingredient.add.nth", { n: g + 1 }),
+            onClick: () => addIngredient(g),
+          }, icon("plus", "icon--sm"), t("edit.ingredient.add")),
       ]),
     );
-    if (focus) ingredientsBox.querySelector(`[data-key="${focus}"]`)?.focus();
+    if (focus) ingredientsBox.querySelector(`[data-key="${focus}"], [data-focus-key="${focus}"]`)?.focus();
   }
-  drawIngredients();
 
-  function addIngredient() {
-    const g = form.groups.length - 1;
+  // Un groupe vidé par un déplacement disparaît, comme quand on supprime son dernier ingrédient.
+  function pruneGroups() {
+    const kept = form.groups.filter((group) => group.items.length);
+    form.groups.splice(0, form.groups.length, ...(kept.length ? kept : [{ name: "", items: [emptyItem()] }]));
+  }
+  function announceIngredient(item) {
+    const group = form.groups.find((entry) => entry.items.includes(item));
+    const values = { name: item.text || t("edit.ingredient.this"), position: group.items.indexOf(item) + 1, total: group.items.length };
+    announce(group.name.trim() && form.groups.length > 1 ? t("edit.ingredient.moved.group", { ...values, group: group.name.trim() }) : t("edit.ingredient.moved", values));
+  }
+  function focusKeyOf(item) {
+    const g = form.groups.findIndex((entry) => entry.items.includes(item));
+    return `move-ing:${g}:${form.groups[g].items.indexOf(item)}`;
+  }
+  // Flèches : on passe d'un ingrédient à l'autre ; au bord d'un groupe, on entre dans le groupe voisin.
+  function stepIngredient(item, delta) {
+    const g = form.groups.findIndex((entry) => entry.items.includes(item));
+    const items = form.groups[g].items;
+    const i = items.indexOf(item);
+    let moved = moveItem(items, i, i + delta);
+    if (!moved && form.groups[g + delta]) {
+      items.splice(i, 1);
+      if (delta < 0) form.groups[g - 1].items.push(item);
+      else form.groups[g + 1].items.unshift(item);
+      moved = true;
+    }
+    if (!moved) return;
+    pruneGroups();
+    announceIngredient(item);
+    drawIngredients(focusKeyOf(item));
+  }
+  // Fin d'un glisser : l'ordre et les groupes se lisent dans la page.
+  function dropIngredient(item) {
+    for (const [g, box] of [...ingredientsBox.querySelectorAll(".ingredient-rows")].entries()) {
+      form.groups[g].items = [...box.children].map((element) => itemOf.get(element)).filter(Boolean);
+    }
+    pruneGroups();
+    announceIngredient(item);
+    drawIngredients();
+  }
+
+  function addIngredient(g = form.groups.length - 1) {
     form.groups[g].items.push(emptyItem());
     drawIngredients(`qty:${g}:${form.groups[g].items.length - 1}`);
   }
+  drawIngredients();
   function addGroup() {
     form.groups.push({ name: "", items: [emptyItem()] });
     drawIngredients();
@@ -465,10 +540,23 @@ export async function recipeEditView({ mode, params, query, state, toast, onLeav
                 drawSteps();
               }, status)),
             }, icon("camera", "icon--xs"), t("edit.step.photo"));
-        return h(
+        const row = h(
           "li",
-          { class: "edit-step" },
-          h("span", { class: "step__num", "aria-hidden": "true" }, String(number)),
+          { class: "edit-step", "data-reorder-row": "" },
+          h(
+            "div",
+            { class: "edit-step__side" },
+            h("span", { class: "step__num", "aria-hidden": "true" }, String(number)),
+            form.steps.length > 1 &&
+              reorderHandle({
+                rows: () => [...stepsBox.children],
+                label: t("edit.step.move", { n: number }),
+                describedBy: "edit-move-help",
+                focusKey: `move-step:${index}`,
+                onStep: (delta) => moveStep(index, index + delta, true),
+                onDrop: () => moveStep(index, [...stepsBox.children].indexOf(row)),
+              }),
+          ),
           h(
             "div",
             { class: "edit-step__body" },
@@ -493,9 +581,15 @@ export async function recipeEditView({ mode, params, query, state, toast, onLeav
             ),
           ),
         );
+        return row;
       }),
     );
-    if (focus) stepsBox.querySelector(`[data-key="${focus}"]`)?.focus();
+    if (focus) stepsBox.querySelector(`[data-key="${focus}"], [data-focus-key="${focus}"]`)?.focus();
+  }
+  // Une étape déplacée garde sa photo et son minuteur ; les numéros sont recalculés.
+  function moveStep(from, to, keyboard = false) {
+    if (moveItem(form.steps, from, to)) announce(t("edit.step.moved", { position: to + 1, total: form.steps.length }));
+    drawSteps(keyboard ? `move-step:${Math.max(0, Math.min(to, form.steps.length - 1))}` : undefined);
   }
   drawSteps();
 
@@ -676,10 +770,12 @@ export async function recipeEditView({ mode, params, query, state, toast, onLeav
           h("p", { class: "muted small" }, t("edit.ingredients.help")),
           ingredientsBox,
           unitList,
+          moveStatus,
+          moveHelp,
           h(
             "div",
             { class: "row-actions row-actions--wrap" },
-            h("button", { type: "button", class: "btn btn--soft btn--compact", onClick: addIngredient }, icon("plus", "icon--sm"), t("edit.ingredient.add")),
+            addIngredientButton,
             h("button", { type: "button", class: "btn btn--secondary btn--compact", onClick: addGroup }, t("edit.group.add")),
             h("button", { type: "button", class: "btn btn--secondary btn--compact", onClick: pasteList }, t("edit.paste.title")),
           ),

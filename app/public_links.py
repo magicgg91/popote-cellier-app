@@ -16,11 +16,14 @@ Règles :
 from __future__ import annotations
 
 import json
+import logging
 import re
 import secrets
 import sqlite3
 
 from . import cellar, meals, recipes, users
+
+log = logging.getLogger("popote.links")
 
 KINDS = {"recipe": "recipes", "bottle": "cellar", "meal": "meals"}
 SETTING = "public_links"
@@ -131,6 +134,11 @@ def create(conn: sqlite3.Connection, user_id: int, kind: str, object_id: int) ->
     """Le lien de l'objet, créé s'il n'existe pas ; (lien, créé maintenant)."""
     if not enabled(conn):
         raise LinkError("links_disabled", 403)
+    if kind == "meal":
+        # Un repas passé depuis 7 jours est archivé : son lien ne répondrait plus.
+        meals.archive_due(conn)
+        if meals.open_meal(conn, object_id) is None and meals.is_host(conn, object_id, user_id):
+            raise LinkError("meal_archived", 409)
     existing = find(conn, user_id, kind, object_id)
     if existing:
         return existing, False
@@ -166,17 +174,33 @@ def mine(conn: sqlite3.Connection, user_id: int) -> list[dict]:
 # --- Page publique
 
 
-def resolve(conn: sqlite3.Connection, token: str):
-    """Le lien actif de ce jeton, ou None (inconnu, retiré, coupé, créateur sans accès)."""
-    if not TOKEN_PATTERN.match(token or "") or not enabled(conn):
-        return None
+def refusal(conn: sqlite3.Connection, token: str) -> tuple[object, str | None]:
+    """(lien, None) si le lien répond ; sinon (lien ou None, raison du refus)."""
+    if not TOKEN_PATTERN.match(token or ""):
+        return None, "malformed"
+    if not enabled(conn):
+        return None, "links_disabled"
     row = conn.execute("SELECT * FROM public_links WHERE token = ?", (token,)).fetchone()
     if row is None or row["kind"] not in KINDS:
-        return None
+        return None, "unknown"
     creator = conn.execute("SELECT active FROM users WHERE id = ?", (row["created_by"],)).fetchone()
-    if creator is None or not creator["active"] or not can_see(conn, row["created_by"], row["kind"], row["object_id"]):
-        return None
-    return row
+    if creator is None or not creator["active"]:
+        return row, "creator_inactive"
+    if not can_see(conn, row["created_by"], row["kind"], row["object_id"]):
+        return row, "no_access"
+    return row, None
+
+
+def resolve(conn: sqlite3.Connection, token: str):
+    """Le lien actif de ce jeton, ou None (inconnu, retiré, coupé, créateur sans accès).
+    La raison d'un refus va au journal, sans le jeton : « unknown » pour un lien retiré, ou
+    créé sur une autre installation (adresse publique erronée)."""
+    row, reason = refusal(conn, token)
+    if reason is None:
+        return row
+    detail = f" (lien {row['id']}, {row['kind']})" if row is not None else ""
+    log.info("lien public refusé : %s%s", reason, detail)
+    return None
 
 
 def count_open(conn: sqlite3.Connection, link_id: int) -> None:
