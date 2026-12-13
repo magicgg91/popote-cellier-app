@@ -79,7 +79,7 @@ The pencil at the top of the meal opens the form:
 
 - change the day or time: the invitation page flags the change, but guests without an account aren't told (there's no way to reach them);
 - **Cancel the meal**: the invitation page shows “This meal is cancelled”. **Restore the meal** reopens it;
-- **Delete the meal**: the meal, its answers and its link disappear. To let guests know, cancel it instead.
+- **Delete the meal**: the meal, its answers and its link disappear. To let guests know, cancel it instead. Only the person who created the meal and the household managers see this button.
 
 ## After the meal
 

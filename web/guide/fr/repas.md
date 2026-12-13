@@ -79,7 +79,7 @@ Le crayon, en haut du repas, ouvre le formulaire :
 
 - changer le jour ou l'heure : la page d'invitation signale le changement, mais les invités sans compte ne sont pas prévenus (on n'a aucun moyen de les joindre) ;
 - **Annuler le repas** : la page d'invitation affiche « Ce repas est annulé ». **Rétablir le repas** le rouvre ;
-- **Supprimer le repas** : le repas, ses réponses et son lien disparaissent. Pour prévenir les invités, préférez l'annulation.
+- **Supprimer le repas** : le repas, ses réponses et son lien disparaissent. Pour prévenir les invités, préférez l'annulation. Seuls la personne qui a créé le repas et les gestionnaires du foyer voient ce bouton.
 
 ## Après le repas
 
