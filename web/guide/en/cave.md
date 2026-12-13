@@ -23,9 +23,15 @@ Below “Search”, which finds a wine by name, producer, region or appellation,
 
 ![The cellar filters](images/cave-filtres.webp)
 
-On a computer, the “Add a bottle” button is at the top of the page, the filters sit above the list as on a phone, and the list becomes a table with aligned columns: name, country, region, estate or brand, ABV, window and bottles. Tiles, more per row, show the same content as on a phone.
+On a computer, the “Add a bottle” button is at the top of the page, the filters sit above the list as on a phone, and the list becomes a table with aligned columns: name, country, region, estate or brand, ABV, window (for wines) and bottles. Tiles, more per row, show the same content as on a phone.
 
 ![The cellar on a computer](images/cave-ordinateur.webp)
+
+The **gear** at the top right of each table picks the columns for that bottle type: tick or untick them and the table follows at once. A wine can show its vintage, colour, appellation and window; a whisky or rum, its category and age; all of them, the household rating, your rating, the place of purchase and the place. Columns always keep the same order, and “Default columns” goes back to the start. The choice applies to your account, on all your devices.
+
+![Choosing a type's columns](images/cave-colonnes.webp)
+
+Click a column heading to sort the table by that column; click again to reverse the order. Entries without a value stay at the bottom. The device remembers the sort for each type. When there are many columns, the table scrolls sideways and the bottles column stays in view.
 
 The Search tab and the home search also find bottles.
 
