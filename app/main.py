@@ -10,8 +10,9 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, Request
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
 from . import __version__, api, api_account, api_admin, api_cellar, api_export, api_home, api_households, api_import, api_links, api_listo, api_mcp, api_meals, api_notifications, api_offline, api_planning, api_recipes, api_restore, api_stats, api_stock, auth, changelog, keys, listo, meals, notifications, photos, vision
@@ -22,6 +23,21 @@ from .sealing import Sealer
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+# Défense en profondeur pour toutes les réponses ; une route qui pose les siens (pages /p/) les garde.
+# Les styles en ligne restent permis (attributs style posés par les scripts) ; le lecteur de
+# codes-barres compile un module WebAssembly (wasm-unsafe-eval).
+SECURITY_HEADERS = {
+    "Content-Security-Policy": (
+        "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; "
+        "img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; "
+        "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+    ),
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "same-origin",
+    "Permissions-Policy": "camera=(self), microphone=(), geolocation=(), payment=(), usb=()",
+}
+HSTS = "max-age=31536000"
 # Le service worker reçoit l'empreinte des pages à la place de cette ligne.
 SW_VERSION_LINE = 'const VERSION = "dev";'
 log = logging.getLogger("popote")
@@ -184,14 +200,28 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.middleware("http")
     async def same_origin_only(request: Request, call_next):
-        """Refuse les requêtes qui modifient des données depuis un autre site."""
-        origin = request.headers.get("origin")
+        """Refuse les requêtes qui modifient des données depuis un autre site, ou sans origine connue."""
         # La porte MCP et ses jetons sont appelés par l'assistant : /mcp contrôle l'origine lui-même.
-        if request.method in UNSAFE_METHODS and origin and request.url.path not in api_mcp.CROSS_ORIGIN_PATHS:
+        if request.method in UNSAFE_METHODS and request.url.path not in api_mcp.CROSS_ORIGIN_PATHS:
+            origin = request.headers.get("origin")
             expected = urlsplit(settings.public_url).netloc if settings.public_url else request.headers.get("host", "")
-            if urlsplit(origin).netloc != expected:
+            if origin:
+                allowed = urlsplit(origin).netloc == expected
+            else:
+                # Sans Origin (navigateur ancien, extension) : seul un appel du site lui-même passe.
+                allowed = request.headers.get("sec-fetch-site") == "same-origin"
+            if not allowed:
                 return JSONResponse({"detail": "Origine refusée"}, status_code=403)
         return await call_next(request)
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        response = await call_next(request)
+        for name, value in SECURITY_HEADERS.items():
+            response.headers.setdefault(name, value)
+        if settings.secure_cookies:
+            response.headers.setdefault("Strict-Transport-Security", HSTS)
+        return response
 
     @app.middleware("http")
     async def revalidate_pages(request: Request, call_next):
@@ -201,6 +231,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             response.headers["Cache-Control"] = "no-cache"
         return response
 
+    # Textes compressés (scripts, styles, JSON) : environ quatre fois moins à transférer.
+    app.add_middleware(GZipMiddleware, minimum_size=1024)
     # Ajouté après le contrôle d'origine, donc exécuté avant lui : la session est prête partout.
     app.add_middleware(
         SessionMiddleware,
@@ -215,6 +247,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def health(conn=Depends(get_db)) -> dict[str, str]:
         conn.execute("SELECT 1")
         return {"status": "ok", "version": __version__}
+
+    @app.get("/robots.txt", include_in_schema=False)
+    def robots() -> PlainTextResponse:
+        """Application privée : aucun moteur de recherche n'a à l'indexer."""
+        return PlainTextResponse("User-agent: *\nDisallow: /\n")
 
     app.include_router(auth.router(settings))
     app.include_router(api.router)

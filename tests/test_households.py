@@ -1,13 +1,12 @@
 """Foyers : demandes, accès par module, copropriétaires, transfert de propriété. Données inventées."""
 
 import pytest
-from fastapi.testclient import TestClient
 
 from app import households
 from app.db import connect, migrate
 from app.households import HouseholdError
 from app.main import create_app
-from tests.conftest import add_user
+from tests.conftest import BrowserClient, add_user
 from tests.test_auth import PASSWORD, db, login, prod_settings, setup_admin
 
 FULL = {"stock": "write", "cellar": "write", "cellar_types": None, "cellar_places": None}
@@ -196,7 +195,7 @@ def test_delete_removes_everything(conn, people):
 
 @pytest.fixture
 def api(tmp_path):
-    with TestClient(create_app(prod_settings(tmp_path))) as client:
+    with BrowserClient(create_app(prod_settings(tmp_path))) as client:
         setup_admin(client)
         conn = db(client)
         add_user(conn, "basile", "Basile", password=PASSWORD)

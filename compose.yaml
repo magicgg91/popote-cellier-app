@@ -14,6 +14,10 @@ services:
       POPOTE_PUBLIC_URL: https://popote.exemple.fr
       # Clé maîtresse qui chiffre les secrets rangés en base.
       POPOTE_SECRET_KEY: ${POPOTE_SECRET_KEY:?POPOTE_SECRET_KEY manquante dans .env}
+      # Adresse(s) du proxy inverse, seules crues pour X-Forwarded-For (adresse du client,
+      # limite des tentatives de connexion). Adresses ou réseaux séparés par des virgules.
+      # Défaut : 127.0.0.1. Voir le README, « Proxy inverse ».
+      # FORWARDED_ALLOW_IPS: "172.18.0.2"
       # Durée d'une session sans se reconnecter, en jours.
       POPOTE_SESSION_DAYS: "30"
       # Connexion avec un fournisseur d'identité OpenID Connect (OIDC) : désactivée

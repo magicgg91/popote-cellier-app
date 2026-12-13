@@ -3,13 +3,12 @@
 import base64
 
 import pytest
-from fastapi.testclient import TestClient
 
 from app import keys
 from app.db import connect, migrate
 from app.main import create_app
 from app.sealing import Sealer
-from tests.conftest import TEST_SECRET_KEY, make_settings
+from tests.conftest import BrowserClient, TEST_SECRET_KEY, make_settings
 
 PROD = {"POPOTE_DEV_USER": None, "POPOTE_PUBLIC_URL": "http://testserver"}
 
@@ -91,5 +90,5 @@ def test_short_secret_shows_no_hint(tmp_path):
 
 
 def test_dev_mode_needs_no_key(tmp_path):
-    with TestClient(create_app(make_settings(tmp_path))) as client:
+    with BrowserClient(create_app(make_settings(tmp_path))) as client:
         assert client.get("/api/health").status_code == 200

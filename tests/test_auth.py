@@ -5,13 +5,12 @@ import json
 import time
 
 import pytest
-from fastapi.testclient import TestClient
 
 from app import accounts, auth, keys, totp
 from app.db import connect, migrate
 from app.main import create_app
 from app.sealing import Sealer
-from tests.conftest import TEST_SECRET_KEY, add_user, make_settings
+from tests.conftest import BrowserClient, TEST_SECRET_KEY, add_user, make_settings
 
 PASSWORD = "cuillere-en-bois"
 ORIGIN = {"Origin": "http://testserver"}
@@ -24,7 +23,7 @@ def prod_settings(tmp_path, **env):
 
 @pytest.fixture
 def prod(tmp_path):
-    with TestClient(create_app(prod_settings(tmp_path))) as client:
+    with BrowserClient(create_app(prod_settings(tmp_path))) as client:
         yield client
 
 
@@ -139,7 +138,7 @@ def test_new_password_without_pending_login(prod):
 
 def test_change_own_password_closes_other_sessions(tmp_path):
     app = create_app(prod_settings(tmp_path))
-    with TestClient(app) as first, TestClient(app) as second:
+    with BrowserClient(app) as first, BrowserClient(app) as second:
         setup_admin(first)
         assert login(second, "camille").status_code == 200
         wrong = first.post("/api/me/password", json={"current": "faux-mot-de-passe", "password": "autre-mot-de-passe"})
@@ -242,7 +241,7 @@ def oidc(tmp_path, monkeypatch):
     fake = FakeOIDC()
     monkeypatch.setattr(auth.OidcClient, "get", lambda self, conn, sealer: FakeOAuth(fake))
     settings = prod_settings(tmp_path, POPOTE_OIDC="on", POPOTE_OIDC_ISSUER="https://oidc.example", POPOTE_OIDC_NAME="Maison")
-    with TestClient(create_app(settings)) as client:
+    with BrowserClient(create_app(settings)) as client:
         client.fake = fake
         yield client
 
@@ -274,7 +273,7 @@ def test_oidc_client_uses_pkce_and_basic_secret_from_database(tmp_path):
 
 def test_oidc_button_hidden_until_secret_saved(tmp_path):
     env = {"POPOTE_OIDC": "on", "POPOTE_OIDC_ISSUER": "https://oidc.example", "POPOTE_OIDC_NAME": "Maison"}
-    with TestClient(create_app(prod_settings(tmp_path, **env))) as client:
+    with BrowserClient(create_app(prod_settings(tmp_path, **env))) as client:
         assert client.get("/api/auth/status").json()["oidc"] is None
         assert client.get("/auth/oidc").status_code == 404
         setup_admin(client)
@@ -295,7 +294,7 @@ def test_oidc_button_hidden_until_secret_saved(tmp_path):
 
 
 def test_oidc_secret_is_admin_only(tmp_path):
-    with TestClient(create_app(prod_settings(tmp_path))) as client:
+    with BrowserClient(create_app(prod_settings(tmp_path))) as client:
         setup_admin(client)
         add_user(db(client), "dominique", "Dominique", password=PASSWORD)
         client.post("/auth/logout")
@@ -310,7 +309,7 @@ def test_oidc_only_needs_secret_in_database(tmp_path):
         create_app(prod_settings(tmp_path, **env))
     assert "POPOTE_LOCAL_LOGIN=on" in str(stop.value.code)
     save_oidc_secret(prod_settings(tmp_path, **env))
-    with TestClient(create_app(prod_settings(tmp_path, **env))) as client:
+    with BrowserClient(create_app(prod_settings(tmp_path, **env))) as client:
         assert client.get("/api/auth/status").json()["oidc"] == {"name": "SSO"}
 
 
@@ -379,11 +378,11 @@ def test_oidc_asks_popote_code_unless_provider_did_mfa(oidc):
 
 def test_local_login_off_closes_password_sessions(tmp_path, monkeypatch):
     env = {"POPOTE_OIDC": "on", "POPOTE_OIDC_ISSUER": "https://oidc.example"}
-    with TestClient(create_app(prod_settings(tmp_path, **env))) as client:
+    with BrowserClient(create_app(prod_settings(tmp_path, **env))) as client:
         setup_admin(client)
         cookie = client.cookies.get("popote_session")
     save_oidc_secret(prod_settings(tmp_path, **env))
-    with TestClient(create_app(prod_settings(tmp_path, POPOTE_LOCAL_LOGIN="off", **env))) as client:
+    with BrowserClient(create_app(prod_settings(tmp_path, POPOTE_LOCAL_LOGIN="off", **env))) as client:
         client.cookies.set("popote_session", cookie)
         assert client.get("/api/me").status_code == 401
         assert login(client, "camille").json()["detail"]["code"] == "local_login_off"

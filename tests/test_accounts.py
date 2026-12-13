@@ -3,20 +3,19 @@
 import sqlite3
 
 import pytest
-from fastapi.testclient import TestClient
 
 from app import accounts, passwords, rescue, totp, users
 from app.db import connect, list_migrations, migrate
 from app.limiter import Limiter
 from app.main import create_app
 from app.sealing import Sealer
-from tests.conftest import add_user
+from tests.conftest import BrowserClient, add_user
 from tests.test_auth import PASSWORD, db, login, prod_settings, setup_admin
 
 
 @pytest.fixture
 def admin(tmp_path):
-    with TestClient(create_app(prod_settings(tmp_path))) as client:
+    with BrowserClient(create_app(prod_settings(tmp_path))) as client:
         setup_admin(client)
         yield client
 
@@ -88,7 +87,7 @@ def test_last_admin_with_password_is_kept(admin):
 
 def test_reset_password_closes_sessions(tmp_path):
     app = create_app(prod_settings(tmp_path))
-    with TestClient(app) as boss, TestClient(app) as user:
+    with BrowserClient(app) as boss, BrowserClient(app) as user:
         setup_admin(boss)
         temporary = boss.post("/api/admin/accounts", json={"username": "dominique"}).json()["temporary_password"]
         login(user, "dominique", temporary)

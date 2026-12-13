@@ -31,4 +31,6 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"
 
-CMD ["uvicorn", "--factory", "app.main:create_app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*"]
+# En-têtes X-Forwarded-* lus seulement depuis les proxies de FORWARDED_ALLOW_IPS (lu par uvicorn ;
+# 127.0.0.1 par défaut) : un client direct ne peut pas se faire passer pour une autre adresse.
+CMD ["uvicorn", "--factory", "app.main:create_app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]

@@ -6,6 +6,14 @@ from app.config import Settings
 from app.main import create_app
 
 
+class BrowserClient(TestClient):
+    """Client d'essai qui se présente comme la page de l'application : en-tête Origin du site."""
+
+    def __init__(self, app, base_url="http://testserver", **kwargs):
+        super().__init__(app, base_url=base_url, **kwargs)
+        self.headers.setdefault("Origin", base_url)
+
+
 # Clé de test inventée (32 octets en base64), jamais une vraie clé.
 TEST_SECRET_KEY = "dGVzdC1jbGUtcG9wb3RlLWNlbGxpZXItMzItb2N0ZXQ="
 
@@ -23,7 +31,7 @@ def settings(tmp_path):
 
 @pytest.fixture
 def client(settings):
-    with TestClient(create_app(settings), base_url="http://testserver") as test_client:
+    with BrowserClient(create_app(settings)) as test_client:
         yield test_client
 
 

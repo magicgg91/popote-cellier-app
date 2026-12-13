@@ -31,6 +31,8 @@ docker compose up -d
 
 L'application écoute sur le port 8000. Placez-la derrière un proxy inverse en HTTPS, puis ouvrez-la : le premier écran crée le compte administrateur. Faites-le tout de suite après le premier démarrage, avant d'ouvrir l'adresse aux autres : tant qu'aucun compte n'existe, la première personne qui arrive le crée.
 
+**Proxy inverse** : donnez son adresse vue du conteneur dans `FORWARDED_ALLOW_IPS` (par exemple l'adresse du conteneur du proxy sur le réseau Docker, ou la passerelle du réseau si le proxy tourne sur l'hôte). Sans elle, toutes les requêtes semblent venir du proxy : la limite des tentatives de connexion par adresse IP vaut alors pour tout le monde à la fois. N'y mettez jamais `*` : n'importe quel client pourrait alors choisir l'adresse sous laquelle il se présente.
+
 Mise à jour : `docker compose pull && docker compose up -d`. `compose.yaml` ne contient aucun secret.
 
 **Surveillance** : l'image porte son propre `HEALTHCHECK`, qui appelle `/api/health` (la base répond) toutes les 30 secondes ; `docker ps` affiche alors `healthy` ou `unhealthy`. Il marche même sans rien dans `compose.yaml`. Pour changer l'intervalle, le délai ou le nombre d'essais, décommentez le bloc `healthcheck` de `compose.yaml` ; pour le couper, `healthcheck: { disable: true }`.
@@ -43,6 +45,7 @@ Toute la configuration passe par des variables d'environnement, toutes visibles 
 | --- | --- | --- |
 | `POPOTE_PUBLIC_URL` | **À remplir.** Adresse publique, avec `https://`, sans `/` final | vide : refus de démarrer |
 | `POPOTE_SECRET_KEY` | **À remplir.** Clé maîtresse, 32 octets en base64 (`openssl rand -base64 32`), dans `.env` | vide : refus de démarrer |
+| `FORWARDED_ALLOW_IPS` | Adresses ou réseaux du proxy inverse, seuls crus pour `X-Forwarded-For` et `X-Forwarded-Proto` (voir « Proxy inverse ») | `127.0.0.1` |
 | `TZ` | Fuseau horaire (date du jour, heure du journal) | `UTC` |
 | `POPOTE_SESSION_DAYS` | Durée d'une session sans se reconnecter, en jours | `30` |
 | `POPOTE_OIDC` | `on` : connexion aussi par un fournisseur d'identité OIDC | désactivée |
