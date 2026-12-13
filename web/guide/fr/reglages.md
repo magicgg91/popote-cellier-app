@@ -73,6 +73,8 @@ Le serveur chiffre ses secrets (sessions, secret du fournisseur, clés d'API, do
 
 **Aide** ouvre ce guide. **À propos** donne la version en service (un lien vers son code), et dit si une mise à jour est disponible : la vérification se fait toute seule, au plus toutes les six heures, et le bouton à côté la refait tout de suite. Pour mettre à jour, récupérez la nouvelle image et relancez le conteneur. La page mène aussi au projet sur GitHub, et donne la licence et la source des données des produits scannés (Open Food Facts).
 
+Une fois le serveur mis à jour, l'appli prend la nouvelle version d'elle-même : elle la cherche quand vous revenez dessus et toutes les heures, puis se recharge au prochain changement d'écran (jamais au milieu d'une saisie ni en mode cuisine). Si un écran semble pourtant rester sur l'ancienne version, **Vider le cache de l'appli**, en bas d'**À propos**, reprend tout au serveur et recharge l'appli ; vos réglages et vos modifications en attente sont gardés.
+
 ## Quoi de neuf
 
 Après chaque mise à jour, un bandeau en haut de l'**Accueil** dit que Popote a été mis à jour : « Voir les nouveautés » ouvre la liste, la croix le ferme jusqu'à la prochaine mise à jour. Le bandeau ne revient pas sur un compte qui vient d'être créé.

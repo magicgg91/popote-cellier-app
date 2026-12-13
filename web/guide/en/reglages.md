@@ -73,6 +73,8 @@ The server encrypts its secrets (sessions, provider secret, API keys, two-factor
 
 **Help** opens this guide. **About** gives the version running (a link to its code) and says whether an update is available: the check happens on its own, at most every six hours, and the button next to it runs it again straight away. To update, pull the new image and restart the container. The page also links to the project on GitHub, and gives the licence and the source of scanned product data (Open Food Facts).
 
+Once the server is updated, the app picks up the new version by itself: it looks for it when you come back to it and every hour, then reloads at the next change of screen (never in the middle of typing or in cooking mode). If a screen still seems stuck on the old version, **Clear the app cache**, at the bottom of **About**, fetches everything again from the server and reloads the app; your settings and pending changes are kept.
+
 ## Changelog
 
 After each update, a banner at the top of **Home** says Popote has been updated: “See what's new” opens the list, the cross closes it until the next update. A newly created account does not get the banner.

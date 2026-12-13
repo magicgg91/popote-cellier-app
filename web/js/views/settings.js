@@ -2,6 +2,7 @@
 // puis Mon compte, Modules et À propos.
 import { checkUpdate, closeOtherSessions, getAbout, getAccount, getUpdate } from "../api.js";
 import { changelogNews } from "../changelog.js";
+import { confirmAction } from "../recipe-ui.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { getLocale, t, tn } from "../i18n.js";
 import { accentPicker, moduleSwitch, MODULE_ICONS, segmentedChoice, THEMES, themePicker } from "../components.js";
@@ -339,7 +340,34 @@ export async function aboutView({ profile }) {
           h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, t("about.scan")), h("span", { class: "muted small" }, t("about.scan.data"))),
         ),
       ),
+      h(
+        "div",
+        { class: "group" },
+        h(
+          "button",
+          { type: "button", class: "row row--link row--button", onClick: clearAppCache },
+          h("span", { class: "module-icon module-icon--on" }, icon("reset")),
+          h("span", { class: "row__main" }, h("span", { class: "row__title" }, t("about.cache.clear")), h("span", { class: "muted small" }, t("about.cache.hint"))),
+        ),
+      ),
       h("p", { class: "muted small section-help" }, t("about.text")),
     ),
   ];
+}
+
+// Vider le cache : caches du service worker effacés et service worker retiré, puis rechargement ;
+// tout est repris au serveur. Les réglages et les modifications en attente (stockage local) restent.
+async function clearAppCache() {
+  const ok = await confirmAction({ title: t("about.cache.confirm.title"), text: t("about.cache.confirm.text"), confirm: t("about.cache.confirm") });
+  if (!ok) return;
+  try {
+    if ("caches" in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.filter((key) => key.startsWith("popote-")).map((key) => caches.delete(key)));
+    }
+    const registrations = (await navigator.serviceWorker?.getRegistrations()) ?? [];
+    await Promise.all(registrations.map((registration) => registration.unregister()));
+  } finally {
+    location.reload();
+  }
 }

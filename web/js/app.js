@@ -306,18 +306,48 @@ async function rememberUser(id) {
   }
 }
 
+// Nouvelle version : le navigateur ne la cherche qu'au chargement d'une page, or l'appli change
+// d'écran sans recharger et reste souvent ouverte des jours. On la cherche donc au retour sur
+// l'appli (toutes les 5 min au plus) et toutes les heures : un seul petit fichier, sw.js.
+const UPDATE_GAP = 5 * 60 * 1000;
+const UPDATE_EVERY = 60 * 60 * 1000;
+let updateReady = false;
+
+// Recharger sans rien perdre : pas de fenêtre ouverte ni de champ de saisie à l'écran
+// (la recherche mise à part, retrouvée dans l'adresse), et pas en mode cuisine.
+function quietScreen() {
+  if (/\/cuisine$/.test(currentRoute().path)) return false;
+  return !document.querySelector("dialog[open], .action-menu") && !viewElement.querySelector("textarea, select, input:not([type=search]):not([type=checkbox]):not([type=radio]):not([type=hidden])");
+}
+
 function registerServiceWorker() {
   if (!("serviceWorker" in navigator)) return;
-  // Nouvelle version installée alors qu'une ancienne tenait la page : on recharge
-  // une fois, pour ne jamais mélanger l'ancien code et le nouveau.
-  const updating = Boolean(navigator.serviceWorker.controller);
-  let reloading = false;
+  // Une nouvelle version a pris la page : jamais l'ancien code et le nouveau mélangés. Le
+  // rechargement attend le prochain changement d'écran, ou se fait tout de suite si l'écran
+  // est sans saisie (ou quand l'appli passe en arrière-plan, dans ce même cas).
+  let controlled = Boolean(navigator.serviceWorker.controller);
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (!updating || reloading) return;
-    reloading = true;
-    location.reload();
+    if (!controlled) {
+      controlled = true;
+      return;
+    }
+    if (updateReady) return;
+    updateReady = true;
+    if (quietScreen()) location.reload();
   });
-  navigator.serviceWorker.register("/sw.js").catch(() => {
+  let lastCheck = Date.now();
+  const check = (registration) => {
+    lastCheck = Date.now();
+    registration.update().catch(() => {});
+  };
+  navigator.serviceWorker.register("/sw.js").then((registration) => {
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        if (updateReady && quietScreen()) location.reload();
+      } else if (Date.now() - lastCheck > UPDATE_GAP) check(registration);
+    });
+    setInterval(() => check(registration), UPDATE_EVERY);
+  }, () => {
     // Sans service worker, l'application marche, mais pas hors ligne.
   });
 }
@@ -625,6 +655,11 @@ for (const link of document.querySelectorAll(".skip-link")) {
 }
 
 window.addEventListener("hashchange", () => {
+  // Nouvelle version en attente : l'écran demandé s'ouvre avec elle.
+  if (updateReady) {
+    location.reload();
+    return;
+  }
   const { path } = currentRoute();
   state.previousPath = lastPath;
   render();
