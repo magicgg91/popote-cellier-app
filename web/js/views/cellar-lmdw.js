@@ -71,8 +71,7 @@ export function lmdwSearch({ household, query = "", producer = "", name = "", ty
       }
       replaceChildren(status,
         h("p", { class: "muted small", role: "status" }, t(found.results.length === 1 ? "cellar.lmdw.search.found.one" : "cellar.lmdw.search.found.other", { n: found.results.length, query: found.query })),
-        rows(found.results),
-        h("p", { class: "muted small" }, t("cellar.lmdw.search.refine")));
+        rows(found.results));
     } catch (error) {
       replaceChildren(status, h("p", { class: "notice notice--warn", role: "alert" }, cellarErrorText(error)));
     } finally {

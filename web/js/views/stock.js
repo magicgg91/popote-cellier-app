@@ -155,8 +155,7 @@ export async function stockView({ query, profile, toast, rerender }) {
       // Sous le seuil ou habituels : les produits affichés, à coller dans une liste de courses.
       SHOPPING_FILTERS.includes(state.filter) &&
         h("div", { class: "stack stack--sm" },
-          shoppingActions(() => shown.map((product) => ({ name: product.name, amount: toRebuy(product) })), { profile, toast }).node,
-          h("p", { class: "muted small center" }, t("shopping.copy.hint"))),
+          shoppingActions(() => shown.map((product) => ({ name: product.name, amount: toRebuy(product) })), { profile, toast }).node),
     );
   }
 
@@ -314,8 +313,7 @@ export async function stockQuickView({ query, toast }) {
   });
   const list = h("div", { class: "group" });
   const preview = h("section", { class: "stack stack--sm", "aria-labelledby": "quick-preview", hidden: true },
-    h("h2", { class: "section-title", id: "quick-preview" }, t("stock.quick.preview")), list,
-    h("p", { class: "muted small" }, t("stock.quick.note")));
+    h("h2", { class: "section-title", id: "quick-preview" }, t("stock.quick.preview")), list);
   const add = h("button", { type: "button", class: "btn btn--primary btn--block btn--lg", disabled: true }, t("stock.quick.add.none"));
 
   // Ce qu'une ligne ajoute : un lot sur un produit existant, ou un nouveau produit.
@@ -775,7 +773,6 @@ export async function stockProductView({ params, query, mode, profile, toast }) 
             : h("div", { class: "row" }, content);
         }),
         canWrite && h("button", { type: "button", class: "row row--link row--button row--add", onClick: () => edit(null) }, icon("plus"), h("span", { class: "row__main" }, t("stock.equiv.add")))),
-      h("p", { class: "muted small" }, t("stock.equiv.intro")),
     );
   }
 

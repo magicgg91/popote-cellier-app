@@ -119,7 +119,7 @@ function sessionsCard(account, toast) {
     }
   });
   draw(account.sessions);
-  return h("div", { class: "card stack stack--sm" }, text, h("p", { class: "muted small" }, t("security.sessions.help")), h("div", {}, button));
+  return h("div", { class: "card stack stack--sm" }, text, h("div", {}, button));
 }
 
 export async function myAccountView({ profile, changeSettings, signOut, query, toast }) {
@@ -240,7 +240,6 @@ export function modulesView({ profile, changeModule }) {
         ),
       ),
       profile.modules.some((module) => module.available && !module.allowed) && h("p", { class: "muted small section-help" }, t("settings.modules.withdrawn")),
-      h("p", { class: "muted small section-help" }, t("settings.modules.help")),
       // Les réglages propres à un module, quand il est actif.
       (cellar?.enabled || planning?.enabled) && h(
         "section",

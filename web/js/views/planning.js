@@ -278,7 +278,6 @@ function addSheet({ day, moment, household, today, profile, toast, onDone, meal 
             },
           }, text);
         })),
-        h("p", { class: "note" }, t("planning.free.note")),
       ],
       submit,
     );
@@ -774,8 +773,7 @@ export async function planningView({ profile, query, toast, onLeave }) {
           capital(formatDay(day, { weekday: "short" })), " ", formatDay(day, { day: "numeric" })))),
       moments.map((moment) => h("div", { role: "row", class: "week-grid__row" },
         h("span", { role: "rowheader", class: "week-grid__when" }, t(`planning.moment.${moment}`)),
-        data.days.map((day) => h("div", { role: "gridcell", class: "week-grid__cell" }, sharedCells(day, moment))))),
-      h("p", { class: "muted small week-grid__hint" }, t("planning.drag.hint")));
+        data.days.map((day) => h("div", { role: "gridcell", class: "week-grid__cell" }, sharedCells(day, moment))))));
   }
 
   function householdButton() {
@@ -851,8 +849,7 @@ export async function planningSettingsView({ toast }) {
                 save(on ? settings.moments.filter((m) => m !== moment) : [...settings.moments, moment]);
               },
             }));
-        })),
-        h("p", { class: "muted small section-help" }, t("planning.settings.help"))),
+        }))),
     );
     if (focused) box.querySelector(`[data-focus-key="${CSS.escape(focused)}"]`)?.focus();
   }

@@ -1646,7 +1646,6 @@ a.notif__link:hover .notif__title { text-decoration: underline; }
 .week-grid__head--today { background: var(--color-accent-soft); color: var(--color-accent-ink); }
 .week-grid__when { font-weight: 600; color: var(--color-text-2); font-size: var(--text-sm); padding-top: 10px; }
 .week-grid__cell { display: flex; }
-.week-grid__hint { grid-column: 1 / -1; margin: 4px 0 0; }
 .week-cell {
   flex: 1; min-height: 124px; background: var(--color-surface); border-radius: var(--radius-md); box-shadow: var(--shadow-1);
   padding: 8px; display: flex; flex-direction: column; gap: 4px; border: 2px solid transparent;
@@ -1844,7 +1843,6 @@ a.stepper__btn[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
   .col-picker .sheet__head { padding: 14px 12px 0 20px; }
   .col-picker .sheet__title { font-size: 18px; }
   .col-picker .sheet__body { gap: 6px; padding: 4px 20px 16px; }
-  .col-picker__help { margin: 0 0 4px; font-size: 13px; }
   .col-picker__boxes { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; }
   .col-picker .check { font-size: 15px; }
   .col-picker .check input { width: 20px; height: 20px; }

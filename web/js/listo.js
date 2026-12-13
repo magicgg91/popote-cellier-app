@@ -262,5 +262,5 @@ function offerToWait(items, body, dialog, toast) {
   draw();
   replaceChildren(body,
     h("p", { class: "notice notice--warn", role: "status" }, icon("info"), h("span", {}, t("listo.wait.down"))),
-    list, h("p", { class: "muted small" }, t("listo.wait.usual")), problem, keep);
+    list, problem, keep);
 }

@@ -38,12 +38,10 @@ export async function publicLinksView({ toast }) {
   function draw() {
     replaceChildren(
       box,
-      h("p", { class: "muted" }, t("links.intro")),
       !data.enabled && h("p", { class: "notice notice--warn", role: "status" }, icon("info"), h("span", {}, t("links.off"))),
       data.links.length === 0
         ? h("p", { class: "muted" }, t("links.empty"))
         : h("div", { class: "group" }, data.links.map(row)),
-      h("p", { class: "muted small" }, t("links.admin")),
     );
   }
   draw();
@@ -77,6 +75,5 @@ export async function adminLinksSection({ toast }) {
         h("span", { class: "module-icon module-icon--on" }, icon("send")),
         h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title", id: "admin-links-title" }, t("admin.links.title")), hint),
         toggle)),
-    h("p", { class: "muted small section-help" }, t("admin.links.help")),
   );
 }

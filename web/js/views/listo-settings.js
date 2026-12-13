@@ -48,7 +48,6 @@ function outboxBox(initial, toast, onChange) {
     replaceChildren(box,
       queue.waiting.length > 0 && h("section", { class: "stack stack--sm", "aria-labelledby": "listo-wait" },
         h("h3", { class: "label", id: "listo-wait" }, t("listo.wait.title", { n: queue.waiting.length })),
-        h("p", { class: "muted small" }, t("listo.wait.every")),
         h("div", { class: "group" }, queue.waiting.map((entry) => h("div", { class: "row" },
           h("span", { class: "row__main row__main--col" },
             h("span", { class: "row__title" }, tn("listo.wait.item", entry.count, { n: entry.count, names: namesOf(entry) })),

@@ -242,8 +242,7 @@ function bringSheet({ meal, profile, today, toast, reload, contribution = null }
           ? h("div", { class: "form-row" }, h("p", { class: "label" }, t("meals.contrib.servings")),
             countStepper({ value: state.servings || 4, min: 1, max: FOR_MAX, text: (n) => tn("planning.people", n, { n }), less: t("planning.people.less"), more: t("planning.people.more"), onChange: (n) => (state.servings = n) }))
           : h("div", { class: "form-row" }, h("p", { class: "label" }, t("meals.contrib.bottles.count")),
-            countStepper({ value: state.bottles, min: 1, max: BOTTLES_MAX, text: (n) => String(n), less: t("meals.contrib.bottles.less"), more: t("meals.contrib.bottles.more"), onChange: (n) => (state.bottles = n) })),
-        !isRecipe && h("p", { class: "muted small" }, t("meals.contrib.cellar.note")));
+            countStepper({ value: state.bottles, min: 1, max: BOTTLES_MAX, text: (n) => String(n), less: t("meals.contrib.bottles.less"), more: t("meals.contrib.bottles.more"), onChange: (n) => (state.bottles = n) })));
     }
     if (!withRecipes && !withCellar) return null;
     const rowButton = (iconName, label, hint, mode) => h("button", { type: "button", class: "row row--link row--button", onClick: () => {

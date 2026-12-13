@@ -56,7 +56,6 @@ export async function homeEditView({ toast }) {
       row,
       rows: () => [...list.children],
       label: t("home.edit.move", { name: name(tile.id) }),
-      describedBy: "edit-help",
       focusKey: `move:${tile.id}`,
       className: "tile-list__handle",
       dragClass: "tile-list__row--dragging",
@@ -96,7 +95,7 @@ export async function homeEditView({ toast }) {
         box,
         h("p", { class: "section-title" }, t("home.width")),
         h("div", { "data-group": "width" }, choice("home.width", WIDTHS, (w) => t(`home.width.${w}`), "width")),
-        isShopping(tile.id) && [h("p", { class: "section-title" }, t("home.shopping.list")), listChoice(), h("p", { class: "muted small" }, t("home.shopping.help"))],
+        isShopping(tile.id) && [h("p", { class: "section-title" }, t("home.shopping.list")), listChoice()],
         contentsOf(tile.id).length > 0 && [
           h("p", { class: "section-title" }, t("home.content")),
           h("div", { "data-group": "content" }, choice("home.content", contentsOf(tile.id), (c) => contentText(tile.id, c), "content")),
@@ -258,7 +257,6 @@ export async function homeEditView({ toast }) {
       h("div", { class: "page-head__text" }, h("p", { class: "muted small" }, t("settings.title")), h("h1", { class: "title" }, t("home.edit"))),
       h("a", { class: "btn btn--secondary btn--compact", href: "#/", onClick: leaveTo("#/") }, t("home.edit.view")),
     ),
-    h("p", { class: "muted small", id: "edit-help", style: "margin-bottom: 12px" }, t("home.edit.help")),
     status,
     root,
   ];

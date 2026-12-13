@@ -352,7 +352,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
         lmdwUpdateSheet({ item, url, onApplied: (action) => act(action, t("cellar.lmdw.link.done")) });
       },
     });
-    dialog = sheet(t("cellar.lmdw.search.title"), search.node, h("p", { class: "muted small" }, t("cellar.lmdw.search.after")));
+    dialog = sheet(t("cellar.lmdw.search.title"), search.node);
   }
 
   function referenceNotes() {

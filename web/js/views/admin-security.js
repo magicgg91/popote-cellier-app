@@ -90,6 +90,6 @@ export function auditFold() {
       load();
     }
   });
-  replaceChildren(box.body, h("p", { class: "muted small" }, t("admin.audit.help")), problem, list, h("div", {}, more));
+  replaceChildren(box.body, problem, list, h("div", {}, more));
   return box.element;
 }

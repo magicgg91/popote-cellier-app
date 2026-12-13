@@ -54,7 +54,6 @@ export async function cellarSettingsView({ profile, toast }) {
               onClick: () => save({ hidden_types: shown ? [...settings.hidden_types, type] : settings.hidden_types.filter((x) => x !== type) }),
             }));
         })),
-        h("p", { class: "muted small section-help" }, t("cellar.settings.types.help")),
       ),
       h(
         "section",

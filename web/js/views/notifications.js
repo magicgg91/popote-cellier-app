@@ -149,14 +149,13 @@ export async function notificationsView({ profile, toast }) {
     toolbar.hidden = !data.unread;
     unreadText.textContent = tn("notif.unread.count", data.unread, { n: data.unread });
     if (!data.items.length) {
-      replaceChildren(box, h("div", { class: "card empty" }, icon("bell", "icon--lg"), h("p", {}, t("notif.empty")), h("p", { class: "muted small" }, t("notif.empty.hint"))));
+      replaceChildren(box, h("div", { class: "card empty" }, icon("bell", "icon--lg"), h("p", {}, t("notif.empty"))));
       return;
     }
     const groups = ["today", "week", "older"].map((group) => [group, data.items.filter((item) => groupOf(item.created_at, now) === group)]).filter(([, items]) => items.length);
     replaceChildren(
       box,
       ...groups.map(([group, items]) => section(`notif-${group}`, t(`notif.group.${group}`), h("ul", { class: "group notif-list", role: "list" }, items.map((item) => entry(item, now))))),
-      h("p", { class: "muted small section-help" }, t("notif.keep")),
     );
   }
   draw();
@@ -274,7 +273,6 @@ export async function notificationSettingsView({ toast }) {
           "data-focus-key": `notif-kind-${kind}`,
           onClick: () => save({ kinds: { [kind]: !settings.kinds[kind] } }),
         })))),
-      h("p", { class: "muted small section-help" }, t("notif.settings.kinds.help")),
     );
   }
 

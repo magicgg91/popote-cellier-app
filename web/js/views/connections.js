@@ -111,7 +111,6 @@ export async function connectionsView({ profile, toast, query, state, rerender }
           toast(t("connections.gm.deleted"));
           drawKey();
         } }, t("connections.gm.delete"))),
-      h("p", { class: "muted small" }, t("connections.gm.privacy")),
       h("p", { class: "muted small" }, t("connections.gm.where"), " ", h("a", { href: "https://grapeminds.eu/fr/developpeur/authentification", target: "_blank", rel: "noopener noreferrer" }, "grapeminds.eu")),
     );
   }
@@ -313,8 +312,6 @@ async function readingFold({ toast, isAdmin, query }) {
         } }, t("ai.remove"))),
       limitForm,
       h("p", { class: "muted small" }, t("ai.used", { used: data.used, limit: data.limit })),
-      h("p", { class: "muted small" }, t("ai.subscription")),
-      h("p", { class: "muted small" }, t("ai.keep")),
     ];
   }
 
@@ -399,7 +396,6 @@ async function housePanel({ toast, onChange }) {
     });
     replaceChildren(
       box,
-      h("p", { class: "muted small" }, t("house.intro")),
       home.from_env && h("p", { class: "muted small" }, t("house.from_env")),
       home.checked_at && h("p", { class: "muted small" }, t("connections.gm.checked", { date: longDay(home.checked_at) })),
       problem,

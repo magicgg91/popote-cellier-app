@@ -172,7 +172,7 @@ export async function recipeView({ params, profile, toast, pane = false }) {
     draw();
     sheet(
       portions("shopping.recipe.title", servings, recipe.category),
-      h("div", { class: "stack" }, h("p", { class: "muted small" }, t("shopping.recipe.help")), list, actions.node, h("p", { class: "muted small center" }, t("shopping.copy.hint"))),
+      h("div", { class: "stack" }, list, actions.node),
     );
   }
   const minus = h("button", { type: "button", class: "stepper__btn", "aria-label": t(recipe.category === "drink" ? "recipe.servings.less.drink" : "recipe.servings.less"), "data-focus-key": "less" }, icon("minus"));
