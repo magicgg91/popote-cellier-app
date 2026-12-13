@@ -10,6 +10,7 @@ const ERROR_CODES = [
   "username_invalid", "username_taken", "password_missing", "password_short", "password_long", "setup_done",
   "current_invalid", "password_unavailable", "last_admin", "self", "oidc_off", "oidc_taken", "admin_only",
   "not_found", "totp_enabled", "mismatch", "password_common", "reauthenticate", "oidc_linked",
+  "confirm_mismatch",
 ];
 
 export function authError(error, params = {}) {

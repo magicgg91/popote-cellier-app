@@ -35,6 +35,11 @@ class AccountChange(BaseModel):
     oidc_only: bool | None = None
 
 
+class AccountDelete(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    confirm: str = Field(max_length=100)
+
+
 class ModuleGrant(BaseModel):
     model_config = ConfigDict(extra="forbid")
     allowed: bool
@@ -155,6 +160,22 @@ def unlink_oidc(account_id: int, request: Request, me: int = Depends(admin_id), 
     _run(lambda: accounts.unlink_oidc(conn, account_id))
     _audit(request, conn, "oidc_unlinked", me, account_id)
     return overview(request, conn)
+
+
+@router.delete("/accounts/{account_id}")
+def delete_account(account_id: int, body: AccountDelete, request: Request, me: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
+    """Suppression définitive, confirmée en recopiant l'identifiant du compte."""
+    if account_id == me:
+        refuse("self", 409)
+    row = accounts.get(conn, account_id)
+    if row is None:
+        refuse("not_found", 404)
+    if body.confirm.strip().lower() != row["username"]:
+        refuse("confirm_mismatch", 422)
+    result = _run(lambda: accounts.delete(conn, account_id))
+    # Le journal garde le numéro du compte, pas son nom.
+    _audit(request, conn, "account_deleted", me, None, f"id={account_id}")
+    return {**result, **overview(request, conn)}
 
 
 @router.post("/requests/{request_id}/accept", status_code=201)

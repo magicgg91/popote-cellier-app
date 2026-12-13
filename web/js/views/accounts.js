@@ -1,14 +1,14 @@
 // Réglages › Administration (administrateurs) : comptes, demandes, création, fiche d'un compte,
 // export de la famille.
 import {
-  adminAccept, adminAccounts, adminChange, adminCreate, adminDisableTotp, adminGrantModule, adminRefuse, adminResetPassword, adminUnlinkOidc,
+  adminAccept, adminAccounts, adminChange, adminCreate, adminDelete, adminDisableTotp, adminGrantModule, adminRefuse, adminResetPassword, adminUnlinkOidc,
   ApiError, getPreparations, getSecrets, saveOidcSecret,
 } from "../api.js";
 import { authError, field, submitter } from "../auth-ui.js";
 import { MODULE_ICONS, segmentedChoice } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
-import { confirmAction } from "../recipe-ui.js";
+import { confirmAction, sheet } from "../recipe-ui.js";
 import { fold } from "./connections.js";
 import { auditFold, localHostsFold } from "./admin-security.js";
 import { preparationsRow } from "./preparations.js";
@@ -256,6 +256,35 @@ export async function accountNewView({ toast }) {
   return [head(t("accounts.add"), "#/reglages/comptes"), h("div", { class: "stack stack--lg" }, result, form)];
 }
 
+// Suppression définitive d'un compte : ce qui part, ce qui reste, et l'identifiant à recopier.
+function deleteSheet(account, toast) {
+  const status = statusBox();
+  const confirm = field("acc-delete", t("accounts.delete.confirm", { username: account.username }), { autocomplete: "off", autocapitalize: "none", spellcheck: "false" });
+  const submit = h("button", { type: "submit", class: "btn btn--danger", disabled: true }, t("accounts.delete"));
+  confirm.input.addEventListener("input", () => {
+    submit.disabled = confirm.input.value.trim().toLowerCase() !== account.username;
+  });
+  const form = h(
+    "form",
+    { class: "stack", novalidate: true },
+    h("p", {}, t("accounts.delete.text", { name: account.name })),
+    h("ul", { class: "bullets muted" }, ["gone", "households", "kept"].map((key) => h("li", {}, t(`accounts.delete.${key}`)))),
+    h("p", { class: "muted small" }, t("accounts.delete.export")),
+    status,
+    confirm.node,
+    h("div", { class: "sheet__actions" },
+      h("button", { type: "button", class: "btn btn--secondary", onClick: () => dialog.close() }, t("common.cancel")),
+      submit),
+  );
+  const dialog = sheet(t("accounts.delete.title", { name: account.name }), form);
+  submitter(form, status, submit, async () => {
+    await adminDelete(account.id, confirm.input.value);
+    dialog.close();
+    toast(t("accounts.deleted", { name: account.name }));
+    location.hash = "#/reglages/comptes";
+  });
+}
+
 export async function accountView({ params, profile, toast }) {
   const id = Number(params[0]);
   const box = h("div", { class: "stack stack--lg" });
@@ -380,6 +409,7 @@ export async function accountView({ params, profile, toast }) {
             (account.active
               ? button(t("accounts.disable"), () => act(() => adminChange(id, { active: false }), { title: t("accounts.disable.title"), text: t("accounts.disable.text"), confirm: t("accounts.disable"), danger: true }), true)
               : button(t("accounts.enable"), () => act(() => adminChange(id, { active: true })))),
+          !self && button(t("accounts.delete"), () => deleteSheet(account, toast), true),
         ),
       ),
     );

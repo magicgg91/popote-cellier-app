@@ -63,6 +63,7 @@ ROUTES = [
     "/reglages/hors-ligne",
     "/reglages/apropos",
     "/reglages/comptes",
+    "/reglages/comptes/{account}",
     "/aide",
 ]
 
@@ -113,7 +114,8 @@ def axe_source():
 @pytest.fixture(scope="module")
 def seeded(browser, server):
     """Session de « Camille » (mode développeur) et un jeu d'essai inventé."""
-    context = browser.new_context(viewport={"width": 393, "height": 852}, locale="fr-FR")
+    # Sans animations : axe mesure les couleurs finales, pas une transition en cours.
+    context = browser.new_context(viewport={"width": 393, "height": 852}, locale="fr-FR", reduced_motion="reduce")
     page = context.new_page()
     page.goto(server + "/auth/login")
 
@@ -135,7 +137,9 @@ def seeded(browser, server):
         "household_id": household, "type": "wine", "name": "Cuvée d'essai", "vintage": 2018, "details": {"color": "red"},
         "bottles": [{"place_id": place, "slot_row": 1, "slot_col": 1}],
     })["id"]
-    yield {"context": context, "ids": {"household": household, "recipe": recipe, "product": product, "place": place, "item": item}}
+    account = call("POST", "/api/admin/accounts", {"username": "dorian", "name": "Dorian"})["account"]["id"]
+    ids = {"household": household, "recipe": recipe, "product": product, "place": place, "item": item, "account": account}
+    yield {"context": context, "ids": ids}
     context.close()
 
 
@@ -208,5 +212,25 @@ def test_recipe_search_filters_the_list(server, seeded):
     page.get_by_role("searchbox").first.fill("introuvable")
     page.wait_for_timeout(400)
     assert not page.get_by_text("Soupe de potiron").first.is_visible()
+    assert not errors
+    page.close()
+
+
+def test_admin_deletes_an_account_after_typing_its_username(server, seeded):
+    page = seeded["context"].new_page()
+    errors = watch(page)
+    extra = page.request.post(f"{server}/api/admin/accounts", data={"username": "eden", "name": "Eden"}, headers={"Origin": server}).json()
+    show(page, server, f"/reglages/comptes/{extra['account']['id']}")
+    page.get_by_role("button", name=LABELS["accounts.delete"], exact=True).click()
+    dialog = page.get_by_role("dialog")
+    confirm = dialog.get_by_role("button", name=LABELS["accounts.delete"], exact=True)
+    assert confirm.is_disabled()
+    dialog.get_by_role("textbox").fill("Eden")
+    assert confirm.is_enabled()
+    confirm.click()
+    page.wait_for_url("**/#/reglages/comptes")
+    page.wait_for_load_state("networkidle")
+    names = [a["username"] for a in page.request.get(f"{server}/api/admin/accounts").json()["accounts"]]
+    assert "eden" not in names and "dorian" in names
     assert not errors
     page.close()

@@ -165,6 +165,8 @@ export const adminChange = (id, changes) => api(`/api/admin/accounts/${id}`, { m
 export const adminResetPassword = (id) => api(`/api/admin/accounts/${id}/password`, { method: "POST" });
 export const adminDisableTotp = (id) => api(`/api/admin/accounts/${id}/totp`, { method: "DELETE" });
 export const adminUnlinkOidc = (id) => api(`/api/admin/accounts/${id}/oidc`, { method: "DELETE" });
+// Suppression définitive : « confirm » recopie l'identifiant du compte.
+export const adminDelete = (id, confirm) => api(`/api/admin/accounts/${id}`, { method: "DELETE", body: { confirm } });
 export const adminAccept = (id, body) => api(`/api/admin/requests/${id}/accept`, { method: "POST", body });
 export const adminRefuse = (id) => api(`/api/admin/requests/${id}/refuse`, { method: "POST" });
 export const adminGrantModule = (id, module, allowed) => api(`/api/admin/accounts/${id}/modules/${module}`, { method: "PUT", body: { allowed } });

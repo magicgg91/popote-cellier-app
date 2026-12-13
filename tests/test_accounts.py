@@ -4,7 +4,7 @@ import sqlite3
 
 import pytest
 
-from app import accounts, passwords, rescue, totp, users
+from app import accounts, households, passwords, rescue, totp, users
 from app.db import connect, list_migrations, migrate
 from app.limiter import Limiter
 from app.main import create_app
@@ -125,6 +125,52 @@ def test_export_never_contains_secrets(admin):
 
 
 # --- Migration des comptes créés avant les comptes locaux.
+
+
+def test_delete_account_keeps_shared_data(conn):
+    admin = add_user(conn, "alix", password="cuillere-en-bois")
+    dorian = add_user(conn, "dorian")
+    eden = add_user(conn, "eden")
+    alone = households.create(conn, dorian, "Studio")
+    shared = households.create(conn, dorian, "Maison")
+    other = households.create(conn, eden, "Chalet")
+    for household, owner, member in ((shared, dorian, eden), (other, eden, dorian)):
+        households.request_join(conn, household, member)
+        households.accept(conn, household, owner, member, {"stock": "read", "cellar": "none"})
+    recipe = conn.execute("INSERT INTO recipes (title, created_by) VALUES ('Gratin', ?)", (dorian,)).lastrowid
+    conn.execute("INSERT INTO recipe_user (user_id, recipe_id, favorite, comment) VALUES (?, ?, 1, 'note')", (dorian, recipe))
+
+    result = accounts.delete(conn, dorian)
+
+    assert result == {"households_deleted": 1, "households_handed": 1}
+    assert accounts.get(conn, dorian) is None
+    assert conn.execute("SELECT 1 FROM households WHERE id = ?", (alone,)).fetchone() is None
+    heir = conn.execute("SELECT role, stock_access, cellar_access FROM household_members WHERE household_id = ?", (shared,)).fetchall()
+    assert [tuple(row) for row in heir] == [("owner", "write", "write")]
+    assert conn.execute("SELECT COUNT(*) FROM household_members WHERE household_id = ?", (other,)).fetchone()[0] == 1
+    assert conn.execute("SELECT created_by FROM recipes WHERE id = ?", (recipe,)).fetchone()[0] is None
+    assert conn.execute("SELECT COUNT(*) FROM recipe_user WHERE user_id = ?", (dorian,)).fetchone()[0] == 0
+    with pytest.raises(accounts.AccountError) as missing:
+        accounts.delete(conn, dorian)
+    assert missing.value.status == 404
+    with pytest.raises(accounts.AccountError) as last:
+        accounts.delete(conn, admin)
+    assert last.value.code == "last_admin"
+
+
+def test_admin_deletes_account_after_confirmation(admin):
+    target = admin.post("/api/admin/accounts", json={"username": "dominique"}).json()["account"]["id"]
+    me = next(a["id"] for a in admin.get("/api/admin/accounts").json()["accounts"] if a["username"] != "dominique")
+    assert admin.request("DELETE", f"/api/admin/accounts/{me}", json={"confirm": "x"}).json()["detail"]["code"] == "self"
+    wrong = admin.request("DELETE", f"/api/admin/accounts/{target}", json={"confirm": "dominic"})
+    assert wrong.status_code == 422 and wrong.json()["detail"]["code"] == "confirm_mismatch"
+    done = admin.request("DELETE", f"/api/admin/accounts/{target}", json={"confirm": " Dominique "})
+    assert done.status_code == 200
+    assert [a["username"] for a in done.json()["accounts"]] == [a["username"] for a in admin.get("/api/admin/accounts").json()["accounts"]]
+    assert "dominique" not in [a["username"] for a in done.json()["accounts"]]
+    entry = admin.get("/api/admin/audit").json()["entries"][0]
+    assert entry["action"] == "account_deleted" and entry["detail"] == f"id={target}" and entry["target"] is None
+    assert admin.request("DELETE", f"/api/admin/accounts/{target}", json={"confirm": "dominique"}).status_code == 404
 
 
 def test_migration_keeps_existing_oidc_accounts(tmp_path):

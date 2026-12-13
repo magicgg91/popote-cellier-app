@@ -253,6 +253,49 @@ def unlink_oidc(conn: sqlite3.Connection, user_id: int) -> None:
         _bump(conn, user_id)
 
 
+def delete(conn: sqlite3.Connection, user_id: int) -> dict:
+    """Supprime le compte et ses données personnelles (droit à l'effacement).
+
+    - Un foyer dont la personne était seule membre disparaît, avec son stock et sa cave.
+    - Un foyer partagé reste ; s'il lui appartenait, il passe à un copropriétaire,
+      sinon au membre le plus ancien, avec tous les accès.
+    - Les recettes, partagées par la famille, restent, sans auteur ; de même pour les
+      repas prévus et partagés qu'elle a créés. Ses notes, favoris, avis, sessions,
+      connexions et clés partent avec le compte (clés étrangères en cascade).
+    Renvoie le nombre de foyers supprimés et transmis.
+    """
+    with transaction(conn):
+        row = get(conn, user_id)
+        if row is None:
+            raise AccountError("not_found", 404)
+        removed = handed = 0
+        rows = conn.execute("SELECT household_id, role FROM household_members WHERE user_id = ?", (user_id,)).fetchall()
+        for member in rows:
+            household = member["household_id"]
+            heir = conn.execute(
+                "SELECT user_id FROM household_members WHERE household_id = ? AND user_id != ?"
+                " ORDER BY role = 'coowner' DESC, joined_at, user_id LIMIT 1",
+                (household, user_id),
+            ).fetchone()
+            if heir is None:
+                conn.execute("DELETE FROM households WHERE id = ?", (household,))
+                removed += 1
+            elif member["role"] == "owner":
+                conn.execute("DELETE FROM household_members WHERE household_id = ? AND user_id = ?", (household, user_id))
+                conn.execute(
+                    "UPDATE household_members SET role = 'owner', stock_access = 'write', cellar_access = 'write',"
+                    " cellar_all_types = 1, cellar_all_places = 1 WHERE household_id = ? AND user_id = ?",
+                    (household, heir["user_id"]),
+                )
+                conn.execute("DELETE FROM household_cellar_types WHERE household_id = ? AND user_id = ?", (household, heir["user_id"]))
+                conn.execute("DELETE FROM household_cellar_places WHERE household_id = ? AND user_id = ?", (household, heir["user_id"]))
+                handed += 1
+        conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
+        if row["is_admin"]:
+            _check_admin_fallback(conn)
+    return {"households_deleted": removed, "households_handed": handed}
+
+
 def list_accounts(conn: sqlite3.Connection) -> list[dict]:
     rows = conn.execute("SELECT * FROM users ORDER BY active DESC, lower(display_name), id")
     return [public(row) for row in rows]

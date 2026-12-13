@@ -184,7 +184,7 @@ export async function myAccountView({ profile, changeSettings, signOut, query, t
       section(
         "me-data",
         t("settings.data"),
-        h("div", { class: "group" }, exportRow("/api/export", t("settings.export"), t("settings.export.hint"))),
+        h("div", { class: "group" }, exportRow("/api/export", t("settings.export"), t("settings.export.hint")), linkRow("#/aide/donnees", "shield", t("settings.privacy"), t("settings.privacy.hint"))),
         h("p", { class: "muted small section-help" }, t("settings.export.help")),
       ),
       h("button", { type: "button", class: "btn btn--secondary btn--block btn--lg", onClick: signOut }, icon("logout"), t("settings.logout")),

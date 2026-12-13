@@ -1121,6 +1121,7 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 34px; 
 .guide p, .guide__list { margin: 0 0 var(--space-2); }
 .guide__list { padding-left: 1.3rem; list-style: disc; }
 ol.guide__list { list-style: decimal; }
+.bullets { list-style: disc; padding-left: 1.3rem; display: grid; gap: var(--space-0); }
 .guide__list li + li { margin-top: 6px; }
 .guide__title { font-size: var(--text-lg); margin: var(--space-3) 0 var(--space-1); }
 h3.guide__title { font-size: var(--text-item); }
