@@ -2741,6 +2741,7 @@
   "meals.error.servings_invalid": "From 1 to 100 people.",
   "meals.error.bottles_invalid": "From 1 to 24 bottles.",
   "meals.error.shortcut_invalid": "A recipe or a bottle, not both.",
+  "meals.error.delete_forbidden": "Only the person who created the meal and the household managers can delete it.",
   "meals.error.module_forbidden": "This feature isn't available for your account.",
   "planning.shared.host": "Shared meal · you're hosting",
   "planning.shared.guest": "Shared meal · you're invited",

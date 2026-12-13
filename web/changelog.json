@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "version": 87,
+      "date": "2026-12-13",
+      "items": [
+        { "kind": "better", "fr": "Repas partagés : seuls la personne qui a créé le repas et les gestionnaires du foyer peuvent le supprimer.", "en": "Shared meals: only the person who created the meal and the household managers can delete it." }
+      ]
+    },
+    {
       "version": 86,
       "date": "2026-12-13",
       "items": [

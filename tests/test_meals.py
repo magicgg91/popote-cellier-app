@@ -46,6 +46,22 @@ def test_create_and_household_access(party):
     assert code(lambda: meals.create(conn, chloe, home, {"title": "x", "day": "2026-12-20"}, TODAY)) == "not_found"
 
 
+def test_delete_reserved_to_creator_and_managers(party):
+    conn, home, alix, basile, _, _, meal = party
+    # Supprimer efface invitations et réponses : un simple membre du foyer ne peut pas.
+    assert meals.detail(conn, meal["id"], alix, TODAY)["can_delete"]
+    assert not meals.detail(conn, meal["id"], basile, TODAY)["can_delete"]
+    assert code(lambda: meals.remove(conn, meal["id"], basile)) == "delete_forbidden"
+    # Son propre repas, oui ; celui d'un membre, la propriétaire du foyer aussi.
+    mine = meals.create(conn, basile, home, {"title": "Brunch d'essai", "day": SATURDAY.isoformat()}, TODAY)
+    assert meals.detail(conn, mine["id"], basile, TODAY)["can_delete"]
+    other = meals.create(conn, basile, home, {"title": "Goûter d'essai", "day": SATURDAY.isoformat()}, TODAY)
+    meals.remove(conn, other["id"], alix)
+    meals.remove(conn, mine["id"], basile)
+    meals.remove(conn, meal["id"], alix)
+    assert meals.listing(conn, alix, TODAY)["upcoming"] == []
+
+
 def test_field_rules(party):
     conn, home, alix, _, _, _, meal = party
     assert code(lambda: meals.create(conn, alix, home, {"title": " ", "day": "2026-12-20"}, TODAY)) == "title_invalid"

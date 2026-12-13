@@ -187,7 +187,7 @@ export async function mealEditView({ profile, params, mode, toast }) {
       needs.element),
     save,
     editing && h("button", { type: "button", class: "btn btn--secondary btn--block", onClick: cancelOrRestore }, t(meal.cancelled ? "meals.restore" : "meals.cancel")),
-    editing && h("button", { type: "button", class: "btn btn--ghost btn--danger-text btn--block", onClick: remove }, icon("trash"), t("meals.delete")),
+    editing && meal.can_delete && h("button", { type: "button", class: "btn btn--ghost btn--danger-text btn--block", onClick: remove }, icon("trash"), t("meals.delete")),
   );
 
   form.addEventListener("submit", async (event) => {

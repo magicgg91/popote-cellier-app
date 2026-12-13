@@ -2741,6 +2741,7 @@
   "meals.error.servings_invalid": "De 1 à 100 personnes.",
   "meals.error.bottles_invalid": "De 1 à 24 bouteilles.",
   "meals.error.shortcut_invalid": "Une recette ou une bouteille, pas les deux.",
+  "meals.error.delete_forbidden": "Seuls la personne qui a créé le repas et les gestionnaires du foyer peuvent le supprimer.",
   "meals.error.module_forbidden": "Cette fonction n'est pas ouverte pour votre compte.",
   "planning.shared.host": "Repas partagé · vous recevez",
   "planning.shared.guest": "Repas partagé · vous êtes invité ou invitée",
