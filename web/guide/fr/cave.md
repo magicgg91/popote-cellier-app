@@ -8,7 +8,7 @@ Une **fiche** décrit un vin d'un millésime donné, ou un spiritueux (nom, doma
 
 ![La liste de la cave](images/cave.webp)
 
-Les fiches sont rangées par type (vins, whiskys, rhums…). Chaque ligne montre la photo de la bouteille (ou une bouteille dessinée s'il n'y en a pas), le nom et le millésime, une ligne courte (le pays, puis le domaine, la marque ou la distillerie ; pour un vin, précédés d'une pastille de sa couleur), le nombre de bouteilles en cave (« 2 bt »), avec la jauge d'une bouteille entamée à côté, et, dessous, le degré d'un spiritueux, ou la région d'un vin et sa période de garde :
+Les fiches sont rangées par type (vins, whiskys, rhums…). Chaque ligne montre la photo de la bouteille (ou une bouteille dessinée s'il n'y en a pas), le nom et le millésime, une ligne courte (le pays, puis le domaine, la marque ou la distillerie ; pour un vin, précédés d'une pastille de sa couleur), le nombre de bouteilles en cave (« 2 bt »), avec la jauge de son niveau à côté (toujours pour un spiritueux, pour un vin une fois entamé), et, dessous, le degré d'un spiritueux, ou la région d'un vin et sa période de garde :
 
 - **Trop tôt** : avant l'année « À boire dès » ;
 - **À boire** : dans sa période de garde ;
@@ -60,7 +60,7 @@ En bas du brouillon, choisissez le nombre de bouteilles, leur emplacement, leur 
 
 ![La fiche d'un vin](images/cave-fiche.webp)
 
-En haut, la photo (touchez-la pour l'ouvrir en grand, ici comme dans le formulaire), le nom, le type, la **note du foyer** en étoiles, avec le nombre d'avis quand il y en a plusieurs (touchez-la, ou « Noter » s'il n'y en a pas encore, pour ouvrir l'onglet Avis), puis le **nombre de bouteilles** en cave (« 2 bt »), avec − et + juste à côté ; à droite, sur ces deux lignes, la jauge d'une bouteille entamée. Le domaine, la catégorie et le pays sont dans les détails. Dans l'en-tête, l'avion en papier la partage par un lien public (voir [Partager une recette ou une bouteille](partage.md)), le signet marque le vin « À racheter » (voir plus bas) et le crayon modifie la fiche.
+En haut, la photo (touchez-la pour l'ouvrir en grand, ici comme dans le formulaire), le nom, le type, la **note du foyer** en étoiles, avec le nombre d'avis quand il y en a plusieurs (touchez-la, ou « Noter » s'il n'y en a pas encore, pour ouvrir l'onglet Avis), puis le **nombre de bouteilles** en cave (« 2 bt »), avec − et + juste à côté ; à droite, sur ces deux lignes, la jauge du niveau de la bouteille en cours. Le domaine, la catégorie et le pays sont dans les détails. Dans l'en-tête, l'avion en papier la partage par un lien public (voir [Partager une recette ou une bouteille](partage.md)), le signet marque le vin « À racheter » (voir plus bas) et le crayon modifie la fiche.
 
 Dessous, la carte **Détails** montre tous les champs de la fiche, en cases sur deux colonnes ; chaque champ importé garde sa source. Puis des onglets :
 
@@ -87,10 +87,9 @@ Le message qui s'affiche propose **Annuler** quelques secondes : la bouteille so
 
 Avec le module Recettes, l'onglet **Recettes** d'un vin montre les plats qui le prennent, puis les recettes de la famille qui vont avec, d'après ses accords ou, à défaut, sa couleur (voir [Les recettes](recettes.md)). Celui d'un spiritueux montre les cocktails qui le prennent (voir [La cave dans les recettes](recettes-et-stock.md)).
 
-Dans **Rangement**, touchez ⋮ à côté d'une bouteille :
+Dans **Rangement**, touchez ⋮ à côté d'une bouteille : la feuille donne d'abord son **niveau** (voir plus bas), puis :
 
 - **Sortir de la cave** : bue, offerte ou cassée. Pour une bouteille bue, vous pouvez noter la dégustation tout de suite (note, commentaire, avec qui, date).
-- **Entamer** : pour une bouteille ouverte qui n'est pas finie (un whisky, un vin doux) ; elle reste en cave, marquée « Entamée » (voir plus bas).
 - **Déplacer** : vers un autre emplacement ; pour un casier, vous choisissez ensuite la case.
 - **Achat ou cadeau** : change la provenance d'une bouteille déjà en cave, achetée ou offerte, avec son prix, sa date et son lieu d'achat, ou qui l'a offerte. « Appliquer aux n bouteilles de ce vin » (coché au départ) fait la même chose pour toutes les bouteilles en cave de cette fiche.
 - **Retirer** : seulement pour une erreur de saisie. Une bouteille bue ou offerte se sort plutôt, pour garder son historique.
@@ -125,14 +124,15 @@ Le formulaire d'un spiritueux s'adapte à son type :
 
 La description et les notes de référence (nez, bouche, finale) sont celles du producteur ou d'un caviste ; votre propre avis va dans « Mon avis ». Sur la fiche, les cases cochées apparaissent en pastilles sous le nom.
 
-### Une bouteille entamée
+### Le niveau d'une bouteille
 
-![Le niveau d'une bouteille entamée](images/spiritueux-niveau.webp)
+![Le niveau d'une bouteille](images/spiritueux-niveau.webp)
 
-Touchez la jauge, à droite en haut de la fiche, ou la bouteille dans « Rangement » : la feuille donne sa date d'ouverture et son **niveau**, par quarts (pleine, ¾, ½, ¼). Touchez un niveau : il est enregistré et la feuille se ferme. La jauge se retrouve dans la liste et dans les casiers.
+Une bouteille est pleine au départ. Touchez sa jauge pour choisir son **niveau**, par quarts (pleine, ¾, ½, ¼) : il est enregistré et la feuille se ferme. La jauge se touche partout où elle s'affiche : dans la liste, les vignettes et la table de la cave, dans un emplacement, à droite en haut de la fiche, ou sur la bouteille dans « Rangement ». Dans la liste, la jauge est celle de la bouteille entamée (la plus ancienne), sinon d'une bouteille pleine ; un vin n'en montre une qu'une fois entamé, sur sa fiche elle est toujours là.
 
-- **Bouteille terminée** : elle sort de la cave, comme bue ; noter la dégustation est facultatif.
-- **Pas entamée finalement** (depuis la bouteille dans « Rangement ») : elle redevient une bouteille fermée.
+Rien à entamer à la main : un niveau sous « Pleine » marque la bouteille **entamée** (avec la date du jour) ; la remettre à « Pleine » la referme. Une bouteille entamée sans niveau connu compte pour ¾.
+
+- **Bouteille terminée** : elle sort de la cave, comme bue ; noter la dégustation est facultatif. Depuis une liste, ce bouton ouvre la fiche sur cette sortie.
 
 ## Compléter un vin avec GrapeMinds
 

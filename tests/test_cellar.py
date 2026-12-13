@@ -2,6 +2,7 @@
 fenêtres de dégustation, recherche, export. Données inventées."""
 
 from datetime import date
+from pathlib import Path
 
 import pytest
 
@@ -204,28 +205,53 @@ def test_opened_level(conn, home):
     hid, p = home
     item = cellar.create_item(conn, p["Alix"], hid, {"type": "whisky", "name": "Niveau d'Essai"}, [{}, {}])
     first, second = [b["id"] for b in cellar.item(conn, item, p["Alix"], TODAY)["bottles"]]
-    # Le niveau ne se règle que sur une bouteille entamée.
-    assert code(lambda: cellar.set_level(conn, first, p["Alix"], 2)) == "status_invalid"
-    cellar.open_bottle(conn, first, p["Alix"], date(2026, 10, 3))
-    cellar.set_level(conn, first, p["Alix"], 2)
+    # Pleine par défaut : la liste montre la première bouteille, pleine.
+    assert cellar.overview(conn, p["Alix"], hid, TODAY)["items"][0]["gauge"] == {"bottle_id": first, "level": 4, "opened": False}
+    # Un niveau sous « pleine » entame la bouteille ce jour-là.
+    cellar.set_level(conn, first, p["Alix"], 2, date(2026, 10, 3))
     found = cellar.item(conn, item, p["Alix"], TODAY)
-    assert found["bottles"][0]["level"] == 2 and found["bottles"][0]["opened_on"] == "2026-10-03"
+    assert (found["bottles"][0]["status"], found["bottles"][0]["level"], found["bottles"][0]["opened_on"]) == ("opened", 2, "2026-10-03")
     summary = cellar.overview(conn, p["Alix"], hid, TODAY)["items"][0]
     assert summary["opened"] == 1 and summary["open_bottles"] == [{"opened_on": "2026-10-03", "level": 2}]
-    assert code(lambda: cellar.set_level(conn, first, p["Alix"], 5)) == "level_invalid"
-    assert code(lambda: cellar.set_level(conn, first, p["Alix"], True)) == "level_invalid"
+    assert summary["gauge"] == {"bottle_id": first, "level": 2, "opened": True}
+    # Changer le niveau garde la date d'entame.
+    cellar.set_level(conn, first, p["Alix"], 1, TODAY)
+    assert cellar.item(conn, item, p["Alix"], TODAY)["bottles"][0]["opened_on"] == "2026-10-03"
+    for bad in (5, True, None, 0):
+        assert code(lambda: cellar.set_level(conn, first, p["Alix"], bad)) == "level_invalid"
     assert code(lambda: cellar.set_level(conn, first, p["Basile"], 3)) == "read_only"
-    cellar.set_level(conn, first, p["Alix"], None)
-    assert cellar.item(conn, item, p["Alix"], TODAY)["bottles"][0]["level"] is None
-    # « Pas entamée finalement » efface aussi le niveau ; « Bouteille terminée » la sort comme bue.
-    cellar.set_level(conn, first, p["Alix"], 1)
+    # « Pleine » referme la bouteille : l'entame est annulée.
+    cellar.set_level(conn, first, p["Alix"], 4)
+    back = cellar.item(conn, item, p["Alix"], TODAY)["bottles"][0]
+    assert (back["status"], back["level"], back["opened_on"]) == ("cellar", None, None)
+    # « Entamer » sans niveau : ¾ ; « Pas entamée finalement » efface aussi le niveau.
+    cellar.open_bottle(conn, first, p["Alix"], TODAY)
+    assert cellar.item(conn, item, p["Alix"], TODAY)["bottles"][0]["level"] == 3
     cellar.restore(conn, first, p["Alix"])
     assert cellar.item(conn, item, p["Alix"], TODAY)["bottles"][0]["level"] is None
+    # Bouteille sortie : plus de niveau à régler ; « Bouteille terminée » la sort comme bue.
     cellar.open_bottle(conn, second, p["Alix"], TODAY)
     cellar.take_out(conn, second, p["Alix"], "drunk", TODAY)
+    assert code(lambda: cellar.set_level(conn, second, p["Alix"], 2)) == "status_invalid"
     found = cellar.item(conn, item, p["Alix"], TODAY)
     assert found["count"] == 1 and found["opened"] == 0 and found["tastings"] == []
     assert cellar.export(conn, p["Alix"], False)[0]["items"][0]["bottles"][0]["level"] is None
+
+
+def test_opened_without_level_becomes_three_quarters(tmp_path):
+    """Migration 0037 : une bouteille déjà entamée sans niveau passe à ¾."""
+    from app.db import connect, migrate
+    conn = connect(tmp_path / "m.sqlite3")
+    migrate(conn)
+    user = add_user(conn, "alix", "Alix")
+    hid = households.create(conn, user, "Chez nous")
+    item = cellar.create_item(conn, user, hid, {"type": "rum", "name": "Rhum d'essai"}, [{}, {}])
+    first, second = [b["id"] for b in cellar.item(conn, item, user, TODAY)["bottles"]]
+    conn.execute("UPDATE cellar_bottles SET status = 'opened', opened_on = '2026-01-01', level = NULL WHERE id = ?", (first,))
+    sql = (Path(__file__).resolve().parent.parent / "app" / "migrations" / "0037_opened_level.sql").read_text()
+    conn.executescript(sql)
+    levels = {b["id"]: b["level"] for b in cellar.item(conn, item, user, TODAY)["bottles"]}
+    assert levels == {first: 3, second: None}
 
 
 def test_tastings_are_personal(conn, home):
@@ -466,8 +492,7 @@ def test_restore_puts_back_as_it_was(conn, home):
     back = cellar.item(conn, item, p["Alix"], TODAY)["bottles"][0]
     assert (back["status"], back["slot_row"], back["slot_col"]) == ("cellar", 1, 2)
     # Entamée avec son niveau : elle revient entamée.
-    cellar.open_bottle(conn, second, p["Alix"], TODAY)
-    cellar.set_level(conn, second, p["Alix"], 1)
+    cellar.set_level(conn, second, p["Alix"], 1, TODAY)
     cellar.take_out(conn, second, p["Alix"], "drunk", TODAY)
     # Sa case a été reprise entre-temps : elle revient sans case.
     cellar.add_bottles(conn, item, p["Alix"], [{"place_id": place, "slot_row": 2, "slot_col": 2}])

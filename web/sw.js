@@ -80,6 +80,7 @@ const SHELL = [
   "/js/changelog.js",
   "/js/app.js",
   "/js/auth-ui.js",
+  "/js/cellar-level.js",
   "/js/cellar-ui.js",
   "/js/components.js",
   "/js/dom.js",

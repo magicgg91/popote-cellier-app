@@ -271,7 +271,7 @@ def open_bottle(bottle_id: int, day: str | None = DAY, user_id: int = Depends(cu
 
 @router.put("/bottles/{bottle_id}/level")
 def set_level(bottle_id: int, body: LevelIn, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
-    item_id = _run(lambda: cellar.set_level(conn, bottle_id, user_id, body.level))
+    item_id = _run(lambda: cellar.set_level(conn, bottle_id, user_id, body.level, _day(day)))
     return _item(conn, item_id, user_id, day)
 
 

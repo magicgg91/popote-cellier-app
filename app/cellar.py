@@ -19,7 +19,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from contextlib import contextmanager
-from datetime import date
+from datetime import date, datetime, timezone
 
 from . import households, photos
 from .units import fold
@@ -555,6 +555,14 @@ def _places(conn: sqlite3.Connection, household_id: int, access: dict | None = N
     ]
 
 
+def _gauge(present: list) -> dict | None:
+    opened = sorted((b for b in present if b["status"] == "opened"), key=lambda b: (b["opened_on"] or "", b["id"]))
+    if opened:
+        return {"bottle_id": opened[0]["id"], "level": opened[0]["level"] or OPENED_LEVEL, "opened": True}
+    full = sorted(b["id"] for b in present)
+    return {"bottle_id": full[0], "level": FULL, "opened": False} if full else None
+
+
 def _summary(row, bottles: list, access: dict, today: date, alert_months: int, ratings: dict) -> dict:
     details = json.loads(row["details"])
     visible = [b for b in bottles if _place_allowed(access, b["place_id"])]
@@ -583,6 +591,8 @@ def _summary(row, bottles: list, access: dict, today: date, alert_months: int, r
         "opened": sum(b["status"] == "opened" for b in present),
         # Bouteilles entamées : date d'ouverture et niveau, pour la liste.
         "open_bottles": [{"opened_on": b["opened_on"], "level": b["level"]} for b in present if b["status"] == "opened"],
+        # Bouteille dont la liste montre le niveau : l'entamée la plus ancienne, sinon la prochaine pleine.
+        "gauge": _gauge(present),
         "out": len(visible) - len(present),
         "places": sorted({b["place_id"] for b in present if b["place_id"] is not None}),
         "window": _now_status(details, today, alert_months) if present else None,
@@ -1133,26 +1143,40 @@ def swap_bottles(conn: sqlite3.Connection, first_id: int, second_id: int, user_i
         )
 
 
-def open_bottle(conn: sqlite3.Connection, bottle_id: int, user_id: int, day: date) -> int:
-    """Bouteille entamée (un spiritueux, un vin gardé ouvert) : elle reste à sa place."""
+OPENED_LEVEL = 3  # Niveau d'une bouteille entamée sans niveau dit : ¾.
+FULL = 4
+
+
+def open_bottle(conn: sqlite3.Connection, bottle_id: int, user_id: int, day: date, level: int = OPENED_LEVEL) -> int:
+    """Bouteille entamée (un spiritueux, un vin gardé ouvert) : elle reste à sa place, à ¾ si
+    le niveau n'est pas dit."""
     bottle, _ = _bottle_access(conn, bottle_id, user_id)
     if bottle["status"] != "cellar":
         raise CellarError("status_invalid", 409)
+    if isinstance(level, bool) or level not in LEVELS:
+        raise CellarError("level_invalid")
     with transaction(conn):
-        conn.execute("UPDATE cellar_bottles SET status = 'opened', opened_on = ? WHERE id = ?", (day.isoformat(), bottle_id))
+        conn.execute("UPDATE cellar_bottles SET status = 'opened', opened_on = ?, level = ? WHERE id = ?", (day.isoformat(), level, bottle_id))
         _touch(conn, bottle["item_id"])
     return bottle["item_id"]
 
 
-def set_level(conn: sqlite3.Connection, bottle_id: int, user_id: int, level) -> int:
-    """Niveau d'une bouteille entamée, par quarts ; None l'efface."""
+def set_level(conn: sqlite3.Connection, bottle_id: int, user_id: int, level, day: date | None = None) -> int:
+    """Niveau d'une bouteille en cave, par quarts. Sous « pleine », une bouteille fermée est
+    entamée ce jour-là ; « pleine » referme une bouteille entamée (l'entame est annulée)."""
     bottle, _ = _bottle_access(conn, bottle_id, user_id)
-    if bottle["status"] != "opened":
+    if bottle["status"] not in IN_CELLAR:
         raise CellarError("status_invalid", 409)
-    if level is not None and (isinstance(level, bool) or level not in LEVELS):
+    if isinstance(level, bool) or level not in LEVELS:
         raise CellarError("level_invalid")
     with transaction(conn):
-        conn.execute("UPDATE cellar_bottles SET level = ? WHERE id = ?", (level, bottle_id))
+        if level == FULL:
+            conn.execute("UPDATE cellar_bottles SET status = 'cellar', opened_on = NULL, level = NULL WHERE id = ?", (bottle_id,))
+        elif bottle["status"] == "cellar":
+            opened_on = (day or datetime.now(timezone.utc).date()).isoformat()
+            conn.execute("UPDATE cellar_bottles SET status = 'opened', opened_on = ?, level = ? WHERE id = ?", (opened_on, level, bottle_id))
+        else:
+            conn.execute("UPDATE cellar_bottles SET level = ? WHERE id = ?", (level, bottle_id))
         _touch(conn, bottle["item_id"])
     return bottle["item_id"]
 

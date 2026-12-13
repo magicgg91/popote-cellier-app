@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "version": 78,
+      "date": "2026-12-13",
+      "items": [
+        { "kind": "new", "fr": "Cave : touchez la jauge d'une bouteille, dans la liste, les vignettes, la table ou la fiche, pour régler son niveau (pleine, ¾, ½, ¼).", "en": "Cellar: tap a bottle's gauge, in the list, tiles, table or entry, to set its level (full, ¾, ½, ¼)." },
+        { "kind": "better", "fr": "Cave : plus de bouton « Entamer » : une bouteille passe entamée dès que son niveau baisse, et se referme à « Pleine ». Une bouteille déjà entamée sans niveau passe à ¾.", "en": "Cellar: no more “Open” button: a bottle becomes opened as soon as its level goes down, and closes again at “Full”. A bottle already opened with no level is set to ¾." }
+      ]
+    },
+    {
       "version": 77,
       "date": "2026-12-13",
       "items": [

@@ -60,7 +60,12 @@ def test_cellar_flow(logged_client):
     assert next(b for b in level["bottles"] if b["id"] == second)["level"] == 3
     assert next(b for b in c.get(f"/api/cellar/places/{place}").json()["bottles"] if b["id"] == second)["level"] == 3
     assert c.put(f"/api/cellar/bottles/{second}/level", json={"level": 7}).json()["detail"]["code"] == "level_invalid"
-    assert c.put(f"/api/cellar/bottles/{first}/level", json={"level": 3}).status_code == 409
+    # Sur une bouteille fermée, un niveau l'entame ; « pleine » la referme.
+    direct = c.put(f"/api/cellar/bottles/{first}/level", params={"day": "2026-11-02"}, json={"level": 2}).json()
+    assert next((b["status"], b["opened_on"]) for b in direct["bottles"] if b["id"] == first) == ("opened", "2026-11-02")
+    full = c.put(f"/api/cellar/bottles/{first}/level", json={"level": 4}).json()
+    assert next((b["status"], b["level"]) for b in full["bottles"] if b["id"] == first) == ("cellar", None)
+    assert c.put(f"/api/cellar/bottles/{first}/level", json={"level": None}).status_code == 422
     c.post(f"/api/cellar/bottles/{second}/restore")
     edited = c.put(f"/api/cellar/items/{item['id']}", json={"name": "Clos des Essais", "producer": "Domaine Inventé", "vintage": 2020, "details": {"color": "red"}}).json()
     assert edited["vintage"] == 2020 and "name" in edited["provenance"]

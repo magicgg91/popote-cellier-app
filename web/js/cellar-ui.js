@@ -94,9 +94,33 @@ export function levelGauge(level, { label = true } = {}) {
   );
 }
 
-// Première bouteille entamée d'une fiche (la plus ancienne) : sa date et son niveau.
-function firstOpen(item) {
-  return [...(item.open_bottles ?? [])].sort((a, b) => String(a.opened_on).localeCompare(String(b.opened_on)))[0] ?? null;
+// Niveau montré dans la liste (l'entamée la plus ancienne, sinon la prochaine pleine) :
+// toujours pour un spiritueux, pour un vin seulement une fois entamé.
+export function listGauge(item) {
+  const gauge = item.count > 0 ? item.gauge : null;
+  if (!gauge || (item.type === "wine" && !gauge.opened)) return null;
+  return gauge;
+}
+
+// La jauge, ou, avec onGauge, un bouton qui ouvre le choix du niveau sans ouvrir la fiche.
+function gaugeOf(item, onGauge) {
+  const gauge = listGauge(item);
+  if (!gauge) return null;
+  const visual = levelGauge(gauge.level, { label: false });
+  if (!onGauge) return visual;
+  return h("button", {
+    type: "button", class: "gauge-btn", "data-focus-key": `gauge:${item.id}`,
+    "aria-label": t("cellar.level.change", { name: itemTitle(item), level: levelText(gauge.level) }),
+    onClick: () => onGauge(item, gauge),
+  }, visual);
+}
+
+// Lien vers la fiche. Avec un bouton de niveau à l'intérieur, la ligne devient un bloc dont le
+// lien couvre toute la surface (un bouton ne peut pas être dans un lien).
+function itemLink(item, attrs, children, clickable) {
+  const href = `#/cave/${item.id}`;
+  if (!clickable) return h("a", { ...attrs, href }, children);
+  return h("div", { ...attrs, class: `${attrs.class} has-stretch` }, h("a", { class: "stretch-link", href, "aria-label": itemTitle(item) }), children);
 }
 
 export function countText(item) {
@@ -195,7 +219,7 @@ export function sortItems(items, key, dir, places = new Map()) {
 }
 
 // keys : colonnes choisies pour ce type ; sort : { key, dir } ; places : Map id → emplacement.
-export function itemTable(items, { keys, sort = null, places = new Map(), id = "", onSort, onSettings }) {
+export function itemTable(items, { keys, sort = null, places = new Map(), id = "", onSort, onSettings, onGauge = null }) {
   const cols = keys.map((key) => TABLE_COLUMNS.find((c) => c.key === key)).filter(Boolean);
   const style = `grid-template-columns: ${["36px", "minmax(160px, 2.2fr)", ...cols.map((c) => c.width), "120px"].join(" ")}`;
   const withVintage = keys.includes("vintage");
@@ -220,17 +244,17 @@ export function itemTable(items, { keys, sort = null, places = new Map(), id = "
       h("button", { type: "button", class: "cellar-table__gear", "aria-label": t("cellar.col.settings"), onClick: onSettings }, icon("gear"))));
   const shown = sort ? sortItems(items, sort.key, sort.dir, places) : items;
   return h("div", { class: "cellar-table" }, head, shown.map((item) => {
-    const open = firstOpen(item);
     const title = withVintage ? item.name : itemTitle(item);
-    return h("a", { class: "cellar-table__row", href: `#/cave/${item.id}`, style },
+    const gauge = gaugeOf(item, onGauge);
+    return itemLink(item, { class: "cellar-table__row", style }, [
       itemThumb(item, "cellar-thumb", "cellar-thumb--sm"),
       h("span", { class: "cellar-table__c cellar-table__c--name" }, item.type === "wine" && item.color && itemDot(item), h("span", { class: "cellar-table__title", title }, title)),
       ...cols.map((c) => {
         const value = c.value(item, places);
         return h("span", { class: `cellar-table__c muted${c.end ? " cellar-table__c--end" : ""}`, title: typeof value === "string" && value ? value : null }, value);
       }),
-      h("span", { class: "cellar-table__c cellar-table__c--count" }, item.count > 0 && open?.level && levelGauge(open.level, { label: false }), countBadge(item, "cellar-count")),
-    );
+      h("span", { class: "cellar-table__c cellar-table__c--count" }, gauge, countBadge(item, "cellar-count")),
+    ], Boolean(onGauge && gauge));
   }));
 }
 
@@ -242,37 +266,35 @@ function countBadge(item, className) {
 
 // Une ligne de fiche : liste de la cave, recherche globale, « À racheter ».
 // Avec onClick, la ligne est un bouton (choisir une bouteille à déplacer dans un casier).
-export function itemRow(item, { where = null, showType = false, slots = null, onClick = null, pressed = false } = {}) {
-  const open = firstOpen(item);
-  return h(
-    onClick ? "button" : "a",
-    onClick
-      ? { type: "button", class: `row row--link row--button cellar-row${pressed ? " row--selected" : ""}`, "aria-pressed": String(pressed), onClick }
-      : { class: "row row--link cellar-row", href: `#/cave/${item.id}` },
+export function itemRow(item, { where = null, showType = false, slots = null, onClick = null, pressed = false, onGauge = null } = {}) {
+  const content = [
     itemThumb(item, "cellar-thumb"),
     h("span", { class: "row__main row__main--col cellar-row__main" },
       h("span", { class: "row__title cellar-row__title" }, itemTitle(item)),
       itemMeta(item, { where, showType, slots }),
       itemState(item)),
-    h("span", { class: "cellar-row__end" }, countBadge(item, "cellar-count"), item.count > 0 && open?.level && levelGauge(open.level, { label: false })),
-  );
+  ];
+  if (onClick) {
+    return h("button", { type: "button", class: `row row--link row--button cellar-row${pressed ? " row--selected" : ""}`, "aria-pressed": String(pressed), onClick },
+      content, h("span", { class: "cellar-row__end" }, countBadge(item, "cellar-count"), gaugeOf(item, null)));
+  }
+  const gauge = gaugeOf(item, onGauge);
+  return itemLink(item, { class: "row row--link cellar-row" }, [...content, h("span", { class: "cellar-row__end" }, countBadge(item, "cellar-count"), gauge)], Boolean(onGauge && gauge));
 }
 
 // Une vignette : photo en grand, nombre de bouteilles et niveau par-dessus.
-export function itemTile(item, { showType = false, slots = null } = {}) {
-  const open = firstOpen(item);
-  return h(
-    "a",
-    { class: "cellar-tile", href: `#/cave/${item.id}` },
+export function itemTile(item, { showType = false, slots = null, onGauge = null } = {}) {
+  const gauge = gaugeOf(item, onGauge);
+  return itemLink(item, { class: "cellar-tile" }, [
     h("span", { class: "cellar-tile__img" },
       itemThumb(item, "cellar-tile__photo"),
       countBadge(item, "cellar-tile__count"),
       slotBadge(slots, "cellar-slot cellar-tile__slot"),
-      item.count > 0 && open?.level && h("span", { class: "cellar-tile__level" }, levelGauge(open.level, { label: false }))),
+      gauge && h("span", { class: "cellar-tile__level" }, gauge)),
     h("span", { class: "cellar-tile__name" }, itemTitle(item)),
     itemMeta(item, { showType }),
     itemState(item),
-  );
+  ], Boolean(onGauge && gauge));
 }
 
 // Provenance d'un champ : étiquette, base (Open Food Facts, GrapeMinds), ou déduit.
