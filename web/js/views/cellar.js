@@ -2,13 +2,14 @@
 // avis, dégustations), réglages de la personne.
 import {
   addCellarBottles, addCellarTasting, applyWine, createHousehold, deleteCellarBottle, deleteCellarItem, deleteCellarTasting, getCellar, getCellarItem,
-  getAiService, getCellarPlace, getCellarSettings, openCellarBottle, restoreCellarBottle, reviewCellarItem, saveCellarSettings, setCellarBottleLevel, setCellarRebuy, takeOutCellarBottle,
+  getAiService, getCellarPlace, getCellarSettings, restoreCellarBottle, reviewCellarItem, saveCellarSettings, setCellarBottleLevel, setCellarRebuy, takeOutCellarBottle,
   updateCellarBottle, updateCellarTasting,
 } from "../api.js";
 import {
   attempt, categoryText, itemDot, cellarErrorText, itemRow, itemTable, itemTile, TABLE_COLUMNS, itemTitle, levelGauge, levelText, number, fieldOriginPill, parseNumber, placeText, slotText, sourceLine,
   styleText, typeText, volumeText, windowBadge, windowYears,
 } from "../cellar-ui.js";
+import { levelChoices, listLevelSheet } from "../cellar-level.js";
 import { photoButton, pickerField, segmentedChoice } from "../components.js";
 import { wasQueued } from "../offline.js";
 import { h, icon, replaceChildren } from "../dom.js";
@@ -310,10 +311,13 @@ export async function cellarView({ query, profile, toast, rerender, onLeave }) {
     const dialog = sheet(t("cellar.col.title", { type: t(`cellar.group.${type}`) }), h("p", { class: "muted small col-picker__help" }, t("cellar.col.help")), boxes, reset);
     dialog.classList.add("col-picker");
   }
+  // Jauge touchée : le niveau se règle sur place, puis la liste se redessine.
+  const onGauge = canWrite ? (item, gauge) => listLevelSheet(item, gauge, { toast, onChanged: rerender }) : null;
   const listOf = (list, type) => {
-    if (state.view === "grid") return h("div", { class: "cellar-grid" }, list.map((item) => itemTile(item)));
-    if (!DESKTOP.matches) return h("div", { class: "group cellar-list" }, list.map((item) => itemRow(item)));
+    if (state.view === "grid") return h("div", { class: "cellar-grid" }, list.map((item) => itemTile(item, { onGauge })));
+    if (!DESKTOP.matches) return h("div", { class: "group cellar-list" }, list.map((item) => itemRow(item, { onGauge })));
     return itemTable(list, {
+      onGauge,
       keys: columns[type] ?? [],
       sort: sorts[type] ?? null,
       places: placeMap,
@@ -723,28 +727,14 @@ export async function cellarItemView({ params, query, profile, toast }) {
     );
   }
 
-  // Niveau par quarts : un choix enregistré tout de suite ; onPicked (fermer la feuille)
-  // suit un choix enregistré, ou le niveau actuel touché de nouveau.
+  // Niveau par quarts, enregistré tout de suite : le régler entame la bouteille, « Pleine » la
+  // referme. Une entamée sans niveau connu compte pour ¾.
+  const bottleLevel = (bottle) => (bottle.status === "opened" ? bottle.level ?? 3 : 4);
   function levelPicker(bottle, { onPicked = null } = {}) {
-    let current = bottle.level;
-    const buttons = [4, 3, 2, 1].map((level) =>
-      h("button", {
-        type: "button", role: "radio", "aria-checked": String(level === current), "data-level": String(level),
-        onClick: async () => {
-          if (level === current) {
-            onPicked?.();
-            return;
-          }
-          if (await act(() => setCellarBottleLevel(bottle.id, level, todayIso()), t("cellar.level.saved"))) {
-            current = level;
-            buttons.forEach((button) => button.setAttribute("aria-checked", String(Number(button.dataset.level) === current)));
-            onPicked?.();
-          }
-        },
-      }, levelGauge(level, { label: false }), h("span", {}, levelText(level))));
-    return h("div", { class: "stack stack--sm" },
-      h("p", { class: "label", id: "level-label" }, t("cellar.level.title")),
-      h("div", { class: "level-pick", role: "radiogroup", "aria-labelledby": "level-label" }, buttons));
+    return levelChoices(bottleLevel(bottle), {
+      save: (level) => act(() => setCellarBottleLevel(bottle.id, level, todayIso()), t("cellar.level.saved")),
+      onPicked,
+    });
   }
 
   // Achat ou cadeau d'une bouteille en cave ; au choix, pour toutes les bouteilles de ce vin.
@@ -789,7 +779,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
       where,
       extra && h("p", { class: "muted small" }, extra),
       opened && h("p", { class: "notice", role: "status" }, t("cellar.bottle.opened.since", { date: dayText(bottle.opened_on) })),
-      opened && levelPicker(bottle),
+      levelPicker(bottle),
       h(
         "div",
         { class: "stack stack--sm" },
@@ -797,9 +787,6 @@ export async function cellarItemView({ params, query, profile, toast }) {
           dialog.close();
           outSheet(bottle, { finished: opened });
         } }, t(opened ? "cellar.finished.action" : "cellar.out.action")),
-        bottle.status === "cellar" && h("button", { type: "button", class: "btn btn--secondary btn--block", onClick: async () => {
-          if (await act(() => openCellarBottle(bottle.id, todayIso()), t("cellar.opened.done"))) dialog.close();
-        } }, t("cellar.open.action")),
         h("button", { type: "button", class: "btn btn--secondary btn--block", onClick: () => {
           dialog.close();
           moveSheet(bottle);
@@ -808,9 +795,6 @@ export async function cellarItemView({ params, query, profile, toast }) {
           dialog.close();
           purchaseSheet(bottle);
         } }, t("cellar.purchase.title")),
-        opened && h("button", { type: "button", class: "btn btn--ghost btn--block", onClick: async () => {
-          if (await act(() => restoreCellarBottle(bottle.id, todayIso()), t("cellar.closed.done"))) dialog.close();
-        } }, t("cellar.open.undo")),
         h("button", { type: "button", class: "btn btn--ghost btn--danger-text btn--block", onClick: async () => {
           const ok = await confirmAction({ title: t("cellar.bottle.delete.title"), text: t("cellar.bottle.delete.text"), confirm: t("cellar.bottle.delete"), danger: true });
           if (ok && (await act(() => deleteCellarBottle(bottle.id, todayIso()), t("cellar.bottle.deleted")))) dialog.close();
@@ -1019,7 +1003,8 @@ export async function cellarItemView({ params, query, profile, toast }) {
         h("span", { class: "row__main row__main--col" },
           h("span", { class: "row__title" }, where),
           h("span", { class: "muted small" }, [opened && (bottle.opened_on ? t("cellar.opened.on", { date: shortDay(bottle.opened_on) }) : t("cellar.bottle.opened")), extra].filter(Boolean).join(" · "))),
-        opened && bottle.level && levelGauge(bottle.level),
+        // Jauge d'un spiritueux toujours, d'un vin une fois entamé (comme dans la liste).
+        (opened || item.type !== "wine") && levelGauge(bottleLevel(bottle)),
       ];
       return canWrite
         ? h("button", { type: "button", class: "row row--link row--button", "aria-label": t("cellar.bottle.actions", { where }), onClick: () => bottleSheet(bottle) }, content, icon("more", "muted"))
@@ -1161,11 +1146,11 @@ export async function cellarItemView({ params, query, profile, toast }) {
     });
   }
 
-  // Niveau d'une bouteille entamée, d'un geste depuis le haut de la fiche.
+  // Niveau de la bouteille en cours (l'entamée, sinon une pleine), d'un geste depuis le haut de la fiche.
   function levelSheet(bottle) {
     const dialog = sheet(
       t("cellar.level.sheet", { name: itemTitle(item) }),
-      bottle.opened_on && h("p", { class: "notice", role: "status" }, t("cellar.bottle.opened.since", { date: dayText(bottle.opened_on) })),
+      bottle.status === "opened" && bottle.opened_on && h("p", { class: "notice", role: "status" }, t("cellar.bottle.opened.since", { date: dayText(bottle.opened_on) })),
       levelPicker(bottle, { onPicked: () => dialog.close() }),
       h("button", { type: "button", class: "btn btn--primary btn--block", onClick: () => {
         dialog.close();
@@ -1178,11 +1163,12 @@ export async function cellarItemView({ params, query, profile, toast }) {
   // « − | + » (ligne 2) ; à droite, sur les deux lignes, la jauge de l'entamée.
   function itemMeta(canWrite) {
     const n = presentBottles().length;
-    const opened = openedBottle();
-    const gaugeLabel = opened && t("cellar.qty.level.label", { level: opened.level ? levelText(opened.level) : t("cellar.bottle.opened") });
-    const gauge = opened && (canWrite
-      ? h("button", { type: "button", class: "qty-gauge", "aria-label": gaugeLabel, onClick: () => levelSheet(opened) }, levelGauge(opened.level ?? 4, { label: false }))
-      : h("span", { class: "qty-gauge", role: "img", "aria-label": gaugeLabel }, levelGauge(opened.level ?? 4, { label: false })));
+    const current = openedBottle() ?? presentBottles()[0];
+    const level = current && bottleLevel(current);
+    const gaugeLabel = current && t("cellar.qty.level.label", { level: levelText(level) });
+    const gauge = current && (canWrite
+      ? h("button", { type: "button", class: "qty-gauge", "aria-label": gaugeLabel, onClick: () => levelSheet(current) }, levelGauge(level, { label: false }))
+      : h("span", { class: "qty-gauge", role: "img", "aria-label": gaugeLabel }, levelGauge(level, { label: false })));
     return h(
       "div",
       { class: "item-meta" },
@@ -1348,6 +1334,12 @@ export async function cellarItemView({ params, query, profile, toast }) {
 
   draw();
   if (query.get("ajout") === "1" && item.household.access === "write") setTimeout(addBottlesSheet, 0);
+  // Venue de la jauge d'une liste (« Bouteille terminée ») : la sortie de cette bouteille.
+  const finishing = item.bottles.find((b) => b.id === Number(query.get("fin")) && ["cellar", "opened"].includes(b.status));
+  if (finishing && item.household.access === "write") {
+    history.replaceState(null, "", `#/cave/${item.id}`);
+    setTimeout(() => outSheet(finishing, { finished: true }), 0);
+  }
   return [
     h(
       "header",

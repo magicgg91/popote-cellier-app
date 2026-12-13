@@ -307,7 +307,7 @@ export async function recipeDeductView({ params, query, toast }) {
   const seen = new Set();
   const bottles = data.cellar?.access !== "write" ? [] : data.items
     .filter((item) => item.status === "cellar" && item.cellar?.bottle && !seen.has(item.cellar.bottle.id) && seen.add(item.cellar.bottle.id))
-    .map((item) => ({ item, bottle: item.cellar.bottle, action: item.cellar.action ?? "none", level: String(item.cellar.bottle.level ?? 4) }));
+    .map((item) => ({ item, bottle: item.cellar.bottle, action: item.cellar.action ?? "none", level: String(Math.min(item.cellar.bottle.level ?? 3, 3)) }));
   const title = bottles.length ? t("recipe.cellar.after.title") : t("stock.deduct.title");
   if (!canWrite && !bottles.length) return [head(back, data.recipe.title, title), h("p", { class: "notice" }, t("stock.error.read_only"))];
 
@@ -472,7 +472,7 @@ export async function recipeDeductView({ params, query, toast }) {
         h("p", { class: "muted small", id: `cellar-level-${index}` }, opened && bottle.level
           ? t("recipe.cellar.after.level_now", { level: levelText(bottle.level) })
           : t("recipe.cellar.after.level_new")),
-        segmentedChoice(levelLabel, ["1", "2", "3", "4"].map((level) => ({ id: level, content: levelText(Number(level)) })), model.level, (level) => {
+        segmentedChoice(levelLabel, ["1", "2", "3"].map((level) => ({ id: level, content: levelText(Number(level)) })), model.level, (level) => {
           model.level = level;
           drawCellar();
           cellarList.querySelector(`[data-focus-key="${CSS.escape(`${levelLabel}:${level}`)}"]`)?.focus();
@@ -485,7 +485,7 @@ export async function recipeDeductView({ params, query, toast }) {
     }));
   }
 
-  // Après le stock : l'action de chaque bouteille, dans l'ordre. Ouvrir puis Niveau pour une fermée.
+  // Après le stock : l'action de chaque bouteille, dans l'ordre. Un niveau entame une bouteille fermée.
   async function applyCellar() {
     const day = todayIso();
     let done = 0;
@@ -493,10 +493,8 @@ export async function recipeDeductView({ params, query, toast }) {
       const { bottle } = model;
       if (model.action === "open") await openCellarBottle(bottle.id, day);
       else if (model.action === "out") await takeOutCellarBottle(bottle.id, { status: "drunk" }, day);
-      else if (model.action === "level") {
-        if (bottle.status !== "opened") await openCellarBottle(bottle.id, day);
-        await setCellarBottleLevel(bottle.id, Number(model.level), day);
-      } else continue;
+      else if (model.action === "level") await setCellarBottleLevel(bottle.id, Number(model.level), day);
+      else continue;
       done += 1;
     }
     return done;

@@ -8,7 +8,7 @@ An **entry** describes a wine of a given vintage, or a spirit (name, estate or b
 
 ![The cellar list](images/cave.webp)
 
-Entries are grouped by type (wines, whiskies, rums…). Each row shows the bottle's photo (or a drawn bottle if there is none), the name and vintage, a short line (the country, then the estate, brand or distillery; for a wine, after a dot of its colour), the number of bottles in the cellar (“2 btl”), with an opened bottle's gauge next to it, and, below, a spirit's ABV, or a wine's region and its drinking window:
+Entries are grouped by type (wines, whiskies, rums…). Each row shows the bottle's photo (or a drawn bottle if there is none), the name and vintage, a short line (the country, then the estate, brand or distillery; for a wine, after a dot of its colour), the number of bottles in the cellar (“2 btl”), with its level gauge next to it (always for a spirit, for a wine once opened), and, below, a spirit's ABV, or a wine's region and its drinking window:
 
 - **Too early**: before the “Drink from” year;
 - **Ready**: within its drinking window;
@@ -60,7 +60,7 @@ At the bottom of the draft, choose the number of bottles, their place, size and 
 
 ![A wine entry](images/cave-fiche.webp)
 
-At the top, the photo (tap it to see it full size, here as in the form), the name, the type, the **household rating** in stars, with the number of reviews when there are several (tap it, or “Rate” if there is none yet, to open the Review tab), then the **number of bottles** in the cellar (“2 btl”), with − and + right next to it; on the right, across these two lines, the gauge of an opened bottle. The estate, category and country are in the details. In the header, the paper plane shares it through a public link (see [Share a recipe or a bottle](partage.md)), the bookmark marks the wine “To buy again” (see below) and the pencil edits the entry.
+At the top, the photo (tap it to see it full size, here as in the form), the name, the type, the **household rating** in stars, with the number of reviews when there are several (tap it, or “Rate” if there is none yet, to open the Review tab), then the **number of bottles** in the cellar (“2 btl”), with − and + right next to it; on the right, across these two lines, the level gauge of the current bottle. The estate, category and country are in the details. In the header, the paper plane shares it through a public link (see [Share a recipe or a bottle](partage.md)), the bookmark marks the wine “To buy again” (see below) and the pencil edits the entry.
 
 Below, the **Details** card shows all the fields of the entry, in boxes on two columns; each imported field keeps its source. Then tabs:
 
@@ -87,10 +87,9 @@ The message that appears offers **Undo** for a few seconds: the bottle taken out
 
 With the Recipes module, the **Recipes** tab of a wine shows the dishes that use it, then the family's recipes that go with it, based on its pairings or, failing that, its colour (see [Recipes](recettes.md)). That of a spirit shows the cocktails that use it (see [The cellar in recipes](recettes-et-stock.md)).
 
-In **Storage**, tap ⋮ next to a bottle:
+In **Storage**, tap ⋮ next to a bottle: the sheet first shows its **level** (see below), then:
 
 - **Take out**: drunk, given away or broken. For a bottle drunk, you can log the tasting right away (rating, comment, with whom, date).
-- **Open**: for a bottle opened but not finished (a whisky, a sweet wine); it stays in the cellar, marked “Opened” (see below).
 - **Move**: to another place; for a rack, you then choose the slot.
 - **Bought or gift**: changes the origin of a bottle already in the cellar, bought or a gift, with its price, date and place of purchase, or who gave it. “Apply to the n bottles of this wine” (ticked to start with) does the same for all the bottles of this entry in the cellar.
 - **Remove**: only for a mistake. A bottle drunk or given away is better taken out, to keep its history.
@@ -125,14 +124,15 @@ The form for a spirit adapts to its type:
 
 The description and reference notes (nose, palate, finish) are the producer's or a merchant's; your own opinion goes in “My review”. On the entry, the ticked boxes show as badges under the name.
 
-### An opened bottle
+### A bottle's level
 
-![The level of an opened bottle](images/spiritueux-niveau.webp)
+![A bottle's level](images/spiritueux-niveau.webp)
 
-Tap the gauge, on the right at the top of the entry, or the bottle in “Storage”: the sheet shows when it was opened and its **level**, in quarters (full, ¾, ½, ¼). Tap a level: it is saved and the sheet closes. The gauge also shows in the list and in the racks.
+A bottle starts full. Tap its gauge to choose its **level**, in quarters (full, ¾, ½, ¼): it is saved and the sheet closes. The gauge can be tapped wherever it shows: in the cellar's list, tiles and table, in a place, on the right at the top of the entry, or on the bottle in “Storage”. In the list, the gauge is the opened bottle's (the oldest one), otherwise a full bottle's; a wine only shows one once opened, on its entry it is always there.
 
-- **Bottle finished**: it leaves the cellar, as drunk; logging the tasting is optional.
-- **Not opened after all** (from the bottle in “Storage”): it becomes a closed bottle again.
+Nothing to open by hand: a level below “Full” marks the bottle **opened** (with today's date); setting it back to “Full” closes it again. An opened bottle with no known level counts as ¾.
+
+- **Bottle finished**: it leaves the cellar, as drunk; logging the tasting is optional. From a list, this button opens the entry on that step.
 
 ## Completing a wine with GrapeMinds
 

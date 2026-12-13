@@ -1233,6 +1233,15 @@ h3.guide__title { font-size: var(--text-item); }
 .cellar-tile__level { position: absolute; bottom: 6px; right: 6px; padding: 2px 6px; border-radius: 8px; background: var(--color-surface); }
 .cellar-tile__level .level { font-size: 12px; }
 .cellar-tile__name { font-weight: 600; }
+/* Ligne, vignette ou rangée avec un bouton de niveau : le lien vers la fiche couvre la surface,
+   la jauge passe au-dessus et s'ouvre seule. */
+.has-stretch { position: relative; }
+.stretch-link { position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+.stretch-link:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+.gauge-btn { position: relative; z-index: 2; display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; margin: -9px -12px; padding: 0; border: 0; border-radius: 10px; background: none; font: inherit; color: inherit; cursor: pointer; }
+.gauge-btn:hover { background: var(--color-neutral-soft); }
+.gauge-btn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+.cellar-tile__level .gauge-btn { margin: -8px -10px; }
 .cellar-tile .cellar-meta { font-size: 13px; }
 @media (min-width: 640px) { .cellar-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; } }
 /* Ordinateur : la liste (page d'un emplacement) passe sur deux colonnes. */
@@ -1794,6 +1803,9 @@ a.stepper__btn[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
   .col-picker .check input { width: 20px; height: 20px; }
   .col-picker__reset { align-self: flex-start; min-height: 44px; margin-top: 4px; padding: 0 4px; font-size: 15px; }
   .cellar-table__c--count { display: flex; align-items: center; justify-content: flex-end; gap: 10px; text-align: right; }
+  /* La colonne collante passerait sur le lien : seul son bouton de niveau reste cliquable. */
+  .has-stretch .cellar-table__c--count { pointer-events: none; }
+  .has-stretch .cellar-table__c--count .gauge-btn { pointer-events: auto; }
   .cellar-thumb--sm { width: 36px; height: 48px; border-radius: 6px; }
   .cellar-thumb--sm .icon { width: 18px; height: 18px; }
 }

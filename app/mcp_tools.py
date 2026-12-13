@@ -380,10 +380,8 @@ def _level(args: dict) -> int | None:
 
 
 def bottle_opened(conn, ctx: Context, args: dict) -> dict:
-    bottle_id, level = _int(args, "bottle_id"), _level(args)
-    item_id = cellar.open_bottle(conn, bottle_id, ctx.user_id, ctx.today)
-    if level is not None:
-        cellar.set_level(conn, bottle_id, ctx.user_id, level)
+    bottle_id, level = _int(args, "bottle_id"), _level(args) or cellar.OPENED_LEVEL
+    item_id = cellar.open_bottle(conn, bottle_id, ctx.user_id, ctx.today, level)
     name = _bottle_name(conn, item_id)
     return {"item_id": item_id, "name": name, "status": "opened", "level": level, "_log": (name, "bottle", item_id)}
 
@@ -392,9 +390,9 @@ def bottle_level(conn, ctx: Context, args: dict) -> dict:
     bottle_id, level = _int(args, "bottle_id"), _level(args)
     if level is None:
         raise ToolError("« level » : 1 à 4 (quarts restants).")
-    item_id = cellar.set_level(conn, bottle_id, ctx.user_id, level)
+    item_id = cellar.set_level(conn, bottle_id, ctx.user_id, level, ctx.today)
     name = _bottle_name(conn, item_id)
-    return {"item_id": item_id, "name": name, "level": level, "_log": (f"{name} ({level}/4)", "bottle", item_id)}
+    return {"item_id": item_id, "name": name, "level": level, "status": "cellar" if level == cellar.FULL else "opened", "_log": (f"{name} ({level}/4)", "bottle", item_id)}
 
 
 def bottle_taken_out(conn, ctx: Context, args: dict) -> dict:
@@ -476,10 +474,8 @@ def add_cellar_item(conn, ctx: Context, args: dict) -> dict:
     item_id = cellar.create_item(conn, ctx.user_id, household_id, data, bottles, origin)
     if opened:
         first = conn.execute("SELECT id FROM cellar_bottles WHERE item_id = ? ORDER BY id LIMIT 1", (item_id,)).fetchone()["id"]
-        cellar.open_bottle(conn, first, ctx.user_id, ctx.today)
-        if level is not None:
-            cellar.set_level(conn, first, ctx.user_id, level)
-    result = {"item_id": item_id, "bottles_added": len(bottles), "opened": opened, "level": level}
+        cellar.open_bottle(conn, first, ctx.user_id, ctx.today, level or cellar.OPENED_LEVEL)
+    result = {"item_id": item_id, "bottles_added": len(bottles), "opened": opened, "level": (level or cellar.OPENED_LEVEL) if opened else None}
     if source:
         # La fiche est créée même si la source ne répond pas : la personne pourra la compléter plus tard.
         try:
@@ -747,10 +743,11 @@ TOOLS: list[Tool] = [
          _schema({"day": {"type": "string", "format": "date"}, "moment": {"type": "string", "enum": list(planning.MOMENTS)},
                   "recipe_id": ID, "label": {"type": "string", "maxLength": 200}, "servings": SERVINGS}, ("day", "moment")),
          plan_meal),
-    Tool("bottle_opened", "Entamer une bouteille", "Marque une bouteille comme entamée (elle reste à sa place), avec son niveau facultatif."
+    Tool("bottle_opened", "Entamer une bouteille", "Marque une bouteille comme entamée (elle reste à sa place), avec son niveau (¾ par défaut)."
          " bottle_id vient de read_bottle. Confirmez avec la personne avant d'écrire.",
          ("cellar",), True, _schema({"bottle_id": ID, "level": LEVEL}, ("bottle_id",)), bottle_opened),
-    Tool("bottle_level", "Niveau d'une bouteille entamée", "Change le niveau d'une bouteille déjà entamée (bottle_id vient de read_bottle)."
+    Tool("bottle_level", "Niveau d'une bouteille", "Règle le niveau d'une bouteille en cave (bottle_id vient de read_bottle) : sous « pleine », une bouteille"
+         " fermée est notée entamée aujourd'hui ; 4 (pleine) referme une bouteille entamée."
          " Confirmez avec la personne avant d'écrire.",
          ("cellar",), True, _schema({"bottle_id": ID, "level": LEVEL}, ("bottle_id", "level")), bottle_level),
     Tool("bottle_taken_out", "Sortir une bouteille",

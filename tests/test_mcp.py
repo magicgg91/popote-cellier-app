@@ -542,6 +542,9 @@ def test_spirit_from_whisky_fr(client, home, sources):
     bottle_id = item["bottles"][0]["id"]
     assert call(client, token, "bottle_level", bottle_id=bottle_id, level=1)["structuredContent"]["level"] == 1
     assert call(client, token, "bottle_level", bottle_id=bottle_id, level=5)["isError"]
+    # « Pleine » referme la bouteille ; un niveau plus bas l'entame de nouveau.
+    assert call(client, token, "bottle_level", bottle_id=bottle_id, level=4)["structuredContent"]["status"] == "cellar"
+    assert call(client, token, "bottle_level", bottle_id=bottle_id, level=3)["structuredContent"]["status"] == "opened"
     # Une adresse d'un autre site est refusée ; une page absente n'empêche pas la création.
     assert call(client, token, "enrich_bottle", item_id=item["id"], source_url="https://example.com/x.html")["isError"]
     missing = call(client, token, "add_cellar_item", type="rum", name="Rhum inventé", source_url="https://www.whisky.fr/absent.html")["structuredContent"]

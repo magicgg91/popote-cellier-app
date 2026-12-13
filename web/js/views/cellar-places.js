@@ -5,6 +5,7 @@ import {
   addCellarPlace, deleteCellarPlace, getCellar, getCellarItem, getCellarPlace, getCellarPlaces, swapCellarBottles, updateCellarBottle, updateCellarPlace,
 } from "../api.js";
 import { attempt, cellarErrorText, itemRow, itemTile, itemTitle, levelText, slotText } from "../cellar-ui.js";
+import { listLevelSheet } from "../cellar-level.js";
 import { segmentedChoice } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
@@ -262,21 +263,31 @@ export async function cellarPlaceView({ params, query, toast }) {
       if (!item) {
         item = {
           id: b.item_id, type: b.type, subtype: b.subtype, name: b.name, vintage: b.vintage, producer: b.producer,
-          region: b.region, color: b.color, photo_id: b.photo_id, window: b.window, count: 0, open_bottles: [], slots: [], bottle: b.id,
+          region: b.region, color: b.color, photo_id: b.photo_id, window: b.window, count: 0, open_bottles: [], slots: [], ids: [], bottle: b.id,
         };
         byItem.set(b.item_id, item);
       }
       item.count += 1;
-      if (b.status === "opened") item.open_bottles.push({ opened_on: b.opened_on, level: b.level });
+      if (b.status === "opened") item.open_bottles.push({ id: b.id, opened_on: b.opened_on, level: b.level });
       if (b.slot_row != null) item.slots.push(slotText(b.slot_row, b.slot_col));
+      item.ids.push(b.id);
+    }
+    // Jauge de la ligne, comme la liste de la cave : l'entamée la plus ancienne, sinon une pleine.
+    for (const item of byItem.values()) {
+      const opened = [...item.open_bottles].sort((a, b) => String(a.opened_on).localeCompare(String(b.opened_on)))[0];
+      item.gauge = opened
+        ? { bottle_id: opened.id, level: opened.level ?? 3, opened: true }
+        : { bottle_id: Math.min(...item.ids), level: 4, opened: false };
     }
     return [...byItem.values()];
   }
 
+  const onGauge = (item, gauge) => listLevelSheet(item, gauge, { toast, onChanged: () => reload() });
+
   function listOf(items, { movable = false } = {}) {
-    if (view === "grid" && !movable) return h("div", { class: "cellar-grid" }, items.map((item) => itemTile(item, { showType: true, slots: item.slots })));
+    if (view === "grid" && !movable) return h("div", { class: "cellar-grid" }, items.map((item) => itemTile(item, { showType: true, slots: item.slots, onGauge: canMove() && onGauge })));
     return h("div", { class: "group cellar-list" }, items.map((item) => {
-      if (!movable) return itemRow(item, { slots: item.slots, showType: true });
+      if (!movable) return itemRow(item, { slots: item.slots, showType: true, onGauge: canMove() && onGauge });
       // Sans case, dans un casier : toucher la ligne choisit la bouteille à ranger.
       return itemRow(item, { showType: true, pressed: item.bottle === selected, onClick: () => {
         selected = item.bottle === selected ? null : item.bottle;

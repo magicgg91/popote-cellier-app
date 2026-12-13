@@ -71,8 +71,7 @@ def home(tmp_path):
         "bu": bottle_item({"type": "rum", "name": "Ambré bu"}, []),
     }
     whisky_bottle = bottles_of(ids["whisky"])[0]
-    cellar.open_bottle(conn, whisky_bottle, alix, TODAY)
-    cellar.set_level(conn, whisky_bottle, alix, 1)
+    cellar.set_level(conn, whisky_bottle, alix, 1, TODAY)
     moulin_bottle = bottles_of(ids["moulin"])[0]
     cellar.open_bottle(conn, moulin_bottle, alix, TODAY)
     product = lambda name, unit="", lots=(): stock.create_product(conn, alix, hid, {"name": name, "unit": unit}, list(lots))
