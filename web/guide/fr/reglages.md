@@ -8,8 +8,11 @@ Les réglages s'ouvrent sur la carte de votre compte, puis deux groupes : **Gén
 
 La carte en haut des réglages ouvre **Mon compte**. Tout ce qui s'y trouve ne concerne que vous.
 
-- **Mot de passe** : le changer ferme vos sessions ouvertes sur les autres appareils. Si le serveur a un fournisseur d'identité, cette page dit aussi si votre compte y est relié : il s'y relie à votre première connexion avec lui, avec le même identifiant.
-- **Double authentification** (facultative) : le badge dit si elle est activée. En plus du mot de passe, un code à 6 chiffres donné par une application d'authentification (Aegis, 2FAS, Google Authenticator, Bitwarden…). Scannez le QR code, saisissez un code pour vérifier, puis gardez précieusement les **codes de secours** : ils ne s'affichent qu'une fois, et chacun remplace une fois le code du téléphone.
+- **Sécurité** :
+  - **Mot de passe** : le changer ferme vos sessions ouvertes sur les autres appareils.
+  - **Sessions** : le nombre de sessions ouvertes (vos appareils) et « Se déconnecter des autres appareils ». Une session non utilisée pendant 7 jours se ferme d'elle-même.
+  - **Fournisseur d'identité** (si le serveur en a un) : la page dit si votre compte y est relié. Rien n'est relié d'office : pour le relier, redonnez votre mot de passe et touchez « Relier à … » ; vous passez par le fournisseur, puis revenez à Popote. Vous pourrez ensuite vous connecter avec lui.
+- **Double authentification** (facultative) : le badge dit si elle est activée. En plus du mot de passe, un code à 6 chiffres donné par une application d'authentification (Aegis, 2FAS, Google Authenticator, Bitwarden…). Pour l'activer, redonnez votre mot de passe, scannez le QR code, saisissez un code pour vérifier, puis gardez précieusement les **codes de secours** : ils ne s'affichent qu'une fois, et chacun remplace une fois le code du téléphone.
 - **Apparence** : la ligne dit le thème et la couleur en cours ; touchez-la pour ouvrir sa page. Le thème : clair, sombre, ou auto, qui suit le téléphone. La couleur d'accent (terracotta, olive, bleu, prune, sapin ou graphite) teinte toute l'application. Ces choix ne valent que pour vous, sur tous vos appareils.
 - **Langue** : français ou anglais. « Automatique » suit la langue du navigateur. Ce guide suit le même choix.
 - **Connexions** : les services reliés à Popote, un bloc par service. Fermé, un bloc dit en une ligne où en est le service (connecté, clé enregistrée, requêtes restantes…) ; touchez-le pour l'ouvrir.
@@ -20,7 +23,8 @@ La carte en haut des réglages ouvre **Mon compte**. Tout ce qui s'y trouve ne c
 
 ![Réglages › Connexions](images/connexions.webp)
 - **Mes données** : « Exporter mes données » télécharge un fichier ZIP : toutes les recettes et leurs photos, avec vos favoris, notes, commentaires et historique, vos foyers, le stock et la cave que vous voyez (sans votre clé GrapeMinds). Les données sont au format JSON, lisible par d'autres logiciels.
-- **Se déconnecter**, en bas de la page, ferme la session sur cet appareil.
+- **Données et confidentialité** : la page du guide qui dit ce qui part vers d'autres services et ce qui est gardé ([Données et confidentialité](donnees.md)).
+- **Se déconnecter**, en bas de la page, ferme la session sur le serveur et efface de cet appareil la copie gardée pour le mode hors ligne et vos brouillons ; le téléphone ne reçoit plus les notifications (rallumez-les dans Réglages › Notifications à la prochaine connexion). Si des modifications attendent encore le réseau, une fenêtre le dit avant. Une session fermée ailleurs (délai, autre appareil, mot de passe changé) ramène à l'écran de connexion, puis à la page où vous étiez.
 
 ![Mon compte](images/mon-compte.webp)
 
@@ -55,6 +59,11 @@ Les recettes et bouteilles que vous avez partagées par un lien, chacune avec «
 ## Administration
 
 Pour l'administrateur seulement : les comptes de la famille, un lien vers le **modèle de la maison** (réglé dans Connexions › Lecture par IA), l'export des données de toute la famille et leur restauration. Voir [Les comptes de la famille](comptes.md).
+
+Dans l'onglet Réglages, la section **Sécurité** regroupe :
+
+- le **journal de sécurité** : connexions et échecs, changements de mot de passe et de double authentification, comptes créés, modifiés ou supprimés, liaisons au fournisseur, restaurations, accords donnés aux assistants IA… avec la date, la personne, le compte visé et l'adresse IP. Il est gardé un an ;
+- le **réseau local** : les noms de machines de votre réseau (par exemple un Ollama ou un Listo à la maison) que le service d'IA de chacun et les serveurs Listo ont le droit de joindre. Sans eux, seuls les sites publics sont accessibles.
 
 Si le serveur est relié à un fournisseur d'identité, la section **Connexion** de l'onglet Réglages garde le **secret du client** donné par le fournisseur : collez-le, puis « Enregistrer ». Il est chiffré sur le serveur et n'est plus jamais affiché, seulement ses quatre derniers caractères. Tant qu'il manque, le bouton « Se connecter avec … » reste caché.
 

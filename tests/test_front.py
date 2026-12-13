@@ -154,7 +154,8 @@ def watch(page):
 def show(page, server, route):
     page.goto(f"{server}/#{route}")
     page.wait_for_load_state("networkidle")
-    page.wait_for_function("document.querySelector('#view h1, #view [role=heading]') !== null", timeout=10_000)
+    # Un localisateur plutôt qu'une fonction attendue : celle-ci passerait par eval, refusé par la CSP.
+    page.locator("#view h1, #view [role=heading]").first.wait_for(timeout=10_000)
 
 
 def serious_violations(page, axe_source):

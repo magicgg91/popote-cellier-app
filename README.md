@@ -69,10 +69,10 @@ Le dossier des données contient la base SQLite et les photos, aucun secret en f
 
 - **Premier lancement** : l'écran « Bienvenue » crée le compte administrateur (identifiant et mot de passe d'au moins 10 caractères).
 - **Autres comptes** : Réglages, « Comptes de la famille », « Ajouter un compte ». Un mot de passe provisoire s'affiche une fois ; la personne le remplace à sa première connexion.
-- **Double authentification** : facultative, pour chacun dans Réglages, « Connexion et sécurité » : un code à 6 chiffres d'une application d'authentification, et dix codes de secours à usage unique.
+- **Double authentification** : facultative, pour chacun dans Réglages › Mon compte › Sécurité : un code à 6 chiffres d'une application d'authentification, et dix codes de secours à usage unique.
 - **Tentatives** : cinq erreurs en quinze minutes pour un même compte depuis une même adresse IP la bloquent quinze minutes, et vingt erreurs bloquent l'adresse IP. Au-delà de dix erreurs sur un compte, toutes adresses confondues, chaque essai attend un délai qui double (cinq minutes au plus) : personne ne peut verrouiller le compte d'un autre. Ces compteurs sont gardés en mémoire : un redémarrage les remet à zéro, et l'application tourne en un seul processus.
 - **Mots de passe** : au moins 10 caractères, refusés s'ils figurent parmi les plus courants ; gardés hachés par scrypt (paramètres OWASP, environ 128 Mio de mémoire par calcul : laissez au conteneur au moins 512 Mio).
-- **Sessions** : gardées sur le serveur, qui n'en stocke qu'une empreinte. Une session non utilisée pendant 7 jours se ferme, et aucune ne dure plus de `POPOTE_SESSION_DAYS`. Se déconnecter ferme la session sur le serveur, désabonne le téléphone des notifications et efface les données gardées par le navigateur. Mon compte › Connexion et sécurité montre les sessions ouvertes et les ferme sur les autres appareils ; changer de mot de passe les ferme aussi.
+- **Sessions** : gardées sur le serveur, qui n'en stocke qu'une empreinte. Une session non utilisée pendant 7 jours se ferme, et aucune ne dure plus de `POPOTE_SESSION_DAYS`. Se déconnecter ferme la session sur le serveur, désabonne le téléphone des notifications et efface les données gardées par le navigateur. Mon compte › Sécurité montre les sessions ouvertes et les ferme sur les autres appareils ; changer de mot de passe les ferme aussi.
 - **Journal de sécurité** : connexions, échecs, changements de mot de passe ou de double authentification, comptes créés, modifiés ou supprimés, restaurations… Gardé un an, il se lit dans Administration › Réglages › Journal de sécurité et part aussi dans le journal du serveur.
 - **Suppression d'un compte** : dans la fiche du compte, l'administrateur le supprime définitivement en recopiant son identifiant. Ses données personnelles partent avec lui ; un foyer où il était seul est supprimé, un foyer partagé passe à un autre membre, et les recettes de la famille restent, sans auteur.
 
@@ -94,7 +94,7 @@ Quel compte s'ouvre :
 - le compte déjà relié à cette identité du fournisseur (son `sub`) ;
 - sinon, une **demande de compte** part à l'admin, qui l'accepte (en corrigeant l'identifiant et le nom) ou la refuse.
 
-Un compte à mot de passe n'est jamais relié d'office d'après son identifiant : la personne, connectée, le relie elle-même dans Mon compte › Connexion et sécurité, « Relier à … », mot de passe redonné. Dans « Comptes de la famille », l'admin peut délier un compte.
+Un compte à mot de passe n'est jamais relié d'office d'après son identifiant : la personne, connectée, le relie elle-même dans Mon compte › Sécurité, « Relier à … », mot de passe redonné. Dans « Comptes de la famille », l'admin peut délier un compte.
 
 La double authentification faite chez le fournisseur (`amr` contient `mfa`) suffit : Popote ne redemande alors pas son propre code.
 
