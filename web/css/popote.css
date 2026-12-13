@@ -1783,6 +1783,16 @@ a.stepper__btn[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
   .cellar-table__gear { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; margin: -12px -14px -12px -6px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--color-text-2); cursor: pointer; }
   .cellar-table__gear .icon { width: 18px; height: 18px; }
   .cellar-table__gear:hover { background: var(--color-neutral-soft); color: var(--color-text); }
+  /* Choix des colonnes : fenêtre centrée et compacte, cases sur deux colonnes. */
+  .sheet.col-picker { width: min(540px, calc(100vw - 32px)); margin: auto; border-radius: var(--radius-lg); }
+  .col-picker .sheet__head { padding: 14px 12px 0 20px; }
+  .col-picker .sheet__title { font-size: 18px; }
+  .col-picker .sheet__body { gap: 6px; padding: 4px 20px 16px; }
+  .col-picker__help { margin: 0 0 4px; font-size: 13px; }
+  .col-picker__boxes { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; }
+  .col-picker .check { font-size: 15px; }
+  .col-picker .check input { width: 20px; height: 20px; }
+  .col-picker__reset { align-self: flex-start; min-height: 44px; margin-top: 4px; padding: 0 4px; font-size: 15px; }
   .cellar-table__c--count { display: flex; align-items: center; justify-content: flex-end; gap: 10px; text-align: right; }
   .cellar-thumb--sm { width: 36px; height: 48px; border-radius: 6px; }
   .cellar-thumb--sm .icon { width: 18px; height: 18px; }

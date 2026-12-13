@@ -286,7 +286,7 @@ export async function cellarView({ query, profile, toast, rerender, onLeave }) {
       replaceChildren(boxes, drawBoxes());
       draw();
     };
-    const boxes = h("div", { class: "stack stack--sm" });
+    const boxes = h("div", { class: "col-picker__boxes" });
     const drawBoxes = () => {
       const now = new Set(columns[type]);
       return keys.map((key) => {
@@ -300,13 +300,15 @@ export async function cellarView({ query, profile, toast, rerender, onLeave }) {
       });
     };
     replaceChildren(boxes, drawBoxes());
-    const reset = h("button", { type: "button", class: "btn btn--ghost btn--block" }, t("cellar.col.reset"));
+    const reset = h("button", { type: "button", class: "btn btn--ghost col-picker__reset" }, t("cellar.col.reset"));
     reset.addEventListener("click", () => {
       chosen.clear();
       data.default_columns[type].forEach((key) => chosen.add(key));
       save([...data.default_columns[type]]);
     });
-    sheet(t("cellar.col.title", { type: t(`cellar.group.${type}`) }), h("p", { class: "muted small" }, t("cellar.col.help")), boxes, reset);
+    // Fenêtre centrée et compacte : les cases sur deux colonnes, tout visible sans défiler.
+    const dialog = sheet(t("cellar.col.title", { type: t(`cellar.group.${type}`) }), h("p", { class: "muted small col-picker__help" }, t("cellar.col.help")), boxes, reset);
+    dialog.classList.add("col-picker");
   }
   const listOf = (list, type) => {
     if (state.view === "grid") return h("div", { class: "cellar-grid" }, list.map((item) => itemTile(item)));
