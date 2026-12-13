@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from . import photos, planning, provenance, recipes, units
+from . import cellar, households, photos, planning, provenance, recipes, units, users
 from .auth import current_user_id, module_user
 from .db import get_db
 
@@ -242,6 +242,32 @@ async def upload_photo(request: Request, user_id: int = Depends(current_user_id)
         raise HTTPException(status_code=415, detail=str(error)) from error
 
 
+def can_view_photo(conn, photo_id: str, user_id: int) -> bool:
+    """Photo envoyée par la personne, ou photo d'une recette, d'un produit du stock ou d'une
+    fiche de cave qu'elle voit. Les pages publiques passent par /p/<jeton>/photo."""
+    row = conn.execute("SELECT created_by FROM photos WHERE id = ?", (photo_id,)).fetchone()
+    if row is None:
+        return False
+    if row["created_by"] == user_id:
+        return True
+    in_recipes = conn.execute(
+        "SELECT 1 FROM recipes WHERE photo_id = ? UNION SELECT 1 FROM recipe_steps WHERE photo_id = ?", (photo_id, photo_id)
+    ).fetchone()
+    if in_recipes and users.module_allowed(conn, user_id, "recipes"):
+        return True
+    for product in conn.execute("SELECT household_id FROM stock_products WHERE photo_id = ?", (photo_id,)):
+        if users.module_allowed(conn, user_id, "stock") and households.access(conn, product["household_id"], user_id)["stock"] != "none":
+            return True
+    if users.module_allowed(conn, user_id, "cellar"):
+        for item in conn.execute("SELECT id FROM cellar_items WHERE photo_id = ?", (photo_id,)):
+            try:
+                cellar._item_access(conn, item["id"], user_id)
+                return True
+            except cellar.CellarError:
+                continue
+    return False
+
+
 @photo_router.get("/photos/{photo_id}")
 def get_photo(
     photo_id: str,
@@ -251,7 +277,7 @@ def get_photo(
     conn=Depends(get_db),
 ) -> FileResponse:
     path = photos.file_path(request.app.state.settings.data_dir, photo_id, size)
-    if not re.fullmatch(photos.ID_PATTERN, photo_id) or not photos.exists(conn, photo_id) or not path.exists():
+    if not re.fullmatch(photos.ID_PATTERN, photo_id) or not can_view_photo(conn, photo_id, user_id) or not path.exists():
         raise HTTPException(status_code=404, detail="Photo introuvable")
     # Une photo ne change jamais : le navigateur la garde.
     return FileResponse(path, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=31536000, immutable"})

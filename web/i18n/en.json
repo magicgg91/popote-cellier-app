@@ -2391,6 +2391,7 @@
   "share.removed": "Link removed.",
   "share.error": "The link could not be created.",
   "share.disabled": "The administrator has turned public links off.",
+  "share.read_only": "You see this cellar read-only: you can't publish or remove a link.",
   "links.title": "Public links",
   "links.hint": "Shared recipes and bottles",
   "links.intro": "The pages you opened to people without an account. Removing a link cuts it off for everyone.",

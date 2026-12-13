@@ -127,7 +127,7 @@ def authorize(request: Request, conn=Depends(get_db), _=Depends(enabled)):
     if not request.app.state.mcp_throttle.allow(f"authorize:{client_ip(request)}"):
         return JSONResponse({"error": "slow_down"}, status_code=429)
     try:
-        request_id = mcp_auth.start(conn, settings_of(request).mcp_sites, dict(request.query_params))
+        request_id = mcp_auth.start(conn, settings_of(request).mcp_sites, dict(request.query_params), base_url(request))
     except McpError as error:
         if error.back:
             return RedirectResponse(mcp_auth.error_redirect(error.back, error.code, base_url(request)), status_code=302)
@@ -141,6 +141,8 @@ async def token(request: Request, conn=Depends(get_db), _=Depends(enabled)):
         data = await form(request)
         client_id = str(data.get("client_id") or "")
         grant = data.get("grant_type")
+        if not mcp_auth.resource_ok(data.get("resource"), base_url(request)):
+            raise McpError("invalid_target", "Ressource inconnue")
         if grant == "authorization_code":
             tokens = mcp_auth.exchange(conn, client_id, str(data.get("code") or ""), str(data.get("code_verifier") or ""), str(data.get("redirect_uri") or ""))
         elif grant == "refresh_token":

@@ -13,6 +13,7 @@ ou que son « époque » change (mot de passe changé, par exemple).
 from __future__ import annotations
 
 import base64
+import logging
 import hashlib
 import json
 import secrets
@@ -23,6 +24,8 @@ from urllib.parse import urlencode, urlsplit
 import httpx
 
 from . import users
+
+log = logging.getLogger("popote.mcp")
 
 ACCESS_SECONDS = 3600
 REFRESH_DAYS = 30
@@ -107,13 +110,15 @@ def redirect_allowed(sites: tuple[str, ...], uri: str) -> bool:
     try:
         parts = urlsplit(uri)
         host = (parts.hostname or "").lower()
+        port = parts.port
     except ValueError:
         return False
     if parts.fragment or not host or parts.username or parts.password:
         return False
     if host in LOCAL_HOSTS:
         return parts.scheme in ("http", "https")
-    return parts.scheme == "https" and any(host == site or host.endswith("." + site) for site in sites)
+    # Un site permis, sur le port https habituel seulement.
+    return parts.scheme == "https" and port in (None, 443) and any(host == site or host.endswith("." + site) for site in sites)
 
 
 def _redirect_host(uri: str) -> str:
@@ -213,7 +218,14 @@ def client(conn: sqlite3.Connection, sites: tuple[str, ...], client_id: str) -> 
 # --- Demande d'autorisation.
 
 
-def start(conn: sqlite3.Connection, sites: tuple[str, ...], params: dict) -> str:
+def resource_ok(value: object, base: str) -> bool:
+    """Indicateur de ressource (RFC 8707) : absent, ou cette porte MCP elle-même."""
+    if value in (None, ""):
+        return True
+    return isinstance(value, str) and value.rstrip("/") in (f"{base}/mcp", base)
+
+
+def start(conn: sqlite3.Connection, sites: tuple[str, ...], params: dict, base: str = "") -> str:
     """Contrôle la demande de l'assistant et la met en attente de la personne ; renvoie son id.
     Une erreur avant de connaître une adresse de retour sûre n'y renvoie pas (McpError)."""
     app = client(conn, sites, str(params.get("client_id") or ""))
@@ -229,6 +241,8 @@ def start(conn: sqlite3.Connection, sites: tuple[str, ...], params: dict) -> str
     challenge = str(params.get("code_challenge") or "")
     if params.get("code_challenge_method") != "S256" or not 43 <= len(challenge) <= 128:
         raise McpError("invalid_request", "PKCE S256 obligatoire", back=back)
+    if base and not resource_ok(params.get("resource"), base):
+        raise McpError("invalid_target", "Ressource inconnue", back=back)
     conn.execute("DELETE FROM mcp_requests WHERE expires_at < ?", (_iso(_now()),))
     request_id = secrets.token_urlsafe(18)
     conn.execute(
@@ -349,11 +363,26 @@ def exchange(conn: sqlite3.Connection, client_id: str, code: str, verifier: str,
 
 
 def renew(conn: sqlite3.Connection, client_id: str, refresh_token: str) -> dict:
-    """Renouvellement avec rotation : l'ancien jeton de renouvellement ne sert plus."""
+    """Renouvellement avec rotation : l'ancien jeton de renouvellement ne sert plus. S'il est
+    présenté de nouveau (rejeu d'une copie), la connexion entière est retirée (RFC 9700 §4.14.2)."""
     row = _token(conn, refresh_token, "refresh")
-    if row is None or row["client_id"] != client_id or connection(conn, row["connection_id"]) is None:
+    if row is None:
+        used = conn.execute(
+            "SELECT connection_id FROM mcp_used_refresh WHERE hash = ? AND expires_at >= ?",
+            (digest(refresh_token or ""), _iso(_now())),
+        ).fetchone()
+        if used:
+            log.warning("Jeton de renouvellement MCP rejoué : connexion %s retirée", used["connection_id"])
+            conn.execute("DELETE FROM mcp_connections WHERE id = ?", (used["connection_id"],))
+        raise McpError("invalid_grant", "Jeton de renouvellement inconnu ou expiré")
+    if row["client_id"] != client_id or connection(conn, row["connection_id"]) is None:
         raise McpError("invalid_grant", "Jeton de renouvellement inconnu ou expiré")
     conn.execute("DELETE FROM mcp_tokens WHERE hash = ?", (row["hash"],))
+    conn.execute("DELETE FROM mcp_used_refresh WHERE expires_at < ?", (_iso(_now()),))
+    conn.execute(
+        "INSERT OR IGNORE INTO mcp_used_refresh (hash, connection_id, expires_at) VALUES (?, ?, ?)",
+        (row["hash"], row["connection_id"], row["expires_at"]),
+    )
     return _issue(conn, row["connection_id"])
 
 

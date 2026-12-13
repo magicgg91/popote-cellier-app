@@ -77,6 +77,19 @@ def can_see(conn: sqlite3.Connection, user_id: int, kind: str, object_id: int) -
     return True
 
 
+def can_share(conn: sqlite3.Connection, user_id: int, kind: str, object_id: int) -> bool:
+    """Publier ou retirer un lien demande de pouvoir modifier l'objet (cave : accès « Modifier »)."""
+    if not can_see(conn, user_id, kind, object_id):
+        return False
+    if kind in ("recipe", "meal"):
+        return True  # recettes : communes à tous ; repas : réservé aux hôtes (can_see)
+    try:
+        cellar._item_access(conn, object_id, user_id, write=True)
+    except cellar.CellarError:
+        return False
+    return True
+
+
 def _check(conn: sqlite3.Connection, user_id: int, kind: str, object_id: int) -> None:
     if kind not in KINDS:
         raise LinkError("kind_invalid")
@@ -121,6 +134,8 @@ def create(conn: sqlite3.Connection, user_id: int, kind: str, object_id: int) ->
     existing = find(conn, user_id, kind, object_id)
     if existing:
         return existing, False
+    if not can_share(conn, user_id, kind, object_id):
+        raise LinkError("read_only", 403)
     cursor = conn.execute(
         "INSERT INTO public_links (token, kind, object_id, created_by) VALUES (?, ?, ?, ?)",
         (secrets.token_urlsafe(16), kind, object_id, user_id),
@@ -130,12 +145,15 @@ def create(conn: sqlite3.Connection, user_id: int, kind: str, object_id: int) ->
 
 
 def remove(conn: sqlite3.Connection, user_id: int, link_id: int) -> None:
-    """Retiré par son créateur, ou par une personne qui voit l'objet."""
+    """Retiré par son créateur, ou par une personne qui peut modifier l'objet."""
     row = conn.execute("SELECT * FROM public_links WHERE id = ?", (link_id,)).fetchone()
     if row is None:
         raise LinkError("not_found", 404)
-    if row["created_by"] != user_id and not can_see(conn, user_id, row["kind"], row["object_id"]):
-        raise LinkError("not_found", 404)
+    if row["created_by"] != user_id:
+        if not can_see(conn, user_id, row["kind"], row["object_id"]):
+            raise LinkError("not_found", 404)
+        if not can_share(conn, user_id, row["kind"], row["object_id"]):
+            raise LinkError("read_only", 403)
     conn.execute("DELETE FROM public_links WHERE id = ?", (link_id,))
 
 

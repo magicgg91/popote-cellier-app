@@ -2391,6 +2391,7 @@
   "share.removed": "Lien retiré.",
   "share.error": "Le lien n'a pas pu être créé.",
   "share.disabled": "L'administrateur a coupé les liens publics.",
+  "share.read_only": "Vous voyez cette cave en lecture seule : vous ne pouvez pas publier ni retirer de lien.",
   "links.title": "Liens publics",
   "links.hint": "Recettes et bouteilles partagées",
   "links.intro": "Les pages que vous avez ouvertes à des personnes sans compte. Retirer un lien le coupe pour tout le monde.",

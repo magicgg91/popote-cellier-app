@@ -538,6 +538,18 @@ def _stock(conn: sqlite3.Connection, data: dict) -> None:
                 )
 
 
+def _safe_details(details) -> dict:
+    """Détails d'une fiche de cave : un lien d'origine qui n'est pas https est écarté,
+    comme à la saisie (une archive modifiée ne doit pas glisser un lien « javascript: »)."""
+    details = dict(details) if isinstance(details, dict) else {}
+    url = details.get("source_url")
+    if url is not None and not (
+        isinstance(url, str) and url.startswith("https://") and len(url) <= 500 and not any(c.isspace() for c in url)
+    ):
+        details.pop("source_url")
+    return details
+
+
 def _cellar(conn: sqlite3.Connection, data: dict, users: dict) -> None:
     access = {}
     for home in data.get("households", []):
@@ -559,7 +571,7 @@ def _cellar(conn: sqlite3.Connection, data: dict, users: dict) -> None:
                 " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     iid, hid, item["type"], item.get("subtype") or "", item["name"], item.get("producer") or "", item.get("country") or "",
-                    item.get("region") or "", item.get("vintage"), item.get("abv"), json.dumps(item.get("details") or {}, ensure_ascii=False),
+                    item.get("region") or "", item.get("vintage"), item.get("abv"), json.dumps(_safe_details(item.get("details")), ensure_ascii=False),
                     _photo(conn, item.get("photo_id")), users.get(item.get("created_by")), _when(item.get("created_at")), _when(item.get("updated_at")), item.get("rebuy_at"),
                 ),
             )

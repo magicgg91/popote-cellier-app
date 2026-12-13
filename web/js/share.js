@@ -99,7 +99,7 @@ export function shareControls({ kind, objectId, title, toast, flat = false, labe
         send(link);
       } catch (error) {
         go.disabled = false;
-        toast(t(error?.detail?.code === "links_disabled" ? "share.disabled" : "share.error"));
+        toast(t({ links_disabled: "share.disabled", read_only: "share.read_only" }[error?.detail?.code] ?? "share.error"));
       }
     });
   }
@@ -112,8 +112,8 @@ export function shareControls({ kind, objectId, title, toast, flat = false, labe
       state = { ...state, link: null };
       draw();
       toast(t("share.removed"));
-    } catch {
-      toast(t("error.save"));
+    } catch (error) {
+      toast(t(error?.detail?.code === "read_only" ? "share.read_only" : "error.save"));
     }
   }
 

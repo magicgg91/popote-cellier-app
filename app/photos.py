@@ -16,7 +16,9 @@ from pathlib import Path
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 MAX_BYTES = 20 * 1024 * 1024
-MAX_PIXELS = 60_000_000
+# 50 Mpx : les plus grandes photos de téléphone. Un JPEG est décodé directement à une
+# taille réduite (draft), ce qui garde la mémoire d'un décodage sous 100 Mo environ.
+MAX_PIXELS = 50_000_000
 SIZES = {"full": 1600, "thumb": 480}
 ID_PATTERN = r"^[0-9a-f]{32}$"
 # Une photo envoyée mais jamais rattachée à une recette est supprimée après ce délai.
@@ -57,6 +59,9 @@ def write_files(data_dir: Path, photo_id: str, content: bytes) -> tuple[int, int
             image = Image.open(io.BytesIO(content))
             if image.width * image.height > MAX_PIXELS:
                 raise InvalidImage("Image trop grande")
+            if image.format == "JPEG":
+                # Décodage à 1/2, 1/4 ou 1/8 quand l'image dépasse largement la grande taille gardée.
+                image.draft("RGB", (SIZES["full"] * 2, SIZES["full"] * 2))
             image.load()
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError, Image.DecompressionBombWarning) as error:
         raise InvalidImage("Format d'image non reconnu") from error

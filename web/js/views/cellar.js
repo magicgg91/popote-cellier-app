@@ -12,7 +12,7 @@ import {
 import { levelChoices, listLevelSheet } from "../cellar-level.js";
 import { photoButton, pickerField, segmentedChoice } from "../components.js";
 import { wasQueued } from "../offline.js";
-import { h, icon, replaceChildren } from "../dom.js";
+import { h, icon, replaceChildren, safeHref } from "../dom.js";
 import { t, tn } from "../i18n.js";
 import { confirmAction, formatDay, sheet, starRating, todayIso } from "../recipe-ui.js";
 import { shareControls } from "../share.js";
@@ -937,7 +937,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
 
   // Lien vers la fiche d'origine, en pied de page comme pour une recette.
   function sourceFooter() {
-    const url = item.details.source_url;
+    const url = safeHref(item.details.source_url);
     const lmdw = /^https:\/\/(www\.)?whisky\.fr\//.test(url ?? "");
     const searchButton = !lmdw && item.type !== "wine" && item.household.access === "write" && h("button", {
       type: "button", class: "link-button", onClick: lmdwSearchSheet,

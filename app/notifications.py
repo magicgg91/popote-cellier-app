@@ -417,13 +417,16 @@ def push_key(conn: sqlite3.Connection, sealer: Sealer) -> str:
 
 
 def subscribe(conn: sqlite3.Connection, user_id: int, endpoint: str, p256dh: str, auth: str, moment: datetime | None = None) -> dict:
-    """Enregistre l'appareil (ou le confie à cette personne s'il servait à une autre)."""
+    """Enregistre l'appareil. Un appareil déjà enregistré pour une autre personne lui est
+    confié seulement avec les mêmes clés (même navigateur) : connaître l'adresse ne suffit pas."""
     try:
         webpush.check_subscription(endpoint, p256dh, auth)
     except PushError as error:
         raise NotificationError(error.code) from None
     with _transaction(conn):
-        owned = conn.execute("SELECT user_id FROM push_subscriptions WHERE endpoint = ?", (endpoint,)).fetchone()
+        owned = conn.execute("SELECT user_id, p256dh, auth FROM push_subscriptions WHERE endpoint = ?", (endpoint,)).fetchone()
+        if owned is not None and owned["user_id"] != user_id and (owned["p256dh"], owned["auth"]) != (p256dh, auth):
+            raise NotificationError("device_taken", 409)
         if owned is None and conn.execute("SELECT COUNT(*) FROM push_subscriptions WHERE user_id = ?", (user_id,)).fetchone()[0] >= MAX_DEVICES:
             raise NotificationError("too_many_devices")
         conn.execute(
