@@ -20,12 +20,16 @@ export function reorderHandle({ row, rows, label, focusKey, describedBy, classNa
     event.preventDefault();
     onStep(step);
   });
+  // Pas de glisser-déposer natif du navigateur sur la poignée : il couperait le suivi du pointeur.
+  handle.addEventListener("dragstart", (event) => event.preventDefault());
   handle.addEventListener("pointerdown", (event) => {
     if (event.button !== 0) return;
     event.preventDefault();
     const moving = row ?? handle.closest("[data-reorder-row]");
     if (!moving) return;
     moving.classList.add(dragClass);
+    // Pas de sélection de texte pendant le glisser (certains navigateurs l'amorcent malgré preventDefault).
+    document.documentElement.classList.add("is-reordering");
     // Suivi sur toute la fenêtre : déplacer la ligne dans la page ferait perdre une capture du pointeur.
     const onMove = (e) => {
       const others = rows().filter((other) => other !== moving);
@@ -44,12 +48,15 @@ export function reorderHandle({ row, rows, label, focusKey, describedBy, classNa
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
+      window.removeEventListener("blur", onUp);
+      document.documentElement.classList.remove("is-reordering");
       moving.classList.remove(dragClass);
       onDrop();
     };
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
     window.addEventListener("pointercancel", onUp);
+    window.addEventListener("blur", onUp);
   });
   return handle;
 }

@@ -783,6 +783,7 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 34px; 
 .tile-list__row--dragging { box-shadow: var(--shadow-pop); opacity: 0.9; }
 .reorder-handle { touch-action: none; cursor: grab; }
 .reorder-handle .icon { pointer-events: none; }
+.is-reordering, .is-reordering * { user-select: none; -webkit-user-select: none; cursor: grabbing; }
 .tile-list__handle { width: var(--tap-min); }
 .tile-list__icon { width: var(--tap-min); flex: none; display: grid; place-items: center; color: var(--color-text-2); }
 .tile-list__name {
