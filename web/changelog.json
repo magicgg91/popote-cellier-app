@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "version": 76,
+      "date": "2026-12-13",
+      "items": [
+        { "kind": "better", "fr": "Cave sur ordinateur : le choix des colonnes s'ouvre dans une petite fenêtre centrée, cases sur deux colonnes, tout visible d'un coup d'œil.", "en": "Cellar on a computer: choosing columns opens in a small centred window, boxes in two columns, all visible at a glance." }
+      ]
+    },
+    {
       "version": 75,
       "date": "2026-12-13",
       "items": [

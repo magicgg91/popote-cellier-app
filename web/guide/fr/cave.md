@@ -27,7 +27,7 @@ Sur un ordinateur, le bouton « Ajouter une bouteille » est en haut de la page,
 
 ![La cave sur un ordinateur](images/cave-ordinateur.webp)
 
-La **roue crantée**, en haut à droite de chaque table, choisit les colonnes de ce type de bouteille : cochez ou décochez-les, la table suit aussitôt. Un vin peut montrer son millésime, sa couleur, son appellation et sa garde ; un whisky ou un rhum, sa catégorie et son âge ; tous, la note du foyer, votre note, le lieu d'achat et l'emplacement. Les colonnes gardent toujours le même ordre, et « Colonnes par défaut » revient au départ. Le choix vaut pour votre compte, sur tous vos appareils.
+La **roue crantée**, en haut à droite de chaque table, ouvre une petite fenêtre pour choisir les colonnes de ce type de bouteille : cochez ou décochez-les, la table suit aussitôt. Un vin peut montrer son millésime, sa couleur, son appellation et sa garde ; un whisky ou un rhum, sa catégorie et son âge ; tous, la note du foyer, votre note, le lieu d'achat et l'emplacement. Les colonnes gardent toujours le même ordre, et « Colonnes par défaut » revient au départ. Le choix vaut pour votre compte, sur tous vos appareils.
 
 ![Le choix des colonnes d'un type](images/cave-colonnes.webp)
 
