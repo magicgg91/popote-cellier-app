@@ -3,6 +3,7 @@ Comptes, recettes, produits et bouteilles inventés."""
 
 import base64
 import hashlib
+import json
 import secrets
 from urllib.parse import parse_qs, urlsplit
 
@@ -484,6 +485,104 @@ def test_add_bottles(client, home):
     # En lecture seule : aucun de ces outils.
     names = {t["name"] for t in rpc(client, connect_assistant(client)["access_token"], "tools/list").json()["result"]["tools"]}
     assert "list_places" in names and not names & {"add_cellar_item", "bottles_added"}
+
+
+LMDW_URL = "https://www.whisky.fr/kilnaver-10-ans.html"
+
+
+@pytest.fixture
+def sources(monkeypatch):
+    """whisky.fr et GrapeMinds simulés : produits inventés."""
+    import io
+
+    from PIL import Image
+
+    from app import grapeminds, importer, lmdw
+    from tests.test_grapeminds import Fake
+
+    found = {
+        "fields": {"type": "whisky", "name": "Kilnaver 10 ans", "producer": "Kilnaver", "country": "Écosse", "region": "Islay", "abv": 46.0,
+                   "details": {"category": "single_malt", "age": 10, "description": "Un malt inventé, iodé.", "nose": "Tourbe douce.", "source_url": LMDW_URL}},
+        "origin": {}, "bottle": {"volume_ml": 700}, "barcode": None, "photo_url": "https://cdn.example.invalid/kilnaver.webp", "url": LMDW_URL,
+    }
+    searches = []
+    monkeypatch.setattr(lmdw, "find", lambda query="", producer="", name="", kind="": searches.append((producer, name, kind)) or {"query": name, "results": [
+        {"name": "Kilnaver 10 ans", "producer": "Kilnaver", "type": "whisky", "family": "Single malt", "volume_ml": 700, "abv": 46.0, "url": LMDW_URL, "image": ""},
+    ]})
+    monkeypatch.setattr(lmdw, "read", lambda url: json.loads(json.dumps(found)) if url == LMDW_URL else (_ for _ in ()).throw(lmdw.LmdwError("lmdw_not_found", 404)))
+    picture = io.BytesIO()
+    Image.new("RGB", (60, 90), (120, 60, 30)).save(picture, "PNG")
+    monkeypatch.setattr(importer, "fetch", lambda url, *a, **k: (url, "image/png", picture.getvalue()))
+    service = Fake()
+    monkeypatch.setattr(grapeminds.httpx, "get", service)
+    grapeminds._calls.clear()
+    return {"searches": searches, "grapeminds": service}
+
+
+def test_spirit_from_whisky_fr(client, home, sources):
+    conn = home["conn"]
+    token = connect_assistant(client, access="write")["access_token"]
+    found = call(client, token, "find_bottle_source", type="whisky", name="10 ans", producer="Kilnaver")["structuredContent"]
+    assert found["source"] == "whisky.fr" and found["candidates"][0]["url"] == LMDW_URL
+    assert sources["searches"] == [("Kilnaver", "10 ans", "whisky")]
+    # Création avec le produit choisi : les champs donnés par l'assistant restent, les vides viennent du site.
+    added = call(client, token, "add_cellar_item", type="whisky", name="Kilnaver 10 ans", producer="Kilnaver", abv=40,
+                 source_url=LMDW_URL + "?ref=x", opened=True, level=2)
+    assert not added["isError"], added
+    result = added["structuredContent"]
+    assert result["opened"] and result["level"] == 2
+    assert set(result["enrichment"]["fields"]) == {"country", "region", "age", "description", "nose", "category", "photo"}
+    item = cellar.item(conn, result["item_id"], home["me"], __import__("datetime").date.today())
+    assert item["abv"] == 40 and item["region"] == "Islay" and item["details"]["age"] == 10 and item["photo_id"]
+    assert item["details"]["source_url"] == LMDW_URL
+    origin = cellar.provenance(conn, item["id"])
+    assert origin["abv"]["source"] == "assistant" and origin["region"]["source"] == "lmdw" and origin["photo"]["source"] == "lmdw"
+    assert [(b["status"], b["level"]) for b in item["bottles"]] == [("opened", 2)]
+    # Niveau changé ensuite ; un niveau hors des quarts est refusé.
+    bottle_id = item["bottles"][0]["id"]
+    assert call(client, token, "bottle_level", bottle_id=bottle_id, level=1)["structuredContent"]["level"] == 1
+    assert call(client, token, "bottle_level", bottle_id=bottle_id, level=5)["isError"]
+    # Une adresse d'un autre site est refusée ; une page absente n'empêche pas la création.
+    assert call(client, token, "enrich_bottle", item_id=item["id"], source_url="https://example.com/x.html")["isError"]
+    missing = call(client, token, "add_cellar_item", type="rum", name="Rhum inventé", source_url="https://www.whisky.fr/absent.html")["structuredContent"]
+    assert "introuvable" in missing["enrichment"]["error"] and missing["item_id"]
+    # Un vin ne se complète pas depuis whisky.fr.
+    assert call(client, token, "enrich_bottle", item_id=home["wine"], source_url=LMDW_URL)["isError"]
+
+
+def test_wine_from_grapeminds(client, home, sources):
+    from app import grapeminds
+    from tests.test_grapeminds import KEY
+
+    conn = home["conn"]
+    token = connect_assistant(client, access="write")["access_token"]
+    no_key = call(client, token, "find_bottle_source", type="wine", name="Les Terres d'Essai", producer="Domaine Imaginaire")
+    assert no_key["isError"] and "Réglages" in no_key["content"][0]["text"] and sources["grapeminds"].calls == []
+    grapeminds.save_key(conn, client.app.state.sealer, home["me"], KEY)
+    found = call(client, token, "find_bottle_source", type="wine", name="Les Terres d'Essai", producer="Domaine Imaginaire")["structuredContent"]
+    assert found["known"] is None and found["candidates"][0]["grapeminds_id"] == 42
+    added = call(client, token, "add_cellar_item", type="wine", name="Les Terres d'Essai", producer="Domaine Imaginaire", vintage=2020,
+                 color="rose", grapeminds_id=42)["structuredContent"]
+    assert {"region", "country", "grapes", "description", "window"} <= set(added["enrichment"]["fields"]) and "color" not in added["enrichment"]["fields"]
+    item = cellar.item(conn, added["item_id"], home["me"], __import__("datetime").date.today())
+    assert item["details"]["color"] == "rose" and item["details"]["grapes"] == ["Syrah", "Grenache"] and item["region"] == "Côtes Fictives"
+    assert item["details"]["drink_from"] and cellar.provenance(conn, item["id"])["grapes"]["source"] == "grapeminds"
+    # Le vin est désormais connu du foyer : la recherche suivante est gratuite.
+    spent = len(sources["grapeminds"].calls)
+    again = call(client, token, "find_bottle_source", type="wine", name="les terres d'essai", producer="Domaine Imaginaire", vintage=2021)["structuredContent"]
+    assert again["known"]["grapeminds_id"] == 42 and "grapes" in again["known"]["values"] and len(sources["grapeminds"].calls) == spent
+    # Fiche existante : un champ déjà rempli n'est jamais remplacé.
+    done = call(client, token, "enrich_bottle", item_id=home["wine"], grapeminds_id=42)["structuredContent"]
+    assert "pairing_note" not in done["fields"] and "grapes" in done["fields"]
+    wine = cellar.item(conn, home["wine"], home["me"], __import__("datetime").date.today())
+    assert wine["details"]["pairing_note"].startswith("Quiches") and wine["details"]["color"] == "white"
+    assert call(client, token, "add_cellar_item", type="rum", name="Rhum", grapeminds_id=42)["isError"]
+    connection_id = client.get("/api/mcp/connections").json()["connections"][0]["id"]
+    writes = [e for e in client.get(f"/api/mcp/connections/{connection_id}/log").json()["entries"] if e["kind"] == "write"]
+    assert writes[0]["tool"] == "enrich_bottle" and writes[0]["summary"] == "Clos des Ardoises ← GrapeMinds"
+    # En lecture seule : la recherche oui, l'écriture non.
+    names = {t["name"] for t in rpc(client, connect_assistant(client)["access_token"], "tools/list").json()["result"]["tools"]}
+    assert "find_bottle_source" in names and not names & {"enrich_bottle", "bottle_level"}
 
 
 def test_household_access_applies(client, home):

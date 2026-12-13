@@ -15,11 +15,12 @@ from __future__ import annotations
 import sqlite3
 from dataclasses import dataclass
 from datetime import date
-from typing import Callable
+from pathlib import Path
+from typing import Any, Callable
 
 from pydantic import ValidationError
 
-from . import cellar, importer, pairing, planning, planning_shopping, provenance, recipes, stock, stock_recipe
+from . import cellar, grapeminds, importer, lmdw, pairing, photos, planning, planning_shopping, provenance, recipes, stock, stock_recipe
 from .api_recipes import RecipeIn
 from .cellar import CellarError
 from .planning import PlanningError
@@ -46,6 +47,9 @@ class Context:
     access: str
     modules: list[str]
     today: date
+    # Pour compléter une fiche depuis une source : clé GrapeMinds de la personne, photos.
+    sealer: Any = None
+    data_dir: Path | None = None
 
 
 @dataclass
@@ -57,6 +61,8 @@ class Tool:
     write: bool
     schema: dict
     run: Callable[[sqlite3.Connection, Context, dict], dict]
+    # Interroge un service extérieur (GrapeMinds, whisky.fr).
+    external: bool = False
 
 
 # --- Arguments.
@@ -369,10 +375,26 @@ def _bottle_name(conn, item_id: int) -> str:
     return f"{row['name']} {row['vintage']}" if row["vintage"] else row["name"]
 
 
+def _level(args: dict) -> int | None:
+    return _int(args, "level", required=False, low=1, high=len(cellar.LEVELS))
+
+
 def bottle_opened(conn, ctx: Context, args: dict) -> dict:
-    item_id = cellar.open_bottle(conn, _int(args, "bottle_id"), ctx.user_id, ctx.today)
+    bottle_id, level = _int(args, "bottle_id"), _level(args)
+    item_id = cellar.open_bottle(conn, bottle_id, ctx.user_id, ctx.today)
+    if level is not None:
+        cellar.set_level(conn, bottle_id, ctx.user_id, level)
     name = _bottle_name(conn, item_id)
-    return {"item_id": item_id, "name": name, "status": "opened", "_log": (name, "bottle", item_id)}
+    return {"item_id": item_id, "name": name, "status": "opened", "level": level, "_log": (name, "bottle", item_id)}
+
+
+def bottle_level(conn, ctx: Context, args: dict) -> dict:
+    bottle_id, level = _int(args, "bottle_id"), _level(args)
+    if level is None:
+        raise ToolError("« level » : 1 à 4 (quarts restants).")
+    item_id = cellar.set_level(conn, bottle_id, ctx.user_id, level)
+    name = _bottle_name(conn, item_id)
+    return {"item_id": item_id, "name": name, "level": level, "_log": (f"{name} ({level}/4)", "bottle", item_id)}
 
 
 def bottle_taken_out(conn, ctx: Context, args: dict) -> dict:
@@ -444,14 +466,30 @@ def add_cellar_item(conn, ctx: Context, args: dict) -> dict:
         data["details"].pop("age", None)
     count = _int(args, "count", required=False, low=0, high=MAX_ADDED)
     bottles = [] if count == 0 else _bottles(conn, ctx, args, household_id, {})
+    level = _level(args)
+    opened = args.get("opened") is True or level is not None
+    if opened and not bottles:
+        raise ToolError("« opened » : il faut au moins une bouteille.")
+    source = _source_args(args, kind)
     filled = [k for k in NEW_ITEM_FIELDS if data.get(k) not in (None, "")] + list(data["details"])
     origin = {f: {"source": "assistant", "method": "read", "confidence": "medium", "reader": ctx.client_name[:60]} for f in filled}
     item_id = cellar.create_item(conn, ctx.user_id, household_id, data, bottles, origin)
+    if opened:
+        first = conn.execute("SELECT id FROM cellar_bottles WHERE item_id = ? ORDER BY id LIMIT 1", (item_id,)).fetchone()["id"]
+        cellar.open_bottle(conn, first, ctx.user_id, ctx.today)
+        if level is not None:
+            cellar.set_level(conn, first, ctx.user_id, level)
+    result = {"item_id": item_id, "bottles_added": len(bottles), "opened": opened, "level": level}
+    if source:
+        # La fiche est créée même si la source ne répond pas : la personne pourra la compléter plus tard.
+        try:
+            result["enrichment"] = _enrich(conn, ctx, item_id, *source)
+        except ToolError as error:
+            result["enrichment"] = {"error": str(error)}
     label = _bottle_name(conn, item_id)
-    return {
-        "item_id": item_id, "name": label, "bottles_added": len(bottles),
-        "_log": (f"{label} ({len(bottles)})", "bottle", item_id),
-    }
+    result["name"] = label
+    result["_log"] = (f"{label} ({len(bottles)})", "bottle", item_id)
+    return result
 
 
 def bottles_added(conn, ctx: Context, args: dict) -> dict:
@@ -466,6 +504,136 @@ def bottles_added(conn, ctx: Context, args: dict) -> dict:
         "item_id": item_id, "name": label, "bottles_added": len(ids),
         "_log": (f"{label} ({len(ids)})", "bottle", item_id),
     }
+
+
+# --- Sources de la cave : GrapeMinds (vins, clé de la personne) et whisky.fr (spiritueux).
+# Comme dans l'application, la personne choisit le produit parmi les candidats ; seuls les
+# champs vides de la fiche sont complétés, chacun avec la provenance de sa source.
+
+SOURCE_MESSAGES = {
+    "grapeminds_no_key": "Pas de clé GrapeMinds : la personne l'enregistre dans Réglages › Connexions › GrapeMinds.",
+    "grapeminds_key_unreadable": "Clé GrapeMinds illisible : la personne doit la saisir de nouveau dans Réglages.",
+    "grapeminds_quota": "Quota GrapeMinds du mois atteint.",
+    "grapeminds_query_short": "Nom trop court pour chercher.",
+    "grapeminds_not_found": "Vin introuvable sur GrapeMinds.",
+    "lmdw_url_invalid": "« source_url » : adresse d'une fiche de www.whisky.fr attendue.",
+    "lmdw_not_found": "Fiche introuvable sur whisky.fr.",
+}
+
+
+def _source_error(error: grapeminds.GrapeMindsError | lmdw.LmdwError) -> ToolError:
+    message = SOURCE_MESSAGES.get(error.code)
+    if message is None:
+        retry = getattr(error, "retry_after", None)
+        message = f"Source indisponible ({error.code})" + (f" : réessayez dans {retry} s." if retry else ".")
+    return ToolError(message)
+
+
+def _source_args(args: dict, kind: str) -> tuple[str, str | int] | None:
+    """Produit choisi : ("grapeminds", id) pour un vin, ("lmdw", adresse) pour un spiritueux."""
+    url = _text(args, "source_url", 1000)
+    wine_id = _int(args, "grapeminds_id", required=False)
+    if url and wine_id:
+        raise ToolError("Donnez « source_url » ou « grapeminds_id », pas les deux.")
+    if wine_id:
+        if kind != "wine":
+            raise ToolError("« grapeminds_id » : vins seulement.")
+        return "grapeminds", wine_id
+    if url:
+        if kind == "wine":
+            raise ToolError("« source_url » : spiritueux seulement (whisky.fr).")
+        return "lmdw", url
+    return None
+
+
+def _empty(value) -> bool:
+    return value in (None, "", [], {})
+
+
+def _enrich(conn, ctx: Context, item_id: int, source: str, ref) -> dict:
+    """Complète les champs vides de la fiche depuis le produit choisi ; rend les champs remplis."""
+    item = cellar.item(conn, item_id, ctx.user_id, ctx.today)
+    if source == "grapeminds":
+        try:
+            fetched = grapeminds.fetch(conn, ctx.sealer, ctx.user_id, item["household"]["id"], item["producer"], item["name"], ref)
+            values = grapeminds.proposal(fetched["reference"], item["vintage"])
+            fields = [
+                f for f in values
+                if (f == "window" and _empty(item["details"].get("drink_from")) and _empty(item["details"].get("drink_until")))
+                or (f in ("region", "country") and _empty(item[f]))
+                or (f not in ("window", "region", "country") and _empty(item["details"].get(f)))
+            ]
+            if fields:
+                grapeminds.apply(conn, item_id, ctx.user_id, fields)
+        except grapeminds.GrapeMindsError as error:
+            raise _source_error(error) from None
+        return {"source": "GrapeMinds", "fields": fields}
+    try:
+        found = lmdw.read(lmdw.check_url(ref))
+        fields = [c["field"] for c in lmdw.changes(item, found)["changes"] if c["status"] == "new"]
+        data, origin = lmdw.updated_values(item, found, fields)
+    except lmdw.LmdwError as error:
+        raise _source_error(error) from None
+    data["details"]["source_url"] = found["url"]
+    if not item["photo_id"] and found["photo_url"] and ctx.data_dir is not None:
+        try:
+            _, _, content = importer.fetch(found["photo_url"], photos.MAX_BYTES, accept="image/avif,image/webp,image/*;q=0.8", user_agent=lmdw.USER_AGENT)
+            data["photo_id"] = photos.store(conn, ctx.data_dir, content, ctx.user_id)["id"]
+            origin["photo"] = {"source": lmdw.SOURCE, "method": "read", "confidence": "high", "reader": ""}
+            fields.append("photo")
+        except (importer.ImportFailed, photos.InvalidImage):
+            pass
+    cellar.apply_import(conn, item_id, ctx.user_id, data, origin)
+    return {"source": "whisky.fr", "fields": fields, "url": found["url"]}
+
+
+def find_bottle_source(conn, ctx: Context, args: dict) -> dict:
+    kind = _text(args, "type", 20, required=True)
+    if kind not in cellar.TYPES:
+        raise ToolError(f"« type » : {', '.join(cellar.TYPES)}.")
+    name = _text(args, "name", 120, required=True)
+    producer = _text(args, "producer", 120)
+    if kind != "wine":
+        try:
+            found = lmdw.find(producer=producer, name=name, kind=kind)
+        except lmdw.LmdwError as error:
+            raise _source_error(error) from None
+        keys = ("name", "producer", "type", "family", "volume_ml", "abv", "url")
+        return {"source": "whisky.fr", "candidates": [{k: r[k] for k in keys} for r in found["results"]]}
+    household_id = cellar.current_household(conn, ctx.user_id)
+    if household_id is None:
+        raise ToolError("Aucun foyer : la cave demande un foyer.")
+    try:
+        found = grapeminds.search(conn, ctx.sealer, ctx.user_id, household_id, producer, name)
+    except grapeminds.GrapeMindsError as error:
+        raise _source_error(error) from None
+    known = found["reference"]
+    if known:
+        vintage = _int(args, "vintage", required=False, low=1800, high=2200)
+        data = known["data"]
+        return {
+            "source": "GrapeMinds",
+            "known": {"grapeminds_id": known["grapeminds_id"], "name": data.get("name"), "producer": data.get("producer"),
+                      "values": grapeminds.proposal(known, vintage)},
+            "candidates": [],
+        }
+    return {
+        "source": "GrapeMinds", "known": None,
+        "candidates": [{"grapeminds_id": c["id"], "name": c["name"], "producer": c["producer"], "color": c["color"]} for c in found["candidates"]],
+    }
+
+
+def enrich_bottle(conn, ctx: Context, args: dict) -> dict:
+    item_id = _int(args, "item_id")
+    row = conn.execute("SELECT type FROM cellar_items WHERE id = ?", (item_id,)).fetchone()
+    if row is None:
+        raise ToolError("Fiche introuvable.")
+    source = _source_args(args, row["type"])
+    if source is None:
+        raise ToolError("Donnez « source_url » (spiritueux) ou « grapeminds_id » (vin), tirés de find_bottle_source.")
+    result = _enrich(conn, ctx, item_id, *source)
+    name = _bottle_name(conn, item_id)
+    return {"item_id": item_id, "name": name, **result, "_log": (f"{name} ← {result['source']}", "bottle", item_id)}
 
 
 def _product(conn, product_id: int) -> sqlite3.Row:
@@ -509,6 +677,11 @@ BOTTLES = {
     "purchased_at": {"type": "string", "maxLength": 120, "description": "Lieu d'achat."},
     "gift": {"type": "boolean", "description": "Bouteille offerte (ni prix ni lieu d'achat)."},
     "gift_from": {"type": "string", "maxLength": 120, "description": "Qui l'a offerte."},
+}
+LEVEL = {"type": "integer", "minimum": 1, "maximum": 4, "description": "Niveau restant en quarts : 1 = ¼, 2 = ½, 3 = ¾, 4 = pleine."}
+SOURCE = {
+    "source_url": {"type": "string", "maxLength": 1000, "description": "Spiritueux : adresse whisky.fr du produit choisi dans find_bottle_source."},
+    "grapeminds_id": {"type": "integer", "minimum": 1, "description": "Vin : grapeminds_id du vin choisi dans find_bottle_source."},
 }
 SERVINGS = {"type": "integer", "minimum": 1, "maximum": 100, "description": "Nombre de personnes (celui de la recette par défaut)."}
 
@@ -574,9 +747,12 @@ TOOLS: list[Tool] = [
          _schema({"day": {"type": "string", "format": "date"}, "moment": {"type": "string", "enum": list(planning.MOMENTS)},
                   "recipe_id": ID, "label": {"type": "string", "maxLength": 200}, "servings": SERVINGS}, ("day", "moment")),
          plan_meal),
-    Tool("bottle_opened", "Entamer une bouteille", "Marque une bouteille comme entamée (elle reste à sa place). bottle_id vient de read_bottle."
+    Tool("bottle_opened", "Entamer une bouteille", "Marque une bouteille comme entamée (elle reste à sa place), avec son niveau facultatif."
+         " bottle_id vient de read_bottle. Confirmez avec la personne avant d'écrire.",
+         ("cellar",), True, _schema({"bottle_id": ID, "level": LEVEL}, ("bottle_id",)), bottle_opened),
+    Tool("bottle_level", "Niveau d'une bouteille entamée", "Change le niveau d'une bouteille déjà entamée (bottle_id vient de read_bottle)."
          " Confirmez avec la personne avant d'écrire.",
-         ("cellar",), True, _schema({"bottle_id": ID}, ("bottle_id",)), bottle_opened),
+         ("cellar",), True, _schema({"bottle_id": ID, "level": LEVEL}, ("bottle_id", "level")), bottle_level),
     Tool("bottle_taken_out", "Sortir une bouteille",
          "Sort une bouteille de la cave : drunk (bue), gifted (offerte) ou broken (cassée). bottle_id vient de read_bottle."
          " Confirmez avec la personne avant d'écrire.",
@@ -584,7 +760,9 @@ TOOLS: list[Tool] = [
     Tool("add_cellar_item", "Ajouter une bouteille à la cave",
          "Crée une fiche dans la cave du foyer affiché (un vin d'un millésime, ou un spiritueux) avec ses bouteilles (count, 1 par défaut ; 0 pour la fiche seule)."
          " Refusé si la cave a déjà la même fiche : utilisez alors bottles_added. place_id vient de list_places ; dans un casier, les premières cases libres."
-         " Les champs remplis sont marqués comme venant de l'assistant. Confirmez avec la personne avant d'écrire.",
+         " Les champs remplis sont marqués comme venant de l'assistant. Avec le produit choisi dans find_bottle_source (source_url ou grapeminds_id),"
+         " les champs restés vides sont complétés depuis la source (photo, région, notes, accords, garde…), avec sa provenance."
+         " opened et level : la première bouteille est entamée. Confirmez avec la personne avant d'écrire.",
          ("cellar",), True,
          _schema({
              "type": {"type": "string", "enum": list(cellar.TYPES)},
@@ -603,8 +781,27 @@ TOOLS: list[Tool] = [
              "age": {"type": "integer", "minimum": 0, "maximum": 100, "description": "Âge en années, spiritueux seulement."},
              **BOTTLES,
              "count": {"type": "integer", "minimum": 0, "maximum": MAX_ADDED, "description": "Nombre de bouteilles (1 par défaut)."},
+             "opened": {"type": "boolean", "description": "La première bouteille est déjà entamée."},
+             "level": LEVEL,
+             **SOURCE,
          }, ("type", "name")),
-         add_cellar_item),
+         add_cellar_item, external=True),
+    Tool("find_bottle_source", "Chercher un produit pour compléter une fiche",
+         "Cherche le produit dans la source de la cave : GrapeMinds pour un vin (avec la clé de la personne ; une recherche compte une requête"
+         " de son quota, sauf si le foyer connaît déjà ce vin : « known », gratuit), whisky.fr pour un spiritueux. Rend les candidats :"
+         " montrez-les à la personne et laissez-la choisir (jamais d'office s'il y en a plusieurs), puis passez son choix à add_cellar_item"
+         " ou enrich_bottle. Rien n'est écrit." + DATA_NOTE,
+         ("cellar",), False,
+         _schema({
+             "type": {"type": "string", "enum": list(cellar.TYPES)},
+             "name": {"type": "string", "maxLength": 120}, "producer": {"type": "string", "maxLength": 120},
+             "vintage": {"type": "integer", "minimum": 1800, "maximum": 2200, "description": "Vin : pour la fenêtre de garde proposée."},
+         }, ("type", "name")),
+         find_bottle_source, external=True),
+    Tool("enrich_bottle", "Compléter une fiche depuis une source",
+         "Complète les champs vides d'une fiche existante (item_id) depuis le produit choisi dans find_bottle_source :"
+         " jamais un champ déjà rempli. Pour whisky.fr, la fiche est aussi reliée à la page du produit. Confirmez avec la personne avant d'écrire.",
+         ("cellar",), True, _schema({"item_id": ID, **SOURCE}, ("item_id",)), enrich_bottle, external=True),
     Tool("bottles_added", "Ajouter des bouteilles à une fiche",
          "Ajoute des bouteilles à une fiche existante de la cave (item_id vient de list_bottles ou search). Sans place_id ni volume_ml, ceux de la dernière bouteille."
          " Dans un casier, les premières cases libres. Confirmez avec la personne avant d'écrire.",
@@ -641,7 +838,7 @@ def describe(tool: Tool) -> dict:
         "title": tool.title,
         "description": tool.description,
         "inputSchema": tool.schema,
-        "annotations": {"readOnlyHint": not tool.write, "destructiveHint": False, "idempotentHint": not tool.write, "openWorldHint": False},
+        "annotations": {"readOnlyHint": not tool.write, "destructiveHint": False, "idempotentHint": not tool.write, "openWorldHint": tool.external},
     }
 
 
