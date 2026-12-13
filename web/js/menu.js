@@ -2,7 +2,7 @@
 // Se ferme au choix d'une action, à Échap, à Tab, à un toucher ailleurs, au défilement.
 import { h, icon } from "./dom.js";
 
-// items : [{ icon, text, href } | { icon, text, onSelect, danger }] ; les entrées fausses sont ignorées.
+// items : [{ icon, text, href, external } | { icon, text, onSelect, danger }] ; les entrées fausses sont ignorées.
 // Une fonction qui rend cette liste est relue à chaque ouverture (entrées qui vont et viennent).
 export function actionMenu({ label, items, buttonClass = "icon-btn icon-btn--glass", buttonIcon = "more" }) {
   const trigger = h("button", {
@@ -28,7 +28,11 @@ export function actionMenu({ label, items, buttonClass = "icon-btn icon-btn--gla
     const entries = (typeof items === "function" ? items() : items).filter(Boolean).map((item) => {
       const props = { role: "menuitem", tabindex: "-1", class: `action-menu__item${item.danger ? " action-menu__item--danger" : ""}` };
       const content = [icon(item.icon), h("span", { text: item.text })];
-      if (item.href) return h("a", { ...props, href: item.href, onClick: () => close(false) }, content);
+      // external : page d'un autre site, ouverte dans un nouvel onglet.
+      if (item.href) {
+        const target = item.external ? { target: "_blank", rel: "noopener noreferrer" } : {};
+        return h("a", { ...props, ...target, href: item.href, onClick: () => close(false) }, content, item.external && icon("ext-link", "icon--xs action-menu__ext"));
+      }
       return h("button", { ...props, type: "button", onClick: () => { close(true); item.onSelect(); } }, content);
     });
     menu = h("div", { class: "action-menu", role: "menu", "aria-label": label }, entries);

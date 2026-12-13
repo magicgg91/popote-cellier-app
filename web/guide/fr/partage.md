@@ -4,7 +4,7 @@ Une recette ou une bouteille de la cave s'envoie à quelqu'un qui n'a pas de com
 
 ## Partager
 
-Sur la fiche d'une recette, ouvrez le menu ⋯ en haut, puis **Partager**. Sur la fiche d'une bouteille, touchez l'avion en papier, en haut.
+Sur la fiche d'une recette ou d'une bouteille, ouvrez le menu ⋯ en haut, puis **Partager**.
 
 ![La feuille avant le premier partage](images/partage-feuille.webp)
 

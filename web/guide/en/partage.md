@@ -4,7 +4,7 @@ A recipe or a bottle from the cellar can be sent to someone who has no account: 
 
 ## Sharing
 
-On a recipe, open the ⋯ menu at the top, then **Share**. On a bottle, tap the paper plane at the top.
+On a recipe or a bottle, open the ⋯ menu at the top, then **Share**.
 
 ![The sheet before the first share](images/partage-feuille.webp)
 
