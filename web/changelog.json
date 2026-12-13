@@ -1,6 +1,16 @@
 {
   "entries": [
     {
+      "version": 83,
+      "date": "2026-12-13",
+      "items": [
+        { "kind": "better", "fr": "Recettes : un crayon en haut de la fiche ouvre directement la modification.", "en": "Recipes: a pencil at the top of the recipe page opens editing directly." },
+        { "kind": "better", "fr": "Recettes : le menu ⋯ de la fiche se déroule sous le bouton au lieu d'ouvrir une fenêtre ; « Partager » et « Voir la recette d'origine » y passent.", "en": "Recipes: the ⋯ menu on the recipe page drops down under the button instead of opening a window; “Share” and “See the original recipe” move into it." },
+        { "kind": "better", "fr": "Cave : la fiche bouteille a le même menu ⋯ : Partager, Voir sur whisky.fr, Mettre à jour depuis whisky.fr et Supprimer la fiche, qui quitte le bas de la fiche.", "en": "Cellar: the bottle page gets the same ⋯ menu: Share, See on whisky.fr, Update from whisky.fr and Delete the entry, which leaves the bottom of the page." },
+        { "kind": "fix", "fr": "Recettes : le glisser de la poignée ⠿ résiste mieux à la souris (pas de sélection de texte ni de glisser du navigateur en cours de route).", "en": "Recipes: dragging the ⠿ handle copes better with a mouse (no text selection or browser drag along the way)." }
+      ]
+    },
+    {
       "version": 82,
       "date": "2026-12-13",
       "items": [

@@ -7,6 +7,7 @@ import { h, icon, replaceChildren, safeHref } from "../dom.js";
 import { t, tn } from "../i18n.js";
 import { wasQueued } from "../offline.js";
 import { confirmAction, formatDay, sheet, starIcons, starRating, todayIso } from "../recipe-ui.js";
+import { actionMenu } from "../menu.js";
 import { shareControls } from "../share.js";
 import { bottleBody, bottleLine, bottlesEditor, freeSlots, purchaseFields } from "./cellar-common.js";
 import { grapeMindsSheet } from "./cellar-grapeminds.js";
@@ -354,24 +355,6 @@ export async function cellarItemView({ params, query, profile, toast }) {
     dialog = sheet(t("cellar.lmdw.search.title"), search.node, h("p", { class: "muted small" }, t("cellar.lmdw.search.after")));
   }
 
-  // Lien vers la fiche d'origine, en pied de page comme pour une recette.
-  function sourceFooter() {
-    const url = safeHref(item.details.source_url);
-    const lmdw = /^https:\/\/(www\.)?whisky\.fr\//.test(url ?? "");
-    const searchButton = !lmdw && item.type !== "wine" && item.household.access === "write" && h("button", {
-      type: "button", class: "link-button", onClick: lmdwSearchSheet,
-    }, icon("search", "icon--xs"), t("cellar.lmdw.search.button"));
-    if (!url) return searchButton ? h("p", { class: "recipe-footer muted small" }, searchButton) : null;
-    // Une fiche lue sur whisky.fr peut être relue pour reprendre ce qui a changé ou manque.
-    const update = lmdw && item.household.access === "write" && h("button", {
-      type: "button", class: "link-button",
-      onClick: () => lmdwUpdateSheet({ item, onApplied: (action) => act(action, t("cellar.lmdw.update.done")) }),
-    }, icon("refresh", "icon--xs"), t("cellar.lmdw.update"));
-    return h("p", { class: "recipe-footer muted small" },
-      h("a", { class: "source-link", href: url, target: "_blank", rel: "noopener noreferrer" }, t(lmdw ? "cellar.lmdw.open" : "cellar.source.open"), icon("ext-link", "icon--xs")),
-      update, searchButton);
-  }
-
   function referenceNotes() {
     const d = item.details;
     const keys = ["nose", "palate", "finish"].filter((key) => d[key]);
@@ -697,11 +680,41 @@ export async function cellarItemView({ params, query, profile, toast }) {
   // Partager : un lien public vers la fiche (jamais le stock, l'emplacement ni le prix).
   const share = shareControls({ kind: "bottle", objectId: item.id, title: itemTitle(item), toast, flat: true });
 
+  async function removeItem() {
+    const ok = await confirmAction({ title: t("cellar.delete.title", { name: itemTitle(item) }), text: t("cellar.delete.text"), confirm: t("cellar.delete"), danger: true });
+    if (!ok) return;
+    if (await attempt(() => deleteCellarItem(item.id).then(() => true), toast)) {
+      toast(t("cellar.deleted"));
+      location.hash = back;
+    }
+  }
+
+  // Menu ⋯ de l'en-tête : partager, la fiche d'origine (whisky.fr : la voir, la relire), supprimer.
+  // Relu à chaque ouverture : la fiche change après une mise à jour.
+  function menuItems() {
+    const canWrite = item.household.access === "write";
+    const url = safeHref(item.details.source_url);
+    const lmdw = /^https:\/\/(www\.)?whisky\.fr\//.test(url ?? "");
+    return [
+      !share.button.hidden && { icon: "send", text: t("share.button"), onSelect: () => share.button.click() },
+      url && { icon: "link", text: t(lmdw ? "cellar.lmdw.open" : "cellar.source.open"), href: url, external: true },
+      // Une fiche lue sur whisky.fr peut être relue pour reprendre ce qui a changé ou manque.
+      lmdw && canWrite && { icon: "refresh", text: t("cellar.lmdw.update.menu"), onSelect: () => lmdwUpdateSheet({ item, onApplied: (action) => act(action, t("cellar.lmdw.update.done")) }) },
+      !lmdw && item.type !== "wine" && canWrite && { icon: "search", text: t("cellar.lmdw.search.button"), onSelect: lmdwSearchSheet },
+      canWrite && { icon: "trash", text: t("cellar.delete"), onSelect: removeItem, danger: true },
+    ].filter(Boolean);
+  }
+  const moreButton = actionMenu({ label: t("cellar.actions"), items: menuItems, buttonClass: "icon-btn icon-btn--flat" });
+  // Sans aucune action (lecture seule, liens publics coupés, pas de source), pas de bouton.
+  const drawMore = () => { moreButton.hidden = !menuItems().length; };
+  new MutationObserver(drawMore).observe(share.button, { attributes: true, attributeFilter: ["hidden"] });
+
   function draw() {
     const canWrite = item.household.access === "write";
     titleNode.textContent = itemTitle(item);
     document.title = `${itemTitle(item)} · ${t("app.name")}`;
     if (rebuyButton) rebuyButton.setAttribute("aria-pressed", String(Boolean(item.rebuy_at)));
+    drawMore();
     drawTabs();
     replaceChildren(
       box,
@@ -734,15 +747,6 @@ export async function cellarItemView({ params, query, profile, toast }) {
         "div",
         { class: "item-main" },
         tabsBox,
-        // Bas de fiche resserré : supprimer, puis la ligne du lien vers la source.
-        h("div", { class: "item-end" }, canWrite && h("button", { type: "button", class: "btn btn--ghost btn--compact btn--danger-text", onClick: async () => {
-          const ok = await confirmAction({ title: t("cellar.delete.title", { name: itemTitle(item) }), text: t("cellar.delete.text"), confirm: t("cellar.delete"), danger: true });
-          if (!ok) return;
-          if (await attempt(() => deleteCellarItem(item.id).then(() => true), toast)) {
-            toast(t("cellar.deleted"));
-            location.hash = back;
-          }
-        } }, t("cellar.delete")), sourceFooter()),
       ),
     );
   }
@@ -763,9 +767,9 @@ export async function cellarItemView({ params, query, profile, toast }) {
       { class: "page-head page-head--tight" },
       h("a", { class: "icon-btn icon-btn--flat", href: back, "aria-label": t("common.back") }, icon("chev-l")),
       h("div", { class: "page-head__text" }, h("p", { class: "muted small" }, item.household.name), titleNode),
-      share.button,
       rebuyButton,
       item.household.access === "write" && h("a", { class: "icon-btn icon-btn--flat", href: `#/cave/${item.id}/modifier`, "aria-label": t("cellar.edit") }, icon("pencil")),
+      moreButton,
     ),
     box,
     share.status,

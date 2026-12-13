@@ -22,12 +22,12 @@ Sur un ordinateur, le bouton « Ajouter une recette » (+) est en haut de la pag
 - **Photo** : touchez-la pour l'afficher en grand ; un appui n'importe où, Échap ou la croix la referme.
 - **Nombre de personnes** : les boutons − et + en tête des ingrédients recalculent toutes les quantités. La recette d'origine ne change pas.
 - **Favorite** : le cœur la range dans vos favorites et sur la tuile de l'accueil.
-- **Partager** : l'avion en papier l'envoie à quelqu'un, même sans compte (voir [Partager une recette ou une bouteille](partage.md)).
+- **Partager** : dans le menu ⋯, l'envoie à quelqu'un, même sans compte (voir [Partager une recette ou une bouteille](partage.md)).
 - **En bas, sous les étapes**, une carte rien qu'à vous :
   - **Ma note** : de une demi-étoile à cinq étoiles. Elle sert au tri « Mieux notées par moi ». À côté, combien de fois vous l'avez cuisinée, et quand pour la dernière fois.
   - **Mon commentaire** : une astuce, un réglage du four ; vous seul le voyez. Le crayon l'ajoute ou le modifie.
   - **J'ai cuisiné cette recette** : compte une fois de plus, à la date du jour. Un clic par erreur se corrige avec « Annuler », juste après.
-  - **Tout en bas** : qui a ajouté la recette et quand, et, si elle vient d'un site, le lien **Voir la recette d'origine**.
+  - **Tout en bas** : qui a ajouté la recette et quand.
 
 ## À boire avec
 
@@ -56,8 +56,9 @@ Bouton « Ajouter une recette » (ou + dans la liste) :
 
 ## Modifier, créer une variante, supprimer
 
-Le menu ⋯ de la fiche propose :
+Le crayon, en haut de la fiche, ouvre la recette en modification (pour toute la famille). Le menu ⋯, juste à côté, déroule :
 
-- **Modifier la recette** : pour toute la famille.
+- **Partager** : voir [Partager une recette ou une bouteille](partage.md). Absent si l'administrateur a coupé les liens publics.
+- **Voir la recette d'origine** : si elle vient d'un site, l'ouvre dans un nouvel onglet.
 - **Créer une variante** : une nouvelle recette reliée à l'originale (sans gluten, pour 2, version de mamie…). L'originale ne change pas, et chacune affiche le lien vers l'autre.
 - **Supprimer la recette** : pour toute la famille, avec les notes et commentaires de chacun. Une confirmation est demandée.
