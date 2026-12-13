@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "version": 88,
+      "date": "2026-12-13",
+      "items": [
+        { "kind": "better", "fr": "Écrans allégés : une cinquantaine de textes d'explication retirés, le guide les garde.", "en": "Lighter screens: about fifty explanatory texts removed; the guide keeps them." }
+      ]
+    },
+    {
       "version": 87,
       "date": "2026-12-13",
       "items": [
