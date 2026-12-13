@@ -338,14 +338,38 @@ function keyFor(url) {
   return url.pathname + url.search;
 }
 
+// Fichiers sans lesquels la nouvelle version ne peut pas s'ouvrir hors ligne.
+const ESSENTIAL = ["/", "/js/app.js"];
+const PRECACHE_PARALLEL = 6;
+
+// Préchargement d'une version : six fichiers à la fois, et un fichier en échec ne bloque pas
+// la mise à jour (cache.addAll refuserait tout pour un seul échec, et l'ancienne version
+// resterait en place) ; il sera demandé au serveur, qui sert cette même version, à son premier
+// usage. Seuls les fichiers essentiels doivent arriver.
+async function precache() {
+  const cache = await caches.open(SHELL_CACHE);
+  const queue = [...SHELL];
+  const failed = [];
+  async function worker() {
+    while (queue.length) {
+      const url = queue.shift();
+      try {
+        // « reload » : on prend les fichiers au serveur, jamais dans le cache HTTP du navigateur.
+        const response = await fetch(new Request(url, { cache: "reload" }));
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        await cache.put(url, response);
+      } catch (error) {
+        failed.push(url);
+        console.warn("Popote : fichier non préchargé", url, error);
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: PRECACHE_PARALLEL }, worker));
+  if (ESSENTIAL.some((url) => failed.includes(url))) throw new Error("Popote : préchargement incomplet");
+}
+
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches
-      .open(SHELL_CACHE)
-      // « reload » : on prend les fichiers au serveur, jamais dans le cache HTTP du navigateur.
-      .then((cache) => cache.addAll(SHELL.map((url) => new Request(url, { cache: "reload" }))))
-      .then(() => self.skipWaiting()),
-  );
+  event.waitUntil(precache().then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
