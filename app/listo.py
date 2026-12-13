@@ -27,7 +27,7 @@ from urllib.parse import urlencode, urlsplit
 
 import httpx
 
-from . import __version__
+from . import __version__, netguard
 from .sealing import Sealer
 from .units import fold
 
@@ -127,8 +127,9 @@ def clean_url(value: str) -> str:
 
 
 def _client() -> httpx.Client:
-    # Pas de redirection suivie, pas d'en-tête Origin : appel de serveur à serveur.
-    return httpx.Client(timeout=TIMEOUT, follow_redirects=False, transport=transport, headers={"User-Agent": f"PopoteCellier/{__version__}"})
+    # Pas de redirection suivie, pas d'en-tête Origin : appel de serveur à serveur. Adresse vérifiée
+    # par netguard : réseau local refusé, sauf les noms autorisés par l'administrateur.
+    return netguard.client(transport, timeout=TIMEOUT, headers={"User-Agent": f"PopoteCellier/{__version__}"})
 
 
 def _json(response: httpx.Response) -> dict:

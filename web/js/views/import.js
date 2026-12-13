@@ -14,7 +14,7 @@ const ERROR_CODES = [
   "nothing_read", "photo_invalid", "pdf_too_big", "pdf_invalid", "pdf_protected", "pdf_empty", "pdf_image_too_big",
   "vision_off", "vision_unavailable", "vision_limit_reached", "vision_local_failed", "vision_remote_failed",
   "vision_busy", "vision_key_rejected", "vision_model_unknown", "vision_local_unreachable", "vision_local_model_missing",
-  "vision_local_timeout", "vision_local_unreadable", "vision_remote_timeout",
+  "vision_local_timeout", "vision_local_unreadable", "vision_remote_timeout", "vision_url_private",
 ];
 const TABS = ["url", "text", "photo"];
 

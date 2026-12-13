@@ -332,3 +332,5 @@ export const deleteLink = (id) => api(`/api/links/${id}`, { method: "DELETE" });
 export const getLinks = () => api("/api/links");
 export const getLinksSetting = () => api("/api/admin/public-links");
 export const saveLinksSetting = (enabled) => api("/api/admin/public-links", { method: "PUT", body: { enabled } });
+export const getLocalHosts = () => api("/api/admin/local-hosts");
+export const saveLocalHosts = (hosts) => api("/api/admin/local-hosts", { method: "PUT", body: { hosts } });

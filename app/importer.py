@@ -13,17 +13,23 @@ import ipaddress
 import json
 import re
 import socket
+import time
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
 
 import httpx
 
+from . import netguard
 from .units import fold, parse_line
 
 USER_AGENT = "Mozilla/5.0 (compatible; PopoteCellier/1.0; +recettes familiales)"
 TIMEOUT = 15.0
+# Délai total d'une lecture : un site qui envoie la page octet par octet ne retient pas le serveur.
+TOTAL_TIMEOUT = 30.0
 MAX_PAGE_BYTES = 5 * 1024 * 1024
 MAX_REDIRECTS = 5
+PRIVATE = "Seuls les sites web publics peuvent être lus."
+TOO_BIG = "La page est trop lourde pour être lue."
 # Transport HTTP remplaçable par les tests (httpx.MockTransport).
 transport: httpx.BaseTransport | None = None
 
@@ -60,20 +66,23 @@ def check_url(url: str) -> str:
     except ValueError as error:
         raise ImportFailed("address", "Adresse invalide.") from error
     if port not in (None, 80, 443):
-        raise ImportFailed("private", "Seuls les sites web publics peuvent être lus.")
+        raise ImportFailed("private", PRIVATE)
     addresses = _resolve(parts.hostname, port or (443 if parts.scheme == "https" else 80))
     for address in addresses:
         ip = ipaddress.ip_address(address.split("%")[0])
-        if not ip.is_global:
-            raise ImportFailed("private", "Seuls les sites web publics peuvent être lus.")
+        if not netguard.is_public(ip):
+            raise ImportFailed("private", PRIVATE)
     return url
 
 
 def fetch(url: str, max_bytes: int, accept: str = "text/html,*/*;q=0.8", user_agent: str = USER_AGENT) -> tuple[str, str, bytes]:
-    """Télécharge `url` (redirections vérifiées une à une). Renvoie (adresse finale, type, contenu)."""
+    """Télécharge `url` (redirections vérifiées une à une). Renvoie (adresse finale, type, contenu).
+    La connexion part vers l'adresse vérifiée (netguard) : pas de « DNS rebinding »."""
     headers = {"User-Agent": user_agent, "Accept": accept, "Accept-Language": "fr-FR,fr;q=0.9"}
+    deadline = time.monotonic() + TOTAL_TIMEOUT
+    guard = netguard.GuardedTransport(transport, frozenset(), resolve=lambda host, port: _resolve(host, port))
     try:
-        with httpx.Client(timeout=TIMEOUT, follow_redirects=False, headers=headers, transport=transport) as client:
+        with httpx.Client(timeout=TIMEOUT, follow_redirects=False, headers=headers, transport=guard) as client:
             for _ in range(MAX_REDIRECTS + 1):
                 check_url(url)
                 with client.stream("GET", url) as response:
@@ -84,12 +93,12 @@ def fetch(url: str, max_bytes: int, accept: str = "text/html,*/*;q=0.8", user_ag
                         raise ImportFailed("refused", "Le site refuse la lecture automatique. Utilisez le copier-coller.")
                     if response.status_code >= 400:
                         raise ImportFailed("http", f"La page n'a pas pu être lue (erreur {response.status_code}).", response.status_code)
-                    content = bytearray()
-                    for chunk in response.iter_bytes():
-                        content += chunk
-                        if len(content) > max_bytes:
-                            raise ImportFailed("too_big", "La page est trop lourde pour être lue.")
-                    return url, response.headers.get("content-type", ""), bytes(content)
+                    content = netguard.read_limited(response, max_bytes, deadline)
+                    return url, response.headers.get("content-type", ""), content
+    except netguard.Blocked as error:
+        if error.code == "too_big":
+            raise ImportFailed("too_big", TOO_BIG) from error
+        raise ImportFailed("private", PRIVATE) from error
     except httpx.TimeoutException as error:
         raise ImportFailed("timeout", "Le site met trop de temps à répondre. Réessayez ou utilisez le copier-coller.") from error
     except httpx.HTTPError as error:

@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import accounts, keys, mcp_auth, passwords, preparations, twofactor, users, vision
+from . import accounts, keys, mcp_auth, netguard, passwords, preparations, twofactor, users, vision
 from .accounts import AccountError
 from .auth import current_user_id, refuse
 from .db import get_db
@@ -190,6 +190,27 @@ def check_house_model(request: Request, _: int = Depends(admin_id), conn=Depends
         refuse(error.code, error.status, **error.values)
     return {**vision.house_status(conn, settings), **{k: v for k, v in result.items() if k != "ok"}}
 
+
+# --- Noms du réseau local que les services de chacun (IA, Listo) peuvent joindre.
+
+
+class LocalHostsIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    hosts: list[str] = Field(max_length=netguard.MAX_HOSTS * 2)
+
+
+@router.get("/local-hosts")
+def get_local_hosts(_: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
+    return {"hosts": netguard.load(conn), "max": netguard.MAX_HOSTS}
+
+
+@router.put("/local-hosts")
+def put_local_hosts(body: LocalHostsIn, _: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
+    try:
+        hosts = netguard.save(conn, body.hosts)
+    except ValueError as error:
+        refuse("local_hosts_too_many" if str(error) == "too_many" else "local_host_invalid", 422)
+    return {"hosts": hosts, "max": netguard.MAX_HOSTS}
 
 
 class OidcSecretIn(BaseModel):

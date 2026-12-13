@@ -233,6 +233,8 @@ Derrière un pare-feu sortant, le serveur n'a besoin que de ce que vous utilisez
 | Notifications sur le téléphone | les services Web Push des navigateurs (Google, Apple, Mozilla, Microsoft) |
 | Vérification des mises à jour | `api.github.com` |
 
+Les adresses choisies par les comptes (service d'IA personnel, serveur Listo, pages importées) ne peuvent joindre que des sites publics : le nom est résolu une seule fois, l'adresse vérifiée, et la connexion part vers cette adresse-là. Pour un service hébergé sur votre réseau (un Ollama personnel, un Listo chez vous), l'administrateur autorise son nom dans Administration › Réglages › Réseau local. Le modèle de la maison, réglé par l'administrateur, n'est pas concerné.
+
 Seul ce qui est nécessaire part : le code-barres pour Open Food Facts, le domaine et le nom du vin pour GrapeMinds, la photo de l'étiquette pour le service d'IA choisi.
 
 ## Développement

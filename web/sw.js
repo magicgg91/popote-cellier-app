@@ -97,6 +97,7 @@ const SHELL = [
   "/js/shopping.js",
   "/js/timers.js",
   "/js/views/accounts.js",
+  "/js/views/admin-security.js",
   "/js/views/assistants.js",
   "/js/views/preparations.js",
   "/js/views/restore.js",

@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app import accounts
+from app import accounts, netguard
 from app.config import Settings
 from app.main import create_app
 
@@ -22,6 +22,17 @@ def make_settings(tmp_path, **env):
     base = {"DATA_DIR": str(tmp_path), "POPOTE_DEV_USER": "Camille"}
     base.update(env)
     return Settings.from_env({k: v for k, v in base.items() if v is not None})
+
+
+@pytest.fixture(autouse=True)
+def offline_dns(monkeypatch):
+    """Aucune résolution de nom réelle pendant les tests : les noms « .lan » et « localhost »
+    sont du réseau local, les autres une adresse publique de documentation."""
+    def resolve(host, port):
+        if host.endswith(".lan") or host == "localhost":
+            return ["192.168.1.20"]
+        return ["93.184.215.14"]
+    monkeypatch.setattr(netguard, "_resolve", resolve)
 
 
 @pytest.fixture
