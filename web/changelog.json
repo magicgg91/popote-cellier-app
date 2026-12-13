@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "version": 86,
+      "date": "2026-12-13",
+      "items": [
+        { "kind": "fix", "fr": "Une mise à jour de l'appli n'est plus bloquée par un seul fichier qui n'a pas pu se charger.", "en": "An app update is no longer held back by a single file that failed to load." },
+        { "kind": "fix", "fr": "Quand un écran ne peut pas s'afficher, l'appli se met à jour d'elle-même puis, si besoin, propose « Recharger » au lieu de « Le serveur ne répond pas ».", "en": "When a screen cannot be displayed, the app updates itself and, if needed, offers “Reload” instead of “The server is not responding”." }
+      ]
+    },
+    {
       "version": 85,
       "date": "2026-12-13",
       "items": [
