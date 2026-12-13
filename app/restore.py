@@ -237,12 +237,50 @@ def revert(conn: sqlite3.Connection, data_dir: Path, name: str) -> None:
     """Remet la base telle qu'elle était avant une restauration (copie gardée)."""
     if not BACKUP.match(name or "") or name not in {b["name"] for b in backups(data_dir)}:
         raise RestoreError("backup_missing", 404)
+    kept = _security_rows(conn)
     source = sqlite3.connect(backups_dir(data_dir) / name)
     try:
         source.backup(conn)
     finally:
         source.close()
     db.migrate(conn)
+    _put_back_security_rows(conn, kept)
+
+
+def _security_rows(conn: sqlite3.Connection) -> dict:
+    """Sessions ouvertes et journal de sécurité : ils ne reviennent pas en arrière avec la base."""
+    return {
+        "sessions": [dict(r) for r in conn.execute("SELECT * FROM sessions")],
+        "audit_log": [dict(r) for r in conn.execute("SELECT * FROM audit_log")],
+    }
+
+
+def _put_back_security_rows(conn: sqlite3.Connection, kept: dict) -> None:
+    users = {r[0] for r in conn.execute("SELECT id FROM users")}
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        conn.execute("DELETE FROM sessions")
+        for row in kept["sessions"]:
+            if row["user_id"] in users:
+                conn.execute(
+                    "INSERT INTO sessions (id, user_id, method, user_agent, created_at, last_seen_at) VALUES (?, ?, ?, ?, ?, ?)",
+                    (row["id"], row["user_id"], row["method"], row["user_agent"], row["created_at"], row["last_seen_at"]),
+                )
+        conn.execute("DELETE FROM audit_log")
+        for row in kept["audit_log"]:
+            conn.execute(
+                "INSERT INTO audit_log (id, at, action, actor_id, target_id, ip, detail) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (
+                    row["id"], row["at"], row["action"],
+                    row["actor_id"] if row["actor_id"] in users else None,
+                    row["target_id"] if row["target_id"] in users else None,
+                    row["ip"], row["detail"],
+                ),
+            )
+        conn.execute("COMMIT")
+    except BaseException:
+        conn.execute("ROLLBACK")
+        raise
 
 
 # --- Restauration

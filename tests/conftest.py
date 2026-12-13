@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app import accounts, netguard
+from app import accounts, netguard, passwords
 from app.config import Settings
 from app.main import create_app
 
@@ -33,6 +33,13 @@ def offline_dns(monkeypatch):
             return ["192.168.1.20"]
         return ["93.184.215.14"]
     monkeypatch.setattr(netguard, "_resolve", resolve)
+
+
+@pytest.fixture(autouse=True)
+def quick_scrypt(monkeypatch):
+    """Empreintes rapides pendant les tests (le vrai réglage coûte environ 128 Mio et 0,3 s)."""
+    monkeypatch.setattr(passwords, "N", 2**10)
+    monkeypatch.setattr(passwords, "_dummy", None)
 
 
 @pytest.fixture

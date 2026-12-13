@@ -10,7 +10,7 @@ import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
 import { confirmAction } from "../recipe-ui.js";
 import { fold } from "./connections.js";
-import { localHostsFold } from "./admin-security.js";
+import { auditFold, localHostsFold } from "./admin-security.js";
 import { preparationsRow } from "./preparations.js";
 import { adminLinksSection } from "./public-links.js";
 import { restoreRow } from "./restore.js";
@@ -159,7 +159,7 @@ export async function accountsView({ profile, query, toast }) {
       secrets.oidc.enabled && section("acc-login", t("admin.login"), h("div", { class: "group" }, oidcFold(secrets.oidc, toast))),
       house && section("acc-shared", t("admin.shared"), h("div", { class: "group" }, house)),
       links,
-      localHosts && section("acc-security", t("admin.security"), h("div", { class: "group" }, localHosts)),
+      section("acc-security", t("admin.security"), h("div", { class: "group" }, auditFold(), localHosts)),
       section(
         "acc-data",
         t("admin.data"),

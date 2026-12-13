@@ -1,11 +1,17 @@
 """Connexion : identifiant et mot de passe, fournisseur OpenID Connect (OIDC)
 facultatif, double authentification facultative ; utilisateur de développement.
 
-La session (cookie signé) garde le compte, la méthode de connexion et
-l'« époque » du compte : un changement sensible (mot de passe, compte
-désactivé, liaison OIDC retirée) l'augmente et ferme les sessions plus
-anciennes. Une session par mot de passe tombe aussi quand la connexion par
-mot de passe est retirée (POPOTE_LOCAL_LOGIN=off ou compte « OIDC seulement »).
+La session (cookie signé) garde le compte, la méthode de connexion, l'« époque »
+du compte et le jeton d'une ligne de la table `sessions` (voir sessions.py) :
+- la déconnexion supprime la ligne, et une session inactive sept jours tombe ;
+- un changement sensible (mot de passe, compte désactivé, liaison OIDC retirée)
+  augmente l'époque et ferme les sessions plus anciennes ;
+- une session par mot de passe tombe aussi quand la connexion par mot de passe
+  est retirée (POPOTE_LOCAL_LOGIN=off ou compte « OIDC seulement »).
+
+Une identité OIDC n'est jamais reliée d'office à un compte local du même nom :
+la liaison se fait depuis une session ouverte, mot de passe redonné (Mon compte).
+La double authentification de Popote est toujours demandée quand elle est active.
 """
 
 from __future__ import annotations
@@ -18,13 +24,16 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import accounts, keys, twofactor, users
+from . import accounts, audit, keys, sessions, twofactor, users
 from .accounts import AccountError
 from .config import Settings
 from .db import connect, get_db
+from .limiter import IP_FAILURES, MAX_FAILURES, login_keys
 
 log = logging.getLogger("popote.auth")
 PENDING_SECONDS = 5 * 60
+LINK_SECONDS = 5 * 60
+SESSION_KEYS = ("uid", "method", "epoch", "at", "sid", "oidc_link")
 
 
 class OidcClient:
@@ -84,8 +93,11 @@ def current_user_id(request: Request, conn=Depends(get_db)) -> int:
         or not row["active"]
         or session.get("epoch") != row["auth_epoch"]
         or not method_allowed(request.app.state.settings, row, session.get("method", ""))
+        or not sessions.check(conn, session.get("sid"), user_id, request.app.state.settings.session_max_age)
     ):
-        session.pop("uid", None)
+        # Une connexion en cours (« pending ») est gardée.
+        for key in SESSION_KEYS:
+            session.pop(key, None)
         raise HTTPException(status_code=401, detail="Connexion requise")
     return user_id
 
@@ -103,10 +115,17 @@ def module_user(module: str):
 
 def open_session(request: Request, conn, user_id: int, method: str) -> None:
     row = accounts.get(conn, user_id)
+    sessions.delete(conn, request.session.get("sid"))
     request.session.clear()
+    settings = request.app.state.settings
+    sessions.purge(conn, settings.session_max_age)
+    sid = sessions.create(conn, user_id, method, request.headers.get("user-agent", ""))
     # « at » : heure de la connexion (l'accord donné à un assistant IA peut demander une connexion récente).
-    request.session.update({"uid": user_id, "method": method, "epoch": row["auth_epoch"], "at": int(time.time())})
+    request.session.update(
+        {"uid": user_id, "method": method, "epoch": row["auth_epoch"], "at": int(time.time()), "sid": sid}
+    )
     accounts.touch_login(conn, user_id)
+    audit.record(conn, "login", actor=user_id, target=user_id, ip=client_ip(request), detail=method)
 
 
 def set_pending(request: Request, user_id: int, step: str, method: str) -> None:
@@ -191,6 +210,7 @@ def router(settings: Settings) -> APIRouter:
         except AccountError as error:
             refuse(error.code, error.status)
         log.info("Premier compte admin créé : %s", body.username.strip().lower())
+        audit.record(conn, "setup", actor=user_id, target=user_id, ip=client_ip(request))
         open_session(request, conn, user_id, "password")
         return {"next": None}
 
@@ -198,16 +218,19 @@ def router(settings: Settings) -> APIRouter:
     def login(body: LoginIn, request: Request, conn=Depends(get_db)) -> dict:
         if not settings.local_login:
             refuse("local_login_off", 403)
-        username = body.username.strip().lower()
-        keys = [f"u:{username}", f"ip:{client_ip(request)}"]
-        if limiter(request).blocked(keys):
+        username = body.username.strip().lower()[:60]
+        limits, slow = login_keys(username, client_ip(request))
+        if not limiter(request).try_acquire(limits, slow):
             refuse("blocked", 429)
         row = accounts.password_login(conn, username, body.password)
         if row is None:
-            limiter(request).fail(keys)
-            log.info("Échec de connexion pour « %s » depuis %s", username, client_ip(request))
+            known = accounts.by_username(conn, username)
+            # L'identifiant tapé n'est pas gardé s'il ne correspond à aucun compte (souvent un mot de passe mal placé).
+            audit.record(conn, "login_failed", target=known["id"] if known else None, ip=client_ip(request),
+                         detail="" if known else "unknown")
             refuse("credentials")
-        limiter(request).reset(keys)
+        limiter(request).reset([*limits][:1] + slow)
+        limiter(request).release([*limits][1:])
         if row["oidc_only"]:
             refuse("oidc_only", 403)
         if not row["active"]:
@@ -217,13 +240,15 @@ def router(settings: Settings) -> APIRouter:
     @r.post("/api/auth/code")
     def second_factor(body: CodeIn, request: Request, conn=Depends(get_db)) -> dict:
         pending = get_pending(request, "code")
-        keys = [f"2fa:{pending['uid']}", f"ip:{client_ip(request)}"]
-        if limiter(request).blocked(keys):
+        keys = {f"2fa:{pending['uid']}|{client_ip(request)}": MAX_FAILURES, f"ip:{client_ip(request)}": IP_FAILURES}
+        slow = [f"2fa:{pending['uid']}"]
+        if not limiter(request).try_acquire(keys, slow):
             refuse("blocked", 429)
         if not twofactor.check(conn, request.app.state.sealer, pending["uid"], body.code):
-            limiter(request).fail(keys)
+            audit.record(conn, "login_failed", target=pending["uid"], ip=client_ip(request), detail="code")
             refuse("code_invalid")
-        limiter(request).reset(keys[:1])
+        limiter(request).reset([*keys][:1] + slow)
+        limiter(request).release([*keys][1:])
         row = accounts.get(conn, pending["uid"])
         if row["must_change_password"] and pending["method"] == "password":
             set_pending(request, row["id"], "password", "password")
@@ -266,6 +291,7 @@ def router(settings: Settings) -> APIRouter:
         if oauth is None:
             raise HTTPException(status_code=404)
         back = lambda outcome: RedirectResponse(f"/#/connexion?oidc={outcome}", status_code=303)  # noqa: E731
+        link = request.session.pop("oidc_link", None)
         try:
             token = await oauth.oidc.authorize_access_token(request)
             claims = dict(token.get("userinfo") or {})
@@ -273,13 +299,14 @@ def router(settings: Settings) -> APIRouter:
         except OAuthError as error:
             log.warning("Échec de la connexion OIDC : %s", error.error)
             return back("error")
-        amr = claims.get("amr") or []
         claims.update({k: v for k, v in dict(info).items() if k != "sub"})
         sub = str(claims.get("sub") or "")
         if not sub or (info.get("sub") and str(info["sub"]) != sub):
             return back("error")
         conn = connect(settings.db_path)
         try:
+            if isinstance(link, dict):
+                return finish_link(request, conn, link, sub)
             outcome, user_id = accounts.resolve_oidc(
                 conn, sub, str(claims.get("preferred_username") or ""), str(claims.get("name") or "")
             )
@@ -287,8 +314,8 @@ def router(settings: Settings) -> APIRouter:
                 log.info("Connexion OIDC sans compte ouvert (%s) pour « %s »", outcome, claims.get("preferred_username"))
                 return back(outcome)
             row = accounts.get(conn, user_id)
-            # Double authentification déjà faite chez le fournisseur : pas de second code.
-            if row["totp_enabled"] and "mfa" not in amr:
+            # La double authentification de Popote est demandée même si le fournisseur en a fait une.
+            if row["totp_enabled"]:
                 set_pending(request, user_id, "code", "oidc")
                 return RedirectResponse("/#/connexion?step=code", status_code=303)
             open_session(request, conn, user_id, "oidc")
@@ -296,8 +323,29 @@ def router(settings: Settings) -> APIRouter:
             conn.close()
         return RedirectResponse("/", status_code=303)
 
+    def finish_link(request: Request, conn, link: dict, sub: str):
+        """Retour du fournisseur après « Relier mon compte » : relie l'identité au compte de la session."""
+        back = lambda outcome: RedirectResponse(f"/#/reglages/compte?oidc={outcome}", status_code=303)  # noqa: E731
+        try:
+            user_id = current_user_id(request, conn)
+        except HTTPException:
+            return RedirectResponse("/#/connexion?oidc=error", status_code=303)
+        if link.get("uid") != user_id or link.get("exp", 0) < time.time():
+            return back("expired")
+        try:
+            accounts.link_oidc(conn, user_id, sub)
+        except AccountError as error:
+            return back(error.code)
+        audit.record(conn, "oidc_linked", actor=user_id, target=user_id, ip=client_ip(request))
+        return back("linked")
+
     @r.post("/auth/logout", status_code=204)
-    async def logout(request: Request):
+    def logout(request: Request, conn=Depends(get_db)):
+        uid = request.session.get("uid")
+        sid = request.session.get("sid")
+        if isinstance(uid, int) and sid:
+            sessions.delete(conn, sid)
+            audit.record(conn, "logout", actor=uid, target=uid, ip=client_ip(request))
         request.session.clear()
         return Response(status_code=204)
 

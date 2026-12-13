@@ -201,7 +201,7 @@ def test_password_and_code_required(tmp_path):
 
 def test_oidc_session_confirms_by_oidc(tmp_path, monkeypatch):
     from app import auth
-    from tests.test_auth import FakeOAuth, FakeOIDC, oidc_login, prod_settings, setup_admin
+    from tests.test_auth import FakeOAuth, FakeOIDC, link_oidc, oidc_login, prod_settings, setup_admin
 
     fake = FakeOIDC()
     monkeypatch.setattr(auth.OidcClient, "get", lambda self, conn, sealer: FakeOAuth(fake))
@@ -209,6 +209,7 @@ def test_oidc_session_confirms_by_oidc(tmp_path, monkeypatch):
     with BrowserClient(create_app(settings), base_url="http://testserver") as c:
         c.fake = fake
         setup_admin(c)  # compte créé avec un mot de passe, puis relié au fournisseur
+        link_oidc(c, "s-1")
         assert oidc_login(c, sub="s-1", preferred_username="camille") == "/"
         client_id = register(c).json()["client_id"]
         _, challenge = pkce()

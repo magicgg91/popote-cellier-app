@@ -132,7 +132,9 @@ export const sendNewPassword = (password) => api("/api/auth/new-password", { met
 // --- Mon compte : mot de passe et double authentification.
 export const getAccount = () => api("/api/me/account");
 export const changePassword = (current, password) => api("/api/me/password", { method: "POST", body: { current, password } });
-export const totpSetup = () => api("/api/me/totp/setup", { method: "POST" });
+export const totpSetup = (password = "") => api("/api/me/totp/setup", { method: "POST", body: { password } });
+export const oidcLink = (password) => api("/api/me/oidc/link", { method: "POST", body: { password } });
+export const closeOtherSessions = () => api("/api/me/sessions/close-others", { method: "POST" });
 export const totpEnable = (code) => api("/api/me/totp/enable", { method: "POST", body: { code } });
 export const totpDisable = (code) => api("/api/me/totp/disable", { method: "POST", body: { code } });
 export const totpRecovery = (code) => api("/api/me/totp/recovery", { method: "POST", body: { code } });
@@ -334,3 +336,4 @@ export const getLinksSetting = () => api("/api/admin/public-links");
 export const saveLinksSetting = (enabled) => api("/api/admin/public-links", { method: "PUT", body: { enabled } });
 export const getLocalHosts = () => api("/api/admin/local-hosts");
 export const saveLocalHosts = (hosts) => api("/api/admin/local-hosts", { method: "PUT", body: { hosts } });
+export const getAuditLog = (before = null) => api(`/api/admin/audit${before ? `?before=${before}` : ""}`);
