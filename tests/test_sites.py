@@ -47,6 +47,20 @@ def test_lookup_groups_same_bottle(monkeypatch):
     assert [s["site"] for s in second["sources"]] == ["untappd"]
 
 
+def test_lookup_joins_volumes(monkeypatch):
+    """La 33 cl et la 75 cl d'une même bouteille sur un site ne font qu'une ligne ; la même
+    contenance deux fois reste deux lignes."""
+    big = {**_result("vandb", "Valfroid Triple", "Valfroid", 8.5), "volume_ml": 750, "url": "https://vandb.example/75"}
+    small = {**_result("vandb", "Valfroid Triple", "Valfroid", 8.5), "volume_ml": 330, "url": "https://vandb.example/33"}
+    _patch_find(monkeypatch, {
+        "untappd": [_result("untappd", "Valfroid Triple", "Brasserie de Valfroid", 8.5)],
+        "vandb": [big, small, {**small, "url": "https://vandb.example/33-bis"}],
+    })
+    first, second = sites.lookup("valfroid", kind="beer")["results"]
+    assert first["volumes"] == [330, 750] and [s["url"] for s in first["sources"]] == ["https://untappd.example/Valfroid Triple", "https://vandb.example/75"]
+    assert second["volumes"] == [330]
+
+
 def test_lookup_tolerates_failing_site(monkeypatch):
     """Un site en panne n'empêche pas les autres de répondre ; tous en panne : l'erreur du premier."""
     _patch_find(monkeypatch, {

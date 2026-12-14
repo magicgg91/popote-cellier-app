@@ -215,7 +215,7 @@ def current_household(conn: sqlite3.Connection, user_id: int, requested: int | N
 TABLE_COLUMNS = {
     "vintage": ("wine",), "color": ("wine",), "country": TYPES, "region": TYPES, "appellation": ("wine",),
     "producer": TYPES, "category": ("whisky", "rum", "gin"), "style": ("beer",), "age": ("whisky", "rum", "other_spirit"), "abv": TYPES,
-    "ibu": ("beer",), "rating": TYPES, "my_rating": TYPES, "bought_at": TYPES, "places": TYPES, "window": ("wine",),
+    "ibu": ("beer",), "volumes": TYPES, "rating": TYPES, "my_rating": TYPES, "bought_at": TYPES, "places": TYPES, "window": ("wine",),
     "best_before": ("beer",),
 }
 DEFAULT_COLUMNS = {
@@ -605,6 +605,14 @@ def _tasted(conn: sqlite3.Connection, household_id: int) -> dict[int, dict]:
     }
 
 
+def _volumes(bottles: list) -> list[dict]:
+    """[{volume_ml, count}] des bouteilles données, par contenance croissante, la non précisée en dernier."""
+    counts: dict = {}
+    for b in bottles:
+        counts[b["volume_ml"]] = counts.get(b["volume_ml"], 0) + 1
+    return [{"volume_ml": ml, "count": n} for ml, n in sorted(counts.items(), key=lambda kv: (kv[0] is None, kv[0] or 0))]
+
+
 def _summary(row, bottles: list, access: dict, today: date, alert_months: int, ratings: dict, tasted: dict | None = None) -> dict:
     details = json.loads(row["details"])
     visible = [b for b in bottles if _place_allowed(access, b["place_id"])]
@@ -640,6 +648,8 @@ def _summary(row, bottles: list, access: dict, today: date, alert_months: int, r
         "photo_id": row["photo_id"],
         "count": len(present),
         "opened": sum(b["status"] == "opened" for b in present),
+        # Contenances des bouteilles en cave, de la plus petite à la plus grande (None : non précisée).
+        "volumes": _volumes(present),
         # Bouteilles entamées : date d'ouverture et niveau, pour la liste.
         "open_bottles": [{"opened_on": b["opened_on"], "level": b["level"]} for b in present if b["status"] == "opened"],
         # Bouteille dont la liste montre le niveau : l'entamée la plus ancienne, sinon la prochaine pleine.
