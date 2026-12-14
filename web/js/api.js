@@ -273,14 +273,15 @@ export const updateCellarPlace = (id, body) => api(`/api/cellar/places/${id}`, {
 export const deleteCellarPlace = (id) => api(`/api/cellar/places/${id}`, { method: "DELETE" });
 export const getCellarSettings = () => api("/api/cellar/settings");
 export const saveCellarSettings = (body) => api("/api/cellar/settings", { method: "PUT", body });
-export const readLmdw = (household, url) => api("/api/cellar/lmdw", { method: "POST", body: { household_id: household, url } });
-export const searchLmdw = (household, { query = "", producer = "", name = "", type = "" }) =>
-  api("/api/cellar/lmdw/search", { method: "POST", body: { household_id: household, query, producer, name, type } });
-export const lmdwThumbUrl = (url) => withQuery("/api/cellar/lmdw/thumb", { url });
+// Sites de fiches (`site` : "lmdw" pour whisky.fr, "untappd").
+export const readSite = (site, household, url) => api(`/api/cellar/${site}`, { method: "POST", body: { household_id: household, url } });
+export const searchSite = (site, household, { query = "", producer = "", name = "", type = "" }) =>
+  api(`/api/cellar/${site}/search`, { method: "POST", body: { household_id: household, query, producer, name, type } });
+export const siteThumbUrl = (site, url) => withQuery(`/api/cellar/${site}/thumb`, { url });
 // `url` : fiche choisie après une recherche, relue puis reliée à la bouteille.
-export const checkLmdwUpdate = (id, url = null) => api(`/api/cellar/items/${id}/lmdw/check`, { method: "POST", body: url ? { url } : undefined });
-export const applyLmdwUpdate = (id, fields, photoId, day, url = null) =>
-  api(withQuery(`/api/cellar/items/${id}/lmdw/apply`, { day }), { method: "POST", body: { fields, photo_id: photoId, ...(url ? { url } : {}) } });
+export const checkSiteUpdate = (site, id, url = null) => api(`/api/cellar/items/${id}/${site}/check`, { method: "POST", body: url ? { url } : undefined });
+export const applySiteUpdate = (site, id, fields, photoId, day, url = null) =>
+  api(withQuery(`/api/cellar/items/${id}/${site}/apply`, { day }), { method: "POST", body: { fields, photo_id: photoId, ...(url ? { url } : {}) } });
 export const readCellarLabel = (household, photoId) => api("/api/cellar/label", { method: "POST", body: { household_id: household, photo_id: photoId } });
 export const lookupCellarBarcode = (code, household) => api(withQuery(`/api/cellar/barcode/${encodeURIComponent(code)}`, { household }));
 
