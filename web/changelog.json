@@ -1,6 +1,15 @@
 {
   "entries": [
     {
+      "version": 92,
+      "date": "2026-12-14",
+      "items": [
+        { "kind": "new", "fr": "Cave : cherchez une bière sur Untappd par son nom, ou après la lecture de son étiquette ; sa fiche remplit brasserie, style, degré, amertume et description.", "en": "Cellar: search Untappd for a beer by name, or after reading its label; its page fills in brewery, style, strength, bitterness and description." },
+        { "kind": "better", "fr": "Une bière reliée à Untappd se met à jour depuis le menu ⋯ de sa fiche.", "en": "A beer linked to Untappd can be updated from its entry's ⋯ menu." },
+        { "kind": "fix", "fr": "Formulaire de la cave : le degré s'affiche avec une virgule (8,5).", "en": "Cellar form: the strength now shows with the language's decimal mark." }
+      ]
+    },
+    {
       "version": 91,
       "date": "2026-12-14",
       "items": [

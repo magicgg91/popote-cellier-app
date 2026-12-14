@@ -39,11 +39,12 @@ On the home screen, the “Drink now” tile shows the bottles to open first (pa
 
 ## Adding a bottle
 
-The + button (on a computer, “Add a bottle”) offers four ways:
+The + button (on a computer, “Add a bottle”) offers five ways:
 
 - **Label photo**: your phone offers to take a photo or pick one you already have (photo library, files). A vision model reads the label and fills in the entry (name, producer, vintage, appellation, colour…). Depending on your setting (Settings › Connections › AI reading), the photo is read by the house model, on the family server, or sent to your own AI service; the screen says so before the photo.
 - **Scan the barcode**: mostly useful for spirits; name and brand come from Open Food Facts when it knows them. A bottle already in the cellar opens its entry directly, on “Add bottles”.
 - **Search whisky.fr**: for a spirit, type its name (or paste the address of its page); Popote searches La Maison du Whisky's site and shows the pages found, with their photo, size and strength. Tap the right one: Popote reads the name, distillery, country, region, strength, age, category, bottler, peat, photo, description and tasting notes (nose, palate, finish). On the entry and in the form, the source is not repeated on every field: a single link to the page, in the entry's ⋯ menu (“See on whisky.fr”). Just below, “Update from whisky.fr” reads the page again and offers what has changed or is missing (and the photo, if the entry has none): tick what you take. A field you have edited is not ticked by default.
+- **Search Untappd**: for a beer, type its name (or paste the address of its page, untappd.com/b/…); Popote shows the beers found, with their strength, bitterness and country. Tap the right one: Popote reads the name, brewery, country, region, strength, style, bitterness (IBU), description and label.
 - **Enter by hand**: the name is enough; the rest can wait.
 
 At the top of the form, the camera adds or changes the photo and the red bin removes it; the type is picked on a single row (Wine, Beer, Whisky, Rum, Gin, Other). On a computer, the form spans two columns: the bottle and its texts on the left; details, bottles and pairings on the right.
@@ -60,7 +61,7 @@ At the bottom of the draft, choose the number of bottles, their place, size and 
 
 ![A wine entry](images/cave-fiche.webp)
 
-At the top, the photo (tap it to see it full size, here as in the form), the name, the type, the **household rating** in stars, with the number of reviews when there are several (tap it, or “Rate” if there is none yet, to open the Review tab), then the **number of bottles** in the cellar (“2 btl”), with − and + right next to it; on the right, across these two lines, the level gauge of the current bottle. The estate, category and country are in the details. In the header, the bookmark marks the wine “To buy again” (see below) and the pencil edits the entry. The ⋯ menu drops down **Share** (a public link, see [Share a recipe or a bottle](partage.md)), the original page (“See on whisky.fr”, “Update from whisky.fr” or “Find its page on whisky.fr”) and **Delete the entry**, with confirmation.
+At the top, the photo (tap it to see it full size, here as in the form), the name, the type, the **household rating** in stars, with the number of reviews when there are several (tap it, or “Rate” if there is none yet, to open the Review tab), then the **number of bottles** in the cellar (“2 btl”), with − and + right next to it; on the right, across these two lines, the level gauge of the current bottle. The estate, category and country are in the details. In the header, the bookmark marks the wine “To buy again” (see below) and the pencil edits the entry. The ⋯ menu drops down **Share** (a public link, see [Share a recipe or a bottle](partage.md)), the original page (on whisky.fr or Untappd: “See on…”, “Update from…” or “Find its page on…”) and **Delete the entry**, with confirmation.
 
 Below, the **Details** card shows all the fields of the entry, in boxes on two columns; each imported field keeps its source. Then tabs:
 
@@ -116,7 +117,7 @@ On the home screen, the “To buy” tile shows the latest marked wines with the
 
 ## Tasted elsewhere
 
-A wine or spirit you had at a restaurant or at friends' can be logged without having it in the cellar. In **Add a bottle**, choose **Tasted elsewhere** at the top, then how to find it, as for a bottle: label photo, barcode, whisky.fr or by hand. The form keeps the entry (name, producer, vintage, GrapeMinds…), but the “Bottles” part gives way to the **Tasting**: rating, comment, where, with whom, date. A rating or a comment is enough. Tick **I'd like to buy some** to put it on the “To buy” list. If the cellar already has this wine, Popote offers to log the tasting there.
+A wine or spirit you had at a restaurant or at friends' can be logged without having it in the cellar. In **Add a bottle**, choose **Tasted elsewhere** at the top, then how to find it, as for a bottle: label photo, barcode, whisky.fr, Untappd or by hand. The form keeps the entry (name, producer, vintage, GrapeMinds…), but the “Bottles” part gives way to the **Tasting**: rating, comment, where, with whom, date. A rating or a comment is enough. Tick **I'd like to buy some** to put it on the “To buy” list. If the cellar already has this wine, Popote offers to log the tasting there.
 
 ![Logging a wine tasted elsewhere](images/goute-ailleurs-formulaire.webp)
 
@@ -137,6 +138,8 @@ A beer has no vintage: one entry per beer, with the **brewery**, country, streng
 Each batch of bottles has its **Best before** date, under “Bottles” in the form (sizes offered: 25, 33, 37.5, 44, 50 and 75 cl). Bottles bought on different dates can each have their own: the entry, the list and the table show the nearest one. In the 30 days before it, the entry shows “Drink soon”, then “Date passed”; the beer appears in the “Drink now” tile on the home screen and, if you receive them, in the [notifications](notifications.md).
 
 A beer has no level: **−** takes one out at once, as drunk, starting with the one to drink first.
+
+After reading a beer's label, “Find its page on Untappd” runs the search with the name and brewery read. For a beer already in the cellar, its entry's ⋯ menu offers, as the case may be, “Find its page on Untappd”, “See on Untappd” or “Update from Untappd”, as for whisky.fr.
 
 ## Spirits
 
