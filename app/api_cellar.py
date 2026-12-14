@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from . import cellar, grapeminds, importer, lmdw, openfoodfacts, pairing, photos, recipe_cellar, sources, untappd, users, vandb, vision
+from . import cellar, grapeminds, importer, openfoodfacts, pairing, photos, recipe_cellar, sites, sources, users, vision
 from .auth import current_user_id, module_user, refuse
 from .cellar import CellarError
 from .db import get_db
@@ -411,7 +411,7 @@ def barcode(code: str, household: int, request: Request, user_id: int = Depends(
 # --- Sites où chercher et lire la fiche d'une bouteille : whisky.fr (spiritueux) et Untappd
 # (bières). Mêmes routes pour chacun, sous /api/cellar/<site>.
 
-SITES = {"lmdw": lmdw, "untappd": untappd, "vandb": vandb}
+SITES = sites.SITES
 
 
 class LmdwCheckIn(Strict):
@@ -431,6 +431,25 @@ def _site_photo(conn, site, url: str, data_dir, user_id: int) -> str:
     return photos.store(conn, data_dir, content, user_id)["id"]
 
 
+def _draft(conn, request: Request, household_id: int, user_id: int, found: dict, site) -> dict:
+    """Brouillon d'une fiche lue sur un site, photo gardée ; bouteille déjà connue du foyer (même
+    code-barres) : son numéro, pour y ajouter des bouteilles."""
+    code = found["barcode"]
+    known = cellar.find_by_barcode(conn, household_id, user_id, code) if code else None
+    if known is not None:
+        return {"barcode": code, "item_id": known}
+    fields = {**found["fields"], "photo_id": None}
+    origin = found["origin"]
+    if found["photo_url"]:
+        try:
+            fields["photo_id"] = _site_photo(conn, site, found["photo_url"], request.app.state.settings.data_dir, user_id)
+            origin["photo"] = {"source": site.SOURCE, "method": "read", "confidence": "high", "reader": ""}
+        except (importer.ImportFailed, photos.InvalidImage):
+            pass
+    matches = cellar.matches(conn, household_id, user_id, fields["type"], fields.get("name", ""), fields.get("producer", ""), fields.get("vintage"))
+    return {"barcode": code, "item_id": None, "fields": fields, "origin": origin, "bottle": found["bottle"], "url": found["url"], "matches": matches}
+
+
 def _site_routes(name: str, site) -> None:
     def read_site(body: LmdwIn, request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
         """Brouillon tiré d'une fiche du site dont la personne a collé (ou choisi) l'adresse.
@@ -440,20 +459,7 @@ def _site_routes(name: str, site) -> None:
             found = site.read(body.url)
         except sources.SourceError as error:
             refuse(error.code, error.status)
-        code = found["barcode"]
-        known = cellar.find_by_barcode(conn, body.household_id, user_id, code) if code else None
-        if known is not None:
-            return {"barcode": code, "item_id": known}
-        fields = {**found["fields"], "photo_id": None}
-        origin = found["origin"]
-        if found["photo_url"]:
-            try:
-                fields["photo_id"] = _site_photo(conn, site, found["photo_url"], request.app.state.settings.data_dir, user_id)
-                origin["photo"] = {"source": site.SOURCE, "method": "read", "confidence": "high", "reader": ""}
-            except (importer.ImportFailed, photos.InvalidImage):
-                pass
-        matches = cellar.matches(conn, body.household_id, user_id, fields["type"], fields.get("name", ""), fields.get("producer", ""), fields.get("vintage"))
-        return {"barcode": code, "item_id": None, "fields": fields, "origin": origin, "bottle": found["bottle"], "url": found["url"], "matches": matches}
+        return _draft(conn, request, body.household_id, user_id, found, site)
 
     def search_site(body: LmdwSearchIn, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
         """Fiches trouvées par le nom tapé, ou par la marque et le nom d'une fiche (puis l'un
@@ -527,6 +533,44 @@ def _site_routes(name: str, site) -> None:
 
 for _name, _site in SITES.items():
     _site_routes(_name, _site)
+
+
+# --- Chercher en ligne : tous les sites du type à la fois, fiches d'une même bouteille fusionnées.
+
+
+class LookupIn(LmdwSearchIn):
+    sites: list[str] = Field(default_factory=list, max_length=len(sites.SITES))
+
+
+class LookupReadIn(Strict):
+    household_id: int
+    urls: list[Annotated[str, Field(max_length=1000)]] = Field(min_length=1, max_length=len(sites.SITES))
+
+
+@router.post("/lookup")
+def lookup_sites(body: LookupIn, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    """Résultats de chaque site (en parallèle), une bouteille vue sur plusieurs sites regroupée ;
+    `errors` : les sites qui n'ont pas répondu. Rien n'est enregistré."""
+    _run(lambda: cellar.require(conn, body.household_id, user_id, write=True))
+    if any(name not in sites.SITES for name in body.sites):
+        refuse("lookup_sites_invalid")
+    try:
+        return sites.lookup(body.query, body.producer, body.name, body.type, body.sites or None)
+    except sources.SourceError as error:
+        refuse(error.code, error.status)
+
+
+@router.post("/lookup/read")
+def lookup_read(body: LookupReadIn, request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    """Brouillon tiré des fiches d'une même bouteille sur un ou plusieurs sites, fusionnées ; par
+    champ, les autres valeurs trouvées (`alternatives`)."""
+    _run(lambda: cellar.require(conn, body.household_id, user_id, write=True))
+    try:
+        found = sites.read_many(body.urls)
+    except sources.SourceError as error:
+        refuse(error.code, error.status)
+    draft = _draft(conn, request, body.household_id, user_id, found, SITES[found.get("photo_site") or sites.of_url(found["url"])])
+    return draft if draft["item_id"] is not None else {**draft, "sources": found["sources"], "alternatives": found["alternatives"]}
 
 
 # --- GrapeMinds : clé personnelle, recherche d'un vin, choix du candidat, application à une fiche.

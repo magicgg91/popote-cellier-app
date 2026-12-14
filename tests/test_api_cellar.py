@@ -8,7 +8,7 @@ import zipfile
 import httpx
 from PIL import Image
 
-from app import importer, openfoodfacts, vision
+from app import importer, openfoodfacts, sources, vision
 from app.db import connect
 
 KEY = "sk-ant-essai-0000000000009876"
@@ -497,3 +497,39 @@ def test_vandb_routes(logged_client, monkeypatch):
     assert item["details"]["source_url"] == WINE_URL and item["provenance"]["appellation"]["source"] == "vandb"
     check = c.post(f"/api/cellar/items/{item['id']}/vandb/check").json()
     assert check["changes"] == [] and "appellation" in check["same"]
+
+
+def test_lookup_routes(logged_client, monkeypatch):
+    """Chercher en ligne : un site choisi inconnu est refusé ; la lecture de deux fiches rend un
+    brouillon fusionné, avec la photo, les fiches et les autres valeurs."""
+    from app import sites
+
+    c = logged_client
+    hid = household(c)
+    bad = c.post("/api/cellar/lookup", json={"household_id": hid, "query": "valfroid", "sites": ["ailleurs"]})
+    assert bad.status_code == 400 and bad.json()["detail"]["code"] == "lookup_sites_invalid"
+    monkeypatch.setattr(sites, "lookup", lambda *args: {"query": args[0], "results": [], "errors": {"untappd": "untappd_unavailable"}, "args": list(args)})
+    found = c.post("/api/cellar/lookup", json={"household_id": hid, "query": "valfroid", "type": "beer", "sites": ["vandb"]}).json()
+    assert found["args"] == ["valfroid", "", "", "beer", ["vandb"]] and found["errors"] == {"untappd": "untappd_unavailable"}
+
+    def read_many(urls):
+        if urls == ["https://www.vandb.fr/eshop/biere/absente"]:
+            raise sources.SourceError("vandb_not_found", 404)
+        origin = {"name": {"source": "untappd", "method": "read", "confidence": "high", "reader": ""}}
+        return {
+            "fields": {"type": "beer", "name": "Valfroid Triple", "producer": "Brasserie de Valfroid", "abv": 8.5, "details": {"style": "Tripel"}},
+            "origin": origin, "bottle": {"volume_ml": 330}, "barcode": None, "photo_url": "https://s3.eu-central-1.amazonaws.com/medusajs.essai/v.png",
+            "photo_site": "vandb", "url": urls[0], "sources": [{"site": "untappd", "url": urls[0]}, {"site": "vandb", "url": urls[1]}],
+            "alternatives": {"style": [{"value": "Blonde - Triple", "source": "vandb"}]},
+        }
+
+    monkeypatch.setattr(sites, "read_many", read_many)
+    monkeypatch.setattr(importer, "fetch", lambda *args, **kwargs: (args[0], "image/jpeg", jpeg()))
+    missing = c.post("/api/cellar/lookup/read", json={"household_id": hid, "urls": ["https://www.vandb.fr/eshop/biere/absente"]})
+    assert missing.status_code == 404 and missing.json()["detail"]["code"] == "vandb_not_found"
+    assert c.post("/api/cellar/lookup/read", json={"household_id": hid, "urls": []}).status_code == 422
+    urls = ["https://untappd.com/b/valfroid-triple/424242", "https://www.vandb.fr/eshop/biere/valfroid-triple-33-cl"]
+    draft = c.post("/api/cellar/lookup/read", json={"household_id": hid, "urls": urls}).json()
+    assert draft["fields"]["photo_id"] and draft["origin"]["photo"]["source"] == "vandb"
+    assert draft["alternatives"]["style"][0]["value"] == "Blonde - Triple" and len(draft["sources"]) == 2
+    assert draft["item_id"] is None and draft["matches"] == [] and draft["bottle"] == {"volume_ml": 330}
