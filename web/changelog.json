@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "version": 99,
+      "date": "2026-12-14",
+      "items": [
+        { "kind": "better", "fr": "Cave : la source « whisky.fr » s'appelle désormais « La Maison du Whisky ».", "en": "Cellar: the “whisky.fr” source is now called “La Maison du Whisky”." }
+      ]
+    },
+    {
       "version": 98,
       "date": "2026-12-14",
       "items": [

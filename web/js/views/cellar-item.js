@@ -733,7 +733,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
     }
   }
 
-  // Menu ⋯ de l'en-tête : partager, la fiche d'origine (whisky.fr, Untappd, V and B : la voir, la
+  // Menu ⋯ de l'en-tête : partager, la fiche d'origine (La Maison du Whisky, Whiskies du Monde, Untappd, V and B : la voir, la
   // relire), compléter depuis les sites en ligne,
   // supprimer. Relu à chaque ouverture : la fiche change après une mise à jour.
   function menuItems() {

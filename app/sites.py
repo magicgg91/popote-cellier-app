@@ -1,4 +1,4 @@
-"""Sites où chercher et lire la fiche d'une bouteille : whisky.fr, Untappd, Whiskies du Monde et V and B.
+"""Sites où chercher et lire la fiche d'une bouteille : La Maison du Whisky (whisky.fr), Untappd, Whiskies du Monde et V and B.
 
 Chaque module de site offre la même interface : `SOURCE`, `check_url`, `find`, `read`,
 `thumbnail`, `changes` et `updated_values`. Ce module les rassemble : quels sites pour quel type
@@ -14,7 +14,7 @@ from . import cellar, lmdw, sources, untappd, vandb, wdm
 
 # Ordre de préférence quand une bouteille est sur plusieurs sites : le site spécialisé d'abord.
 SITES = {"untappd": untappd, "lmdw": lmdw, "wdm": wdm, "vandb": vandb}
-LABELS = {"untappd": "Untappd", "lmdw": "whisky.fr", "wdm": "Whiskies du Monde", "vandb": "V and B"}
+LABELS = {"untappd": "Untappd", "lmdw": "La Maison du Whisky", "wdm": "Whiskies du Monde", "vandb": "V and B"}
 
 
 def for_type(kind: str) -> list[str]:
@@ -43,7 +43,7 @@ def of_url(url: str) -> str | None:
 
 SEARCH_WAIT = 30
 # Champs pris d'abord sur V and B (textes en français, conseils de service) ; les autres d'abord
-# sur le site spécialisé (Untappd pour une bière, whisky.fr pour un spiritueux).
+# sur le site spécialisé (Untappd pour une bière, La Maison du Whisky pour un spiritueux).
 VANDB_FIRST = ("description", "pairings", "serving_temp", "drink_until", "nose", "palate", "finish", "tasting_note")
 DETAILS = {"wine": cellar.WINE_DETAILS, "beer": cellar.BEER_DETAILS}
 

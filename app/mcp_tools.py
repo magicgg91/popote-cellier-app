@@ -62,7 +62,7 @@ class Tool:
     write: bool
     schema: dict
     run: Callable[[sqlite3.Connection, Context, dict], dict]
-    # Interroge un service extérieur (GrapeMinds, whisky.fr, Whiskies du Monde, Untappd, V and B).
+    # Interroge un service extérieur (GrapeMinds, La Maison du Whisky, Whiskies du Monde, Untappd, V and B).
     external: bool = False
 
 
@@ -520,7 +520,7 @@ def bottles_added(conn, ctx: Context, args: dict) -> dict:
     }
 
 
-# --- Sources de la cave : GrapeMinds (vins, clé de la personne), whisky.fr et Whiskies du Monde (spiritueux), Untappd (bières) et V and B (tout).
+# --- Sources de la cave : GrapeMinds (vins, clé de la personne), La Maison du Whisky et Whiskies du Monde (spiritueux), Untappd (bières) et V and B (tout).
 # Comme dans l'application, la personne choisit le produit parmi les candidats ; seuls les
 # champs vides de la fiche sont complétés, chacun avec la provenance de sa source.
 
@@ -531,7 +531,7 @@ SOURCE_MESSAGES = {
     "grapeminds_query_short": "Nom trop court pour chercher.",
     "grapeminds_not_found": "Vin introuvable sur GrapeMinds.",
     "lmdw_url_invalid": "« source_url » : adresse d'une fiche de www.whisky.fr attendue.",
-    "lmdw_not_found": "Fiche introuvable sur whisky.fr.",
+    "lmdw_not_found": "Fiche introuvable sur La Maison du Whisky.",
     "untappd_url_invalid": "« source_url » : adresse d'une fiche de bière d'untappd.com (/b/…) attendue.",
     "untappd_not_found": "Fiche introuvable sur Untappd.",
     "vandb_url_invalid": "« source_url » : adresse d'une fiche de www.vandb.fr (/eshop/…) attendue.",
@@ -717,7 +717,7 @@ BOTTLES = {
 }
 LEVEL = {"type": "integer", "minimum": 1, "maximum": 4, "description": "Niveau restant en quarts : 1 = ¼, 2 = ½, 3 = ¾, 4 = pleine."}
 SOURCE = {
-    "source_url": {"type": "string", "maxLength": 1000, "description": "Adresse (whisky.fr, Whiskies du Monde, Untappd ou V and B) du produit choisi dans find_bottle_source."},
+    "source_url": {"type": "string", "maxLength": 1000, "description": "Adresse (La Maison du Whisky, Whiskies du Monde, Untappd ou V and B) du produit choisi dans find_bottle_source."},
     "grapeminds_id": {"type": "integer", "minimum": 1, "description": "Vin : grapeminds_id du vin choisi dans find_bottle_source."},
 }
 SERVINGS = {"type": "integer", "minimum": 1, "maximum": 100, "description": "Nombre de personnes (celui de la recette par défaut)."}
@@ -841,7 +841,7 @@ TOOLS: list[Tool] = [
          add_cellar_item, external=True),
     Tool("find_bottle_source", "Chercher un produit pour compléter une fiche",
          "Cherche le produit dans la source de la cave : GrapeMinds pour un vin (avec la clé de la personne ; une recherche compte une requête"
-         " de son quota, sauf si le foyer connaît déjà ce vin : « known », gratuit), et V and B (vins, bières, spiritueux), Untappd pour une bière, whisky.fr et Whiskies du Monde pour un spiritueux ; chaque candidat dit son site (« site »). Un site muet n'empêche pas les autres. Rend les candidats :"
+         " de son quota, sauf si le foyer connaît déjà ce vin : « known », gratuit), et V and B (vins, bières, spiritueux), Untappd pour une bière, La Maison du Whisky et Whiskies du Monde pour un spiritueux ; chaque candidat dit son site (« site »). Un site muet n'empêche pas les autres. Rend les candidats :"
          " montrez-les à la personne et laissez-la choisir (jamais d'office s'il y en a plusieurs), puis passez son choix à add_cellar_item"
          " ou enrich_bottle. Rien n'est écrit." + DATA_NOTE,
          ("cellar",), False,
@@ -853,7 +853,7 @@ TOOLS: list[Tool] = [
          find_bottle_source, external=True),
     Tool("enrich_bottle", "Compléter une fiche depuis une source",
          "Complète les champs vides d'une fiche existante (item_id) depuis le produit choisi dans find_bottle_source :"
-         " jamais un champ déjà rempli. Avec source_url (whisky.fr, Whiskies du Monde, Untappd, V and B), la fiche est aussi reliée à la page du produit. Confirmez avec la personne avant d'écrire.",
+         " jamais un champ déjà rempli. Avec source_url (La Maison du Whisky, Whiskies du Monde, Untappd, V and B), la fiche est aussi reliée à la page du produit. Confirmez avec la personne avant d'écrire.",
          ("cellar",), True, _schema({"item_id": ID, **SOURCE}, ("item_id",)), enrich_bottle, external=True),
     Tool("bottles_added", "Ajouter des bouteilles à une fiche",
          "Ajoute des bouteilles à une fiche existante de la cave (item_id vient de list_bottles ou search). Sans place_id ni volume_ml, ceux de la dernière bouteille."
