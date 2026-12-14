@@ -1,33 +1,60 @@
-// La Maison du Whisky (whisky.fr) : chercher une fiche par son nom, et mettre à jour un
-// spiritueux depuis sa fiche. Pour la mise à jour, la fiche est relue, seuls les champs qui
-// diffèrent sont proposés, et la personne coche ce qu'elle reprend. Une valeur saisie à la
-// main n'est jamais remplacée d'office.
-import { applyLmdwUpdate, checkLmdwUpdate, lmdwThumbUrl, searchLmdw } from "../api.js";
+// Sites de fiches : whisky.fr (La Maison du Whisky) pour les spiritueux, Untappd pour les
+// bières. Chercher une fiche par son nom, et mettre à jour une bouteille depuis sa fiche. Pour
+// la mise à jour, la fiche est relue, seuls les champs qui diffèrent sont proposés, et la
+// personne coche ce qu'elle reprend. Une valeur saisie à la main n'est jamais remplacée d'office.
+import { applySiteUpdate, checkSiteUpdate, searchSite, siteThumbUrl } from "../api.js";
 import { categoryText, cellarErrorText, number, styleText, volumeText } from "../cellar-ui.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
 import { sheet } from "../recipe-ui.js";
 
 const LONG = ["description", "nose", "palate", "finish"];
-const LMDW_URL = /^https:\/\/(www\.)?whisky\.fr\/\S+\.html/;
+
+// Textes propres à chaque site ; les autres sont communs (cellar.lmdw.*).
+export const SITES = {
+  lmdw: {
+    id: "lmdw", icon: "bottle", url: /^https:\/\/(www\.)?whisky\.fr\/\S+\.html/,
+    text: {
+      add: "cellar.add.lmdw", addHint: "cellar.add.lmdw.hint", read: "cellar.lmdw.read", running: "cellar.lmdw.search.running",
+      title: "cellar.lmdw.search.title", button: "cellar.lmdw.search.button", offer: "cellar.lmdw.offer.title",
+      open: "cellar.lmdw.open", updateMenu: "cellar.lmdw.update.menu", updateTitle: "cellar.lmdw.update.title",
+    },
+  },
+  untappd: {
+    id: "untappd", icon: "bottle", url: /^https:\/\/(www\.)?untappd\.com\/b\/\S+/,
+    text: {
+      add: "cellar.add.untappd", addHint: "cellar.add.untappd.hint", read: "cellar.untappd.read", running: "cellar.untappd.search.running",
+      title: "cellar.untappd.search.title", button: "cellar.untappd.search.button", offer: "cellar.untappd.offer.title",
+      open: "cellar.untappd.open", updateMenu: "cellar.untappd.update.menu", updateTitle: "cellar.untappd.update.title",
+    },
+  },
+};
+
+// Site où chercher la fiche d'un type de bouteille (aucun pour un vin).
+export const siteForType = (type) => (type === "wine" ? null : type === "beer" ? SITES.untappd : SITES.lmdw);
+// Site d'une adresse de fiche déjà reliée.
+export const siteOfUrl = (url) => Object.values(SITES).find((site) => site.url.test(url ?? "")) ?? null;
 
 // Miniature servie par Popote ; une icône si le site n'en a pas ou si elle ne se charge pas.
-function thumb(result) {
-  const empty = () => h("span", { class: "lmdw-thumb lmdw-thumb--empty" }, icon("bottle"));
+function thumb(site, result) {
+  const empty = () => h("span", { class: "lmdw-thumb lmdw-thumb--empty" }, icon(site.icon));
   if (!result.image) return empty();
-  const img = h("img", { class: "lmdw-thumb", src: lmdwThumbUrl(result.image), alt: "", loading: "lazy" });
+  const img = h("img", { class: "lmdw-thumb", src: siteThumbUrl(site.id, result.image), alt: "", loading: "lazy" });
   img.addEventListener("error", () => img.replaceWith(empty()));
   return img;
 }
 
 function resultMeta(result) {
-  return [result.family, volumeText(result.volume_ml)?.replace(" ", "\u00a0"), `${number(result.abv)}\u00a0%`].filter(Boolean).join(" · ");
+  return [
+    result.family, result.volume_ml && volumeText(result.volume_ml)?.replace(" ", "\u00a0"), result.abv != null && `${number(result.abv)}\u00a0%`,
+    result.ibu != null && t("cellar.ibu.value", { n: result.ibu }), result.country,
+  ].filter(Boolean).join(" · ");
 }
 
-// Champ « nom ou adresse » et résultats de la recherche. `onPick(url)` reçoit l'adresse de la
-// fiche choisie (ou collée). `action` : libellé d'un bouton par résultat (sinon la ligne entière
-// se touche). `auto` : la recherche est lancée tout de suite avec le texte de départ.
-export function lmdwSearch({ household, query = "", producer = "", name = "", type = "", action = null, auto = false, onPick }) {
+// Champ « nom ou adresse » et résultats de la recherche sur `site`. `onPick(url)` reçoit
+// l'adresse de la fiche choisie (ou collée). `action` : libellé d'un bouton par résultat (sinon
+// la ligne entière se touche). `auto` : la recherche est lancée tout de suite avec le texte de départ.
+export function siteSearch({ site, household, query = "", producer = "", name = "", type = "", action = null, auto = false, onPick }) {
   const input = h("input", {
     class: "field", id: "lmdw-query", type: "search", autocomplete: "off", maxlength: "1000", enterkeyhint: "search",
     value: query || [producer, name].filter(Boolean).join(" "),
@@ -39,7 +66,7 @@ export function lmdwSearch({ household, query = "", producer = "", name = "", ty
 
   function rows(results) {
     return h("div", { class: "group" }, results.map((result) => {
-      const main = [thumb(result), h("span", { class: "row__main row__main--col" },
+      const main = [thumb(site, result), h("span", { class: "row__main row__main--col" },
         h("span", { class: "row__title" }, result.name), h("span", { class: "muted small" }, resultMeta(result)))];
       return action
         ? h("div", { class: "row lmdw-result" }, ...main,
@@ -52,7 +79,7 @@ export function lmdwSearch({ household, query = "", producer = "", name = "", ty
   let first = auto && !query;
   async function run() {
     const text = input.value.trim();
-    if (LMDW_URL.test(text)) {
+    if (site.url.test(text)) {
       onPick(text);
       return;
     }
@@ -61,9 +88,9 @@ export function lmdwSearch({ household, query = "", producer = "", name = "", ty
       return;
     }
     go.disabled = true;
-    replaceChildren(status, h("p", { class: "loading muted", role: "status" }, t("cellar.lmdw.search.running")));
+    replaceChildren(status, h("p", { class: "loading muted", role: "status" }, t(site.text.running)));
     try {
-      const found = await searchLmdw(household, first ? { producer, name, type } : { query: text, type });
+      const found = await searchSite(site.id, household, first ? { producer, name, type } : { query: text, type });
       first = false;
       if (!found.results.length) {
         replaceChildren(status, h("p", { class: "notice", role: "status" }, t("cellar.lmdw.search.none", { query: found.query || text })));
@@ -87,7 +114,7 @@ export function lmdwSearch({ household, query = "", producer = "", name = "", ty
 }
 
 function label(item, field) {
-  if (field === "producer") return t("cellar.field.producer.spirit");
+  if (field === "producer") return t(item.type === "beer" ? "cellar.field.producer.beer" : "cellar.field.producer.spirit");
   if (field === "region" && item.type === "rum") return t("cellar.field.zone");
   if (field === "category" && item.type === "gin") return t("cellar.field.style");
   if (field === "photo") return t("cellar.field.photo");
@@ -103,6 +130,7 @@ function valueText(item, field, value) {
     case "bottler": return t(`cellar.bottler.${value}`);
     case "peat": return t(`cellar.peat.long.${value}`);
     case "style": return styleText(value);
+    case "ibu": return t("cellar.ibu.value", { n: value });
     case "photo": return t("cellar.lmdw.update.photo");
     default: return Array.isArray(value) ? value.join(", ") : String(value);
   }
@@ -110,9 +138,9 @@ function valueText(item, field, value) {
 
 // `url` : fiche choisie après une recherche ; elle est reliée à la bouteille en appliquant
 // (même sans rien cocher), et « Mettre à jour » la relira ensuite.
-export function lmdwUpdateSheet({ item, url = null, onApplied }) {
+export function siteUpdateSheet({ site, item, url = null, onApplied }) {
   const body = h("div", { class: "stack", "aria-live": "polite" });
-  const dialog = sheet(t("cellar.lmdw.update.title"), body);
+  const dialog = sheet(t(site.text.updateTitle), body);
 
   const fail = (error) => replaceChildren(body,
     h("p", { class: "notice notice--warn", role: "status" }, cellarErrorText(error)),
@@ -121,7 +149,7 @@ export function lmdwUpdateSheet({ item, url = null, onApplied }) {
   async function start() {
     replaceChildren(body, h("p", { class: "loading muted", role: "status" }, t("cellar.lmdw.update.reading")));
     try {
-      show(await checkLmdwUpdate(item.id, url));
+      show(await checkSiteUpdate(site.id, item.id, url));
     } catch (error) {
       fail(error);
     }
@@ -131,7 +159,7 @@ export function lmdwUpdateSheet({ item, url = null, onApplied }) {
     const sameText = same.length > 0 && h("p", { class: "muted small" }, t("cellar.lmdw.update.same", { fields: same.map((field) => label(item, field).toLowerCase()).join(", ") }));
     const link = async (button) => {
       button.disabled = true;
-      const ok = await onApplied(() => applyLmdwUpdate(item.id, [], null, undefined, url));
+      const ok = await onApplied(() => applySiteUpdate(site.id, item.id, [], null, undefined, url));
       if (ok) dialog.close();
       else button.disabled = false;
     };
@@ -171,7 +199,7 @@ export function lmdwUpdateSheet({ item, url = null, onApplied }) {
     apply.addEventListener("click", async () => {
       apply.disabled = true;
       const photo = changes.find((change) => change.field === "photo");
-      const ok = await onApplied(() => applyLmdwUpdate(item.id, [...picked], picked.has("photo") ? photo.value : null, undefined, url));
+      const ok = await onApplied(() => applySiteUpdate(site.id, item.id, [...picked], picked.has("photo") ? photo.value : null, undefined, url));
       if (ok) dialog.close();
       else apply.disabled = false;
     });

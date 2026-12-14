@@ -497,7 +497,7 @@ def test_add_bottles(client, home):
 
 
 def test_add_beer(client, home):
-    """Bière : style, IBU et date limite ; ni millésime, ni âge, ni entame ; pas encore de source en ligne."""
+    """Bière : style, IBU et date limite ; ni millésime, ni âge, ni entame."""
     conn = home["conn"]
     token = connect_assistant(client, access="write")["access_token"]
     added = call(client, token, "add_cellar_item", type="beer", name="Blonde d'essai", producer="Brasserie Inventée", vintage=2024,
@@ -508,8 +508,31 @@ def test_add_beer(client, home):
     assert [b["best_before"] for b in item["bottles"]] == ["2027-05-01", "2027-05-01"]
     assert call(client, token, "add_cellar_item", type="beer", name="Ambrée d'essai", opened=True)["isError"]
     assert call(client, token, "bottle_opened", bottle_id=item["bottles"][0]["id"])["isError"]
-    found = call(client, token, "find_bottle_source", type="beer", name="Blonde d'essai")
-    assert found["isError"] and "bière" in found["content"][0]["text"]
+
+
+def test_beer_from_untappd(client, home, monkeypatch):
+    """Bière : candidats d'Untappd, puis fiche complétée et reliée."""
+    from app import importer, untappd
+    from tests.test_untappd import URL, beer_page
+
+    conn = home["conn"]
+    token = connect_assistant(client, access="write")["access_token"]
+    monkeypatch.setattr(untappd, "search", lambda term: [{
+        "name": "Valfroid Triple", "producer": "Brasserie de Valfroid", "type": "beer", "family": "Belgian Tripel",
+        "country": "Belgique", "abv": 8.5, "ibu": 32, "volume_ml": None, "url": URL, "image": "",
+    }])
+    monkeypatch.setattr(untappd, "read", lambda url: untappd.from_html(beer_page(), untappd.check_url(url)))
+    monkeypatch.setattr(importer, "fetch", lambda *a, **k: (_ for _ in ()).throw(importer.ImportFailed("unreachable", "hors ligne")))
+    found = call(client, token, "find_bottle_source", type="beer", name="Valfroid Triple")
+    assert not found["isError"], found
+    assert found["structuredContent"]["source"] == "Untappd" and found["structuredContent"]["candidates"][0]["url"] == URL
+    assert call(client, token, "add_cellar_item", type="wine", name="Vin", source_url=URL)["isError"]
+    added = call(client, token, "add_cellar_item", type="beer", name="Valfroid Triple", style="Tripel", source_url=URL, count=1)
+    assert not added["isError"], added
+    item = cellar.item(conn, added["structuredContent"]["item_id"], home["me"], __import__("datetime").date.today())
+    # Le style donné reste ; l'amertume, la brasserie et le lien viennent d'Untappd.
+    assert item["details"]["style"] == "Tripel" and item["details"]["ibu"] == 32 and item["producer"] == "Brasserie de Valfroid"
+    assert item["details"]["source_url"] == URL and item["provenance"]["ibu"]["source"] == "untappd"
 
 
 LMDW_URL = "https://www.whisky.fr/kilnaver-10-ans.html"

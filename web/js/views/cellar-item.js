@@ -11,7 +11,7 @@ import { actionMenu } from "../menu.js";
 import { shareControls } from "../share.js";
 import { bestBeforeField, bottleBody, bottleLine, bottlesEditor, freeSlots, purchaseFields, tastingFields } from "./cellar-common.js";
 import { grapeMindsSheet } from "./cellar-grapeminds.js";
-import { lmdwSearch, lmdwUpdateSheet } from "./cellar-lmdw.js";
+import { siteForType, siteOfUrl, siteSearch, siteUpdateSheet } from "./cellar-sites.js";
 
 const FLAVORS = ["sweetness", "acidity", "tannins", "alcohol", "body", "finish"];
 const dayText = (iso) => formatDay(iso, { day: "numeric", month: "short", year: "numeric" });
@@ -332,17 +332,17 @@ export async function cellarItemView({ params, query, profile, toast }) {
     );
   }
 
-  // Spiritueux sans fiche whisky.fr : la chercher par son nom, puis reprendre ce qu'on coche.
-  function lmdwSearchSheet() {
+  // Bière ou spiritueux sans fiche du site : la chercher par son nom, puis reprendre ce qu'on coche.
+  function siteSearchSheet(site) {
     let dialog = null;
-    const search = lmdwSearch({
-      household: item.household.id, producer: item.producer, name: item.name, type: item.type, auto: true,
+    const search = siteSearch({
+      site, household: item.household.id, producer: item.producer, name: item.name, type: item.type, auto: true,
       onPick: (url) => {
         dialog.close();
-        lmdwUpdateSheet({ item, url, onApplied: (action) => act(action, t("cellar.lmdw.link.done")) });
+        siteUpdateSheet({ site, item, url, onApplied: (action) => act(action, t("cellar.lmdw.link.done")) });
       },
     });
-    dialog = sheet(t("cellar.lmdw.search.title"), search.node);
+    dialog = sheet(t(site.text.title), search.node);
   }
 
   function referenceNotes() {
@@ -697,18 +697,19 @@ export async function cellarItemView({ params, query, profile, toast }) {
     }
   }
 
-  // Menu ⋯ de l'en-tête : partager, la fiche d'origine (whisky.fr : la voir, la relire), supprimer.
-  // Relu à chaque ouverture : la fiche change après une mise à jour.
+  // Menu ⋯ de l'en-tête : partager, la fiche d'origine (whisky.fr, Untappd : la voir, la relire),
+  // supprimer. Relu à chaque ouverture : la fiche change après une mise à jour.
   function menuItems() {
     const canWrite = item.household.access === "write";
     const url = safeHref(item.details.source_url);
-    const lmdw = /^https:\/\/(www\.)?whisky\.fr\//.test(url ?? "");
+    const linked = siteOfUrl(url);
+    const searchable = !linked && siteForType(item.type);
     return [
       !share.button.hidden && { icon: "send", text: t("share.button"), onSelect: () => share.button.click() },
-      url && { icon: "link", text: t(lmdw ? "cellar.lmdw.open" : "cellar.source.open"), href: url, external: true },
-      // Une fiche lue sur whisky.fr peut être relue pour reprendre ce qui a changé ou manque.
-      lmdw && canWrite && { icon: "refresh", text: t("cellar.lmdw.update.menu"), onSelect: () => lmdwUpdateSheet({ item, onApplied: (action) => act(action, t("cellar.lmdw.update.done")) }) },
-      !lmdw && !["wine", "beer"].includes(item.type) && canWrite && { icon: "search", text: t("cellar.lmdw.search.button"), onSelect: lmdwSearchSheet },
+      url && { icon: "link", text: t(linked ? linked.text.open : "cellar.source.open"), href: url, external: true },
+      // Une fiche lue sur un site peut être relue pour reprendre ce qui a changé ou manque.
+      linked && canWrite && { icon: "refresh", text: t(linked.text.updateMenu), onSelect: () => siteUpdateSheet({ site: linked, item, onApplied: (action) => act(action, t("cellar.lmdw.update.done")) }) },
+      searchable && canWrite && { icon: "search", text: t(searchable.text.button), onSelect: () => siteSearchSheet(searchable) },
       canWrite && { icon: "trash", text: t("cellar.delete"), onSelect: removeItem, danger: true },
     ].filter(Boolean);
   }
