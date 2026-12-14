@@ -4,7 +4,7 @@
 import {
   ApiError, createCellarItem, getCellar, getCellarItem, getCellarSettings, lookupCellarBarcode, readCellarLabel, readLookup, updateCellarItem, uploadPhoto,
 } from "../api.js";
-import { GIN_STYLES, attempt, cellarErrorText, fieldOriginPill, itemTitle, number, parseNumber } from "../cellar-ui.js";
+import { GIN_STYLES, attempt, cellarErrorText, fieldOriginPill, itemThumb, itemTitle, number, parseNumber, typeText } from "../cellar-ui.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { photoButton, segmentedChoice, selectBox } from "../components.js";
 import { t } from "../i18n.js";
@@ -499,10 +499,12 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
         wineDetails,
         beerDetails,
         spiritDetails,
-        bottles && h("section", { class: "card stack cellar-form__bottles", "aria-labelledby": "f-bottles" }, h("h2", { class: "card-title", id: "f-bottles" }, t("cellar.form.bottles")), bottles.node),
-        tasting && h("section", { class: "card stack cellar-form__bottles", "aria-labelledby": "f-tasting" }, h("h2", { class: "card-title", id: "f-tasting" }, t("cellar.elsewhere.tasting")), tasting.nodes, rebuyRow),
         shared)),
   );
+  // Ajout : les bouteilles (ou la dégustation) forment la seconde étape, montrée à part.
+  const extra = bottles
+    ? h("section", { class: "card stack", "aria-labelledby": "f-bottles" }, h("h2", { class: "card-title", id: "f-bottles" }, t("cellar.form.bottles")), bottles.node)
+    : tasting && h("section", { class: "card stack", "aria-labelledby": "f-tasting" }, h("h2", { class: "card-title", id: "f-tasting" }, t("cellar.elsewhere.tasting")), tasting.nodes, rebuyRow);
 
   // Fiches de plusieurs sites : sous un champ, l'autre valeur trouvée, à prendre d'un appui. La
   // valeur remplacée devient l'autre proposée, pour revenir en arrière.
@@ -571,7 +573,26 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
     }
     return body;
   }
-  return { node, collect, identity: () => ({ name: controls.name.get(), producer: controls.producer.get(), type: values.type }), showStatus: (text) => {
+  // Fin de la première étape : la fiche doit se lire (nom, nombres) avant de passer aux bouteilles.
+  function check() {
+    replaceChildren(status);
+    const result = read();
+    if (!result.error) return true;
+    replaceChildren(status, h("p", {}, t(`cellar.error.${result.error}`)));
+    status.focus();
+    return false;
+  }
+  // Rappel de la fiche en tête de la seconde étape.
+  function summary() {
+    const color = values.type === "wine" ? controls.color.get() : "";
+    const vintage = values.type === "beer" ? "" : controls.vintage.get();
+    return {
+      type: values.type, color, photo_id: values.photo_id, name: controls.name.get(),
+      kind: [typeText({ type: values.type, color, subtype: controls.subtype.get() }), vintage].filter(Boolean).join(" · "),
+      place: [controls.producer.get(), controls.region.get()].filter(Boolean).join(" · "),
+    };
+  }
+  return { node, extra, check, summary, collect, identity: () => ({ name: controls.name.get(), producer: controls.producer.get(), type: values.type }), showStatus: (text) => {
     replaceChildren(status, h("p", {}, text));
     status.focus();
   } };
@@ -588,7 +609,14 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
   const box = h("div", { class: "stack stack--lg cellar-add" });
   const allowed = TYPES.filter((type) => (!household.types || household.types.includes(type)) && !data.hidden_types.includes(type));
   let scanner = null;
-  onLeave(() => scanner?.stop());
+  // Retour du navigateur pendant la seconde étape d'un brouillon : revenir à la fiche.
+  let stepBack = null;
+  const onPop = () => stepBack?.();
+  window.addEventListener("popstate", onPop);
+  onLeave(() => {
+    scanner?.stop();
+    window.removeEventListener("popstate", onPop);
+  });
   // « Des bouteilles » ou « Goûté ailleurs » (sans bouteille). Pas pour un accès limité à
   // certains emplacements : une fiche sans bouteille n'a pas d'emplacement, elle serait invisible.
   const canElsewhere = !household.places_limited;
@@ -603,6 +631,45 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
     // Après une étiquette : sa fiche peut être cherchée en ligne (photo de l'étiquette gardée).
     const siteSlot = offer ? siteOffer(form, { photo_id: fields.photo_id ?? null, origin: origin.photo ?? null }) : null;
     const save = h("button", { type: "button", class: "btn btn--primary btn--block btn--lg cellar-save" }, t(elsewhere ? "cellar.elsewhere.confirm" : "cellar.add.confirm"));
+    const restart = h("button", { type: "button", class: "btn btn--ghost btn--block cellar-save", onClick: () => choose() }, t("cellar.add.restart"));
+    const second = t(elsewhere ? "cellar.step.tasting" : "cellar.step.cellar");
+    // Deux étapes, un seul enregistrement : la fiche, puis les bouteilles (ou la dégustation).
+    const steps = (current) => h("ol", { class: "add-steps", "aria-label": t("cellar.step.label") },
+      [t("cellar.step.item"), second].map((text, index) => {
+        const n = index + 1;
+        return h("li", { class: n === current ? "add-steps__on" : n < current ? "add-steps__done" : "", "aria-current": n === current ? "step" : null },
+          h("span", { class: "add-steps__dot", "aria-hidden": "true" }, n < current ? icon("check", "icon--sm") : String(n)),
+          h("span", {}, text));
+      }));
+    let onSecond = false;
+    function first() {
+      onSecond = false;
+      replaceChildren(box, steps(1), note, siteSlot, form.node, next, restart);
+    }
+    function secondStep() {
+      if (!form.check()) return;
+      onSecond = true;
+      const info = form.summary();
+      const recap = h("section", { class: "card add-recap", "aria-label": t("cellar.step.item") },
+        itemThumb(info, "cellar-thumb"),
+        h("div", { class: "row__main row__main--col" },
+          info.kind && h("span", { class: "muted small" }, info.kind),
+          h("span", { class: "row__title" }, info.name),
+          info.place && h("span", { class: "muted small" }, info.place)),
+        h("button", { type: "button", class: "icon-btn", "aria-label": t("cellar.step.back"), onClick: () => history.back() }, icon("pencil")));
+      replaceChildren(box, steps(2), recap, form.extra, save,
+        h("button", { type: "button", class: "btn btn--ghost btn--block cellar-save", onClick: () => history.back() }, icon("chev-l"), t("cellar.step.back")));
+      // Le retour du navigateur ramène à la fiche, saisie gardée.
+      history.pushState({ cellarStep: 2 }, "", location.href);
+      window.scrollTo(0, 0);
+      box.querySelector(".add-steps")?.scrollIntoView({ block: "nearest" });
+    }
+    const next = h("button", { type: "button", class: "btn btn--primary btn--block btn--lg cellar-save", onClick: secondStep }, t("cellar.step.next"), icon("chev-r"));
+    stepBack = () => {
+      if (!onSecond) return;
+      first();
+      window.scrollTo(0, 0);
+    };
     save.addEventListener("click", async () => {
       save.disabled = true;
       const body = await form.collect();
@@ -619,7 +686,7 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
         save.disabled = false;
       }
     });
-    replaceChildren(box, note, siteSlot, form.node, save, h("button", { type: "button", class: "btn btn--ghost btn--block cellar-save", onClick: choose }, t("cellar.add.restart")));
+    first();
     window.scrollTo(0, 0);
   }
 
@@ -749,6 +816,7 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
   function choose(problem = null) {
     scanner?.stop();
     scanner = null;
+    stepBack = null;
     // Sans « capture » : le téléphone propose son menu photo (prendre une photo, ou en choisir une déjà prise).
     const photoInput = h("input", { type: "file", accept: "image/*", class: "visually-hidden", tabindex: "-1", "aria-hidden": "true" });
     photoInput.addEventListener("change", () => {

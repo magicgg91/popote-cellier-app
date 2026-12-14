@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "version": 96,
+      "date": "2026-12-14",
+      "items": [
+        { "kind": "better", "fr": "Cave : l'ajout d'une bouteille se fait en deux étapes, la fiche puis les bouteilles (ou la dégustation), pour un formulaire plus court ; rien n'est enregistré avant la fin.", "en": "Cellar: adding a bottle now takes two steps, the entry then the bottles (or the tasting), for a shorter form; nothing is saved until the end." }
+      ]
+    },
+    {
       "version": 95,
       "date": "2026-12-14",
       "items": [

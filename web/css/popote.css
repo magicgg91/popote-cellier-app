@@ -1871,20 +1871,28 @@ a.stepper__btn[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
   .cellar-thumb--sm .icon { width: 18px; height: 18px; }
 }
 
-/* Formulaire de la cave : une colonne sur téléphone (les bouteilles en dernier), deux sur ordinateur. */
+/* Formulaire de la cave : une colonne sur téléphone, deux sur ordinateur. */
 .cellar-form { display: flex; flex-direction: column; gap: var(--space-3); }
+/* Ajout en deux étapes : la fiche, puis les bouteilles (ou la dégustation). */
+.add-steps { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--space-2); }
+.add-steps li { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: 6px 10px; border-radius: 12px; background: var(--color-neutral-soft); color: var(--color-text-2); font-weight: 600; font-size: 0.875rem; }
+.add-steps li.add-steps__on { background: var(--color-accent-soft); color: var(--color-text); }
+.add-steps li.add-steps__done { color: var(--color-text); }
+.add-steps__dot { width: 24px; height: 24px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--color-surface); font-size: 0.8125rem; }
+.add-steps__on .add-steps__dot { background: var(--color-accent); color: var(--color-on-accent, #fff); }
+.add-recap { display: flex; align-items: center; gap: var(--space-3); }
 .cellar-form__col { display: contents; }
 @media (max-width: 1023.98px) {
   .cellar-form__texts { order: 1; }
   .cellar-form__shared { order: 2; }
   .cellar-form__notes { order: 3; }
-  .cellar-form__bottles { order: 4; }
 }
 @media (min-width: 1024px) {
   .cellar-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-3); align-items: start; }
   .cellar-form__col { display: flex; flex-direction: column; gap: var(--space-3); }
   .view--wide .cellar-save { width: 360px; align-self: flex-end; margin-left: auto; }
   .view--wide .cellar-add:not(:has(.cellar-form)) { width: 100%; max-width: var(--content-max); margin-inline: auto; }
+  .view--wide .cellar-add:not(:has(.cellar-form)) .cellar-save { width: 100%; }
   .cellar-form .product-photo__img { width: 120px; height: 120px; }
 }
 

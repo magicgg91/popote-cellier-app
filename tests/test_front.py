@@ -8,6 +8,7 @@ Sans eux, ces tests sont sautés ; avec POPOTE_FRONT_TESTS=1 (la CI), ils échou
 
 import json
 import os
+import re
 import socket
 import threading
 import time
@@ -199,6 +200,40 @@ def test_cellar_quantity_button_adds_a_bottle(server, seeded):
     response = page.request.get(f"{server}/api/cellar/items/{seeded['ids']['item']}")
     present = [b for b in response.json()["bottles"] if b["status"] in ("cellar", "opened")]
     assert len(present) == 2
+    assert not errors
+    page.close()
+
+
+def test_cellar_add_in_two_steps(server, seeded, axe_source):
+    """Ajouter : la fiche, « Continuer », les bouteilles ; le retour garde la saisie, rien n'est créé avant la fin."""
+    page = seeded["context"].new_page()
+    errors = watch(page)
+    show(page, server, f"/cave/ajouter?foyer={seeded['ids']['household']}")
+    page.get_by_role("button", name=LABELS["cellar.add.manual"]).click()
+    next_step = page.get_by_role("button", name=LABELS["cellar.step.next"])
+    next_step.click()
+    # Sans nom, on reste sur la fiche.
+    assert page.get_by_role("alert").filter(has_text=LABELS["cellar.error.name_invalid"]).is_visible()
+    page.locator("#f-name").fill("Cuvée des deux étapes")
+    next_step.click()
+    bottles = page.get_by_role("heading", name=LABELS["cellar.form.bottles"])
+    bottles.wait_for()
+    assert page.locator("#f-name").count() == 0
+    assert page.get_by_text("Cuvée des deux étapes").is_visible()
+    assert not serious_violations(page, axe_source)
+    page.go_back()
+    page.locator("#f-name").wait_for()
+    assert page.locator("#f-name").input_value() == "Cuvée des deux étapes"
+    before = page.request.get(f"{server}/api/cellar?household={seeded['ids']['household']}").json()
+    assert not any(i["name"] == "Cuvée des deux étapes" for i in before["items"])
+    next_step.click()
+    with page.expect_response(lambda r: r.request.method == "POST" and "/api/cellar/items?" in r.url):
+        page.get_by_role("button", name=LABELS["cellar.add.confirm"]).click()
+    page.wait_for_url(re.compile(r".*#/cave/\d+$"))
+    item = int(page.url.rsplit("/", 1)[1])
+    created = page.request.get(f"{server}/api/cellar/items/{item}").json()
+    assert created["name"] == "Cuvée des deux étapes"
+    assert len(created["bottles"]) == 1
     assert not errors
     page.close()
 

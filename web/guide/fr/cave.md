@@ -52,7 +52,9 @@ Après la lecture d'une étiquette, le bouton « Chercher sa fiche en ligne » l
 
 ![Une recherche sur tous les sites : chaque bouteille avec les sites qui l'ont](images/chercher-en-ligne.webp)
 
-Rien n'est enregistré avant « Ajouter à la cave » : relisez le brouillon. Pour un vin, les champs repris d'une étiquette ou d'une base portent une pastille (« Étiquette », « Open Food Facts », « GrapeMinds », « À vérifier ») qui disparaît dès que vous changez le champ ; pour un spiritueux, seule « À vérifier » reste. Si la cave a déjà une fiche du même nom, Popote propose d'y ajouter les bouteilles plutôt que d'en créer une seconde.
+L'ajout se fait en deux étapes. **La bouteille** : la fiche (nom, domaine, millésime, détails), puis **Continuer**. **En cave** : un rappel de la fiche, puis le nombre de bouteilles, leur emplacement, leur contenance et leur achat. Le crayon du rappel, ou le retour du navigateur, ramène à la fiche sans rien perdre. Rien n'est enregistré avant « Ajouter à la cave » : relisez le brouillon. Pour un vin, les champs repris d'une étiquette ou d'une base portent une pastille (« Étiquette », « Open Food Facts », « GrapeMinds », « À vérifier ») qui disparaît dès que vous changez le champ ; pour un spiritueux, seule « À vérifier » reste. Si la cave a déjà une fiche du même nom, Popote propose d'y ajouter les bouteilles plutôt que d'en créer une seconde.
+
+![L'étape « En cave » : le rappel de la fiche, puis les bouteilles](images/cave-ajout-etapes.webp)
 
 En bas du brouillon, choisissez le nombre de bouteilles, leur emplacement, leur contenance et leur provenance : **Achetée** (prix, date et lieu d'achat) ou **Offerte** (pas de prix ; date de réception et, si vous voulez, qui l'a offerte). Dans un casier, elles prennent les premières cases libres ; déplacez-les ensuite si besoin.
 
@@ -118,7 +120,7 @@ Sur l'accueil, la tuile « À acheter » montre les derniers vins marqués avec 
 
 ## Goûté ailleurs
 
-Un vin ou un spiritueux bu au restaurant ou chez des amis se note sans l'avoir en cave. Dans **Ajouter une bouteille**, choisissez **Goûté ailleurs** en haut, puis la façon de le trouver, comme pour une bouteille : photo de l'étiquette, code-barres, recherche en ligne ou à la main. Le formulaire garde la fiche (nom, domaine, millésime, GrapeMinds…), mais la partie « Bouteilles » laisse place à la **Dégustation** : note, commentaire, où, avec qui, date. Une note ou un commentaire suffit. Cochez **Envie d'en acheter** pour le mettre dans la liste « À acheter ». Si la cave a déjà ce vin, Popote propose d'y noter la dégustation.
+Un vin ou un spiritueux bu au restaurant ou chez des amis se note sans l'avoir en cave. Dans **Ajouter une bouteille**, choisissez **Goûté ailleurs** en haut, puis la façon de le trouver, comme pour une bouteille : photo de l'étiquette, code-barres, recherche en ligne ou à la main. La première étape garde la fiche (nom, domaine, millésime, GrapeMinds…) ; la seconde, au lieu des bouteilles, est la **Dégustation** : note, commentaire, où, avec qui, date. Une note ou un commentaire suffit. Cochez **Envie d'en acheter** pour le mettre dans la liste « À acheter ». Si la cave a déjà ce vin, Popote propose d'y noter la dégustation.
 
 ![Noter un vin goûté ailleurs](images/goute-ailleurs-formulaire.webp)
 
