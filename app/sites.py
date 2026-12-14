@@ -1,4 +1,4 @@
-"""Sites où chercher et lire la fiche d'une bouteille : whisky.fr, Untappd et V and B.
+"""Sites où chercher et lire la fiche d'une bouteille : whisky.fr, Untappd, Whiskies du Monde et V and B.
 
 Chaque module de site offre la même interface : `SOURCE`, `check_url`, `find`, `read`,
 `thumbnail`, `changes` et `updated_values`. Ce module les rassemble : quels sites pour quel type
@@ -10,10 +10,11 @@ import re
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, TimeoutError
 
-from . import cellar, lmdw, sources, untappd, vandb
+from . import cellar, lmdw, sources, untappd, vandb, wdm
 
-SITES = {"untappd": untappd, "lmdw": lmdw, "vandb": vandb}
-LABELS = {"untappd": "Untappd", "lmdw": "whisky.fr", "vandb": "V and B"}
+# Ordre de préférence quand une bouteille est sur plusieurs sites : le site spécialisé d'abord.
+SITES = {"untappd": untappd, "lmdw": lmdw, "wdm": wdm, "vandb": vandb}
+LABELS = {"untappd": "Untappd", "lmdw": "whisky.fr", "wdm": "Whiskies du Monde", "vandb": "V and B"}
 
 
 def for_type(kind: str) -> list[str]:
@@ -23,7 +24,7 @@ def for_type(kind: str) -> list[str]:
     if kind == "beer":
         return ["untappd", "vandb"]
     if kind:
-        return ["lmdw", "vandb"]
+        return ["lmdw", "wdm", "vandb"]
     return list(SITES)
 
 

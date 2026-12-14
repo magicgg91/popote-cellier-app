@@ -248,6 +248,7 @@ Derrière un pare-feu sortant, le serveur n'a besoin que de ce que vous utilisez
 | Spiritueux de La Maison du Whisky | `www.whisky.fr` et l'hôte de ses photos |
 | Bières d'Untappd | `untappd.com`, `assets.untappd.com` et son service de recherche (`*-dsn.algolia.net`) |
 | Fiches de V and B (vins, bières, spiritueux) | `www.vandb.fr` et ses images (`s3.eu-central-1.amazonaws.com`) |
+| Fiches de Whiskies du Monde (spiritueux) | `www.whiskiesdumonde.fr` |
 | GrapeMinds | `api.grapeminds.eu` |
 | Lecture des étiquettes par le service d'IA de chacun | `api.anthropic.com`, `api.openai.com`, `api.mistral.ai`, `generativelanguage.googleapis.com`, `openrouter.ai` |
 | Modèle de la maison | votre serveur Ollama |
