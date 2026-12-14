@@ -91,9 +91,16 @@ def lookup(query: str = "", producer: str = "", name: str = "", kind: str = "", 
         used = used or (answer["query"] if answer["results"] else "")
         for result in answer["results"]:
             entry = {"site": site_name, "url": result["url"], "image": result.get("image") or ""}
-            group = next((g for g in groups if all(s["site"] != site_name for s in g["sources"]) and _same(g, result)), None)
+            volume = result.get("volume_ml")
+            # Une autre contenance de la même bouteille, sur le même site, rejoint sa ligne.
+            group = next((g for g in groups if _same(g, result) and (
+                all(s["site"] != site_name for s in g["sources"]) or (volume and volume not in g["volumes"]))), None)
             if group is None:
-                groups.append({**result, "sources": [entry]})
+                groups.append({**result, "sources": [entry], "volumes": [volume] if volume else []})
+                continue
+            if volume and volume not in group["volumes"]:
+                group["volumes"] = sorted([*group["volumes"], volume])
+            if any(s["site"] == site_name for s in group["sources"]):
                 continue
             group["sources"].append(entry)
             for key in ("producer", "family", "country", "abv", "ibu", "volume_ml"):

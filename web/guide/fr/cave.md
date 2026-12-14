@@ -27,7 +27,7 @@ Sur un ordinateur, le bouton « Ajouter une bouteille » est en haut de la page,
 
 ![La cave sur un ordinateur](images/cave-ordinateur.webp)
 
-La **roue crantée**, en haut à droite de chaque table, ouvre une petite fenêtre pour choisir les colonnes de ce type de bouteille : cochez ou décochez-les, la table suit aussitôt. Un vin peut montrer son millésime, sa couleur, son appellation et sa garde ; un whisky ou un rhum, sa catégorie et son âge ; tous, la note du foyer, votre note, le lieu d'achat et l'emplacement. Les colonnes gardent toujours le même ordre, et « Colonnes par défaut » revient au départ. Le choix vaut pour votre compte, sur tous vos appareils.
+La **roue crantée**, en haut à droite de chaque table, ouvre une petite fenêtre pour choisir les colonnes de ce type de bouteille : cochez ou décochez-les, la table suit aussitôt. Un vin peut montrer son millésime, sa couleur, son appellation et sa garde ; un whisky ou un rhum, sa catégorie et son âge ; tous, la contenance, la note du foyer, votre note, le lieu d'achat et l'emplacement. Les colonnes gardent toujours le même ordre, et « Colonnes par défaut » revient au départ. Le choix vaut pour votre compte, sur tous vos appareils.
 
 ![Le choix des colonnes d'un type](images/cave-colonnes.webp)
 
@@ -43,7 +43,7 @@ Le bouton + (sur un ordinateur, « Ajouter une bouteille ») propose quatre faç
 
 - **Photo de l'étiquette** : le téléphone propose de prendre une photo ou d'en choisir une déjà prise (photothèque, fichiers). Un modèle de vision lit l'étiquette et préremplit la fiche (nom, domaine, millésime, appellation, couleur…). Selon votre réglage (Réglages › Connexions › Lecture par IA), la photo est lue par le modèle de la maison, sur le serveur de la famille, ou envoyée à votre propre service d'IA ; l'écran le dit avant la photo.
 - **Scanner le code-barres** : surtout utile pour les spiritueux ; le nom et la marque viennent d'Open Food Facts quand il les connaît. Une bouteille déjà en cave ouvre directement sa fiche, sur « Ajouter des bouteilles ».
-- **Chercher en ligne** : tapez le nom d'une bouteille (ou collez l'adresse de sa page sur l'un des sites) ; Popote cherche en même temps sur Untappd (bières), whisky.fr, le site de La Maison du Whisky (spiritueux), et V and B (vins, bières et spiritueux). « Tous les sites » est choisi d'office ; touchez un site pour ne chercher que sur lui. Une même bouteille trouvée sur plusieurs sites n'apparaît qu'une fois, avec la pastille de chaque site. Un site qui ne répond pas n'empêche pas les autres : l'écran dit lequel. Touchez la bonne bouteille : Popote lit ses fiches et les réunit (nom, producteur, pays, degré, style ou appellation, cépages, âge, fût, description, notes de dégustation, accords, température de service, photo). Le site spécialisé passe d'abord pour l'identité de la bouteille, V and B pour les textes en français et les conseils de service. Quand deux sites ne disent pas la même chose, l'autre valeur s'affiche sous le champ (« Sur V and B : … ») : « Prendre » l'échange avec celle du champ.
+- **Chercher en ligne** : tapez le nom d'une bouteille (ou collez l'adresse de sa page sur l'un des sites) ; Popote cherche en même temps sur Untappd (bières), whisky.fr, le site de La Maison du Whisky (spiritueux), et V and B (vins, bières et spiritueux). « Tous les sites » est choisi d'office ; touchez un site pour ne chercher que sur lui. Une même bouteille trouvée sur plusieurs sites, ou en plusieurs contenances (« 33 cl ou 75 cl »), n'apparaît qu'une fois, avec la pastille de chaque site ; ses contenances sont proposées à l'ajout des bouteilles. Un site qui ne répond pas n'empêche pas les autres : l'écran dit lequel. Touchez la bonne bouteille : Popote lit ses fiches et les réunit (nom, producteur, pays, degré, style ou appellation, cépages, âge, fût, description, notes de dégustation, accords, température de service, photo). Le site spécialisé passe d'abord pour l'identité de la bouteille, V and B pour les textes en français et les conseils de service. Quand deux sites ne disent pas la même chose, l'autre valeur s'affiche sous le champ (« Sur V and B : … ») : « Prendre » l'échange avec celle du champ.
 - **Saisir à la main** : le nom suffit ; le reste peut attendre.
 
 En haut du formulaire, l'appareil photo ajoute ou change la photo, la corbeille rouge la retire ; le type se choisit sur une seule rangée (Vin, Bière, Whisky, Rhum, Gin, Autre). Sur un ordinateur, le formulaire tient sur deux colonnes : la bouteille et ses textes à gauche ; les détails, les bouteilles et les accords à droite.
@@ -66,7 +66,7 @@ Dessous, la carte **Détails** montre tous les champs de la fiche, en cases sur 
 
 - **Description** : la description, les accords et la période de garde, quand la fiche en a ;
 - **Notes** : les notes de goût (nez, bouche, finale), la note de dégustation et le profil de goût, quand la fiche en a ;
-- **Rangement** : les bouteilles en cave et leur emplacement, « Ajouter des bouteilles » et les sorties ;
+- **Bouteilles** : les bouteilles en cave, leur emplacement et leur contenance, « Ajouter des bouteilles » et les sorties ;
 - **Avis** : votre avis et les dégustations ;
 - **Recettes** : avec le module Recettes, les cocktails qui prennent ce spiritueux ; pour un vin, les plats qui le prennent et les recettes qui vont avec.
 
@@ -83,11 +83,13 @@ Sur un ordinateur, la fiche tient sur deux colonnes : à gauche, la photo et les
 - **−** sort une bouteille tout de suite, notée comme bue (la bouteille entamée d'abord, s'il y en a une).
 - **+** ajoute tout de suite une bouteille comme la dernière : même emplacement, contenance, prix et achat ; dans un casier, la première case libre.
 
-Le message qui s'affiche propose **Annuler** quelques secondes : la bouteille sortie reprend sa case (si elle est encore libre) et son niveau, la bouteille ajoutée disparaît. Pour ajouter plusieurs bouteilles ou les ranger ailleurs, ouvrez l'onglet **Rangement** puis « Ajouter des bouteilles » ; pour une sortie offerte ou cassée, ou noter la dégustation, passez par ⋮ à côté de la bouteille.
+Une même fiche garde toutes les contenances d'une bouteille (une bière en 33 cl et en 75 cl, un vin et son magnum) : la contenance est celle de chaque bouteille, choisie à l'ajout. Quand la cave en a plusieurs, elles s'affichent sous le nombre (« 2 × 33 cl · 1 × 75 cl ») et **−** et **+** demandent laquelle : **−** sort, dans cette contenance, la bouteille entamée, sinon (bière) celle à boire le plus tôt ; **+** ajoute comme la dernière de cette contenance, ou « Autre contenance… » ouvre l'ajout de bouteilles. Avec une seule contenance, **+** ajoute directement ; pour une autre contenance, passez par « Ajouter des bouteilles » dans l'onglet **Bouteilles**.
+
+Le message qui s'affiche propose **Annuler** quelques secondes : la bouteille sortie reprend sa case (si elle est encore libre) et son niveau, la bouteille ajoutée disparaît. Pour ajouter plusieurs bouteilles ou les ranger ailleurs, ouvrez l'onglet **Bouteilles** puis « Ajouter des bouteilles » ; pour une sortie offerte ou cassée, ou noter la dégustation, passez par ⋮ à côté de la bouteille.
 
 Avec le module Recettes, l'onglet **Recettes** d'un vin montre les plats qui le prennent, puis les recettes de la famille qui vont avec, d'après ses accords ou, à défaut, sa couleur (voir [Les recettes](recettes.md)). Celui d'un spiritueux montre les cocktails qui le prennent (voir [La cave dans les recettes](recettes-et-stock.md)).
 
-Dans **Rangement**, touchez ⋮ à côté d'une bouteille : la feuille donne d'abord son **niveau** (voir plus bas), puis :
+Dans **Bouteilles**, touchez ⋮ à côté d'une bouteille : la feuille donne d'abord son **niveau** (voir plus bas), puis :
 
 - **Sortir de la cave** : bue, offerte ou cassée. Pour une bouteille bue, vous pouvez noter la dégustation tout de suite (note, commentaire, où, avec qui, date).
 - **Déplacer** : vers un autre emplacement ; pour un casier, vous choisissez ensuite la case.
@@ -154,7 +156,7 @@ La description et les notes de référence (nez, bouche, finale) sont celles du 
 
 ![Le niveau d'une bouteille](images/spiritueux-niveau.webp)
 
-Une bouteille est pleine au départ. Touchez sa jauge pour choisir son **niveau**, par quarts (pleine, ¾, ½, ¼) : il est enregistré et la feuille se ferme. La jauge se touche partout où elle s'affiche : dans la liste, les vignettes et la table de la cave, dans un emplacement, à droite en haut de la fiche, ou sur la bouteille dans « Rangement ». Dans la liste, la jauge est celle de la bouteille entamée (la plus ancienne), sinon d'une bouteille pleine ; un vin n'en montre une qu'une fois entamé, sur sa fiche elle est toujours là.
+Une bouteille est pleine au départ. Touchez sa jauge pour choisir son **niveau**, par quarts (pleine, ¾, ½, ¼) : il est enregistré et la feuille se ferme. La jauge se touche partout où elle s'affiche : dans la liste, les vignettes et la table de la cave, dans un emplacement, à droite en haut de la fiche, ou sur la bouteille dans « Bouteilles ». Dans la liste, la jauge est celle de la bouteille entamée (la plus ancienne), sinon d'une bouteille pleine ; un vin n'en montre une qu'une fois entamé, sur sa fiche elle est toujours là.
 
 Rien à entamer à la main : un niveau sous « Pleine » marque la bouteille **entamée** (avec la date du jour) ; la remettre à « Pleine » la referme. Une bouteille entamée sans niveau connu compte pour ¾.
 

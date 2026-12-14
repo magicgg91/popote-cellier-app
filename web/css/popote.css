@@ -1235,6 +1235,8 @@ h3.guide__title { font-size: var(--text-item); }
 .cellar-summary { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1); }
 .shop-use { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; text-align: right; }
 .cellar-row__end { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
+.cellar-row__count { display: flex; flex-direction: column; align-items: flex-end; }
+.cellar-sizes { white-space: nowrap; }
 .cellar-count { font-weight: 700; font-size: var(--text-base); white-space: nowrap; }
 .cellar-count--none { color: var(--color-text-2); font-weight: 500; font-size: var(--text-sm); }
 /* Liste de la cave : en-tête (foyer au-dessus du titre), recherche + filtres, une ligne de puces. */
@@ -1331,6 +1333,7 @@ h3.guide__title { font-size: var(--text-item); }
 .item-meta .item-rating__button { flex-wrap: wrap; row-gap: 0; }
 .item-meta__qty { grid-column: 1; grid-row: 2; display: flex; align-items: center; gap: 10px; min-width: 0; }
 .item-meta__count { margin: 0; white-space: nowrap; }
+.item-meta__sizes { grid-column: 1; grid-row: 3; margin: 0; }
 .item-meta__n { font-size: 1.25rem; font-weight: 700; }
 .qty-step { display: inline-flex; flex: none; border: 1px solid var(--color-border); border-radius: var(--radius-pill); overflow: hidden; background: var(--color-surface); }
 .qty-step button { width: var(--tap-min); height: var(--tap-min); display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--color-accent); cursor: pointer; }

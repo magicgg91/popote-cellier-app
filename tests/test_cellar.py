@@ -90,6 +90,10 @@ def test_bottles_and_slots(conn, home):
         {"place_id": place, "slot_row": 1, "slot_col": 2},
     ])
     assert cellar.item(conn, item, p["Alix"], TODAY)["count"] == 2
+    # Contenances des bouteilles en cave, la non précisée en dernier.
+    sizes = wine(conn, hid, p["Alix"], bottles=[{"volume_ml": 1500}, {"volume_ml": 750}, {}, {"volume_ml": 750}])
+    assert cellar.item(conn, sizes, p["Alix"], TODAY)["volumes"] == [
+        {"volume_ml": 750, "count": 2}, {"volume_ml": 1500, "count": 1}, {"volume_ml": None, "count": 1}]
     # Case prise, hors de la grille, ou en double dans le même envoi.
     assert code(lambda: cellar.add_bottles(conn, item, p["Alix"], [{"place_id": place, "slot_row": 1, "slot_col": 1}])) == "slot_taken"
     assert code(lambda: cellar.add_bottles(conn, item, p["Alix"], [{"place_id": place, "slot_row": 3, "slot_col": 1}])) == "slot_invalid"

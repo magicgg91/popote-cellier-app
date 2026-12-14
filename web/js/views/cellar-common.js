@@ -100,7 +100,8 @@ export function bestBeforeField(id, initial = null) {
 }
 
 // type : celui de la fiche (contenances et date limite d'une bière) ; setType le change.
-export function bottlesEditor(places, { count = 1, volume = null, limited = false, type = null } = {}) {
+// found : contenances trouvées en ligne pour cette bouteille, toujours proposées.
+export function bottlesEditor(places, { count = 1, volume = null, found = [], limited = false, type = null } = {}) {
   const value = { count, place: places.length === 1 ? places[0].id : null, volume, type };
   const counter = h("span", { class: "stepper__value", "aria-live": "polite" });
   const slotsInfo = h("p", { class: "muted small", "aria-live": "polite" });
@@ -142,7 +143,7 @@ export function bottlesEditor(places, { count = 1, volume = null, limited = fals
   function drawVolumes() {
     const volumes = value.type === "beer" ? BEER_VOLUMES : VOLUMES;
     bestBefore.node.hidden = value.type !== "beer";
-    const list = value.volume && !volumes.includes(value.volume) ? [...volumes, value.volume].sort((a, b) => a - b) : volumes;
+    const list = [...new Set([...volumes, ...found, value.volume].filter(Boolean))].sort((a, b) => a - b);
     replaceChildren(volumeChoice, list.map((ml) => h("button", {
       type: "button", role: "radio", class: "filter-chip filter-chip--tap", "aria-checked": String(value.volume === ml),
       onClick: () => {
@@ -162,7 +163,8 @@ export function bottlesEditor(places, { count = 1, volume = null, limited = fals
     places.length > 0
       ? h("div", { class: "form-row" }, h("p", { class: "label" }, t("cellar.place")), placeChoice, slotsInfo)
       : h("p", { class: "muted small" }, t("cellar.place.none.hint")),
-    h("div", { class: "form-row" }, h("p", { class: "label" }, t("cellar.bottle.volume")), volumeChoice),
+    h("div", { class: "form-row" }, h("p", { class: "label" }, t("cellar.bottle.volume")), volumeChoice,
+      found.length > 1 && h("p", { class: "muted small" }, t("cellar.bottles.found_volumes", { list: found.map(volumeText).join(t("cellar.lookup.and")) }))),
     bestBefore.node,
     purchase.node,
   );
