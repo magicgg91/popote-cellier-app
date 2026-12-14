@@ -123,6 +123,45 @@ def test_rebuy_api(logged_client):
     assert c.put(f"/api/cellar/items/{item['id']}/rebuy", json={}).status_code == 422
 
 
+def test_tasted_elsewhere(logged_client):
+    """Vin goûté ailleurs : fiche sans bouteille, avec sa dégustation (lieu compris) et « À acheter »."""
+    c = logged_client
+    hid = household(c)
+    made = c.post("/api/cellar/items", json={
+        "household_id": hid, "type": "wine", "name": "Cuvée des Amandiers", "producer": "Domaine Fictif", "vintage": 2021,
+        "details": {"color": "red"}, "rebuy": True,
+        "tasting": {"rating": 4.5, "comment": "Fruité", "place": "  Bistrot   du port ", "guests": ["Camille"], "tasted_on": "2026-12-12"},
+    }, params={"day": "2026-12-13"})
+    assert made.status_code == 201, made.text
+    item = made.json()
+    assert item["elsewhere"] is True and item["count"] == 0 and item["rebuy_at"]
+    assert item["tasted"] == {"on": "2026-12-12", "place": "Bistrot du port", "rating": 4.5}
+    assert item["tastings"][0]["place"] == "Bistrot du port" and item["tastings"][0]["guests"] == ["Camille"]
+    # Une deuxième dégustation : la note est la moyenne, la date et le lieu ceux de la dernière.
+    c.post(f"/api/cellar/items/{item['id']}/tastings", json={"rating": 3.5, "place": "Chez Hugo", "tasted_on": "2026-12-13"}, params={"day": "2026-12-13"})
+    listed = c.get("/api/cellar", params={"day": "2026-12-13"}).json()
+    summary = next(i for i in listed["items"] if i["id"] == item["id"])
+    assert summary["tasted"] == {"on": "2026-12-13", "place": "Chez Hugo", "rating": 4.0} and listed["bottles"] == 0
+    tasting = next(t for t in c.get(f"/api/cellar/items/{item['id']}").json()["tastings"] if t["place"] == "Chez Hugo")
+    edited = c.put(f"/api/cellar/tastings/{tasting['id']}", json={"rating": 3.5, "place": ""}, params={"day": "2026-12-13"}).json()
+    assert {t["place"] for t in edited["tastings"]} == {"", "Bistrot du port"}
+    # Refus : dégustation vide, lieu trop long, dégustation avec des bouteilles.
+    base = {"household_id": hid, "type": "rum", "name": "Ambré"}
+    assert c.post("/api/cellar/items", json={**base, "tasting": {"comment": " "}}).json()["detail"]["code"] == "tasting_empty"
+    assert c.post("/api/cellar/items", json={**base, "tasting": {"rating": 4, "place": "x" * 121}}).status_code == 422
+    with_bottle = c.post("/api/cellar/items", json={**base, "bottles": [{}], "tasting": {"rating": 4}})
+    assert with_bottle.json()["detail"]["code"] == "tasting_with_bottles"
+    # « J'en ai acheté » : la fiche devient normale, garde ses dégustations, quitte « À acheter ».
+    bought = c.post(f"/api/cellar/items/{item['id']}/bottles", json={"bottles": [{}]}).json()
+    assert bought["elsewhere"] is False and bought["tasted"] is None and bought["rebuy_at"] is None and len(bought["tastings"]) == 2
+    # La sortie de la dernière bouteille ne la refait pas « goûtée ailleurs ».
+    out = c.post(f"/api/cellar/bottles/{bought['bottles'][0]['id']}/out", json={"status": "drunk"}).json()
+    assert out["count"] == 0 and out["elsewhere"] is False
+    # Export : le lieu suit.
+    data = json.loads(zipfile.ZipFile(io.BytesIO(c.get("/api/export").content)).read("export.json"))
+    assert {t["place"] for t in data["cellar"][0]["items"][0]["tastings"]} == {"", "Bistrot du port"}
+
+
 def test_module_disabled(logged_client):
     logged_client.put("/api/me/modules/cellar", json={"enabled": False})
     # Désactivé par la personne : les routes restent permises (l'admin seul retire un module).

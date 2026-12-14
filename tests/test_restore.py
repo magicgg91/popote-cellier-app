@@ -49,7 +49,7 @@ def family_data(client, settings) -> dict:
     }, params={"day": "2026-12-05"}).json()
     assert item["bottles"][1]["gift"] is True
     first = item["bottles"][0]["id"]
-    client.post(f"/api/cellar/bottles/{first}/out", json={"status": "drunk", "tasting": {"rating": 4.5, "comment": "Superbe", "guests": ["Élise"]}})
+    client.post(f"/api/cellar/bottles/{first}/out", json={"status": "drunk", "tasting": {"rating": 4.5, "comment": "Superbe", "guests": ["Élise"], "place": "Chez Élise"}})
     client.put(f"/api/cellar/items/{item['id']}/review", json={"rating": 4, "comment": "Bon"})
 
     # Dominique entre dans le foyer : stock en lecture, cave limitée au casier.

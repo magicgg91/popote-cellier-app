@@ -33,6 +33,7 @@ PLACE_KINDS = ("grid", "shelf", "box")
 GRID_MAX = 30
 MAX_BOTTLES = 120
 MAX_GUESTS = 20
+TASTING_PLACE_MAX = 120
 CONFIDENCES = ("high", "medium", "low")
 SOURCES = ("label", "openfoodfacts", "grapeminds", "lmdw", "assistant")
 METHODS = ("read", "deduced")
@@ -563,7 +564,25 @@ def _gauge(present: list) -> dict | None:
     return {"bottle_id": full[0], "level": FULL, "opened": False} if full else None
 
 
-def _summary(row, bottles: list, access: dict, today: date, alert_months: int, ratings: dict) -> dict:
+def _tasted(conn: sqlite3.Connection, household_id: int) -> dict[int, dict]:
+    """Par fiche : dernière dégustation (date, lieu) et note moyenne des dégustations notées.
+    Sert aux fiches « goûté ailleurs », qui n'ont que leurs dégustations."""
+    found: dict[int, dict] = {}
+    for t in conn.execute(
+        "SELECT t.item_id, t.tasted_on, t.place, t.rating FROM cellar_tastings t JOIN cellar_items i ON i.id = t.item_id"
+        " WHERE i.household_id = ? ORDER BY t.tasted_on DESC, t.id DESC",
+        (household_id,),
+    ):
+        entry = found.setdefault(t["item_id"], {"on": t["tasted_on"], "place": t["place"], "ratings": []})
+        if t["rating"] is not None:
+            entry["ratings"].append(t["rating"])
+    return {
+        item_id: {"on": e["on"], "place": e["place"], "rating": round(sum(e["ratings"]) / len(e["ratings"])) / 2 if e["ratings"] else None}
+        for item_id, e in found.items()
+    }
+
+
+def _summary(row, bottles: list, access: dict, today: date, alert_months: int, ratings: dict, tasted: dict | None = None) -> dict:
     details = json.loads(row["details"])
     visible = [b for b in bottles if _place_allowed(access, b["place_id"])]
     present = [b for b in visible if b["status"] in IN_CELLAR]
@@ -601,6 +620,9 @@ def _summary(row, bottles: list, access: dict, today: date, alert_months: int, r
         # Nombre de notes du foyer : la fiche le montre quand la note est une moyenne.
         "rating_count": rated,
         "rebuy_at": row["rebuy_at"],
+        # « Goûté ailleurs » : la fiche n'a jamais eu de bouteille ; dernière dégustation et note moyenne.
+        "elsewhere": not bottles,
+        "tasted": (tasted or {}).get(row["id"]) if not bottles else None,
         "bought_at": bought[-1]["purchased_at"] if bought else "",
         "updated_at": row["updated_at"],
     }
@@ -626,12 +648,13 @@ def _visible_items(conn: sqlite3.Connection, household_id: int, access: dict, us
     rows = [r for r in rows if _type_allowed(access, r["type"])]
     bottles = _bottles_by_item(conn, [r["id"] for r in rows])
     ratings = _ratings(conn, household_id, user_id)
+    tasted = _tasted(conn, household_id) if any(not bottles[r["id"]] for r in rows) else {}
     result = []
     for row in rows:
         mine = bottles[row["id"]]
         if access["cellar_places"] is not None and not any(_place_allowed(access, b["place_id"]) for b in mine):
             continue
-        result.append(_summary(row, mine, access, today, alert_months, ratings))
+        result.append(_summary(row, mine, access, today, alert_months, ratings, tasted))
     return result
 
 
@@ -665,7 +688,7 @@ def item(conn: sqlite3.Connection, item_id: int, user_id: int, today: date) -> d
     row, access = _item_access(conn, item_id, user_id)
     alert_months = settings(conn, user_id)["alert_months"]
     bottles = [b for b in _bottles_by_item(conn, [item_id])[item_id] if _place_allowed(access, b["place_id"])]
-    result = _summary(row, bottles, access, today, alert_months, _ratings(conn, row["household_id"], user_id))
+    result = _summary(row, bottles, access, today, alert_months, _ratings(conn, row["household_id"], user_id), _tasted(conn, row["household_id"]))
     result["details"] = json.loads(row["details"])
     places = {p["id"]: p for p in _places(conn, row["household_id"])}
     result["bottles"] = [
@@ -713,6 +736,7 @@ def _tasting(row, user_id: int) -> dict:
         "rating": rating_out(row["rating"]),
         "comment": row["comment"],
         "guests": json.loads(row["guests"]),
+        "place": row["place"],
         "mine": row["user_id"] == user_id,
     }
 
@@ -975,9 +999,13 @@ def _clean_bottles(conn: sqlite3.Connection, household_id: int, access: dict, bo
 
 def create_item(
     conn: sqlite3.Connection, user_id: int, household_id: int, data: dict, bottles: list[dict], origin: dict | None = None,
+    tasting: dict | None = None, rebuy: bool = False, today: date | None = None,
 ) -> int:
     """Nouvelle fiche avec ses premières bouteilles. Avec une limite d'emplacements, au moins une
-    bouteille rangée dans un emplacement permis (sinon la personne ne verrait pas sa fiche)."""
+    bouteille rangée dans un emplacement permis (sinon la personne ne verrait pas sa fiche).
+
+    « Goûté ailleurs » : sans bouteille, avec une dégustation (note ou commentaire) et, si
+    `rebuy`, la marque « À acheter »."""
     access = require(conn, household_id, user_id, write=True)
     values = clean_item(data)
     if not _type_allowed(access, values["type"]):
@@ -988,6 +1016,13 @@ def create_item(
     if access["cellar_places"] is not None and not cleaned:
         raise CellarError("place_required")
     clean = clean_origin(origin)
+    first = None
+    if tasting is not None:
+        if cleaned:
+            raise CellarError("tasting_with_bottles")
+        first = _clean_tasting(tasting, today or date.today())
+        if first["rating"] is None and not first["comment"]:
+            raise CellarError("tasting_empty")
     with transaction(conn):
         cursor = conn.execute(
             "INSERT INTO cellar_items (household_id, type, subtype, name, producer, country, region, vintage, abv, details, photo_id, created_by)"
@@ -1001,6 +1036,10 @@ def create_item(
         item_id = cursor.lastrowid
         _insert_bottles(conn, item_id, cleaned)
         _store_origin(conn, item_id, clean)
+        if first is not None:
+            _insert_tasting(conn, item_id, user_id, None, first)
+        if rebuy:
+            _mark_rebuy(conn, item_id)
     return item_id
 
 
@@ -1281,13 +1320,14 @@ def _clean_tasting(data: dict, today: date) -> dict:
     if len(comment) > 5000:
         raise CellarError("comment_invalid")
     guests = _list(data.get("guests"), "guests_invalid", limit=MAX_GUESTS)
-    return {"tasted_on": tasted_on, "rating": rating_in(data.get("rating")), "comment": comment, "guests": guests}
+    place = _text(data.get("place"), TASTING_PLACE_MAX, "place_invalid")
+    return {"tasted_on": tasted_on, "rating": rating_in(data.get("rating")), "comment": comment, "guests": guests, "place": place}
 
 
 def _insert_tasting(conn: sqlite3.Connection, item_id: int, user_id: int, bottle_id: int | None, clean: dict) -> int:
     cursor = conn.execute(
-        "INSERT INTO cellar_tastings (item_id, user_id, bottle_id, tasted_on, rating, comment, guests) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (item_id, user_id, bottle_id, clean["tasted_on"], clean["rating"], clean["comment"], json.dumps(clean["guests"], ensure_ascii=False)),
+        "INSERT INTO cellar_tastings (item_id, user_id, bottle_id, tasted_on, rating, comment, guests, place) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (item_id, user_id, bottle_id, clean["tasted_on"], clean["rating"], clean["comment"], json.dumps(clean["guests"], ensure_ascii=False), clean["place"]),
     )
     return cursor.lastrowid
 
@@ -1315,8 +1355,8 @@ def update_tasting(conn: sqlite3.Connection, tasting_id: int, user_id: int, data
     clean = _clean_tasting(data, today)
     with transaction(conn):
         conn.execute(
-            "UPDATE cellar_tastings SET tasted_on = ?, rating = ?, comment = ?, guests = ? WHERE id = ?",
-            (clean["tasted_on"], clean["rating"], clean["comment"], json.dumps(clean["guests"], ensure_ascii=False), tasting_id),
+            "UPDATE cellar_tastings SET tasted_on = ?, rating = ?, comment = ?, guests = ?, place = ? WHERE id = ?",
+            (clean["tasted_on"], clean["rating"], clean["comment"], json.dumps(clean["guests"], ensure_ascii=False), clean["place"], tasting_id),
         )
     return row["item_id"]
 
@@ -1445,7 +1485,7 @@ def export(conn: sqlite3.Connection, user_id: int, family: bool) -> list[dict]:
                 "tastings": [
                     {
                         "user_id": t["user_id"], "bottle_id": t["bottle_id"], "tasted_on": t["tasted_on"], "rating": rating_out(t["rating"]),
-                        "comment": t["comment"], "guests": json.loads(t["guests"]), "created_at": t["created_at"],
+                        "comment": t["comment"], "guests": json.loads(t["guests"]), "place": t["place"], "created_at": t["created_at"],
                     }
                     for t in conn.execute("SELECT * FROM cellar_tastings WHERE item_id = ? ORDER BY tasted_on, id", (row["id"],))
                 ],

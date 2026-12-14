@@ -475,12 +475,20 @@ def test_add_bottles(client, home):
     # Spiritueux : les champs propres au vin sont ignorés ; un emplacement d'un autre foyer est refusé.
     rum = call(client, token, "add_cellar_item", type="rum", name="Rhum d'essai", category="agricole", color="red", age=8, count=0)["structuredContent"]
     assert cellar.item(conn, rum["item_id"], home["me"], __import__("datetime").date.today())["details"] == {"category": "agricole", "age": 8}
+    # Goûté ailleurs : sans bouteille, avec la dégustation et « À acheter ».
+    tasted = call(client, token, "add_cellar_item", type="wine", name="Cuvée bue au restaurant", want_to_buy=True,
+                  tasted={"rating": 4, "place": "Bistrot du port", "guests": ["Camille"]})
+    assert not tasted["isError"], tasted
+    seen = cellar.item(conn, tasted["structuredContent"]["item_id"], home["me"], __import__("datetime").date.today())
+    assert seen["elsewhere"] and seen["rebuy_at"] and seen["tastings"][0]["place"] == "Bistrot du port"
+    assert call(client, token, "add_cellar_item", type="wine", name="Autre", count=2, tasted={"rating": 4})["isError"]
+    assert call(client, token, "add_cellar_item", type="wine", name="Vide", tasted={"place": "Ici"})["isError"]
     other = households.create(conn, home["me"], "Ailleurs")
     elsewhere = cellar.add_place(conn, other, home["me"], {"room": "Cave", "name": "Loin", "kind": "grid", "rows": 1, "cols": 1})
     assert call(client, token, "bottles_added", item_id=home["wine"], place_id=elsewhere)["isError"]
     connection_id = client.get("/api/mcp/connections").json()["connections"][0]["id"]
     writes = [e for e in client.get(f"/api/mcp/connections/{connection_id}/log").json()["entries"] if e["kind"] == "write"]
-    assert [e["tool"] for e in writes][:3] == ["add_cellar_item", "bottles_added", "add_cellar_item"]
+    assert [e["tool"] for e in writes][:4] == ["add_cellar_item", "add_cellar_item", "bottles_added", "add_cellar_item"]
     assert writes[-1]["summary"] == "Les Coteaux d'essai 2020 (2)"
     # En lecture seule : aucun de ces outils.
     names = {t["name"] for t in rpc(client, connect_assistant(client)["access_token"], "tools/list").json()["result"]["tools"]}
