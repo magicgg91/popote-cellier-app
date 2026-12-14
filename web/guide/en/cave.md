@@ -1,6 +1,6 @@
 # The cellar
 
-The cellar keeps track of the bottles in the house: wines, whiskies, rums, gins and other spirits. Like the stock, it belongs to a [household](foyers.md).
+The cellar keeps track of the bottles in the house: wines, beers, whiskies, rums, gins and other spirits. Like the stock, it belongs to a [household](foyers.md).
 
 An **entry** describes a wine of a given vintage, or a spirit (name, estate or brand, region, grapes, drinking window…). It has one or more **bottles**, each with its place, size, price and purchase date, or, for a bottle received as a gift, who gave it and when. Another vintage of the same wine is another entry.
 
@@ -46,7 +46,7 @@ The + button (on a computer, “Add a bottle”) offers four ways:
 - **Search whisky.fr**: for a spirit, type its name (or paste the address of its page); Popote searches La Maison du Whisky's site and shows the pages found, with their photo, size and strength. Tap the right one: Popote reads the name, distillery, country, region, strength, age, category, bottler, peat, photo, description and tasting notes (nose, palate, finish). On the entry and in the form, the source is not repeated on every field: a single link to the page, in the entry's ⋯ menu (“See on whisky.fr”). Just below, “Update from whisky.fr” reads the page again and offers what has changed or is missing (and the photo, if the entry has none): tick what you take. A field you have edited is not ticked by default.
 - **Enter by hand**: the name is enough; the rest can wait.
 
-At the top of the form, the camera adds or changes the photo and the red bin removes it; the type is picked on a single row (Wine, Whisky, Rum, Gin, Other). On a computer, the form spans two columns: the bottle and its texts on the left; details, bottles and pairings on the right.
+At the top of the form, the camera adds or changes the photo and the red bin removes it; the type is picked on a single row (Wine, Beer, Whisky, Rum, Gin, Other). On a computer, the form spans two columns: the bottle and its texts on the left; details, bottles and pairings on the right.
 
 After reading a spirit's label, the “Find its page on whisky.fr” button runs the search with the name and brand read. Tap “Use” on the right page: the draft takes its information and its photo (your label photo stays if the page has none). “None of these” closes the search. For a spirit already in the cellar without a whisky.fr page, “Find its page on whisky.fr” is in its entry's ⋯ menu: choose the page, then tick what you take; with nothing ticked, “Link this page” only adds the link (and “Update from whisky.fr” can read it again later).
 
@@ -127,6 +127,16 @@ Their entry shows “Tasted elsewhere”, the average rating of the tastings and
 ![The entry of a wine tasted elsewhere](images/goute-ailleurs-fiche.webp)
 
 With access limited to some places, “Tasted elsewhere” isn't offered: an entry without a bottle has no place.
+
+## Beers
+
+A beer has no vintage: one entry per beer, with the **brewery**, country, strength, **style** (IPA, tripel, stout…), **bitterness** (IBU), serving temperature, description and pairings.
+
+![A beer's entry](images/cave-biere.webp)
+
+Each batch of bottles has its **Best before** date, under “Bottles” in the form (sizes offered: 25, 33, 37.5, 44, 50 and 75 cl). Bottles bought on different dates can each have their own: the entry, the list and the table show the nearest one. In the 30 days before it, the entry shows “Drink soon”, then “Date passed”; the beer appears in the “Drink now” tile on the home screen and, if you receive them, in the [notifications](notifications.md).
+
+A beer has no level: **−** takes one out at once, as drunk, starting with the one to drink first.
 
 ## Spirits
 

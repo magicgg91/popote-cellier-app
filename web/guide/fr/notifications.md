@@ -21,7 +21,7 @@ Chacun choisit pour soi dans Réglages › Notifications, sous « Me prévenir �
 
 - **Produits sous le seuil** (Stock) : la quantité est passée sous le seuil de la fiche produit.
 - **Dates limites de consommation** (Stock) : un lot arrive à sa date limite (DLC) dans 2 jours ou moins, ou l'a dépassée. Les dates de préférence (DDM) ne sont pas signalées.
-- **Vins à boire vite** (Cave) : la fin de la période de garde approche, selon l'alerte « Bientôt passé » des réglages de la cave, ou elle est passée. Les types masqués dans la cave ne sont pas signalés.
+- **Vins à boire vite** (Cave) : la fin de la période de garde approche, selon l'alerte « Bientôt passé » des réglages de la cave, ou elle est passée ; pour une bière, sa date « À boire avant » approche (30 jours) ou est passée. Les types masqués dans la cave ne sont pas signalés.
 - **Bouteilles entamées depuis longtemps** (Cave, désactivé au départ) : un vin ouvert depuis 5 jours, un spiritueux depuis un an.
 - **Réponses et apports** (Repas partagés) : de nouvelles réponses ou de nouveaux apports pour un repas que vous recevez, depuis votre dernière visite sur son écran.
 - **Rappel la veille d'un repas** (Repas partagés) : un repas où votre compte est invité a lieu demain.
