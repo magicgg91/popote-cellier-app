@@ -70,7 +70,7 @@ def test_cellar_flow(logged_client):
     assert edited["vintage"] == 2020 and "name" in edited["provenance"]
     assert c.get("/api/cellar/search", params={"q": "essais"}).json()["items"][0]["where"] == ["Cave › Casier A"]
     assert c.put("/api/cellar/items/999", json={"name": "X"}).status_code == 404
-    assert c.post("/api/cellar/items", json={"household_id": hid, "type": "beer", "name": "X"}).status_code == 422
+    assert c.post("/api/cellar/items", json={"household_id": hid, "type": "cider", "name": "X"}).status_code == 422
     assert c.delete(f"/api/cellar/places/{place}").json()["places"] == []
     assert c.delete(f"/api/cellar/items/{item['id']}").status_code == 204
 

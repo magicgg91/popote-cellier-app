@@ -495,6 +495,23 @@ def test_add_bottles(client, home):
     assert "list_places" in names and not names & {"add_cellar_item", "bottles_added"}
 
 
+
+def test_add_beer(client, home):
+    """Bière : style, IBU et date limite ; ni millésime, ni âge, ni entame ; pas encore de source en ligne."""
+    conn = home["conn"]
+    token = connect_assistant(client, access="write")["access_token"]
+    added = call(client, token, "add_cellar_item", type="beer", name="Blonde d'essai", producer="Brasserie Inventée", vintage=2024,
+                 style="Blonde", ibu=20, age=3, count=2, volume_ml=330, best_before="2027-05-01")
+    assert not added["isError"], added
+    item = cellar.item(conn, added["structuredContent"]["item_id"], home["me"], __import__("datetime").date.today())
+    assert (item["vintage"], item["details"]) == (None, {"style": "Blonde", "ibu": 20})
+    assert [b["best_before"] for b in item["bottles"]] == ["2027-05-01", "2027-05-01"]
+    assert call(client, token, "add_cellar_item", type="beer", name="Ambrée d'essai", opened=True)["isError"]
+    assert call(client, token, "bottle_opened", bottle_id=item["bottles"][0]["id"])["isError"]
+    found = call(client, token, "find_bottle_source", type="beer", name="Blonde d'essai")
+    assert found["isError"] and "bière" in found["content"][0]["text"]
+
+
 LMDW_URL = "https://www.whisky.fr/kilnaver-10-ans.html"
 
 

@@ -375,3 +375,14 @@ def test_api(logged_client, push):
     assert client.post("/api/notifications/devices/remove", json={"endpoint": sub["endpoint"]}).json()["devices"] == 0
     client.post("/auth/logout")
     assert client.get("/api/notifications").status_code == 401
+
+
+def test_beer_best_before(conn, home):
+    """Bière : prévenue 30 jours avant sa date limite, la bouteille la plus pressée d'abord."""
+    hid, p = home
+    cellar.create_item(conn, p["Alix"], hid, {"type": "beer", "name": "Blonde d'essai"}, [{"best_before": "2026-12-16"}, {"best_before": "2027-03-01"}])
+    cellar.create_item(conn, p["Alix"], hid, {"type": "beer", "name": "Brune d'essai"}, [{"best_before": "2027-02-01"}])
+    found = [i for i in notifications.listing(conn, p["Alix"], MOMENT)["items"] if i["kind"] == "cellar_drink"]
+    assert [(i["params"]["name"], i["params"]["date"]) for i in found] == [("Blonde d'essai", "2026-12-16")]
+    assert notifications.text("fr", "cellar_drink", found[0]["params"], TODAY) == "Blonde d'essai : à boire d'ici 10 jours"
+    assert notifications.text("en", "cellar_drink", {**found[0]["params"], "date": "2026-12-01"}, TODAY) == "Blonde d'essai: best-before date passed"

@@ -390,7 +390,7 @@ def test_delete_item_and_export(conn, home):
 def test_settings(conn, home):
     _, p = home
     assert cellar.settings(conn, p["Alix"]) == {"hidden_types": [], "alert_months": 12, "table_columns": cellar.DEFAULT_COLUMNS}
-    assert code(lambda: cellar.update_settings(conn, p["Alix"], hidden_types=["beer"])) == "type_invalid"
+    assert code(lambda: cellar.update_settings(conn, p["Alix"], hidden_types=["cider"])) == "type_invalid"
     assert code(lambda: cellar.update_settings(conn, p["Alix"], alert_months=99)) == "alert_months_invalid"
     result = cellar.update_settings(conn, p["Alix"], ["gin", "rum"], 6)
     assert (result["hidden_types"], result["alert_months"]) == (["rum", "gin"], 6)
@@ -411,7 +411,7 @@ def test_table_columns(conn, home):
     # La garde et le millésime ne valent que pour les vins ; l'âge, pas pour le vin.
     assert code(lambda: cellar.update_settings(conn, p["Alix"], columns={"rum": ["window"]})) == "column_invalid"
     assert code(lambda: cellar.update_settings(conn, p["Alix"], columns={"wine": ["age"]})) == "column_invalid"
-    assert code(lambda: cellar.update_settings(conn, p["Alix"], columns={"beer": ["country"]})) == "type_invalid"
+    assert code(lambda: cellar.update_settings(conn, p["Alix"], columns={"cider": ["country"]})) == "type_invalid"
     assert code(lambda: cellar.update_settings(conn, p["Alix"], columns={"wine": ["price"]})) == "column_invalid"
     # Chacun son choix ; la liste de la cave le donne aussi.
     assert cellar.settings(conn, p["Dorian"])["table_columns"] == cellar.DEFAULT_COLUMNS
@@ -503,3 +503,70 @@ def test_restore_puts_back_as_it_was(conn, home):
     cellar.take_out(conn, first, p["Alix"], "drunk", TODAY)
     cellar.restore(conn, first, p["Alix"], 9, 9)
     assert cellar.item(conn, item, p["Alix"], TODAY)["bottles"][0]["slot_row"] is None
+
+
+def test_beer(conn, home):
+    """Bière : style et IBU, pas de millésime ni de niveau, date limite par bouteille."""
+    hid, p = home
+    item = cellar.create_item(conn, p["Alix"], hid, {
+        "type": "beer", "name": "Triple d'essai", "producer": "Brasserie Inventée", "vintage": 2025, "abv": 8.5,
+        "details": {"style": "Tripel", "ibu": 32, "serving_temp": "6-8 °C"},
+    }, [{"volume_ml": 330, "best_before": "2026-12-20"}, {"volume_ml": 330, "best_before": "2027-06-01"}])
+    found = cellar.item(conn, item, p["Alix"], TODAY)
+    assert (found["vintage"], found["style"], found["ibu"]) == (None, "Tripel", 32)
+    assert [b["best_before"] for b in found["bottles"]] == ["2026-12-20", "2027-06-01"]
+    # La date la plus proche, à moins de 30 jours : à boire bientôt.
+    assert (found["best_before"], found["window"]) == ("2026-12-20", "ending")
+    assert [i["id"] for i in cellar.now(conn, p["Alix"], TODAY, 10)["items"]] == [item]
+    assert cellar.item(conn, item, p["Alix"], date(2026, 12, 21))["window"] == "past"
+    first, second = (b["id"] for b in found["bottles"])
+    # Une bière ne s'entame pas : elle sort, bue.
+    assert code(lambda: cellar.open_bottle(conn, first, p["Alix"], TODAY)) == "status_invalid"
+    assert code(lambda: cellar.set_level(conn, first, p["Alix"], 2)) == "status_invalid"
+    cellar.take_out(conn, first, p["Alix"], "drunk", TODAY)
+    left = cellar.item(conn, item, p["Alix"], TODAY)
+    assert (left["count"], left["best_before"], left["window"]) == (1, "2027-06-01", None)
+    cellar.update_bottle(conn, second, p["Alix"], {"volume_ml": 330, "best_before": "2026-12-01"})
+    assert cellar.item(conn, item, p["Alix"], TODAY)["window"] == "past"
+    # Détails d'un autre type refusés ; IBU et date contrôlés.
+    assert code(lambda: cellar.create_item(conn, p["Alix"], hid, {"type": "beer", "name": "X", "details": {"age": 3}}, [])) == "details_invalid"
+    assert code(lambda: cellar.create_item(conn, p["Alix"], hid, {"type": "beer", "name": "X", "details": {"ibu": 900}}, [])) == "ibu_invalid"
+    assert code(lambda: cellar.add_bottles(conn, item, p["Alix"], [{"best_before": "bientôt"}])) == "best_before_invalid"
+    # Colonnes propres à la bière.
+    assert cellar.DEFAULT_COLUMNS["beer"] == ["country", "producer", "style", "abv", "best_before"]
+    assert code(lambda: cellar.update_settings(conn, p["Alix"], columns={"wine": ["ibu"]})) == "column_invalid"
+    # Export : la date limite suit la bouteille.
+    exported = next(i for i in cellar.export(conn, p["Alix"], family=False)[0]["items"] if i["id"] == item)
+    assert {b["best_before"] for b in exported["bottles"]} == {"2026-12-20", "2026-12-01"}
+
+
+def test_beer_migration_keeps_everything(tmp_path):
+    """Migration 0043 : les tables reconstruites gardent fiches, accès et types masqués."""
+    from app import db
+
+    conn = connect(tmp_path / "m.sqlite3")
+    # Toutes les migrations jusqu'à 0042 (dossier à part), des données, puis 0043.
+    older = tmp_path / "older"
+    older.mkdir()
+    for version, file in db.list_migrations():
+        if version < 43:
+            (older / file.name).write_text(file.read_text(encoding="utf-8"), encoding="utf-8")
+    migrate(conn, older)
+    user = add_user(conn, "alix", "Alix")
+    guest = add_user(conn, "basile", "Basile")
+    hid = households.create(conn, user, "Chez nous")
+    households.request_join(conn, hid, guest)
+    households.accept(conn, hid, user, guest, {"stock": "read", "cellar": "read", "cellar_types": ["rum"]})
+    conn.execute("INSERT INTO cellar_hidden_types (user_id, type) VALUES (?, 'gin')", (user,))
+    conn.execute("INSERT INTO cellar_items (household_id, type, name, rebuy_at) VALUES (?, 'rum', 'Rhum d''essai', '2026-01-01T00:00:00Z')", (hid,))
+    item = conn.execute("SELECT id FROM cellar_items").fetchone()[0]
+    conn.execute("INSERT INTO cellar_bottles (item_id) VALUES (?)", (item,))
+    assert 43 in migrate(conn)
+    assert conn.execute("SELECT type, name, rebuy_at FROM cellar_items").fetchone()[:] == ("rum", "Rhum d'essai", "2026-01-01T00:00:00Z")
+    assert conn.execute("SELECT COUNT(*) FROM cellar_bottles WHERE item_id = ?", (item,)).fetchone()[0] == 1
+    assert conn.execute("SELECT type FROM household_cellar_types").fetchall()[0][0] == "rum"
+    assert conn.execute("SELECT type FROM cellar_hidden_types").fetchone()[0] == "gin"
+    # La suppression d'une fiche emporte toujours ses bouteilles (clés étrangères intactes).
+    conn.execute("DELETE FROM cellar_items WHERE id = ?", (item,))
+    assert conn.execute("SELECT COUNT(*) FROM cellar_bottles").fetchone()[0] == 0
+    conn.execute("INSERT INTO cellar_items (household_id, type, name) VALUES (?, 'beer', 'Bière')", (hid,))

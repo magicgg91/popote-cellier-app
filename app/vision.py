@@ -82,18 +82,18 @@ FIELDS = (
     "grapes", "subtype", "age", "drink_from", "drink_until",
 )
 
-PROMPT = """You read the label of a bottle (wine or spirit) from a photo.
-Identify the bottle type: wine, whisky, rum, gin, or other_spirit (cognac, armagnac, calvados, vodka, liqueur...).
+PROMPT = """You read the label of a bottle (wine, beer or spirit) from a photo.
+Identify the bottle type: wine, beer, whisky, rum, gin, or other_spirit (cognac, armagnac, calvados, vodka, liqueur...).
 For each field, give:
 - value: the text as it should be stored, or an empty string when unknown;
 - printed: true only if the value is printed on the label you see;
 - sure: true only if you are confident the value is right.
 Fields:
 - name: the cuvée or the product name (without the producer), e.g. "Les Grandes Terres";
-- producer: estate, château, distillery or brand;
+- producer: estate, château, distillery, brewery or brand;
 - appellation: wine appellation (AOC, DOC...), empty for spirits;
 - region, country: in French (e.g. "Bourgogne", "France", "Écosse");
-- vintage: four-digit year, empty if none (non-vintage wines, most spirits);
+- vintage: four-digit year, empty if none (non-vintage wines, beers, most spirits);
 - color: for wine only, one of red, white, rose, sparkling, sweet, orange;
 - abv: alcohol by volume as a number, e.g. "13.5";
 - volume_cl: bottle size in centilitres, e.g. "75";
@@ -128,9 +128,9 @@ HOUSE_FIELDS = (
     "name", "producer", "appellation", "region", "country", "vintage", "color", "abv", "volume_cl", "subtype", "age",
 )
 HOUSE_PROMPT = """Read this bottle label. Copy only what is printed; leave a field empty if it is not printed.
-type: wine, whisky, rum, gin or other_spirit. name: the product or cuvée name, short (a few words), without the
+type: wine, beer, whisky, rum, gin or other_spirit. name: the product or cuvée name, short (a few words), without the
 producer; never a slogan or a description.
-producer: estate, distillery or brand. region, country: in French. vintage: 4-digit year.
+producer: estate, distillery, brewery or brand. region, country: in French. vintage: 4-digit year.
 color (wine only): red, white, rose, sparkling, sweet or orange. abv: number, e.g. 13.5.
 volume_cl: number, e.g. 70. subtype (other_spirit only): kind in French, e.g. Calvados. age: years, e.g. 12.
 unsure: the fields you are not sure of."""
@@ -839,6 +839,9 @@ def draft(answer: dict, reader: str) -> dict:
         keep("subtype", text("subtype")[:60], fields)
     for name, low, high in (("vintage", 1800, 2200),):
         number = _number(text(name))
+        if item_type == "beer":
+            # Une bière n'a pas de millésime dans la cave.
+            break
         if number is not None and number.is_integer() and low <= number <= high:
             keep(name, int(number), fields)
     abv = _number(text("abv"))
@@ -862,7 +865,7 @@ def draft(answer: dict, reader: str) -> dict:
         if details.get("drink_from") and details.get("drink_until") and details["drink_from"] > details["drink_until"]:
             details.pop("drink_from")
             details.pop("drink_until")
-    else:
+    elif item_type != "beer":
         age = _number(text("age"))
         if age is not None and age.is_integer() and 0 < age <= 100:
             details["age"] = int(age)

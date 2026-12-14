@@ -15,7 +15,7 @@ import sqlite3
 from contextlib import contextmanager
 
 LEVELS = ("none", "read", "write")
-CELLAR_TYPES = ("wine", "whisky", "rum", "gin", "other_spirit")
+CELLAR_TYPES = ("wine", "beer", "whisky", "rum", "gin", "other_spirit")
 MANAGERS = ("owner", "coowner")
 NAME_MAX = 60
 FULL_ACCESS = {"stock": "write", "cellar": "write", "cellar_types": None, "cellar_places": None}

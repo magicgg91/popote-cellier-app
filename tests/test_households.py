@@ -103,7 +103,7 @@ def test_access_is_checked(conn, people):
     for bad in (
         {"stock": "all", "cellar": "none"},
         {"stock": "read", "cellar": "read", "cellar_types": []},
-        {"stock": "read", "cellar": "read", "cellar_types": ["beer"]},
+        {"stock": "read", "cellar": "read", "cellar_types": ["cider"]},
     ):
         assert code(lambda: households.accept(conn, hid, people["Alix"], people["Basile"], bad)) == "access_invalid"
     # Sans accès à la cave, la liste des types ne compte pas.
@@ -212,7 +212,7 @@ def test_api_request_accept_and_transfer(api):
     created = api.post("/api/households", json={"name": "Chez nous"})
     assert created.status_code == 201
     hid = created.json()["id"]
-    assert created.json()["cellar_types"] == ["wine", "whisky", "rum", "gin", "other_spirit"]
+    assert created.json()["cellar_types"] == ["wine", "beer", "whisky", "rum", "gin", "other_spirit"]
 
     switch(api, "basile")
     assert api.get(f"/api/households/{hid}").status_code == 404

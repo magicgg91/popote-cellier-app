@@ -141,7 +141,7 @@ def test_cellar_periods_and_types(conn, stocked):
     with pytest.raises(StatsError):
         stats.cellar_stats(conn, p["Alix"], None, "5y", None, TODAY)
     with pytest.raises(StatsError):
-        stats.cellar_stats(conn, p["Alix"], None, "12m", "beer", TODAY)
+        stats.cellar_stats(conn, p["Alix"], None, "12m", "cider", TODAY)
 
 
 def test_cellar_access_and_hidden_types(conn, stocked):
@@ -250,7 +250,7 @@ def test_api_routes_and_modules(logged_client, settings):
     data = c.get("/api/stats/cellar", params={"period": "3m", "day": "2026-12-08"}).json()
     assert data["bottles"] == 1 and data["period"] == "3m" and data["household"]["id"] == hid
     assert c.get("/api/stats/cellar", params={"period": "2y"}).status_code == 422
-    assert c.get("/api/stats/cellar", params={"type": "beer"}).json()["detail"]["code"] == "type_invalid"
+    assert c.get("/api/stats/cellar", params={"type": "cider"}).json()["detail"]["code"] == "type_invalid"
     assert c.get("/api/stats/cellar", params={"household": 999}).status_code == 404
     assert c.get("/api/stats/recipes", params={"scope": "family"}).json()["recipes"] == 0
     assert c.get("/api/stats/recipes", params={"scope": "all"}).status_code == 422
