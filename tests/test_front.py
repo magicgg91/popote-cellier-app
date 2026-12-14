@@ -238,6 +238,40 @@ def test_cellar_add_in_two_steps(server, seeded, axe_source):
     page.close()
 
 
+def test_lookup_sites_are_ticked_in_a_list(server, seeded, axe_source):
+    """Chercher en ligne : les sites se cochent dans une liste ; seuls les sites cochés sont interrogés."""
+    page = seeded["context"].new_page()
+    errors = watch(page)
+    sent = []
+
+    def answer(route):
+        sent.append(route.request.post_data_json["sites"])
+        route.fulfill(json={"query": "kilnaver", "results": [], "errors": {}})
+
+    page.route("**/api/cellar/lookup", answer)
+    show(page, server, f"/cave/ajouter?foyer={seeded['ids']['household']}")
+    page.get_by_role("button", name=LABELS["cellar.add.lookup"]).click()
+    picker = page.get_by_role("button", name=f"{LABELS['cellar.lookup.chosen']} {LABELS['cellar.lookup.all']}")
+    assert picker.is_visible()
+    # Cases : tout est coché d'office ; « Tous les sites » décoche tout, puis deux sites.
+    picker.click()
+    page.get_by_role("menuitemcheckbox", name=LABELS["cellar.lookup.all"]).click()
+    assert page.get_by_role("menuitemcheckbox", checked=True).count() == 0
+    page.get_by_role("menuitemcheckbox", name=LABELS["cellar.origin.lmdw"]).click()
+    page.get_by_role("menuitemcheckbox", name=LABELS["cellar.origin.wdm"]).click()
+    assert page.get_by_role("menuitemcheckbox", name=LABELS["cellar.origin.lmdw"]).get_attribute("aria-checked") == "true"
+    assert not serious_violations(page, axe_source)
+    page.keyboard.press("Escape")
+    assert page.get_by_role("menu").count() == 0
+    assert page.get_by_role("button", name=f"{LABELS['cellar.lookup.chosen']} LMDW, WdM").is_visible()
+    page.locator("#lmdw-query").fill("kilnaver")
+    page.get_by_role("button", name=LABELS["cellar.lmdw.search.action"], exact=True).click()
+    page.get_by_role("status").filter(has_text="kilnaver").wait_for()
+    assert sent == [["lmdw", "wdm"]]
+    assert not errors
+    page.close()
+
+
 def test_settings_shows_a_dot_when_an_update_is_available(server, seeded):
     """Administrateur : point sur Réglages tant qu'une mise à jour existe ; À propos le retire une fois installée."""
     page = seeded["context"].new_page()
@@ -287,5 +321,62 @@ def test_admin_deletes_an_account_after_typing_its_username(server, seeded):
     page.wait_for_load_state("networkidle")
     names = [a["username"] for a in page.request.get(f"{server}/api/admin/accounts").json()["accounts"]]
     assert "eden" not in names and "dorian" in names
+    assert not errors
+    page.close()
+
+
+def test_back_returns_to_the_same_place_in_lists(server, seeded):
+    """Retour arrière depuis une fiche : même position dans la liste, même recherche ; un lien neuf part du haut."""
+    page = seeded["context"].new_page()
+    errors = watch(page)
+
+    def call(method, path, data=None):
+        response = page.request.fetch(server + path, method=method, data=data, headers={"Origin": server})
+        assert response.ok, (path, response.status, response.text())
+        return response.json()
+
+    household = call("POST", "/api/households", {"name": "Cave du retour"})["id"]
+    for number in range(30):
+        call("POST", "/api/cellar/items", {"household_id": household, "type": "wine", "name": f"Retour {number:02d}", "bottles": [{}]})
+    for number in range(25):
+        call("POST", "/api/recipes", {"title": f"Plat du retour {number:02d}"})
+
+    def open_and_come_back(route, links):
+        show(page, server, route)
+        # Comme Safari sur iPhone : le navigateur ne remet pas lui-même la position au retour.
+        page.evaluate("history.scrollRestoration = 'manual'")
+        page.locator(links).nth(20).wait_for()
+        page.evaluate("window.scrollTo(0, 900)")
+        before = page.evaluate("window.scrollY")
+        assert before > 0
+        visible = next(link for link in page.locator(links).all() if 150 < link.bounding_box()["y"] < 700)
+        visible.click()
+        page.wait_for_url(re.compile(r".*#/(cave|recettes)/\d+$"))
+        page.go_back()
+        page.locator(links).nth(20).wait_for()
+        # La position doit tenir, pas seulement passer par la bonne valeur.
+        page.wait_for_timeout(1_000)
+        assert page.evaluate("window.scrollY") == before
+
+    open_and_come_back(f"/cave?foyer={household}", "a[href^='#/cave/']:not([href*='ajouter'])")
+    open_and_come_back("/recettes", "a.recipe-card")
+
+    # La recherche de la cave est retrouvée au retour.
+    show(page, server, f"/cave?foyer={household}")
+    # Simple changement d'ancre depuis les recettes : attendre que la cave ait remplacé leur champ de recherche.
+    page.locator("a[href^='#/cave/']", has_text="Retour 25").wait_for()
+    page.get_by_role("searchbox").first.fill("Retour 1")
+    page.locator("a[href^='#/cave/']", has_text="Retour 12").click()
+    page.wait_for_url(re.compile(r".*#/cave/\d+$"))
+    page.go_back()
+    page.locator("a[href^='#/cave/']", has_text="Retour 12").wait_for()
+    assert page.get_by_role("searchbox").first.input_value() == "Retour 1"
+    assert page.locator("a[href^='#/cave/']", has_text="Retour 2").count() == 0
+
+    # Un lien vers une autre page part du haut.
+    page.evaluate("window.scrollTo(0, 400)")
+    page.evaluate("location.hash = '#/recettes'")
+    page.locator("a.recipe-card").first.wait_for()
+    assert page.evaluate("window.scrollY") == 0
     assert not errors
     page.close()

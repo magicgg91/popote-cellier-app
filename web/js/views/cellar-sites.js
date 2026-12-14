@@ -7,6 +7,7 @@ import { applyLookupUpdate, applySiteUpdate, checkLookupUpdate, checkSiteUpdate,
 import { categoryText, cellarErrorText, number, styleText, volumeText } from "../cellar-ui.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
+import { attachMenu } from "../menu.js";
 import { sheet } from "../recipe-ui.js";
 
 const LONG = ["description", "nose", "palate", "finish"];
@@ -63,7 +64,8 @@ function resultMeta(result) {
   ].filter(Boolean).join(" · ");
 }
 
-// Chercher en ligne : champ « nom ou adresse », choix des sites (« Tous les sites » d'office),
+// Chercher en ligne : champ « nom ou adresse », sites cochés dans une liste à côté de « Chercher »
+// (« Tous les sites » d'office),
 // résultats regroupés par bouteille avec les sites qui l'ont. `onPick(sources, volumes)` reçoit les fiches
 // ({ site, url }) de la bouteille choisie, ou celle dont l'adresse a été collée. `sites` : ceux
 // proposés (ceux du type par défaut). `action` : libellé d'un bouton par résultat (sinon la ligne
@@ -74,23 +76,53 @@ export function lookupSearch({ household, query = "", producer = "", name = "", 
     value: query || [producer, name].filter(Boolean).join(" "),
   });
   const status = h("div", { class: "stack stack--sm", "aria-live": "polite" });
-  const go = h("button", { type: "submit", class: "btn btn--secondary btn--block" }, icon("search"), t("cellar.lmdw.search.action"));
-  // Un seul site, ou tous : pas de choix à faire quand le type n'en a qu'un.
-  let chosen = "all";
-  const chips = sites.length > 1 && h("div", { class: "filter-row filter-row--wrap", role: "radiogroup", "aria-label": t("cellar.lookup.sites") });
-  const drawChips = () => chips && replaceChildren(chips, [{ id: "all", text: t("cellar.lookup.all") }, ...sites.map((site) => ({ id: site.id, text: siteName(site.id) }))].map((choice) =>
-    h("button", {
-      type: "button", role: "radio", class: "filter-chip filter-chip--tap", "aria-checked": String(chosen === choice.id), "data-site": choice.id,
-      onClick: () => {
-        chosen = choice.id;
-        drawChips();
-        chips.querySelector(`[data-site="${choice.id}"]`)?.focus();
-        if (input.value.trim().length >= 2) run();
+  // Un seul site : pas de choix à faire. Sinon une liste à cases, un ou plusieurs sites.
+  const several = sites.length > 1;
+  const go = h("button", { type: "submit", class: `btn btn--secondary${several ? "" : " btn--block"}` }, icon("search"), t("cellar.lmdw.search.action"));
+  const chosen = new Set(sites.map((site) => site.id));
+  let changed = false;
+  const caption = h("span", { class: "lookup-sites__text" });
+  // Le lecteur d'écran lit « Sites où chercher : » puis le texte visible.
+  const picker = several && h("button", { type: "button", class: "btn btn--secondary lookup-sites" },
+    h("span", { class: "visually-hidden" }, `${t("cellar.lookup.chosen")} `), caption, icon("chev-d", "icon--sm"));
+  // « Tous les sites », deux sigles, ou « n sites ».
+  function drawPicker() {
+    if (!picker) return;
+    const ids = sites.map((site) => site.id).filter((id) => chosen.has(id));
+    caption.textContent = ids.length === sites.length ? t("cellar.lookup.all")
+      : ids.length === 0 ? t("cellar.lookup.none")
+        : ids.length <= 2 ? ids.map((id) => t(`cellar.lookup.short.${id}`)).join(", ")
+          : t("cellar.lookup.count", { n: ids.length });
+  }
+  const toggle = (id) => {
+    chosen.has(id) ? chosen.delete(id) : chosen.add(id);
+    changed = true;
+    drawPicker();
+  };
+  if (picker) {
+    attachMenu(picker, {
+      label: t("cellar.lookup.sites"),
+      items: () => [
+        { text: t("cellar.lookup.all"), toggle: true, checked: chosen.size === sites.length, onSelect: () => {
+          if (chosen.size === sites.length) chosen.clear();
+          else for (const site of sites) chosen.add(site.id);
+          changed = true;
+          drawPicker();
+        } },
+        { separator: true },
+        ...sites.map((site) => ({ text: siteName(site.id), toggle: true, checked: chosen.has(site.id), onSelect: () => toggle(site.id) })),
+      ],
+      // Choix changé alors qu'une recherche est lancée : elle repart sur les sites cochés.
+      onClose: () => {
+        if (changed && chosen.size > 0 && input.value.trim().length >= 2 && status.childElementCount > 0) run();
+        changed = false;
       },
-    }, choice.text)));
-  drawChips();
+    });
+    drawPicker();
+  }
   const form = h("form", { class: "stack stack--sm", novalidate: true, role: "search" },
-    h("label", { class: "label", for: "lmdw-query" }, t("cellar.lmdw.search.label")), input, chips, go);
+    h("label", { class: "label", for: "lmdw-query" }, t("cellar.lmdw.search.label")), input,
+    several ? h("div", { class: "lookup-row" }, picker, go) : go);
 
   function rows(results) {
     return h("div", { class: "group" }, results.map((result) => {
@@ -115,13 +147,17 @@ export function lookupSearch({ household, query = "", producer = "", name = "", 
       onPick([{ site: pasted.id, url: text }]);
       return;
     }
+    if (several && chosen.size === 0) {
+      replaceChildren(status, h("p", { class: "small warn-text", role: "alert" }, t("cellar.lookup.pick")));
+      return;
+    }
     if (text.length < 2) {
       replaceChildren(status, h("p", { class: "small warn-text", role: "alert" }, t("cellar.lmdw.search.short")));
       return;
     }
     go.disabled = true;
     replaceChildren(status, h("p", { class: "loading muted", role: "status" }, t("cellar.lookup.running")));
-    const names = chosen === "all" ? sites.map((site) => site.id) : [chosen];
+    const names = sites.map((site) => site.id).filter((id) => chosen.has(id));
     try {
       const found = await lookupSites(household, first ? { producer, name, type, sites: names } : { query: text, type, sites: names });
       first = false;
@@ -148,16 +184,21 @@ export function lookupSearch({ household, query = "", producer = "", name = "", 
   return { node: h("div", { class: "stack" }, form, status), focus: () => input.focus() };
 }
 
+// Cases à cocher des spiritueux : leur libellé est celui de la case.
+const FLAGS = ["non_chill_filtered", "natural_color", "limited_edition"];
+
 function label(item, field) {
   if (field === "producer") return t(item.type === "beer" ? "cellar.field.producer.beer" : "cellar.field.producer.spirit");
   if (field === "region" && item.type === "rum") return t("cellar.field.zone");
   if (field === "category" && item.type === "gin") return t("cellar.field.style");
   if (field === "photo") return t("cellar.field.photo");
+  if (FLAGS.includes(field)) return t(`cellar.flag.${field}`);
   return t(`cellar.field.${field}`);
 }
 
 export function valueText(item, field, value) {
   if (value == null || value === "") return "";
+  if (typeof value === "boolean") return t(value ? "common.yes" : "common.no");
   switch (field) {
     case "color": return t(`cellar.color.${value}`);
     case "abv": return `${number(value)} %`;

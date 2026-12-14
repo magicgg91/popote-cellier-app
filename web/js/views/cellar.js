@@ -33,7 +33,7 @@ function saveSorts(sorts) {
   }
 }
 
-export async function cellarView({ query, profile, toast, rerender, onLeave }) {
+export async function cellarView({ query, profile, toast, rerender, onLeave, remembered = null, remember = () => {} }) {
   const data = await getCellar({ household: query.get("foyer"), day: todayIso() });
   if (!data.household) return [head(t("cellar.title")), noHousehold(data, profile, toast, rerender)];
   const { household, places } = data;
@@ -57,6 +57,14 @@ export async function cellarView({ query, profile, toast, rerender, onLeave }) {
     elsewhere: query.get("filtre") === "ailleurs",
     view: savedView(),
   };
+  // Retour arrière : filtres et recherche tels qu'on les avait laissés.
+  const FILTER_KEYS = ["type", "color", "window", "place", "q", "out", "opened", "rebuy", "elsewhere"];
+  if (remembered) {
+    for (const key of FILTER_KEYS) if (Object.hasOwn(remembered, key)) state[key] = remembered[key];
+    if (state.type !== "all" && !presentTypes.includes(state.type)) state.type = "all";
+    if (state.place && !places.some((place) => place.id === state.place)) state.place = null;
+  }
+  const keep = () => remember(Object.fromEntries(FILTER_KEYS.map((key) => [key, state[key]])));
   const base = "#/cave";
   const results = h("div", { class: "stack stack--lg", "aria-live": "polite" });
   const chipsBox = h("div");
@@ -179,6 +187,7 @@ export async function cellarView({ query, profile, toast, rerender, onLeave }) {
 
   function change(next) {
     Object.assign(state, next);
+    keep();
     drawFilters();
     draw();
   }
@@ -295,6 +304,7 @@ export async function cellarView({ query, profile, toast, rerender, onLeave }) {
   const searchInput = h("input", { type: "search", class: "search__input", placeholder: t("cellar.search"), "aria-label": t("cellar.search"), enterkeyhint: "search", value: state.q });
   searchInput.addEventListener("input", () => {
     state.q = searchInput.value.trim();
+    keep();
     drawFilters();
     draw();
   });

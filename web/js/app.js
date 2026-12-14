@@ -565,7 +565,67 @@ function errorView(error) {
   );
 }
 
+// --- Retour arrière : chaque entrée de l'historique garde sa position de défilement et, si
+// la vue le demande, l'état de sa liste (filtres, recherche). Une page ouverte par un lien
+// part du haut ; une page retrouvée par « Retour » revient où on l'avait laissée.
+history.scrollRestoration = "manual";
+const PAGES_KEY = "popote.pages";
+const PAGES_MAX = 50;
+const pages = (() => {
+  try {
+    return new Map(JSON.parse(sessionStorage.getItem(PAGES_KEY)) ?? []);
+  } catch {
+    return new Map();
+  }
+})();
+let pageKey = null;
+
+function savePages() {
+  while (pages.size > PAGES_MAX) pages.delete(pages.keys().next().value);
+  try {
+    sessionStorage.setItem(PAGES_KEY, JSON.stringify([...pages]));
+  } catch {
+    // Sans stockage de session, la mémoire reste le temps de l'onglet.
+  }
+}
+
+// Clé de l'entrée d'historique courante, posée dans son état à la première visite.
+function entryKey() {
+  const known = history.state?.popotePage;
+  if (known) return known;
+  const key = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  history.replaceState({ ...(history.state ?? {}), popotePage: key }, "");
+  return key;
+}
+
+function pageMemory(key) {
+  if (!pages.has(key)) pages.set(key, {});
+  return pages.get(key);
+}
+
+// Défile jusqu'à « y » dès que la page est assez haute (une liste peut finir de se remplir
+// après coup) ; abandonne si la personne fait défiler elle-même ou au bout de 3 s.
+let restoring = 0;
+function restoreScroll(y) {
+  const token = ++restoring;
+  const started = performance.now();
+  const stop = () => {
+    if (token === restoring) restoring++;
+  };
+  for (const type of ["wheel", "touchstart", "keydown"]) window.addEventListener(type, stop, { once: true, passive: true });
+  const step = () => {
+    if (token !== restoring) return;
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    window.scrollTo(0, Math.min(y, Math.max(max, 0)));
+    if (max < y && performance.now() - started < 3000) requestAnimationFrame(step);
+    else stop();
+  };
+  step();
+}
+
 let renderToken = 0;
+// Position à retrouver une fois la vue affichée (retour arrière), sinon null.
+let pendingScroll = null;
 // Nettoyages demandés par la vue affichée (écran allumé, écouteurs), faits avant la suivante.
 let cleanups = [];
 function leaveView() {
@@ -646,6 +706,8 @@ function renderSplit(route, context, token, focusKey) {
 }
 
 function render() {
+  const scrollBack = pendingScroll;
+  pendingScroll = null;
   // Bandeau hors ligne : ses textes suivent la langue chargée.
   showConnectivity();
   const { path, route, params, query } = currentRoute();
@@ -669,7 +731,12 @@ function render() {
   leaveView();
   const token = ++renderToken;
   const onLeave = (cleanup) => (token === renderToken ? cleanups.push(cleanup) : cleanup());
-  const context = { profile: state.profile, state, params, query, changeSettings, changeModule, signOut, signedIn, rerender: render, toast, onLeave };
+  const memory = pageMemory(pageKey ?? (pageKey = entryKey()));
+  const remember = (view) => {
+    memory.view = view;
+    savePages();
+  };
+  const context = { profile: state.profile, state, params, query, changeSettings, changeModule, signOut, signedIn, rerender: render, toast, onLeave, remembered: memory.view ?? null, remember };
   const focusKey = document.activeElement?.getAttribute("data-focus-key");
   const splitMode = Boolean(route.split) && SPLIT_QUERY.matches && splitWanted();
   viewElement.classList.toggle("view--bare", route.layout === "bare");
@@ -689,7 +756,10 @@ function render() {
     return;
   }
   split = null;
-  deliver(route.view(context), viewElement, () => token === renderToken, (nodes) => show(nodes, focusKey));
+  deliver(route.view(context), viewElement, () => token === renderToken, (nodes) => {
+    show(nodes, focusKey);
+    if (scrollBack !== null) restoreScroll(scrollBack);
+  });
 }
 
 // Passage d'une largeur à l'autre (fenêtre redimensionnée, tablette tournée).
@@ -726,12 +796,27 @@ window.addEventListener("hashchange", () => {
   }
   const { path } = currentRoute();
   state.previousPath = lastPath;
+  // Position de la page qu'on quitte, puis celle de la page retrouvée (Retour, Suivant).
+  if (pageKey) pageMemory(pageKey).y = window.scrollY;
+  const revisited = Boolean(history.state?.popotePage);
+  pageKey = entryKey();
+  const saved = revisited ? pageMemory(pageKey).y : null;
+  savePages();
+  pendingScroll = saved > 0 ? saved : null;
+  const goTop = pendingScroll === null && (path !== lastPath || revisited);
   render();
-  if (path !== lastPath) {
-    viewElement.focus({ preventScroll: true });
+  if (path !== lastPath) viewElement.focus({ preventScroll: true });
+  if (goTop) {
+    restoring++;
     window.scrollTo(0, 0);
   }
   lastPath = path;
+});
+// Onglet quitté ou appli mise en arrière-plan : la position est gardée pour le retour.
+window.addEventListener("pagehide", () => {
+  if (!pageKey) return;
+  pageMemory(pageKey).y = window.scrollY;
+  savePages();
 });
 
 // Lien partagé depuis une autre appli (manifeste, « share_target ») : ouvert dans l'import.
