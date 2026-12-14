@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "version": 94,
+      "date": "2026-12-14",
+      "items": [
+        { "kind": "new", "fr": "Cave : « Compléter depuis… », dans le menu ⋯ d'une fiche, cherche la bouteille en ligne et propose les champs trouvés ; les champs vides sont cochés d'office.", "en": "Cellar: “Complete from…”, in an entry's ⋯ menu, looks the bottle up online and offers the fields found; empty fields are ticked by default." },
+        { "kind": "better", "fr": "Un champ déjà rempli montre sa valeur actuelle et d'où elle vient, et n'est remplacé que si vous le cochez.", "en": "A field already filled shows its current value and where it came from, and is only replaced if you tick it." }
+      ]
+    },
+    {
       "version": 93,
       "date": "2026-12-14",
       "items": [

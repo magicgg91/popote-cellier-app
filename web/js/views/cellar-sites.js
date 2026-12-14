@@ -3,7 +3,7 @@
 // regroupe une même bouteille vue sur plusieurs ; une bouteille se met à jour depuis sa fiche. Pour
 // la mise à jour, la fiche est relue, seuls les champs qui diffèrent sont proposés, et la
 // personne coche ce qu'elle reprend. Une valeur saisie à la main n'est jamais remplacée d'office.
-import { applySiteUpdate, checkSiteUpdate, lookupSites, siteThumbUrl } from "../api.js";
+import { applyLookupUpdate, applySiteUpdate, checkLookupUpdate, checkSiteUpdate, lookupSites, siteThumbUrl } from "../api.js";
 import { categoryText, cellarErrorText, number, styleText, volumeText } from "../cellar-ui.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
@@ -36,6 +36,8 @@ export function sitesForType(type) {
 // Site d'une adresse de fiche déjà reliée.
 export const siteOfUrl = (url) => Object.values(SITES).find((site) => site.url.test(url ?? "")) ?? null;
 export const siteName = (id) => t(`cellar.origin.${id}`);
+// Les autres provenances nommées d'une valeur (une saisie n'en a pas).
+const OTHER_ORIGINS = ["grapeminds", "openfoodfacts", "label", "assistant"];
 
 // Miniature servie par Popote ; une icône si le site n'en a pas ou si elle ne se charge pas.
 function thumb(siteId, image) {
@@ -162,11 +164,17 @@ export function valueText(item, field, value) {
   }
 }
 
-// `url` : fiche choisie après une recherche ; elle est reliée à la bouteille en appliquant
-// (même sans rien cocher), et « Mettre à jour » la relira ensuite.
-export function siteUpdateSheet({ site, item, url = null, onApplied }) {
+// Feuille des champs à reprendre, commune à « Mettre à jour depuis… » et « Compléter
+// depuis… ». `load()` rend { changes, same, … } ; `apply(fields, photoId)` enregistre (par
+// `onApplied`, qui dit si c'est fait). `linkOnly` : appliquer sans rien cocher relie seulement
+// la fiche. `intro(result)` : la phrase du haut. Une valeur venue d'un autre site dit d'où.
+function fieldsSheet({ title, item, load, apply, linkOnly = false, intro = null, texts = {}, onApplied }) {
+  const words = { choose: "cellar.lmdw.update.choose", one: "cellar.lmdw.update.apply.one", other: "cellar.lmdw.update.apply.other", ...texts };
   const body = h("div", { class: "stack", "aria-live": "polite" });
-  const dialog = sheet(t(site.text.updateTitle), body);
+  const dialog = sheet(title, body);
+  const from = (source) => (source && source !== "assistant" && source !== "label" ? siteName(source) : "");
+  // D'où vient la valeur actuelle : rien pour une saisie à la main.
+  const origin = (source) => (Object.hasOwn(SITES, source) || OTHER_ORIGINS.includes(source) ? siteName(source) : "");
 
   const fail = (error) => replaceChildren(body,
     h("p", { class: "notice notice--warn", role: "status" }, cellarErrorText(error)),
@@ -175,29 +183,38 @@ export function siteUpdateSheet({ site, item, url = null, onApplied }) {
   async function start() {
     replaceChildren(body, h("p", { class: "loading muted", role: "status" }, t("cellar.lmdw.update.reading")));
     try {
-      show(await checkSiteUpdate(site.id, item.id, url));
+      show(await load());
     } catch (error) {
       fail(error);
     }
   }
 
-  function show({ changes, same }) {
+  async function save(button, fields, photoId) {
+    button.disabled = true;
+    const ok = await onApplied(() => apply(fields, photoId));
+    if (ok) dialog.close();
+    else button.disabled = false;
+  }
+
+  // L'état d'un champ ; avec plusieurs sites, celui d'où vient la valeur proposée.
+  function statusText(change, site, currentSite, result) {
+    const status = change.status === "edited" && currentSite ? t("cellar.complete.replaces") : t(`cellar.lmdw.update.status.${change.status}`);
+    return site && result.sources?.length > 1 ? t("cellar.complete.status", { status, site }) : status;
+  }
+
+  function show(result) {
+    const { changes, same } = result;
     const sameText = same.length > 0 && h("p", { class: "muted small" }, t("cellar.lmdw.update.same", { fields: same.map((field) => label(item, field).toLowerCase()).join(", ") }));
-    const link = async (button) => {
-      button.disabled = true;
-      const ok = await onApplied(() => applySiteUpdate(site.id, item.id, [], null, undefined, url));
-      if (ok) dialog.close();
-      else button.disabled = false;
-    };
+    const head = intro && h("p", { class: "muted" }, intro(result));
     if (!changes.length) {
-      const linkButton = url && h("button", { type: "button", class: "btn btn--primary btn--block", onClick: () => link(linkButton) }, t("cellar.lmdw.link.only"));
-      replaceChildren(body, h("p", { class: "notice notice--success", role: "status" }, icon("check"), h("span", {}, t(url ? "cellar.lmdw.link.same" : "cellar.lmdw.update.none"))), sameText, linkButton);
+      const linkButton = linkOnly && h("button", { type: "button", class: "btn btn--primary btn--block", onClick: () => save(linkButton, [], null) }, t("cellar.lmdw.link.only"));
+      replaceChildren(body, head, h("p", { class: "notice notice--success", role: "status" }, icon("check"), h("span", {}, t(linkOnly ? "cellar.lmdw.link.same" : "cellar.lmdw.update.none"))), sameText, linkButton);
       return;
     }
-    // Cochés d'office : les champs vides et ceux que le site a changés ; pas une saisie de la personne.
+    // Cochés d'office : les champs vides et ceux que le même site a changés ; pas une saisie de la personne.
     const picked = new Set(changes.filter((change) => change.status !== "edited").map((change) => change.field));
     const list = h("div", { class: "group" });
-    const apply = h("button", { type: "button", class: "btn btn--primary btn--block" });
+    const button = h("button", { type: "button", class: "btn btn--primary btn--block" });
     const draw = () => {
       replaceChildren(list, changes.map((change) => {
         const on = picked.has(change.field);
@@ -210,34 +227,57 @@ export function siteUpdateSheet({ site, item, url = null, onApplied }) {
             draw();
           },
         }, icon("check", "icon--sm"));
+        const site = from(change.source), currentSite = change.current_source ? origin(change.current_source) : "";
+        const current = change.current != null && (change.field === "photo" ? t("cellar.lmdw.update.photo") : valueText(item, change.field, change.current));
         return h("div", { class: on ? "pick-row" : "pick-row pick-row--off" }, box,
           h("span", { class: "row__main row__main--col gm-field" },
             h("span", { class: "row__title" }, name),
             h("span", { class: LONG.includes(change.field) ? "small clamp-2" : "small" }, valueText(item, change.field, change.value)),
-            change.current != null && h("span", { class: "muted small" }, t("cellar.lmdw.update.current", { value: valueText(item, change.field, change.current) })),
-            h("span", { class: change.status === "edited" ? "small warn-text" : "small accent-text" }, t(`cellar.lmdw.update.status.${change.status}`))));
+            current && h("span", { class: "muted small" }, currentSite ? t("cellar.complete.current", { value: current, site: currentSite }) : t("cellar.lmdw.update.current", { value: current })),
+            h("span", { class: change.status === "edited" ? "small warn-text" : "small accent-text" }, statusText(change, site, currentSite, result))));
       }));
-      // Après une recherche, appliquer sans rien cocher relie seulement la fiche.
-      apply.disabled = picked.size === 0 && !url;
-      apply.textContent = picked.size === 0 ? t(url ? "cellar.lmdw.link.only" : "cellar.lmdw.update.apply.none")
-        : t(picked.size === 1 ? "cellar.lmdw.update.apply.one" : "cellar.lmdw.update.apply.other", { n: picked.size });
+      // Appliquer sans rien cocher relie seulement la fiche (quand c'est possible).
+      button.disabled = picked.size === 0 && !linkOnly;
+      button.textContent = picked.size === 0 ? t(linkOnly ? "cellar.lmdw.link.only" : "cellar.lmdw.update.apply.none")
+        : t(picked.size === 1 ? words.one : words.other, { n: picked.size });
     };
-    apply.addEventListener("click", async () => {
-      apply.disabled = true;
+    button.addEventListener("click", () => {
       const photo = changes.find((change) => change.field === "photo");
-      const ok = await onApplied(() => applySiteUpdate(site.id, item.id, [...picked], picked.has("photo") ? photo.value : null, undefined, url));
-      if (ok) dialog.close();
-      else apply.disabled = false;
+      save(button, [...picked], picked.has("photo") ? photo.value : null);
     });
     replaceChildren(body,
+      head,
       h("p", { class: "notice", role: "status" }, t(changes.length === 1 ? "cellar.lmdw.update.found.one" : "cellar.lmdw.update.found.other", { n: changes.length })),
-      h("p", {}, t("cellar.lmdw.update.choose")),
+      h("p", {}, t(words.choose)),
       list,
       sameText,
-      apply);
+      button);
     draw();
   }
 
   start();
   return dialog;
+}
+
+// `url` : fiche choisie après une recherche ; elle est reliée à la bouteille en appliquant
+// (même sans rien cocher), et « Mettre à jour » la relira ensuite.
+export function siteUpdateSheet({ site, item, url = null, onApplied }) {
+  return fieldsSheet({
+    title: t(site.text.updateTitle), item, linkOnly: Boolean(url), onApplied,
+    load: () => checkSiteUpdate(site.id, item.id, url),
+    apply: (fields, photoId) => applySiteUpdate(site.id, item.id, fields, photoId, undefined, url),
+  });
+}
+
+// Compléter depuis… : les fiches d'une même bouteille (un ou plusieurs sites), fusionnées.
+// Une fiche sans lien vers un site y est reliée, même sans rien cocher.
+export function completeSheet({ item, sources, onApplied }) {
+  const urls = sources.map((source) => source.url);
+  return fieldsSheet({
+    title: t("cellar.complete.title"), item, linkOnly: !siteOfUrl(item.details.source_url), onApplied,
+    texts: { choose: "cellar.complete.choose", one: "cellar.complete.apply.one", other: "cellar.complete.apply.other" },
+    intro: (result) => t("cellar.complete.found", { sites: result.sources.map((source) => siteName(source.site)).join(", "), name: result.name }),
+    load: () => checkLookupUpdate(item.id, urls),
+    apply: (fields, photoId) => applyLookupUpdate(item.id, urls, fields, photoId),
+  });
 }

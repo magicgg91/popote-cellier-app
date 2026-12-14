@@ -278,6 +278,10 @@ export const readSite = (site, household, url) => api(`/api/cellar/${site}`, { m
 // Chercher en ligne : sur plusieurs sites à la fois, puis lire les fiches d'une même bouteille.
 export const lookupSites = (household, { query = "", producer = "", name = "", type = "", sites = [] }) =>
   api("/api/cellar/lookup", { method: "POST", body: { household_id: household, query, producer, name, type, sites } });
+// Compléter depuis… : fiches de plusieurs sites relues pour une fiche enregistrée.
+export const checkLookupUpdate = (id, urls) => api(`/api/cellar/items/${id}/lookup/check`, { method: "POST", body: { urls } });
+export const applyLookupUpdate = (id, urls, fields, photoId, day) =>
+  api(withQuery(`/api/cellar/items/${id}/lookup/apply`, { day }), { method: "POST", body: { urls, fields, photo_id: photoId } });
 export const readLookup = (household, urls) => api("/api/cellar/lookup/read", { method: "POST", body: { household_id: household, urls } });
 export const siteThumbUrl = (site, url) => withQuery(`/api/cellar/${site}/thumb`, { url });
 // `url` : fiche choisie après une recherche, relue puis reliée à la bouteille.

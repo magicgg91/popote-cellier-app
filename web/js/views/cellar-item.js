@@ -11,7 +11,7 @@ import { actionMenu } from "../menu.js";
 import { shareControls } from "../share.js";
 import { bestBeforeField, bottleBody, bottleLine, bottlesEditor, freeSlots, purchaseFields, tastingFields } from "./cellar-common.js";
 import { grapeMindsSheet } from "./cellar-grapeminds.js";
-import { SITES, lookupSearch, siteOfUrl, siteUpdateSheet } from "./cellar-sites.js";
+import { completeSheet, lookupSearch, siteOfUrl, siteUpdateSheet } from "./cellar-sites.js";
 
 const FLAVORS = ["sweetness", "acidity", "tannins", "alcohol", "body", "finish"];
 const dayText = (iso) => formatDay(iso, { day: "numeric", month: "short", year: "numeric" });
@@ -332,18 +332,18 @@ export async function cellarItemView({ params, query, profile, toast }) {
     );
   }
 
-  // Bouteille sans fiche d'un site : la chercher en ligne par son nom, puis reprendre ce qu'on
-  // coche de la fiche du premier site qui l'a (le site spécialisé d'abord).
+  // Compléter depuis… : chercher la bouteille en ligne par son nom, puis reprendre ce qu'on
+  // coche des fiches trouvées (un ou plusieurs sites, réunies).
   function lookupSheet() {
     let dialog = null;
     const search = lookupSearch({
       household: item.household.id, producer: item.producer, name: item.name, type: item.type, auto: true,
-      onPick: ([source]) => {
+      onPick: (sources) => {
         dialog.close();
-        siteUpdateSheet({ site: SITES[source.site], item, url: source.url, onApplied: (action) => act(action, t("cellar.lmdw.link.done")) });
+        completeSheet({ item, sources, onApplied: (action) => act(action, t("cellar.complete.done")) });
       },
     });
-    dialog = sheet(t("cellar.lookup.title"), search.node);
+    dialog = sheet(t("cellar.complete.search"), search.node);
   }
 
   function referenceNotes() {
@@ -698,19 +698,19 @@ export async function cellarItemView({ params, query, profile, toast }) {
     }
   }
 
-  // Menu ⋯ de l'en-tête : partager, la fiche d'origine (whisky.fr, Untappd, V and B : la voir, la relire),
+  // Menu ⋯ de l'en-tête : partager, la fiche d'origine (whisky.fr, Untappd, V and B : la voir, la
+  // relire), compléter depuis les sites en ligne,
   // supprimer. Relu à chaque ouverture : la fiche change après une mise à jour.
   function menuItems() {
     const canWrite = item.household.access === "write";
     const url = safeHref(item.details.source_url);
     const linked = siteOfUrl(url);
-    const searchable = !linked;
     return [
       !share.button.hidden && { icon: "send", text: t("share.button"), onSelect: () => share.button.click() },
       url && { icon: "link", text: t(linked ? linked.text.open : "cellar.source.open"), href: url, external: true },
       // Une fiche lue sur un site peut être relue pour reprendre ce qui a changé ou manque.
       linked && canWrite && { icon: "refresh", text: t(linked.text.updateMenu), onSelect: () => siteUpdateSheet({ site: linked, item, onApplied: (action) => act(action, t("cellar.lmdw.update.done")) }) },
-      searchable && canWrite && { icon: "search", text: t("cellar.lookup.button"), onSelect: lookupSheet },
+      canWrite && { icon: "search", text: t("cellar.complete.menu"), onSelect: lookupSheet },
       canWrite && { icon: "trash", text: t("cellar.delete"), onSelect: removeItem, danger: true },
     ].filter(Boolean);
   }
