@@ -347,7 +347,7 @@ function originPill(entry) {
   } else if (entry.source === "openfoodfacts") {
     tone = "base";
     text = t("cellar.origin.openfoodfacts");
-  } else if (["lmdw", "untappd", "vandb"].includes(entry.source)) {
+  } else if (["lmdw", "untappd", "vandb", "wdm"].includes(entry.source)) {
     tone = "base";
     text = t(`cellar.origin.${entry.source}`);
   } else if (entry.source === "assistant") {
