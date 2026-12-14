@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "version": 101,
+      "date": "2026-12-14",
+      "items": [
+        { "kind": "fix", "fr": "La flèche de retour en haut d'une bouteille ou d'une recette ramène aussi la liste au même endroit (sur iPhone notamment).", "en": "The back arrow at the top of a bottle or a recipe also brings the list back to the same place (on iPhone especially)." }
+      ]
+    },
+    {
       "version": 100,
       "date": "2026-12-14",
       "items": [
