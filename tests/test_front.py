@@ -238,6 +238,40 @@ def test_cellar_add_in_two_steps(server, seeded, axe_source):
     page.close()
 
 
+def test_lookup_sites_are_ticked_in_a_list(server, seeded, axe_source):
+    """Chercher en ligne : les sites se cochent dans une liste ; seuls les sites cochés sont interrogés."""
+    page = seeded["context"].new_page()
+    errors = watch(page)
+    sent = []
+
+    def answer(route):
+        sent.append(route.request.post_data_json["sites"])
+        route.fulfill(json={"query": "kilnaver", "results": [], "errors": {}})
+
+    page.route("**/api/cellar/lookup", answer)
+    show(page, server, f"/cave/ajouter?foyer={seeded['ids']['household']}")
+    page.get_by_role("button", name=LABELS["cellar.add.lookup"]).click()
+    picker = page.get_by_role("button", name=f"{LABELS['cellar.lookup.chosen']} {LABELS['cellar.lookup.all']}")
+    assert picker.is_visible()
+    # Cases : tout est coché d'office ; « Tous les sites » décoche tout, puis deux sites.
+    picker.click()
+    page.get_by_role("menuitemcheckbox", name=LABELS["cellar.lookup.all"]).click()
+    assert page.get_by_role("menuitemcheckbox", checked=True).count() == 0
+    page.get_by_role("menuitemcheckbox", name=LABELS["cellar.origin.lmdw"]).click()
+    page.get_by_role("menuitemcheckbox", name=LABELS["cellar.origin.wdm"]).click()
+    assert page.get_by_role("menuitemcheckbox", name=LABELS["cellar.origin.lmdw"]).get_attribute("aria-checked") == "true"
+    assert not serious_violations(page, axe_source)
+    page.keyboard.press("Escape")
+    assert page.get_by_role("menu").count() == 0
+    assert page.get_by_role("button", name=f"{LABELS['cellar.lookup.chosen']} LMDW, WdM").is_visible()
+    page.locator("#lmdw-query").fill("kilnaver")
+    page.get_by_role("button", name=LABELS["cellar.lmdw.search.action"], exact=True).click()
+    page.get_by_role("status").filter(has_text="kilnaver").wait_for()
+    assert sent == [["lmdw", "wdm"]]
+    assert not errors
+    page.close()
+
+
 def test_settings_shows_a_dot_when_an_update_is_available(server, seeded):
     """Administrateur : point sur Réglages tant qu'une mise à jour existe ; À propos le retire une fois installée."""
     page = seeded["context"].new_page()

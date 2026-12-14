@@ -7,6 +7,7 @@ import { t } from "./i18n.js";
 //   { icon, text, hint, href, external }      lien (external : autre site, nouvel onglet)
 //   { icon, text, hint, onSelect, danger }     action
 //   { ..., checked: true | false }             choix exclusif (coche sur le choix en cours)
+//   { text, checked, toggle: true, onSelect }  case à cocher : le menu reste ouvert et se redessine
 //   { heading: "Trier par" }                   intitulé d'un groupe
 //   { separator: true }                        trait de séparation
 // Une fonction qui rend cette liste est relue à chaque ouverture (entrées qui vont et viennent).
@@ -17,7 +18,8 @@ export function actionMenu({ label, items, buttonClass = "icon-btn icon-btn--gla
 
 // Accroche le menu à un bouton déjà construit (texte, icônes) ; rend ce bouton.
 // direct() : appelée à l'appui ; si elle rend vrai, elle a fait l'action et le menu ne s'ouvre pas.
-export function attachMenu(trigger, { label, items, direct = null }) {
+// onClose() : appelée quand le menu se referme.
+export function attachMenu(trigger, { label, items, direct = null, onClose = null }) {
   trigger.setAttribute("aria-haspopup", "menu");
   trigger.setAttribute("aria-expanded", "false");
   let menu = null;
@@ -30,13 +32,14 @@ export function attachMenu(trigger, { label, items, direct = null }) {
     menu = null;
     trigger.setAttribute("aria-expanded", "false");
     if (refocus) trigger.focus();
+    onClose?.();
   }
 
   function entry(item) {
     if (item.separator) return h("div", { class: "action-menu__sep", role: "separator" });
     const choice = typeof item.checked === "boolean";
     const props = {
-      role: choice ? "menuitemradio" : "menuitem",
+      role: item.toggle ? "menuitemcheckbox" : choice ? "menuitemradio" : "menuitem",
       "aria-checked": choice ? String(item.checked) : null,
       tabindex: "-1",
       class: `action-menu__item${item.danger ? " action-menu__item--danger" : ""}`,
@@ -44,6 +47,10 @@ export function attachMenu(trigger, { label, items, direct = null }) {
     const text = item.hint
       ? h("span", { class: "action-menu__text" }, h("span", { text: item.text }), h("span", { class: "muted small", text: item.hint }))
       : h("span", { text: item.text });
+    if (item.toggle) {
+      return h("button", { ...props, type: "button", onClick: (event) => { const at = entries.indexOf(event.currentTarget); item.onSelect(); fill(at); } },
+        h("span", { class: "action-menu__box", "aria-hidden": "true" }, item.checked && icon("check", "icon--sm")), text);
+    }
     const content = [item.icon && icon(item.icon), text, item.checked && icon("check", "icon--sm action-menu__end accent-text")];
     if (item.href) {
       const target = item.external ? { target: "_blank", rel: "noopener noreferrer" } : {};
@@ -52,7 +59,11 @@ export function attachMenu(trigger, { label, items, direct = null }) {
     return h("button", { ...props, type: "button", onClick: () => { close(true); item.onSelect(); } }, content);
   }
 
-  function open() {
+  let entries = [];
+  const focusAt = (index) => entries[(index + entries.length) % entries.length].focus();
+
+  // Contenu du menu, relu de `items` ; `focus` : rang de l'entrée à reprendre (après une case cochée).
+  function fill(focus = -1) {
     // Un intitulé ouvre un groupe (role=group) jusqu'au prochain trait ou intitulé.
     const nodes = [];
     let group = null;
@@ -65,7 +76,14 @@ export function attachMenu(trigger, { label, items, direct = null }) {
         nodes.push(entry(item));
       } else (group ? group.append(entry(item)) : nodes.push(entry(item)));
     }
-    menu = h("div", { class: "action-menu", role: "menu", "aria-label": label }, nodes);
+    menu.replaceChildren(...nodes);
+    entries = [...menu.querySelectorAll("[tabindex='-1']")];
+    if (focus >= 0) focusAt(focus);
+  }
+
+  function open() {
+    menu = h("div", { class: "action-menu", role: "menu", "aria-label": label });
+    fill();
     // Sous le bouton, aligné sur son bord le plus proche du milieu de l'écran ; défile s'il est long.
     const box = trigger.getBoundingClientRect();
     const width = document.documentElement.clientWidth;
@@ -75,9 +93,6 @@ export function attachMenu(trigger, { label, items, direct = null }) {
     else menu.style.right = `${Math.max(8, Math.round(width - box.right))}px`;
     document.body.append(menu);
     trigger.setAttribute("aria-expanded", "true");
-    const entries = [...menu.querySelectorAll("[tabindex='-1']")];
-
-    const focusAt = (index) => entries[(index + entries.length) % entries.length].focus();
     menu.addEventListener("keydown", (event) => {
       const current = entries.indexOf(document.activeElement);
       const moves = { ArrowDown: current + 1, ArrowUp: current - 1, Home: 0, End: entries.length - 1 };
@@ -106,7 +121,7 @@ export function attachMenu(trigger, { label, items, direct = null }) {
       window.removeEventListener("resize", away);
       window.removeEventListener("hashchange", away);
     };
-    const checked = entries.findIndex((node) => node.getAttribute("aria-checked") === "true");
+    const checked = entries.findIndex((node) => node.getAttribute("role") === "menuitemradio" && node.getAttribute("aria-checked") === "true");
     focusAt(Math.max(0, checked));
   }
 
