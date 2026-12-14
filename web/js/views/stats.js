@@ -10,7 +10,7 @@ import { formatDay, starIcons, todayIso } from "../recipe-ui.js";
 import { householdButton } from "./cellar-common.js";
 
 const PERIODS = ["3m", "12m", "all"];
-const GROUPS = ["red", "sparkling", "white", "rose", "spirits", "other"];
+const GROUPS = ["red", "sparkling", "white", "rose", "beer", "spirits", "other"];
 const WINDOWS = [
   { id: "ending", icon: "clock", tone: "warn" },
   { id: "ready", icon: "wine", tone: "ok" },

@@ -200,6 +200,8 @@ def _cellar(conn: sqlite3.Connection, user_id: int, today: date, kinds: dict[str
             if kinds["cellar_drink"] and item["window"] in ("ending", "past"):
                 found[f"cellar_drink:{item['id']}:{item['window']}"] = ("cellar_drink", {
                     **base, "window": item["window"], "until": item["drink_until"],
+                    # Bière : date limite de la bouteille la plus pressée.
+                    **({"date": item["best_before"]} if item["type"] == "beer" else {}),
                 })
             if kinds["cellar_opened"]:
                 days = OPENED_DAYS.get(item["type"], OPENED_DAYS_SPIRIT)
@@ -375,10 +377,12 @@ def text(language: str, kind: str, params: dict, today: date) -> str:
     name = params.get("name", "")
     if kind == "stock_low":
         return _t(language, "notif.stock_low", name=name)
-    if kind == "use_by":
+    if kind == "use_by" or (kind == "cellar_drink" and params.get("date")):
+        # Date limite d'un produit du stock, ou d'une bière (« à boire »).
         days = (date.fromisoformat(params["date"]) - today).days
         state = "past" if days < 0 else "today" if days == 0 else "tomorrow" if days == 1 else "soon"
-        return _t(language, f"notif.use_by.{state}", name=name, days=days)
+        prefix = "notif.use_by" if kind == "use_by" else "notif.beer"
+        return _t(language, f"{prefix}.{state}", name=name, days=days)
     if kind == "cellar_drink":
         return _t(language, f"notif.cellar.{params['window']}", name=name, year=params.get("until") or "")
     if kind == "cellar_opened":

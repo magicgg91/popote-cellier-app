@@ -1,6 +1,6 @@
 # La cave
 
-La cave suit les bouteilles de la maison : vins, whiskys, rhums, gins et autres spiritueux. Comme le stock, elle appartient à un [foyer](foyers.md).
+La cave suit les bouteilles de la maison : vins, bières, whiskys, rhums, gins et autres spiritueux. Comme le stock, elle appartient à un [foyer](foyers.md).
 
 Une **fiche** décrit un vin d'un millésime donné, ou un spiritueux (nom, domaine ou marque, région, cépages, période de garde…). Elle a une ou plusieurs **bouteilles**, chacune avec son emplacement, sa contenance, son prix et sa date d'achat, ou, pour une bouteille reçue en cadeau, qui l'a offerte et quand. Un autre millésime du même vin est une autre fiche.
 
@@ -46,7 +46,7 @@ Le bouton + (sur un ordinateur, « Ajouter une bouteille ») propose quatre faç
 - **Chercher sur whisky.fr** : pour un spiritueux, tapez son nom (ou collez l'adresse de sa page) ; Popote cherche sur le site de La Maison du Whisky et montre les fiches trouvées, avec leur photo, leur contenance et leur degré. Touchez la bonne : Popote lit le nom, la distillerie, le pays, la région, le degré, l'âge, la catégorie, l'embouteilleur, la tourbe, la photo, la description et les notes de dégustation (nez, bouche, finale). Sur la fiche et dans le formulaire, la source n'est pas répétée à chaque champ : un seul lien vers la page, dans le menu ⋯ de la fiche (« Voir sur whisky.fr »). Juste en dessous, « Mettre à jour depuis whisky.fr » relit la page et propose ce qui a changé ou manque (et la photo, si la fiche n'en a pas) : cochez ce que vous reprenez. Un champ que vous avez modifié n'est pas coché d'office.
 - **Saisir à la main** : le nom suffit ; le reste peut attendre.
 
-En haut du formulaire, l'appareil photo ajoute ou change la photo, la corbeille rouge la retire ; le type se choisit sur une seule rangée (Vin, Whisky, Rhum, Gin, Autre). Sur un ordinateur, le formulaire tient sur deux colonnes : la bouteille et ses textes à gauche ; les détails, les bouteilles et les accords à droite.
+En haut du formulaire, l'appareil photo ajoute ou change la photo, la corbeille rouge la retire ; le type se choisit sur une seule rangée (Vin, Bière, Whisky, Rhum, Gin, Autre). Sur un ordinateur, le formulaire tient sur deux colonnes : la bouteille et ses textes à gauche ; les détails, les bouteilles et les accords à droite.
 
 Après la lecture de l'étiquette d'un spiritueux, le bouton « Chercher sa fiche sur whisky.fr » lance la recherche avec le nom et la marque lus. Touchez « Reprendre » sur la bonne fiche : le brouillon prend ses informations et sa photo (votre photo de l'étiquette reste si la fiche n'en a pas). « Aucune ne correspond » referme la recherche. Pour un spiritueux déjà en cave sans fiche whisky.fr, « Chercher sa fiche sur whisky.fr » est dans le menu ⋯ de sa fiche : choisissez la page, puis cochez ce que vous reprenez ; sans rien cocher, « Relier cette fiche » ajoute seulement le lien (et « Mettre à jour depuis whisky.fr » pourra la relire plus tard).
 
@@ -127,6 +127,16 @@ Leur fiche porte « Goûté ailleurs », la note moyenne des dégustations et un
 ![La fiche d'un vin goûté ailleurs](images/goute-ailleurs-fiche.webp)
 
 Avec un accès limité à certains emplacements, « Goûté ailleurs » n'est pas proposé : une fiche sans bouteille n'a pas d'emplacement.
+
+## Les bières
+
+Une bière n'a pas de millésime : une fiche par bière, avec la **brasserie**, le pays, le degré, le **style** (IPA, triple, stout…), l'**amertume** (IBU), la température de service, la description et les accords.
+
+![La fiche d'une bière](images/cave-biere.webp)
+
+Chaque lot de bouteilles a sa date **À boire avant**, dans « Bouteilles » du formulaire (contenances proposées : 25, 33, 37,5, 44, 50 et 75 cl). Des bouteilles achetées à des dates différentes peuvent avoir chacune la leur : la fiche, la liste et la table montrent la plus proche. Dans les 30 jours qui précèdent, la fiche porte « À boire bientôt », puis « Date passée » ; la bière entre dans la tuile « À boire » de l'accueil et, si vous les recevez, dans les [notifications](notifications.md).
+
+Une bière n'a pas de niveau : **−** la sort tout de suite, comme bue, en commençant par celle à boire le plus tôt.
 
 ## Les spiritueux
 

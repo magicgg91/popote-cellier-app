@@ -13,7 +13,7 @@ export async function cellarSettingsView({ profile, toast }) {
   const [first, ai] = await Promise.all([getCellarSettings(), getAiService()]);
   let settings = first;
   const box = h("div", { class: "stack stack--lg" });
-  const TYPES = ["wine", "whisky", "rum", "gin", "other_spirit"];
+  const TYPES = ["wine", "beer", "whisky", "rum", "gin", "other_spirit"];
 
   async function save(changes) {
     const next = await attempt(() => saveCellarSettings(changes), toast);

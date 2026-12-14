@@ -1,7 +1,7 @@
 // Cave du foyer : liste filtrée (lignes, vignettes ou table), À racheter.
 import { getCellar, saveCellarSettings } from "../api.js";
 import { listLevelSheet } from "../cellar-level.js";
-import { cellarErrorText, itemRow, itemTable, itemTile, itemTitle, TABLE_COLUMNS } from "../cellar-ui.js";
+import { cellarErrorText, columnLabel, itemRow, itemTable, itemTile, itemTitle, TABLE_COLUMNS } from "../cellar-ui.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t, tn } from "../i18n.js";
 import { sheet, todayIso } from "../recipe-ui.js";
@@ -209,7 +209,7 @@ export async function cellarView({ query, profile, toast, rerender, onLeave }) {
           else chosen.delete(key);
           save(keys.filter((k) => chosen.has(k)));
         });
-        return h("label", { class: "check" }, input, h("span", {}, t(`cellar.col.${key}`)));
+        return h("label", { class: "check" }, input, h("span", {}, columnLabel(key, type)));
       });
     };
     replaceChildren(boxes, drawBoxes());

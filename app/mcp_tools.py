@@ -407,7 +407,7 @@ def bottle_taken_out(conn, ctx: Context, args: dict) -> dict:
 
 MAX_ADDED = 24
 NEW_ITEM_FIELDS = ("name", "producer", "subtype", "country", "region", "vintage", "abv")
-NEW_ITEM_DETAILS = ("color", "appellation", "grapes", "drink_from", "drink_until", "category", "age")
+NEW_ITEM_DETAILS = ("color", "appellation", "grapes", "drink_from", "drink_until", "category", "age", "style", "ibu")
 
 
 def _bottles(conn, ctx: Context, args: dict, household_id: int, defaults: dict) -> list[dict]:
@@ -427,6 +427,7 @@ def _bottles(conn, ctx: Context, args: dict, household_id: int, defaults: dict) 
         "place_id": place_id, "volume_ml": volume, "price": price, "gift": gift,
         "purchased_on": _text(args, "purchased_on", 10) or ctx.today.isoformat(),
         "purchased_at": _text(args, "purchased_at", 120), "gift_from": _text(args, "gift_from", 120),
+        "best_before": _text(args, "best_before", 10) or None,
     }
     place = place_id and conn.execute("SELECT kind FROM cellar_places WHERE id = ? AND household_id = ?", (place_id, household_id)).fetchone()
     if not place or place["kind"] != "grid":
@@ -461,8 +462,12 @@ def add_cellar_item(conn, ctx: Context, args: dict) -> dict:
             data["details"].pop(key, None)
     if kind not in ("whisky", "rum"):
         data["details"].pop("category", None)
-    if kind == "wine":
+    if kind in ("wine", "beer"):
         data["details"].pop("age", None)
+    if kind != "beer":
+        data["details"].pop("ibu", None)
+        if kind != "gin" and kind != "other_spirit":
+            data["details"].pop("style", None)
     count = _int(args, "count", required=False, low=0, high=MAX_ADDED)
     tasted = args.get("tasted")
     if tasted is not None:
@@ -477,6 +482,8 @@ def add_cellar_item(conn, ctx: Context, args: dict) -> dict:
     opened = args.get("opened") is True or level is not None
     if opened and not bottles:
         raise ToolError("« opened » : il faut au moins une bouteille.")
+    if opened and kind == "beer":
+        raise ToolError("« opened » : une bière ne s'entame pas.")
     source = _source_args(args, kind)
     filled = [k for k in NEW_ITEM_FIELDS if data.get(k) not in (None, "")] + list(data["details"])
     origin = {f: {"source": "assistant", "method": "read", "confidence": "medium", "reader": ctx.client_name[:60]} for f in filled}
@@ -547,7 +554,7 @@ def _source_args(args: dict, kind: str) -> tuple[str, str | int] | None:
             raise ToolError("« grapeminds_id » : vins seulement.")
         return "grapeminds", wine_id
     if url:
-        if kind == "wine":
+        if kind in ("wine", "beer"):
             raise ToolError("« source_url » : spiritueux seulement (whisky.fr).")
         return "lmdw", url
     return None
@@ -600,6 +607,8 @@ def find_bottle_source(conn, ctx: Context, args: dict) -> dict:
         raise ToolError(f"« type » : {', '.join(cellar.TYPES)}.")
     name = _text(args, "name", 120, required=True)
     producer = _text(args, "producer", 120)
+    if kind == "beer":
+        raise ToolError("Pas encore de source en ligne pour une bière : remplissez la fiche avec la personne.")
     if kind != "wine":
         try:
             found = lmdw.find(producer=producer, name=name, kind=kind)
@@ -684,6 +693,7 @@ BOTTLES = {
     "purchased_at": {"type": "string", "maxLength": 120, "description": "Lieu d'achat."},
     "gift": {"type": "boolean", "description": "Bouteille offerte (ni prix ni lieu d'achat)."},
     "gift_from": {"type": "string", "maxLength": 120, "description": "Qui l'a offerte."},
+    "best_before": {"type": "string", "format": "date", "description": "Bière : à boire avant (date limite, AAAA-MM-JJ)."},
 }
 LEVEL = {"type": "integer", "minimum": 1, "maximum": 4, "description": "Niveau restant en quarts : 1 = ¼, 2 = ½, 3 = ¾, 4 = pleine."}
 SOURCE = {
@@ -775,8 +785,8 @@ TOOLS: list[Tool] = [
          ("cellar",), True,
          _schema({
              "type": {"type": "string", "enum": list(cellar.TYPES)},
-             "name": {"type": "string", "maxLength": 120, "description": "Nom du vin ou du spiritueux, sans le millésime."},
-             "producer": {"type": "string", "maxLength": 120, "description": "Domaine, château, maison ou distillerie."},
+             "name": {"type": "string", "maxLength": 120, "description": "Nom du vin, de la bière ou du spiritueux, sans le millésime."},
+             "producer": {"type": "string", "maxLength": 120, "description": "Domaine, château, maison, distillerie ou brasserie."},
              "subtype": {"type": "string", "maxLength": 60, "description": "Pour other_spirit : cognac, armagnac, calvados…"},
              "vintage": {"type": "integer", "minimum": 1800, "maximum": 2200},
              "country": {"type": "string", "maxLength": 60}, "region": {"type": "string", "maxLength": 80},
@@ -788,6 +798,8 @@ TOOLS: list[Tool] = [
              "drink_until": {"type": "integer", "minimum": 1800, "maximum": 2300, "description": "À boire jusqu'à (année), vin seulement."},
              "category": {"type": "string", "description": "Whisky : single_malt, blended_malt, single_grain, blend, bourbon, rye, other ; rhum : agricole, traditional, molasses, spiced, other."},
              "age": {"type": "integer", "minimum": 0, "maximum": 100, "description": "Âge en années, spiritueux seulement."},
+             "style": {"type": "string", "maxLength": 120, "description": "Bière : style (IPA, triple, stout…) ; gin ou autre spiritueux : style."},
+             "ibu": {"type": "integer", "minimum": 0, "maximum": 300, "description": "Bière : amertume en IBU."},
              **BOTTLES,
              "count": {"type": "integer", "minimum": 0, "maximum": MAX_ADDED, "description": "Nombre de bouteilles (1 par défaut)."},
              "opened": {"type": "boolean", "description": "La première bouteille est déjà entamée."},

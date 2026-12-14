@@ -26,7 +26,7 @@ from .units import fold
 PERIODS = ("3m", "12m", "all")
 SCOPES = ("me", "family")
 # Groupes de « Ce que contient la cave », dans un ordre fixe (une couleur chacun).
-GROUPS = ("red", "sparkling", "white", "rose", "spirits", "other")
+GROUPS = ("red", "sparkling", "white", "rose", "beer", "spirits", "other")
 WINDOWS = ("ending", "ready", "early", "past")
 PRICE_BANDS = (10, 20, 40, 80)
 TIME_BANDS = (30, 60, 120)
@@ -83,6 +83,8 @@ def _in_period(day: str | None, start: date | None, today: date) -> bool:
 
 
 def _group(item_type: str, color: str | None) -> str:
+    if item_type == "beer":
+        return "beer"
     if item_type != "wine":
         return "spirits"
     return color if color in ("red", "sparkling", "white", "rose") else "other"

@@ -216,7 +216,7 @@ export async function cellarPlaceView({ params, query, toast }) {
     const bottle = data.bottles.find((b) => b.slot_row === row && b.slot_col === col);
     const slot = slotText(row, col);
     const isSelected = bottle && bottle.id === selected;
-    const classes = ["cell", bottle ? (bottle.hidden ? "cell--hidden" : `cell--full cell--${bottle.type === "wine" ? bottle.color || "unknown" : "spirit"}`) : "cell--empty", isSelected && "cell--selected", bottle?.status === "opened" && "cell--opened"].filter(Boolean).join(" ");
+    const classes = ["cell", bottle ? (bottle.hidden ? "cell--hidden" : `cell--full cell--${bottle.type === "wine" ? bottle.color || "unknown" : bottle.type === "beer" ? "beer" : "spirit"}`) : "cell--empty", isSelected && "cell--selected", bottle?.status === "opened" && "cell--opened"].filter(Boolean).join(" ");
     let text = bottle ? t("cellar.place.cell.full", { slot, name: label(bottle) }) : t("cellar.place.cell.empty", { slot });
     if (bottle?.status === "opened" && !bottle.hidden) text += ` · ${bottle.level ? t("cellar.level.aria", { level: levelText(bottle.level) }) : t("cellar.bottle.opened")}`;
     const onClick = () => {

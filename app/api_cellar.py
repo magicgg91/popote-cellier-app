@@ -32,6 +32,7 @@ class BottleIn(Strict):
     volume_ml: int | None = None
     price: float | None = None
     purchased_on: str | None = Field(default=None, max_length=10)
+    best_before: str | None = Field(default=None, max_length=10)
     purchased_at: str = Field(default="", max_length=500)
     gift: bool = False
     gift_from: str = Field(default="", max_length=500)

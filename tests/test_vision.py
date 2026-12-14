@@ -106,7 +106,7 @@ def test_draft_and_provenance():
     assert odd["fields"] == {"type": "whisky", "name": "Tourbe", "details": {}}
     aged = vision.draft(answer(type="whisky", name=field("Tourbe"), age=field("12")), "claude")
     assert aged["fields"]["details"] == {"age": 12}
-    assert vision.draft({"type": "beer"}, "claude")["fields"] == {"type": "wine", "details": {}}
+    assert vision.draft({"type": "cider"}, "claude")["fields"] == {"type": "wine", "details": {}}
 
 
 def test_house_first_falls_back_to_my_service(conn, tmp_path, calls):

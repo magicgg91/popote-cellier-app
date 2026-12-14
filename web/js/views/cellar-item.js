@@ -1,7 +1,7 @@
 // Cave : fiche d'un vin ou d'un spiritueux (bouteilles, sorties, avis, dégustations).
 import { addCellarBottles, addCellarTasting, applyWine, deleteCellarBottle, deleteCellarItem, deleteCellarTasting, getCellarItem, restoreCellarBottle, reviewCellarItem, setCellarBottleLevel, setCellarRebuy, takeOutCellarBottle, updateCellarBottle, updateCellarTasting } from "../api.js";
 import { levelChoices } from "../cellar-level.js";
-import { attempt, categoryText, fieldOriginPill, itemDot, itemTitle, levelGauge, levelText, number, placeText, sourceLine, styleText, typeText, windowBadge, windowYears } from "../cellar-ui.js";
+import { attempt, beforeText, categoryText, fieldOriginPill, itemDot, itemTitle, levelGauge, levelText, number, placeText, sourceLine, styleText, typeText, windowBadge, windowYears } from "../cellar-ui.js";
 import { photoButton, segmentedChoice } from "../components.js";
 import { h, icon, replaceChildren, safeHref } from "../dom.js";
 import { t, tn } from "../i18n.js";
@@ -9,7 +9,7 @@ import { wasQueued } from "../offline.js";
 import { confirmAction, formatDay, sheet, starIcons, starRating, todayIso } from "../recipe-ui.js";
 import { actionMenu } from "../menu.js";
 import { shareControls } from "../share.js";
-import { bottleBody, bottleLine, bottlesEditor, freeSlots, purchaseFields, tastingFields } from "./cellar-common.js";
+import { bestBeforeField, bottleBody, bottleLine, bottlesEditor, freeSlots, purchaseFields, tastingFields } from "./cellar-common.js";
 import { grapeMindsSheet } from "./cellar-grapeminds.js";
 import { lmdwSearch, lmdwUpdateSheet } from "./cellar-lmdw.js";
 
@@ -152,6 +152,8 @@ export async function cellarItemView({ params, query, profile, toast }) {
   // Achat ou cadeau d'une bouteille en cave ; au choix, pour toutes les bouteilles de ce vin.
   function purchaseSheet(bottle) {
     const fields = purchaseFields(bottle);
+    // Bière : la date limite se corrige ici, avec l'achat.
+    const before = item.type === "beer" ? bestBeforeField("purchase-best-before", bottle.best_before) : null;
     const others = item.bottles.filter((b) => b.id !== bottle.id && b.id > 0 && ["cellar", "opened"].includes(b.status));
     const all = others.length > 0 && h("input", { type: "checkbox", id: "purchase-all", checked: true });
     const status = h("div", { class: "form-errors", role: "alert", tabindex: "-1" });
@@ -160,6 +162,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
       t("cellar.purchase.title"),
       status,
       h("div", { class: "stack" },
+        before?.node,
         fields.node,
         all && h("label", { class: "check", for: "purchase-all" }, all, h("span", {}, t("cellar.purchase.all", { n: others.length + 1 }))),
         save),
@@ -172,6 +175,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
         status.focus();
         return;
       }
+      if (before) values.best_before = before.read();
       const targets = all?.checked ? [bottle, ...others] : [bottle];
       save.disabled = true;
       const next = await act(async () => {
@@ -191,7 +195,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
       where,
       extra && h("p", { class: "muted small" }, extra),
       opened && h("p", { class: "notice", role: "status" }, t("cellar.bottle.opened.since", { date: dayText(bottle.opened_on) })),
-      levelPicker(bottle),
+      item.type !== "beer" && levelPicker(bottle),
       h(
         "div",
         { class: "stack stack--sm" },
@@ -216,7 +220,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
   }
 
   function addBottlesSheet() {
-    const editor = bottlesEditor(item.places_list, { limited: item.household.places_limited });
+    const editor = bottlesEditor(item.places_list, { limited: item.household.places_limited, type: item.type });
     const status = h("div", { class: "form-errors", role: "alert", tabindex: "-1" });
     const save = h("button", { type: "button", class: "btn btn--primary btn--block" }, t("cellar.bottles.add.confirm"));
     const dialog = sheet(t("cellar.bottles.add"), status, editor.node, save);
@@ -267,7 +271,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
       value != null && value !== "" && value !== false && h("div", { class: "detail-cell", "data-key": key }, h("dt", {}, label, fieldPill(key)), h("dd", {}, String(value)));
     const list = (value) => (value?.length ? value.join(", ") : "");
     const rows = [
-      row("producer", t(item.type === "wine" ? "cellar.field.producer.wine" : "cellar.field.producer.spirit"), item.producer),
+      row("producer", t(`cellar.field.producer.${item.type === "wine" ? "wine" : item.type === "beer" ? "beer" : "spirit"}`), item.producer),
       item.type === "wine" && row("color", t("cellar.field.color"), item.color && t(`cellar.color.short.${item.color}`)),
       item.type === "other_spirit" && row("subtype", t("cellar.field.subtype"), item.subtype),
       row("appellation", t("cellar.field.appellation"), d.appellation),
@@ -284,6 +288,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
       row("sugar", t("cellar.field.sugar"), d.sugar != null && t("cellar.sugar.value", { n: number(d.sugar) })),
       row("botanicals", t("cellar.field.botanicals"), list(d.botanicals)),
       row("abv", t("cellar.field.abv"), item.abv != null && `${number(item.abv)} %`),
+      row("ibu", t("cellar.field.ibu"), d.ibu != null && String(d.ibu)),
       row("drink_from", t("cellar.field.window"), windowYears(item)),
       row("peak", t("cellar.field.peak"), d.peak),
       row("serving_temp", t("cellar.field.serving_temp"), d.serving_temp),
@@ -390,8 +395,8 @@ export async function cellarItemView({ params, query, profile, toast }) {
         h("span", { class: "row__main row__main--col" },
           h("span", { class: "row__title" }, where),
           h("span", { class: "muted small" }, [opened && (bottle.opened_on ? t("cellar.opened.on", { date: shortDay(bottle.opened_on) }) : t("cellar.bottle.opened")), extra].filter(Boolean).join(" · "))),
-        // Jauge d'un spiritueux toujours, d'un vin une fois entamé (comme dans la liste).
-        (opened || item.type !== "wine") && levelGauge(bottleLevel(bottle)),
+        // Jauge d'un spiritueux toujours, d'un vin une fois entamé (comme dans la liste), jamais d'une bière.
+        (opened || !["wine", "beer"].includes(item.type)) && levelGauge(bottleLevel(bottle)),
       ];
       return canWrite
         ? h("button", { type: "button", class: "row row--link row--button", "aria-label": t("cellar.bottle.actions", { where }), onClick: () => bottleSheet(bottle) }, content, icon("more", "muted"))
@@ -480,10 +485,13 @@ export async function cellarItemView({ params, query, profile, toast }) {
     }
   };
 
+  // Bière : la bouteille à boire le plus tôt d'abord (sans date, en dernier).
+  const soonestBottle = () => [...presentBottles()].sort((a, b) => (a.best_before ?? "9999").localeCompare(b.best_before ?? "9999"))[0];
+
   // « − » : une bouteille sortie tout de suite, comme bue (l'entamée d'abord), avec « Annuler ».
   function quickOut() {
     return once(async () => {
-      const bottle = openedBottle() ?? presentBottles()[0];
+      const bottle = openedBottle() ?? (item.type === "beer" ? soonestBottle() : presentBottles()[0]);
       if (!bottle) return;
       const next = await attempt(() => takeOutCellarBottle(bottle.id, { status: "drunk" }, todayIso()), toast);
       if (!next) return;
@@ -517,7 +525,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
       }
       const body = {
         place_id: model.place_id, slot_row: slot[0], slot_col: slot[1], volume_ml: model.volume_ml, price: model.price,
-        purchased_on: model.purchased_on, purchased_at: model.purchased_at, barcode: model.barcode,
+        purchased_on: model.purchased_on, purchased_at: model.purchased_at, barcode: model.barcode, best_before: model.best_before ?? null,
       };
       const known = new Set(item.bottles.map((b) => b.id));
       const next = await attempt(() => addCellarBottles(item.id, [body], todayIso()), toast);
@@ -564,7 +572,8 @@ export async function cellarItemView({ params, query, profile, toast }) {
     const current = openedBottle() ?? presentBottles()[0];
     const level = current && bottleLevel(current);
     const gaugeLabel = current && t("cellar.qty.level.label", { level: levelText(level) });
-    const gauge = current && (canWrite
+    // Une bière ne s'entame pas : pas de jauge.
+    const gauge = current && item.type !== "beer" && (canWrite
       ? h("button", { type: "button", class: "qty-gauge", "aria-label": gaugeLabel, onClick: () => levelSheet(current) }, levelGauge(level, { label: false }))
       : h("span", { class: "qty-gauge", role: "img", "aria-label": gaugeLabel }, levelGauge(level, { label: false })));
     return h(
@@ -699,7 +708,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
       url && { icon: "link", text: t(lmdw ? "cellar.lmdw.open" : "cellar.source.open"), href: url, external: true },
       // Une fiche lue sur whisky.fr peut être relue pour reprendre ce qui a changé ou manque.
       lmdw && canWrite && { icon: "refresh", text: t("cellar.lmdw.update.menu"), onSelect: () => lmdwUpdateSheet({ item, onApplied: (action) => act(action, t("cellar.lmdw.update.done")) }) },
-      !lmdw && item.type !== "wine" && canWrite && { icon: "search", text: t("cellar.lmdw.search.button"), onSelect: lmdwSearchSheet },
+      !lmdw && !["wine", "beer"].includes(item.type) && canWrite && { icon: "search", text: t("cellar.lmdw.search.button"), onSelect: lmdwSearchSheet },
       canWrite && { icon: "trash", text: t("cellar.delete"), onSelect: removeItem, danger: true },
     ].filter(Boolean);
   }
@@ -732,7 +741,9 @@ export async function cellarItemView({ params, query, profile, toast }) {
             // Le type seul : le domaine, la catégorie et le pays sont dans les détails.
             h("p", { class: "muted small" }, typeText(item)),
             FLAGS.some((flag) => item.details[flag]) && h("div", { class: "facts" }, FLAGS.filter((flag) => item.details[flag]).map((flag) => h("span", { class: "chip" }, t(`cellar.flag.${flag}`)))),
-            h("div", { class: "row-actions row-actions--wrap" }, windowBadge(item.window), windowYears(item) && h("span", { class: "muted small" }, windowYears(item))),
+            item.type === "beer"
+              ? h("div", { class: "row-actions row-actions--wrap" }, windowBadge(item.window, "beer"), item.count > 0 && beforeText(item) && h("span", { class: "muted small" }, beforeText(item)))
+              : h("div", { class: "row-actions row-actions--wrap" }, windowBadge(item.window), windowYears(item) && h("span", { class: "muted small" }, windowYears(item))),
             itemMeta(canWrite),
             item.rebuy_at && h("p", {}, h("span", { class: "chip chip--accent" }, icon("bookmark", "icon--xs"), t("cellar.rebuy.on"))),
             // « J'en ai acheté » : les bouteilles entrent en cave, la fiche devient une fiche ordinaire.

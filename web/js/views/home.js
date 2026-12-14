@@ -222,7 +222,7 @@ function cellarNowTile(tile, data) {
         h("li", {}, h("a", { class: "mini-row", href: `#/cave/${item.id}` },
           itemDot(item),
           h("span", { class: "row__main" }, h("span", { class: "mini-row__title" }, itemTitle(item)), h("span", { class: "muted small" }, [typeText(item), item.count > 1 && t("cellar.count.other", { n: item.count })].filter(Boolean).join(" · "))),
-          windowBadge(item.window)))))
+          windowBadge(item.window, item.type)))))
     : h("p", { class: "muted small" }, t("home.cellar_now.empty"));
   return sectionTile(tile, title, body, more);
 }

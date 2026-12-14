@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "version": 91,
+      "date": "2026-12-14",
+      "items": [
+        { "kind": "new", "fr": "Cave : nouveau type Bière, avec brasserie, style, amertume (IBU) et une date « À boire avant » par lot de bouteilles.", "en": "Cellar: new Beer type, with brewery, style, bitterness (IBU) and a “Best before” date for each batch of bottles." },
+        { "kind": "better", "fr": "Une bière à boire bientôt apparaît sur l'accueil et dans les notifications.", "en": "A beer to drink soon shows on the home screen and in notifications." }
+      ]
+    },
+    {
       "version": 90,
       "date": "2026-12-14",
       "items": [

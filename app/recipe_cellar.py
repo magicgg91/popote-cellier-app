@@ -36,6 +36,7 @@ SPIRIT_TERMS = (
     (("gin",), "gin"),
     (("rhum", "rum"), "rum"),
     (("whisky", "whiskey", "bourbon", "scotch"), "whisky"),
+    (("biere", "beer"), "beer"),
 )
 # Niveau d'une bouteille entamée signalé « presque vide » (en quarts).
 LOW_LEVEL = 1
@@ -307,7 +308,8 @@ def uses(conn: sqlite3.Connection, user_id: int, item_id: int, today: date, limi
     item = found.items.get(item_id) or {
         "id": row["id"], "type": row["type"], "subtype": row["subtype"], "name": row["name"], "producer": row["producer"], "color": details.get("color"),
     }
-    drinks = row["type"] != "wine"
+    # Vin et bière : recettes de cuisine ; spiritueux : boissons (cocktails).
+    drinks = row["type"] not in ("wine", "beer")
     where = "r.category = 'drink'" if drinks else "(r.category IS NULL OR r.category <> 'drink')"
     recipes = {
         r["id"]: r for r in conn.execute(
