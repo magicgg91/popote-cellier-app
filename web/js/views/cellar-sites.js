@@ -1,5 +1,5 @@
-// Sites de fiches : whisky.fr (La Maison du Whisky) pour les spiritueux, Untappd pour les
-// bières, V and B pour tous. « Chercher en ligne » interroge les sites du type à la fois et
+// Sites de fiches : whisky.fr (La Maison du Whisky) et Whiskies du Monde pour les spiritueux,
+// Untappd pour les bières, V and B pour tous. « Chercher en ligne » interroge les sites du type à la fois et
 // regroupe une même bouteille vue sur plusieurs ; une bouteille se met à jour depuis sa fiche. Pour
 // la mise à jour, la fiche est relue, seuls les champs qui diffèrent sont proposés, et la
 // personne coche ce qu'elle reprend. Une valeur saisie à la main n'est jamais remplacée d'office.
@@ -21,6 +21,10 @@ export const SITES = {
     id: "lmdw", icon: "bottle", url: /^https:\/\/(www\.)?whisky\.fr\/\S+\.html/,
     text: { open: "cellar.lmdw.open", updateMenu: "cellar.lmdw.update.menu", updateTitle: "cellar.lmdw.update.title" },
   },
+  wdm: {
+    id: "wdm", icon: "bottle", url: /^https:\/\/(www\.)?whiskiesdumonde\.fr\/fr\/[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+/,
+    text: { open: "cellar.wdm.open", updateMenu: "cellar.wdm.update.menu", updateTitle: "cellar.wdm.update.title" },
+  },
   vandb: {
     id: "vandb", icon: "bottle", url: /^https:\/\/(www\.)?vandb\.fr\/eshop\/\S+/,
     text: { open: "cellar.vandb.open", updateMenu: "cellar.vandb.update.menu", updateTitle: "cellar.vandb.update.title" },
@@ -31,7 +35,8 @@ export const SITES = {
 export function sitesForType(type) {
   if (!type) return Object.values(SITES);
   if (type === "wine") return [SITES.vandb];
-  return [type === "beer" ? SITES.untappd : SITES.lmdw, SITES.vandb];
+  if (type === "beer") return [SITES.untappd, SITES.vandb];
+  return [SITES.lmdw, SITES.wdm, SITES.vandb];
 }
 // Site d'une adresse de fiche déjà reliée.
 export const siteOfUrl = (url) => Object.values(SITES).find((site) => site.url.test(url ?? "")) ?? null;

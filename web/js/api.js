@@ -273,7 +273,7 @@ export const updateCellarPlace = (id, body) => api(`/api/cellar/places/${id}`, {
 export const deleteCellarPlace = (id) => api(`/api/cellar/places/${id}`, { method: "DELETE" });
 export const getCellarSettings = () => api("/api/cellar/settings");
 export const saveCellarSettings = (body) => api("/api/cellar/settings", { method: "PUT", body });
-// Sites de fiches (`site` : "lmdw" pour whisky.fr, "untappd", "vandb").
+// Sites de fiches (`site` : "lmdw" pour whisky.fr, "wdm" pour Whiskies du Monde, "untappd", "vandb").
 export const readSite = (site, household, url) => api(`/api/cellar/${site}`, { method: "POST", body: { household_id: household, url } });
 // Chercher en ligne : sur plusieurs sites à la fois, puis lire les fiches d'une même bouteille.
 export const lookupSites = (household, { query = "", producer = "", name = "", type = "", sites = [] }) =>
