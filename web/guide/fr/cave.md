@@ -39,19 +39,18 @@ Sur l'accueil, la tuile « À boire » montre les bouteilles à ouvrir en priori
 
 ## Ajouter une bouteille
 
-Le bouton + (sur un ordinateur, « Ajouter une bouteille ») propose cinq façons :
+Le bouton + (sur un ordinateur, « Ajouter une bouteille ») propose quatre façons :
 
 - **Photo de l'étiquette** : le téléphone propose de prendre une photo ou d'en choisir une déjà prise (photothèque, fichiers). Un modèle de vision lit l'étiquette et préremplit la fiche (nom, domaine, millésime, appellation, couleur…). Selon votre réglage (Réglages › Connexions › Lecture par IA), la photo est lue par le modèle de la maison, sur le serveur de la famille, ou envoyée à votre propre service d'IA ; l'écran le dit avant la photo.
 - **Scanner le code-barres** : surtout utile pour les spiritueux ; le nom et la marque viennent d'Open Food Facts quand il les connaît. Une bouteille déjà en cave ouvre directement sa fiche, sur « Ajouter des bouteilles ».
-- **Chercher sur whisky.fr** : pour un spiritueux, tapez son nom (ou collez l'adresse de sa page) ; Popote cherche sur le site de La Maison du Whisky et montre les fiches trouvées, avec leur photo, leur contenance et leur degré. Touchez la bonne : Popote lit le nom, la distillerie, le pays, la région, le degré, l'âge, la catégorie, l'embouteilleur, la tourbe, la photo, la description et les notes de dégustation (nez, bouche, finale). Sur la fiche et dans le formulaire, la source n'est pas répétée à chaque champ : un seul lien vers la page, dans le menu ⋯ de la fiche (« Voir sur whisky.fr »). Juste en dessous, « Mettre à jour depuis whisky.fr » relit la page et propose ce qui a changé ou manque (et la photo, si la fiche n'en a pas) : cochez ce que vous reprenez. Un champ que vous avez modifié n'est pas coché d'office.
-- **Chercher sur Untappd** : pour une bière, tapez son nom (ou collez l'adresse de sa page untappd.com/b/…) ; Popote montre les bières trouvées, avec leur degré, leur amertume et leur pays. Touchez la bonne : Popote lit le nom, la brasserie, le pays, la région, le degré, le style, l'amertume (IBU), la description et l'étiquette.
+- **Chercher en ligne** : tapez le nom d'une bouteille (ou collez l'adresse de sa page sur l'un des sites) ; Popote cherche en même temps sur Untappd (bières), whisky.fr, le site de La Maison du Whisky (spiritueux), et V and B (vins, bières et spiritueux). « Tous les sites » est choisi d'office ; touchez un site pour ne chercher que sur lui. Une même bouteille trouvée sur plusieurs sites n'apparaît qu'une fois, avec la pastille de chaque site. Un site qui ne répond pas n'empêche pas les autres : l'écran dit lequel. Touchez la bonne bouteille : Popote lit ses fiches et les réunit (nom, producteur, pays, degré, style ou appellation, cépages, âge, fût, description, notes de dégustation, accords, température de service, photo). Le site spécialisé passe d'abord pour l'identité de la bouteille, V and B pour les textes en français et les conseils de service. Quand deux sites ne disent pas la même chose, l'autre valeur s'affiche sous le champ (« Sur V and B : … ») : « Prendre » l'échange avec celle du champ.
 - **Saisir à la main** : le nom suffit ; le reste peut attendre.
 
 En haut du formulaire, l'appareil photo ajoute ou change la photo, la corbeille rouge la retire ; le type se choisit sur une seule rangée (Vin, Bière, Whisky, Rhum, Gin, Autre). Sur un ordinateur, le formulaire tient sur deux colonnes : la bouteille et ses textes à gauche ; les détails, les bouteilles et les accords à droite.
 
-Après la lecture de l'étiquette d'un spiritueux, le bouton « Chercher sa fiche sur whisky.fr » lance la recherche avec le nom et la marque lus. Touchez « Reprendre » sur la bonne fiche : le brouillon prend ses informations et sa photo (votre photo de l'étiquette reste si la fiche n'en a pas). « Aucune ne correspond » referme la recherche. Pour un spiritueux déjà en cave sans fiche whisky.fr, « Chercher sa fiche sur whisky.fr » est dans le menu ⋯ de sa fiche : choisissez la page, puis cochez ce que vous reprenez ; sans rien cocher, « Relier cette fiche » ajoute seulement le lien (et « Mettre à jour depuis whisky.fr » pourra la relire plus tard).
+Après la lecture d'une étiquette, le bouton « Chercher sa fiche en ligne » lance la recherche avec le nom et le producteur lus, sur les sites du type de bouteille. Touchez « Reprendre » sur la bonne : le brouillon prend ses informations et sa photo (votre photo de l'étiquette reste si aucune fiche n'en a). « Aucune ne correspond » referme la recherche. Pour une bouteille déjà en cave sans fiche d'un site, « Chercher sa fiche en ligne » est dans le menu ⋯ de sa fiche : choisissez la bouteille, Popote relit la fiche du premier site qui l'a (le site spécialisé d'abord), puis cochez ce que vous reprenez ; sans rien cocher, « Relier cette fiche » ajoute seulement le lien. Sur la fiche, la source n'est pas répétée à chaque champ : un seul lien vers la page, dans le menu ⋯ (« Voir sur whisky.fr », « Voir sur Untappd », « Voir sur V and B »). Juste en dessous, « Mettre à jour depuis… » relit la page et propose ce qui a changé ou manque (et la photo, si la fiche n'en a pas) : cochez ce que vous reprenez. Un champ que vous avez modifié n'est pas coché d'office.
 
-![Les fiches whisky.fr proposées après une étiquette](images/whisky-fr-recherche.webp)
+![Une recherche sur tous les sites : chaque bouteille avec les sites qui l'ont](images/chercher-en-ligne.webp)
 
 Rien n'est enregistré avant « Ajouter à la cave » : relisez le brouillon. Pour un vin, les champs repris d'une étiquette ou d'une base portent une pastille (« Étiquette », « Open Food Facts », « GrapeMinds », « À vérifier ») qui disparaît dès que vous changez le champ ; pour un spiritueux, seule « À vérifier » reste. Si la cave a déjà une fiche du même nom, Popote propose d'y ajouter les bouteilles plutôt que d'en créer une seconde.
 
@@ -61,7 +60,7 @@ En bas du brouillon, choisissez le nombre de bouteilles, leur emplacement, leur 
 
 ![La fiche d'un vin](images/cave-fiche.webp)
 
-En haut, la photo (touchez-la pour l'ouvrir en grand, ici comme dans le formulaire), le nom, le type, la **note du foyer** en étoiles, avec le nombre d'avis quand il y en a plusieurs (touchez-la, ou « Noter » s'il n'y en a pas encore, pour ouvrir l'onglet Avis), puis le **nombre de bouteilles** en cave (« 2 bt »), avec − et + juste à côté ; à droite, sur ces deux lignes, la jauge du niveau de la bouteille en cours. Le domaine, la catégorie et le pays sont dans les détails. Dans l'en-tête, le signet marque le vin « À racheter » (voir plus bas) et le crayon modifie la fiche. Le menu ⋯ déroule **Partager** (un lien public, voir [Partager une recette ou une bouteille](partage.md)), la fiche d'origine (sur whisky.fr ou Untappd : « Voir sur… », « Mettre à jour depuis… » ou « Chercher sa fiche sur… ») et **Supprimer la fiche**, avec confirmation.
+En haut, la photo (touchez-la pour l'ouvrir en grand, ici comme dans le formulaire), le nom, le type, la **note du foyer** en étoiles, avec le nombre d'avis quand il y en a plusieurs (touchez-la, ou « Noter » s'il n'y en a pas encore, pour ouvrir l'onglet Avis), puis le **nombre de bouteilles** en cave (« 2 bt »), avec − et + juste à côté ; à droite, sur ces deux lignes, la jauge du niveau de la bouteille en cours. Le domaine, la catégorie et le pays sont dans les détails. Dans l'en-tête, le signet marque le vin « À racheter » (voir plus bas) et le crayon modifie la fiche. Le menu ⋯ déroule **Partager** (un lien public, voir [Partager une recette ou une bouteille](partage.md)), la fiche d'origine (sur whisky.fr, Untappd ou V and B : « Voir sur… », « Mettre à jour depuis… » ou « Chercher sa fiche en ligne ») et **Supprimer la fiche**, avec confirmation.
 
 Dessous, la carte **Détails** montre tous les champs de la fiche, en cases sur deux colonnes ; chaque champ importé garde sa source. Puis des onglets :
 
@@ -117,7 +116,7 @@ Sur l'accueil, la tuile « À acheter » montre les derniers vins marqués avec 
 
 ## Goûté ailleurs
 
-Un vin ou un spiritueux bu au restaurant ou chez des amis se note sans l'avoir en cave. Dans **Ajouter une bouteille**, choisissez **Goûté ailleurs** en haut, puis la façon de le trouver, comme pour une bouteille : photo de l'étiquette, code-barres, whisky.fr, Untappd ou à la main. Le formulaire garde la fiche (nom, domaine, millésime, GrapeMinds…), mais la partie « Bouteilles » laisse place à la **Dégustation** : note, commentaire, où, avec qui, date. Une note ou un commentaire suffit. Cochez **Envie d'en acheter** pour le mettre dans la liste « À acheter ». Si la cave a déjà ce vin, Popote propose d'y noter la dégustation.
+Un vin ou un spiritueux bu au restaurant ou chez des amis se note sans l'avoir en cave. Dans **Ajouter une bouteille**, choisissez **Goûté ailleurs** en haut, puis la façon de le trouver, comme pour une bouteille : photo de l'étiquette, code-barres, recherche en ligne ou à la main. Le formulaire garde la fiche (nom, domaine, millésime, GrapeMinds…), mais la partie « Bouteilles » laisse place à la **Dégustation** : note, commentaire, où, avec qui, date. Une note ou un commentaire suffit. Cochez **Envie d'en acheter** pour le mettre dans la liste « À acheter ». Si la cave a déjà ce vin, Popote propose d'y noter la dégustation.
 
 ![Noter un vin goûté ailleurs](images/goute-ailleurs-formulaire.webp)
 
@@ -139,7 +138,7 @@ Chaque lot de bouteilles a sa date **À boire avant**, dans « Bouteilles » du 
 
 Une bière n'a pas de niveau : **−** la sort tout de suite, comme bue, en commençant par celle à boire le plus tôt.
 
-Après la lecture de l'étiquette d'une bière, « Chercher sa fiche sur Untappd » lance la recherche avec le nom et la brasserie lus. Pour une bière déjà en cave, le menu ⋯ de sa fiche propose, selon le cas, « Chercher sa fiche sur Untappd », « Voir sur Untappd » ou « Mettre à jour depuis Untappd », comme pour whisky.fr.
+Une bière se cherche sur Untappd et V and B, comme toute bouteille (voir « Chercher en ligne » plus haut) ; une bière reliée à Untappd se met à jour depuis le menu ⋯ de sa fiche (« Mettre à jour depuis Untappd »).
 
 ## Les spiritueux
 

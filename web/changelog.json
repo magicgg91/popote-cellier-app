@@ -1,6 +1,16 @@
 {
   "entries": [
     {
+      "version": 93,
+      "date": "2026-12-14",
+      "items": [
+        { "kind": "new", "fr": "Cave : « Chercher en ligne » cherche une bouteille sur Untappd, whisky.fr et V and B à la fois, ou sur un seul site au choix.", "en": "Cellar: “Search online” looks a bottle up on Untappd, whisky.fr and V and B at once, or on one site of your choice." },
+        { "kind": "new", "fr": "Les vins, bières et spiritueux de V and B : appellation, cépages, accords, température de service et notes de dégustation.", "en": "Wines, beers and spirits from V and B: appellation, grapes, pairings, serving temperature and tasting notes." },
+        { "kind": "better", "fr": "Une bouteille trouvée sur plusieurs sites réunit leurs fiches ; une valeur différente s'affiche sous le champ, à prendre d'un appui.", "en": "A bottle found on several sites combines their pages; a differing value shows under the field, ready to use in one tap." },
+        { "kind": "better", "fr": "Un vin peut aussi chercher sa fiche en ligne, après son étiquette ou depuis le menu ⋯ de sa fiche.", "en": "A wine can now find its page online too, after its label or from its entry's ⋯ menu." }
+      ]
+    },
+    {
       "version": 92,
       "date": "2026-12-14",
       "items": [
