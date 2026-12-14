@@ -48,15 +48,18 @@ function thumb(siteId, image) {
   return img;
 }
 
+// Contenances d'un résultat : celles des fiches réunies, sinon celle de la fiche.
+const volumesOf = (result) => (result.volumes?.length ? result.volumes : result.volume_ml ? [result.volume_ml] : []);
+
 function resultMeta(result) {
   return [
-    result.family, result.volume_ml && volumeText(result.volume_ml)?.replace(" ", "\u00a0"), result.abv != null && `${number(result.abv)}\u00a0%`,
+    result.family, volumesOf(result).map((ml) => volumeText(ml).replace(" ", "\u00a0")).join(t("cellar.lookup.or")) || null, result.abv != null && `${number(result.abv)}\u00a0%`,
     result.ibu != null && t("cellar.ibu.value", { n: result.ibu }), result.country,
   ].filter(Boolean).join(" · ");
 }
 
 // Chercher en ligne : champ « nom ou adresse », choix des sites (« Tous les sites » d'office),
-// résultats regroupés par bouteille avec les sites qui l'ont. `onPick(sources)` reçoit les fiches
+// résultats regroupés par bouteille avec les sites qui l'ont. `onPick(sources, volumes)` reçoit les fiches
 // ({ site, url }) de la bouteille choisie, ou celle dont l'adresse a été collée. `sites` : ceux
 // proposés (ceux du type par défaut). `action` : libellé d'un bouton par résultat (sinon la ligne
 // entière se touche). `auto` : la recherche part tout de suite de la marque et du nom.
@@ -90,7 +93,7 @@ export function lookupSearch({ household, query = "", producer = "", name = "", 
       const main = [thumb(result.image_site, result.image), h("span", { class: "row__main row__main--col" },
         h("span", { class: "row__title" }, result.name), h("span", { class: "muted small" }, resultMeta(result)),
         h("span", { class: "chips", "aria-label": t("cellar.lookup.on", { sites: names.join(", ") }) }, names.map((text) => h("span", { class: "pill pill--base", "aria-hidden": "true" }, text))))];
-      const pick = () => onPick(result.sources);
+      const pick = () => onPick(result.sources, volumesOf(result));
       return action
         ? h("div", { class: "row lmdw-result" }, ...main,
           h("button", { type: "button", class: "btn btn--soft btn--fit", "aria-label": t("cellar.lmdw.search.take", { name: result.name }), onClick: pick }, action))

@@ -1,6 +1,16 @@
 {
   "entries": [
     {
+      "version": 95,
+      "date": "2026-12-14",
+      "items": [
+        { "kind": "better", "fr": "Cave : une même fiche garde toutes les contenances d'une bouteille (33 cl et 75 cl, magnum) ; elles s'affichent sous le nombre de bouteilles et dans la liste.", "en": "Cellar: one entry keeps every size of a bottle (33 cl and 75 cl, magnum); they show under the number of bottles and in the list." },
+        { "kind": "better", "fr": "Avec plusieurs contenances en cave, « − » et « + » demandent laquelle sortir ou ajouter.", "en": "With several sizes in the cellar, “−” and “+” ask which one to take out or add." },
+        { "kind": "better", "fr": "Chercher en ligne : une bouteille vendue en plusieurs contenances n'apparaît qu'une fois ; colonne « Contenance » au choix dans la table.", "en": "Search online: a bottle sold in several sizes shows only once; optional “Size” column in the table." },
+        { "kind": "better", "fr": "L'onglet « Rangement » d'une fiche s'appelle désormais « Bouteilles ».", "en": "An entry's “Storage” tab is now called “Bottles”." }
+      ]
+    },
+    {
       "version": 94,
       "date": "2026-12-14",
       "items": [

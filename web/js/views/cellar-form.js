@@ -411,7 +411,7 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
   } }, icon("link"), t("cellar.grapeminds.button"));
   identity.append(grapeMindsButton);
 
-  const bottles = isNew && !elsewhere ? bottlesEditor(places, { volume: bottle.volume_ml ?? null, limited: household.places_limited, type: values.type }) : null;
+  const bottles = isNew && !elsewhere ? bottlesEditor(places, { volume: bottle.volume_ml ?? bottle.found_volumes?.[0] ?? null, found: bottle.found_volumes ?? [], limited: household.places_limited, type: values.type }) : null;
   // Goûté ailleurs : la dégustation et « Envie d'en acheter » (mis dans « À acheter »).
   const tasting = isNew && elsewhere ? tastingFields("f-t") : null;
   let rebuy = false;
@@ -688,7 +688,8 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
 
   // Fiches choisies en ligne (une bouteille, un ou plusieurs sites), lues puis fusionnées.
   // `label` : photo de l'étiquette déjà prise (et sa provenance), gardée si aucune fiche n'en a.
-  async function lookupFound(sources, label = null) {
+  // `volumes` : contenances trouvées sur les sites, proposées à l'ajout des bouteilles.
+  async function lookupFound(sources, label = null, volumes = []) {
     replaceChildren(box, h("p", { class: "loading muted", role: "status" }, t("cellar.lmdw.reading")));
     try {
       const result = await readLookup(household.id, sources.map((source) => source.url));
@@ -706,7 +707,7 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
       const names = result.sources.map((source) => siteName(source.site)).join(", ");
       const note = h("p", { class: "notice notice--success", role: "status" }, icon("check"),
         h("span", {}, t(result.sources.length > 1 ? "cellar.lookup.read.other" : "cellar.lookup.read.one", { sites: names }), " ", t("cellar.label.check")));
-      showDraft({ fields, origin, bottle: result.bottle, barcode: result.barcode, matches: result.matches, note, alternatives: result.alternatives });
+      showDraft({ fields, origin, bottle: { ...result.bottle, found_volumes: volumes }, barcode: result.barcode, matches: result.matches, note, alternatives: result.alternatives });
     } catch (error) {
       if (label) choose(cellarErrorText(error));
       else lookupPanel(sources.length === 1 ? sources[0].url : "", cellarErrorText(error));
@@ -718,7 +719,7 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
 
   // Chercher en ligne : un nom, ou l'adresse d'une fiche collée.
   function lookupPanel(value = "", problem = "") {
-    const search = lookupSearch({ household: household.id, query: value, sites: allowedSites(), onPick: (sources) => lookupFound(sources) });
+    const search = lookupSearch({ household: household.id, query: value, sites: allowedSites(), onPick: (sources, volumes) => lookupFound(sources, null, volumes) });
     replaceChildren(box,
       problem && h("p", { class: "notice notice--warn", role: "alert" }, problem),
       h("div", { class: "card" }, search.node),
@@ -733,7 +734,7 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
       const { name, producer, type } = form.identity();
       const search = lookupSearch({
         household: household.id, producer, name, type, auto: true, action: t("cellar.lmdw.search.take.short"),
-        onPick: (sources) => lookupFound(sources, label),
+        onPick: (sources, volumes) => lookupFound(sources, label, volumes),
       });
       replaceChildren(slot, h("section", { class: "card stack stack--sm", "aria-labelledby": "lmdw-offer" },
         h("h2", { class: "card-title", id: "lmdw-offer" }, t("cellar.lookup.offer")),

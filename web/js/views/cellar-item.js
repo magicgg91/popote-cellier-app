@@ -1,13 +1,13 @@
 // Cave : fiche d'un vin ou d'un spiritueux (bouteilles, sorties, avis, dégustations).
 import { addCellarBottles, addCellarTasting, applyWine, deleteCellarBottle, deleteCellarItem, deleteCellarTasting, getCellarItem, restoreCellarBottle, reviewCellarItem, setCellarBottleLevel, setCellarRebuy, takeOutCellarBottle, updateCellarBottle, updateCellarTasting } from "../api.js";
 import { levelChoices } from "../cellar-level.js";
-import { attempt, beforeText, categoryText, fieldOriginPill, itemDot, itemTitle, levelGauge, levelText, number, placeText, sourceLine, styleText, typeText, windowBadge, windowYears } from "../cellar-ui.js";
+import { attempt, beforeText, categoryText, fieldOriginPill, itemDot, itemTitle, levelGauge, levelText, number, placeText, sourceLine, styleText, typeText, volumeText, windowBadge, windowYears } from "../cellar-ui.js";
 import { photoButton, segmentedChoice } from "../components.js";
 import { h, icon, replaceChildren, safeHref } from "../dom.js";
 import { t, tn } from "../i18n.js";
 import { wasQueued } from "../offline.js";
 import { confirmAction, formatDay, sheet, starIcons, starRating, todayIso } from "../recipe-ui.js";
-import { actionMenu } from "../menu.js";
+import { actionMenu, attachMenu } from "../menu.js";
 import { shareControls } from "../share.js";
 import { bestBeforeField, bottleBody, bottleLine, bottlesEditor, freeSlots, purchaseFields, tastingFields } from "./cellar-common.js";
 import { grapeMindsSheet } from "./cellar-grapeminds.js";
@@ -487,12 +487,40 @@ export async function cellarItemView({ params, query, profile, toast }) {
   };
 
   // Bière : la bouteille à boire le plus tôt d'abord (sans date, en dernier).
-  const soonestBottle = () => [...presentBottles()].sort((a, b) => (a.best_before ?? "9999").localeCompare(b.best_before ?? "9999"))[0];
+  const soonest = (bottles) => [...bottles].sort((a, b) => (a.best_before ?? "9999").localeCompare(b.best_before ?? "9999"))[0];
+  // Contenances des bouteilles en cave, de la plus petite à la plus grande (non précisée en dernier).
+  const presentVolumes = () => [...new Set(presentBottles().map((b) => b.volume_ml ?? null))]
+    .sort((a, b) => (a == null) - (b == null) || (a ?? 0) - (b ?? 0));
+  const ofVolume = (volume) => (b) => (b.volume_ml ?? null) === volume;
+  const volumeName = (volume) => (volume ? volumeText(volume) : t("cellar.volume.unknown"));
+
+  // Bouteille qui sort d'un « − » : l'entamée, sinon (bière) la plus tôt à boire, sinon la première.
+  function nextOut(volume) {
+    const bottles = presentBottles().filter(volume === undefined ? () => true : ofVolume(volume));
+    return bottles.filter((b) => b.status === "opened").sort((a, b) => String(a.opened_on).localeCompare(String(b.opened_on)))[0]
+      ?? (item.type === "beer" ? soonest(bottles) : bottles[0]);
+  }
+
+  // « − » avec plusieurs contenances en cave : on choisit laquelle sort.
+  const outItems = () => presentVolumes().map((volume) => {
+    const bottle = nextOut(volume);
+    return { text: volumeName(volume), hint: bottle?.best_before ? t("cellar.qty.before", { date: dayText(bottle.best_before) }) : null, onSelect: () => quickOut(volume) };
+  });
+
+  // « + » avec plusieurs contenances : l'une d'elles, ou une autre (feuille d'ajout).
+  const addItems = () => {
+    const last = [...item.bottles].sort((a, b) => b.id - a.id)[0];
+    return [
+      ...presentVolumes().map((volume) => ({ text: volumeName(volume), hint: last && ofVolume(volume)(last) ? t("cellar.qty.like_last") : null, onSelect: () => quickAdd(volume) })),
+      { separator: true },
+      { icon: "plus", text: t("cellar.qty.other_volume"), onSelect: () => addBottlesSheet() },
+    ];
+  };
 
   // « − » : une bouteille sortie tout de suite, comme bue (l'entamée d'abord), avec « Annuler ».
-  function quickOut() {
+  function quickOut(volume) {
     return once(async () => {
-      const bottle = openedBottle() ?? (item.type === "beer" ? soonestBottle() : presentBottles()[0]);
+      const bottle = nextOut(volume);
       if (!bottle) return;
       const next = await attempt(() => takeOutCellarBottle(bottle.id, { status: "drunk" }, todayIso()), toast);
       if (!next) return;
@@ -509,9 +537,9 @@ export async function cellarItemView({ params, query, profile, toast }) {
 
   // « + » : une bouteille ajoutée tout de suite, comme la dernière (emplacement, contenance,
   // prix, achat ; première case libre d'un casier), avec « Annuler ».
-  function quickAdd() {
+  function quickAdd(volume) {
     return once(async () => {
-      const model = [...item.bottles].sort((a, b) => b.id - a.id)[0];
+      const model = [...item.bottles].filter(volume === undefined ? () => true : ofVolume(volume)).sort((a, b) => b.id - a.id)[0];
       const place = model && item.places_list.find((p) => p.id === model.place_id);
       if (!model || (model.place_id != null && !place)) {
         addBottlesSheet();
@@ -570,6 +598,10 @@ export async function cellarItemView({ params, query, profile, toast }) {
         h("div", { class: "item-meta__qty" }, h("span", { class: "chip" }, t("cellar.elsewhere.badge"))));
     }
     const n = presentBottles().length;
+    // Plus d'une contenance en cave : « 2 × 33 cl · 1 × 75 cl », et « − » / « + » demandent laquelle.
+    const volumes = presentVolumes();
+    const several = () => presentVolumes().length > 1;
+    const sizes = volumes.length > 1 && volumes.map((volume) => t("cellar.qty.sizes", { n: presentBottles().filter(ofVolume(volume)).length, volume: volumeName(volume) })).join(" · ");
     const current = openedBottle() ?? presentBottles()[0];
     const level = current && bottleLevel(current);
     const gaugeLabel = current && t("cellar.qty.level.label", { level: levelText(level) });
@@ -588,9 +620,12 @@ export async function cellarItemView({ params, query, profile, toast }) {
           h("span", { "aria-hidden": "true" }, h("span", { class: "item-meta__n" }, String(n)), " ", t("cellar.qty.short")),
           h("span", { class: "visually-hidden" }, `${n} ${tn("cellar.qty.unit", n)} ${t("cellar.qty.in_cellar")}`)),
         canWrite && h("span", { class: "qty-step qty-step--small" },
-          h("button", { type: "button", "aria-label": t("cellar.qty.out"), disabled: n === 0, onClick: quickOut }, icon("minus")),
-          h("button", { type: "button", "aria-label": t("cellar.qty.add"), onClick: quickAdd }, icon("plus"))),
+          attachMenu(h("button", { type: "button", "aria-label": t("cellar.qty.out"), disabled: n === 0 }, icon("minus")),
+            { label: t("cellar.qty.out.menu"), items: () => [{ heading: t("cellar.qty.out.menu") }, ...outItems()], direct: () => !several() && (quickOut(), true) }),
+          attachMenu(h("button", { type: "button", "aria-label": t("cellar.qty.add") }, icon("plus")),
+            { label: t("cellar.qty.add.menu"), items: () => [{ heading: t("cellar.qty.add.menu") }, ...addItems()], direct: () => !several() && (quickAdd(presentVolumes()[0]), true) })),
       ),
+      sizes && h("p", { class: "item-meta__sizes muted small" }, sizes),
       gauge,
     );
   }

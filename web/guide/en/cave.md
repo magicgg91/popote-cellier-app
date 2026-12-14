@@ -27,7 +27,7 @@ On a computer, the “Add a bottle” button is at the top of the page, the filt
 
 ![The cellar on a computer](images/cave-ordinateur.webp)
 
-The **gear** at the top right of each table opens a small window to pick the columns for that bottle type: tick or untick them and the table follows at once. A wine can show its vintage, colour, appellation and window; a whisky or rum, its category and age; all of them, the household rating, your rating, the place of purchase and the place. Columns always keep the same order, and “Default columns” goes back to the start. The choice applies to your account, on all your devices.
+The **gear** at the top right of each table opens a small window to pick the columns for that bottle type: tick or untick them and the table follows at once. A wine can show its vintage, colour, appellation and window; a whisky or rum, its category and age; all of them, the size, the household rating, your rating, the place of purchase and the place. Columns always keep the same order, and “Default columns” goes back to the start. The choice applies to your account, on all your devices.
 
 ![Choosing a type's columns](images/cave-colonnes.webp)
 
@@ -43,7 +43,7 @@ The + button (on a computer, “Add a bottle”) offers four ways:
 
 - **Label photo**: your phone offers to take a photo or pick one you already have (photo library, files). A vision model reads the label and fills in the entry (name, producer, vintage, appellation, colour…). Depending on your setting (Settings › Connections › AI reading), the photo is read by the house model, on the family server, or sent to your own AI service; the screen says so before the photo.
 - **Scan the barcode**: mostly useful for spirits; name and brand come from Open Food Facts when it knows them. A bottle already in the cellar opens its entry directly, on “Add bottles”.
-- **Search online**: type the name of a bottle (or paste the address of its page on one of the sites); Popote searches Untappd (beers), whisky.fr, La Maison du Whisky's site (spirits), and V and B (wines, beers and spirits) at the same time. “All sites” is chosen by default; tap a site to search only there. A bottle found on several sites shows once, with a pill for each site. A site that does not answer does not hold up the others: the screen says which one. Tap the right bottle: Popote reads its pages and combines them (name, producer, country, strength, style or appellation, grapes, age, cask, description, tasting notes, pairings, serving temperature, photo). The specialist site comes first for what the bottle is, V and B for the French texts and serving advice. When two sites disagree, the other value shows under the field (“On V and B: …”): “Use” swaps it with the field's value.
+- **Search online**: type the name of a bottle (or paste the address of its page on one of the sites); Popote searches Untappd (beers), whisky.fr, La Maison du Whisky's site (spirits), and V and B (wines, beers and spirits) at the same time. “All sites” is chosen by default; tap a site to search only there. A bottle found on several sites, or in several sizes (“33 cl or 75 cl”), shows once, with a pill for each site; its sizes are offered when adding the bottles. A site that does not answer does not hold up the others: the screen says which one. Tap the right bottle: Popote reads its pages and combines them (name, producer, country, strength, style or appellation, grapes, age, cask, description, tasting notes, pairings, serving temperature, photo). The specialist site comes first for what the bottle is, V and B for the French texts and serving advice. When two sites disagree, the other value shows under the field (“On V and B: …”): “Use” swaps it with the field's value.
 - **Enter by hand**: the name is enough; the rest can wait.
 
 At the top of the form, the camera adds or changes the photo and the red bin removes it; the type is picked on a single row (Wine, Beer, Whisky, Rum, Gin, Other). On a computer, the form spans two columns: the bottle and its texts on the left; details, bottles and pairings on the right.
@@ -66,7 +66,7 @@ Below, the **Details** card shows all the fields of the entry, in boxes on two c
 
 - **Description**: the description, the pairings and the drinking window, when the entry has some;
 - **Notes**: the tasting notes (nose, palate, finish), the producer's tasting note and the taste profile, when the entry has some;
-- **Storage**: the bottles in the cellar and where they are, “Add bottles” and the bottles taken out;
+- **Bottles**: the bottles in the cellar, where they are and their size, “Add bottles” and the bottles taken out;
 - **Review**: your review and the tastings;
 - **Recipes**: with the Recipes module, the cocktails that use this spirit; for a wine, the dishes that use it and the recipes that go with it.
 
@@ -83,11 +83,13 @@ On a computer, the entry is laid out in two columns: on the left, the photo and 
 - **−** takes out a bottle right away, marked as drunk (the opened bottle first, if there is one).
 - **+** adds a bottle right away like the last one: same place, size, price and purchase; in a rack, the first free slot.
 
-The message that appears offers **Undo** for a few seconds: the bottle taken out gets its slot back (if still free) and its level, the bottle added disappears. To add several bottles or store them elsewhere, open the **Storage** tab then “Add bottles”; for a bottle given away or broken, or to log the tasting, use ⋮ next to the bottle.
+One entry keeps every size of a bottle (a beer in 33 cl and 75 cl, a wine and its magnum): the size belongs to each bottle, chosen when adding it. When the cellar holds several, they show under the number (“2 × 33 cl · 1 × 75 cl”) and **−** and **+** ask which one: **−** takes out, in that size, the opened bottle, otherwise (beer) the one to drink first; **+** adds one like the last of that size, or “Another size…” opens adding bottles. With a single size, **+** adds right away; for another size, use “Add bottles” in the **Bottles** tab.
+
+The message that appears offers **Undo** for a few seconds: the bottle taken out gets its slot back (if still free) and its level, the bottle added disappears. To add several bottles or store them elsewhere, open the **Bottles** tab then “Add bottles”; for a bottle given away or broken, or to log the tasting, use ⋮ next to the bottle.
 
 With the Recipes module, the **Recipes** tab of a wine shows the dishes that use it, then the family's recipes that go with it, based on its pairings or, failing that, its colour (see [Recipes](recettes.md)). That of a spirit shows the cocktails that use it (see [The cellar in recipes](recettes-et-stock.md)).
 
-In **Storage**, tap ⋮ next to a bottle: the sheet first shows its **level** (see below), then:
+In **Bottles**, tap ⋮ next to a bottle: the sheet first shows its **level** (see below), then:
 
 - **Take out**: drunk, given away or broken. For a bottle drunk, you can log the tasting right away (rating, comment, where, with whom, date).
 - **Move**: to another place; for a rack, you then choose the slot.
@@ -154,7 +156,7 @@ The description and reference notes (nose, palate, finish) are the producer's or
 
 ![A bottle's level](images/spiritueux-niveau.webp)
 
-A bottle starts full. Tap its gauge to choose its **level**, in quarters (full, ¾, ½, ¼): it is saved and the sheet closes. The gauge can be tapped wherever it shows: in the cellar's list, tiles and table, in a place, on the right at the top of the entry, or on the bottle in “Storage”. In the list, the gauge is the opened bottle's (the oldest one), otherwise a full bottle's; a wine only shows one once opened, on its entry it is always there.
+A bottle starts full. Tap its gauge to choose its **level**, in quarters (full, ¾, ½, ¼): it is saved and the sheet closes. The gauge can be tapped wherever it shows: in the cellar's list, tiles and table, in a place, on the right at the top of the entry, or on the bottle in “Bottles”. In the list, the gauge is the opened bottle's (the oldest one), otherwise a full bottle's; a wine only shows one once opened, on its entry it is always there.
 
 Nothing to open by hand: a level below “Full” marks the bottle **opened** (with today's date); setting it back to “Full” closes it again. An opened bottle with no known level counts as ¾.
 

@@ -16,7 +16,8 @@ export function actionMenu({ label, items, buttonClass = "icon-btn icon-btn--gla
 }
 
 // Accroche le menu à un bouton déjà construit (texte, icônes) ; rend ce bouton.
-export function attachMenu(trigger, { label, items }) {
+// direct() : appelée à l'appui ; si elle rend vrai, elle a fait l'action et le menu ne s'ouvre pas.
+export function attachMenu(trigger, { label, items, direct = null }) {
   trigger.setAttribute("aria-haspopup", "menu");
   trigger.setAttribute("aria-expanded", "false");
   let menu = null;
@@ -109,7 +110,10 @@ export function attachMenu(trigger, { label, items }) {
     focusAt(Math.max(0, checked));
   }
 
-  trigger.addEventListener("click", () => (menu ? close(true) : open()));
+  trigger.addEventListener("click", () => {
+    if (menu) close(true);
+    else if (!direct?.()) open();
+  });
   trigger.addEventListener("keydown", (event) => {
     if (event.key === "ArrowDown" && !menu) {
       event.preventDefault();

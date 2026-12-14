@@ -201,6 +201,7 @@ export const TABLE_COLUMNS = [
   { key: "age", width: "64px", end: true, value: (i) => (i.age != null ? t("cellar.age.value", { n: i.age }) : ""), sort: (i) => i.age },
   { key: "abv", width: "68px", end: true, value: (i) => abvText(i) ?? "", sort: (i) => i.abv },
   { key: "ibu", width: "64px", end: true, value: (i) => (i.ibu != null ? String(i.ibu) : ""), sort: (i) => i.ibu },
+  { key: "volumes", width: "minmax(96px, 0.8fr)", value: (i) => volumesText(i), sort: (i) => i.volumes?.find((v) => v.volume_ml)?.volume_ml },
   { key: "rating", width: "84px", end: true, value: (i) => (i.rating != null ? `${number(i.rating)} ★` : ""), sort: (i) => i.rating },
   { key: "my_rating", width: "72px", end: true, value: (i) => (i.my_rating != null ? `${number(i.my_rating)} ★` : ""), sort: (i) => i.my_rating },
   { key: "bought_at", width: "minmax(112px, 1fr)", value: (i) => text(i.bought_at) },
@@ -307,7 +308,9 @@ export function itemRow(item, { where = null, showType = false, slots = null, on
       content, h("span", { class: "cellar-row__end" }, countBadge(item, "cellar-count"), gaugeOf(item, null)));
   }
   const gauge = gaugeOf(item, onGauge);
-  return itemLink(item, { class: "row row--link cellar-row" }, [...content, h("span", { class: "cellar-row__end" }, countBadge(item, "cellar-count"), gauge)], Boolean(onGauge && gauge));
+  const sizes = item.count > 0 && volumesText(item, { always: false });
+  return itemLink(item, { class: "row row--link cellar-row" }, [...content, h("span", { class: "cellar-row__end" },
+    h("span", { class: "cellar-row__count" }, countBadge(item, "cellar-count"), sizes && h("span", { class: "muted small cellar-sizes" }, sizes)), gauge)], Boolean(onGauge && gauge));
 }
 
 // Une vignette : photo en grand, nombre de bouteilles et niveau par-dessus.
@@ -374,6 +377,16 @@ export const placeText = (place) => (place ? `${place.room} › ${place.name}` :
 export function slotText(row, col) {
   if (row == null) return "";
   return `${String.fromCharCode(64 + row)}${col}`;
+}
+
+// Contenance habituelle d'un type : la liste ne la répète pas (une bière montre toujours la sienne).
+const USUAL_VOLUME = { wine: 750, whisky: 700, rum: 700, gin: 700, other_spirit: 700 };
+
+// « 33 cl · 75 cl » : contenances des bouteilles en cave (les non précisées sont tues).
+export function volumesText(item, { always = true } = {}) {
+  const known = (item.volumes ?? []).filter((v) => v.volume_ml);
+  if (!known.length || (!always && known.length === 1 && known[0].volume_ml === USUAL_VOLUME[item.type])) return "";
+  return known.map((v) => volumeText(v.volume_ml)).join(" · ");
 }
 
 export function volumeText(ml) {
