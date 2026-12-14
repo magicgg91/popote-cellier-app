@@ -37,16 +37,22 @@ export function typeText(item) {
   return t(`cellar.type.${item.type}`);
 }
 
-// Pastille de couleur (vin) ou de famille (spiritueux), décorative.
+// Pastille de couleur (vin) ou de famille (bière, spiritueux), décorative.
 export function itemDot(item) {
-  const kind = item.type === "wine" ? item.color || "unknown" : "spirit";
+  const kind = item.type === "wine" ? item.color || "unknown" : item.type === "beer" ? "beer" : "spirit";
   return h("span", { class: `wine-dot wine-dot--${kind}`, "aria-hidden": "true" });
 }
 
 const WINDOW_TONES = { early: "badge", ready: "badge badge--success", ending: "badge badge--warn", past: "badge badge--danger" };
-export function windowBadge(window) {
+// type : une bière dit sa date limite (« À boire bientôt », « Date passée »), un vin sa garde.
+export function windowBadge(window, type = null) {
   if (!window) return null;
-  return h("span", { class: WINDOW_TONES[window] }, t(`cellar.window.${window}`));
+  return h("span", { class: WINDOW_TONES[window] }, t(type === "beer" ? `cellar.beer.window.${window}` : `cellar.window.${window}`));
+}
+
+// Bière : « avant le 20 déc. 2026 » (la bouteille la plus pressée).
+export function beforeText(item, options = { day: "numeric", month: "short", year: "numeric" }) {
+  return item.best_before ? t("cellar.beer.before", { date: formatDay(item.best_before, options) }) : "";
 }
 
 // « 2024 – 2032 », « dès 2024 », « jusqu'en 2032 ».
@@ -84,9 +90,9 @@ export function levelGauge(level, { label = true } = {}) {
 }
 
 // Niveau montré dans la liste (l'entamée la plus ancienne, sinon la prochaine pleine) :
-// toujours pour un spiritueux, pour un vin seulement une fois entamé.
+// toujours pour un spiritueux, pour un vin seulement une fois entamé, jamais pour une bière.
 function listGauge(item) {
-  const gauge = item.count > 0 ? item.gauge : null;
+  const gauge = item.count > 0 && item.type !== "beer" ? item.gauge : null;
   if (!gauge || (item.type === "wine" && !gauge.opened)) return null;
   return gauge;
 }
@@ -155,9 +161,16 @@ function itemMeta(item, { where = null, showType = false, slots = null } = {}) {
 // « 46 % » : le degré, sans zéro inutile.
 const abvText = (item) => (item.abv != null ? `${number(item.abv)}\u00a0%` : null);
 
-// Troisième ligne : la région et la garde d'un vin (« Bourgogne · À boire »), le degré d'un spiritueux (« 46 % »).
+// Troisième ligne : la région et la garde d'un vin (« Bourgogne · À boire »), le degré d'un spiritueux (« 46 % »),
+// le style et le degré d'une bière, avec sa date limite quand elle approche (« Tripel · 8,5 % · avant le 20 déc. »).
 function itemState(item) {
   if (item.elsewhere) return tastedState(item);
+  if (item.type === "beer") {
+    const first = [item.style, abvText(item)].filter(Boolean).join(" · ") || null;
+    const soon = item.count && item.window ? h("span", { class: `cellar-state--${item.window}` }, beforeText(item, { day: "numeric", month: "short" })) : null;
+    if (!first && !soon) return null;
+    return h("span", { class: "small cellar-state" }, first, first && soon && " · ", soon);
+  }
   const first = item.type === "wine" ? item.region || item.appellation || null : abvText(item);
   const window = item.count && item.window ? h("span", { class: `cellar-state--${item.window}` }, t(`cellar.window.${item.window}`)) : null;
   if (!first && !window) return null;
@@ -184,8 +197,10 @@ export const TABLE_COLUMNS = [
   { key: "appellation", width: "minmax(124px, 1.2fr)", value: (i) => text(i.appellation) },
   { key: "producer", width: "minmax(120px, 1.6fr)", value: (i) => text(i.producer) },
   { key: "category", width: "minmax(108px, 1fr)", value: (i) => categoryText(i) },
+  { key: "style", width: "minmax(108px, 1fr)", value: (i) => text(i.style) },
   { key: "age", width: "64px", end: true, value: (i) => (i.age != null ? t("cellar.age.value", { n: i.age }) : ""), sort: (i) => i.age },
   { key: "abv", width: "68px", end: true, value: (i) => abvText(i) ?? "", sort: (i) => i.abv },
+  { key: "ibu", width: "64px", end: true, value: (i) => (i.ibu != null ? String(i.ibu) : ""), sort: (i) => i.ibu },
   { key: "rating", width: "84px", end: true, value: (i) => (i.rating != null ? `${number(i.rating)} ★` : ""), sort: (i) => i.rating },
   { key: "my_rating", width: "72px", end: true, value: (i) => (i.my_rating != null ? `${number(i.my_rating)} ★` : ""), sort: (i) => i.my_rating },
   { key: "bought_at", width: "minmax(112px, 1fr)", value: (i) => text(i.bought_at) },
@@ -194,6 +209,12 @@ export const TABLE_COLUMNS = [
     key: "window", width: "128px",
     value: (i) => (i.count && i.window ? h("span", { class: `cellar-state--${i.window}` }, t(`cellar.window.${i.window}`)) : ""),
     sort: (i) => (i.count && i.window ? WINDOW_ORDER[i.window] : null),
+  },
+  {
+    // Bière : la date limite la plus proche, en couleur quand elle approche ou est passée.
+    key: "best_before", width: "112px",
+    value: (i) => (i.count && i.best_before ? h("span", { class: i.window ? `cellar-state--${i.window}` : "" }, formatDay(i.best_before, { day: "numeric", month: "short", year: "numeric" })) : ""),
+    sort: (i) => (i.count ? i.best_before : null),
   },
 ];
 const NAME_COLUMN = { key: "name", sort: (i) => itemTitle(i) };
@@ -215,6 +236,9 @@ function sortItems(items, key, dir, places = new Map()) {
   });
 }
 
+// Titre d'une colonne : « Brasserie » plutôt que « Domaine ou marque » pour la bière.
+export const columnLabel = (key, type) => t(key === "producer" && type === "beer" ? "cellar.field.producer.beer" : `cellar.col.${key}`);
+
 // keys : colonnes choisies pour ce type ; sort : { key, dir } ; places : Map id → emplacement.
 export function itemTable(items, { keys, sort = null, places = new Map(), id = "", onSort, onSettings, onGauge = null }) {
   const cols = keys.map((key) => TABLE_COLUMNS.find((c) => c.key === key)).filter(Boolean);
@@ -222,7 +246,7 @@ export function itemTable(items, { keys, sort = null, places = new Map(), id = "
   const withVintage = keys.includes("vintage");
   // En-tête : chaque titre trie la table (un second appui inverse l'ordre).
   const sortButton = (key, end = false) => {
-    const label = t(`cellar.col.${key}`);
+    const label = columnLabel(key, id);
     const active = sort?.key === key;
     return h("button", {
       type: "button",

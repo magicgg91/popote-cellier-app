@@ -27,6 +27,11 @@ function notificationText(item, today = todayIso()) {
     const state = days < 0 ? "past" : days === 0 ? "today" : days === 1 ? "tomorrow" : "soon";
     return t(`notif.use_by.${state}`, { name, days });
   }
+  // Bière : sa date limite, dite comme celle d'un produit du stock.
+  if (kind === "cellar_drink" && params.date) {
+    const days = daysBetween(today, params.date);
+    return t(`notif.beer.${days < 0 ? "past" : days === 0 ? "today" : days === 1 ? "tomorrow" : "soon"}`, { name, days });
+  }
   if (kind === "cellar_drink") return t(`notif.cellar.${params.window}`, { name, year: params.until ?? "" });
   if (kind === "cellar_opened") {
     const days = Math.max(0, daysBetween(params.opened_on, today));

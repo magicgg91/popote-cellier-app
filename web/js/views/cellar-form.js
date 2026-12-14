@@ -14,7 +14,7 @@ import { bottlesEditor, tastingFields } from "./cellar-common.js";
 import { grapeMindsSheet } from "./cellar-grapeminds.js";
 import { lmdwSearch } from "./cellar-lmdw.js";
 
-const TYPES = ["wine", "whisky", "rum", "gin", "other_spirit"];
+const TYPES = ["wine", "beer", "whisky", "rum", "gin", "other_spirit"];
 const COLORS = ["red", "white", "rose", "sparkling", "sweet", "orange"];
 const FLAVORS = ["sweetness", "acidity", "tannins", "alcohol", "body", "finish"];
 const WINE_KEYS = ["appellation", "color", "grapes", "drink_from", "drink_until", "peak", "serving_temp", "decanting", "pairings", "description", "tasting_note", "pairing_note", "window_note", "flavor"];
@@ -22,6 +22,8 @@ const SPIRIT_KEYS = [
   "category", "age", "cask", "style", "botanicals", "pairings", "bottler", "peat",
   "non_chill_filtered", "natural_color", "limited_edition", "sugar", "nose", "palate", "finish", "description", "source_url",
 ];
+// Bière : ni millésime ni garde ; la date limite est celle de chaque bouteille.
+const BEER_KEYS = ["style", "ibu", "serving_temp", "pairings", "description", "source_url"];
 const CATEGORIES = {
   whisky: ["single_malt", "blended_malt", "single_grain", "blend", "bourbon", "rye", "other"],
   rum: ["agricole", "traditional", "molasses", "spiced", "other"],
@@ -33,7 +35,7 @@ const ONLY_FOR = {
   limited_edition: ["whisky"], sugar: ["rum"], botanicals: ["gin"],
 };
 const LISTS = ["grapes", "botanicals", "pairings"];
-const INTEGERS = ["vintage", "drink_from", "drink_until", "peak", "decanting", "age"];
+const INTEGERS = ["vintage", "drink_from", "drink_until", "peak", "decanting", "age", "ibu"];
 const GRAPEMINDS = { source: "grapeminds", method: "read", confidence: "high", reader: "" };
 
 function head(title, back, kicker) {
@@ -64,6 +66,8 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
   const imported = {};
   const controls = {};
   const pills = {};
+  // Un même champ peut avoir deux places (le style d'une bière et d'un spiritueux) : toutes ont leur pastille.
+  const pillHosts = {};
   const status = h("div", { class: "form-errors", role: "alert", tabindex: "-1" });
   const initial = { ...draft, ...(draft.details ?? {}) };
 
@@ -71,13 +75,14 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
     const host = pills[key];
     if (!host) return;
     const same = origin[key] && controls[key].get() === imported[key];
-    replaceChildren(host, same ? fieldOriginPill(origin[key], values.type) : null);
+    for (const each of pillHosts[key] ?? [host]) replaceChildren(each, same ? fieldOriginPill(origin[key], values.type) : null);
   }
   const watch = (key) => () => refreshPill(key);
 
   // Un champ avec son étiquette et sa pastille.
   function labelRow(key, label, forId) {
     pills[key] = h("span", { class: "pill-host" });
+    (pillHosts[key] ??= []).push(pills[key]);
     return h("div", { class: "label-row" }, forId ? h("label", { class: "label", for: forId }, label) : h("p", { class: "label" }, label), pills[key]);
   }
 
@@ -225,6 +230,7 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
       }
       showSections();
       for (const key of Object.keys(pills)) refreshPill(key);
+      bottles?.setType(type);
       onTypeChange?.(type);
     },
   );
@@ -240,7 +246,8 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
     h("div", { "data-for": "other_spirit" }, text("subtype", t("cellar.field.subtype"), { maxlength: "60", placeholder: t("cellar.field.subtype.placeholder") })),
     text("producer", "", { maxlength: "120" }),
     h("div", { class: "grid-2" },
-      text("vintage", t("cellar.field.vintage"), { inputmode: "numeric", maxlength: "4" }),
+      // Pas de millésime pour une bière.
+      h("div", { "data-for": "wine whisky rum gin other_spirit" }, text("vintage", t("cellar.field.vintage"), { inputmode: "numeric", maxlength: "4" })),
       text("abv", t("cellar.field.abv"), { inputmode: "decimal", maxlength: "5" })),
     h("div", { class: "stack", "data-for": "wine" }, colorField(), text("appellation", t("cellar.field.appellation"), { maxlength: "120" })),
     h("div", { class: "grid-2" }, text("region", t("cellar.field.region"), { maxlength: "80" }), text("country", t("cellar.field.country"), { maxlength: "60" })),
@@ -273,6 +280,24 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
     get: () => (values.type === "gin" ? styleSelectControl.get() : styleTextControl.get()),
     set: (value) => (values.type === "gin" ? styleSelectControl.set(value) : styleTextControl.set(value)),
   };
+  // Bière : style libre, amertume, service. Style et service ont leur propre champ ici ; on lit
+  // celui du type choisi.
+  const spiritStyle = controls.style;
+  const wineServing = controls.serving_temp;
+  const beerStyleRow = text("style", t("cellar.field.style"), { maxlength: "120", placeholder: t("cellar.field.beer_style.placeholder") });
+  const beerStyle = controls.style;
+  const beerServingRow = text("serving_temp", t("cellar.field.serving_temp"), { maxlength: "40", placeholder: t("cellar.field.beer_serving.placeholder") });
+  const beerServing = controls.serving_temp;
+  const byType = (beer, other) => ({ get: () => (values.type === "beer" ? beer : other).get(), set: (value) => (values.type === "beer" ? beer : other).set(value) });
+  controls.style = byType(beerStyle, spiritStyle);
+  controls.serving_temp = byType(beerServing, wineServing);
+  const beerDetails = h(
+    "section",
+    { class: "card stack", "data-for": "beer", "aria-labelledby": "f-beer-title" },
+    h("h2", { class: "card-title", id: "f-beer-title" }, t("cellar.form.beer")),
+    beerStyleRow,
+    h("div", { class: "grid-2" }, text("ibu", t("cellar.field.ibu"), { inputmode: "numeric", maxlength: "3" }), beerServingRow),
+  );
   const spiritTitle = h("h2", { class: "card-title", id: "f-spirit-title" });
   const spiritDetails = h(
     "section",
@@ -314,17 +339,19 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
 
   function showSections() {
     const type = values.type;
-    for (const node of [identity, wineDetails, spiritDetails, spiritNotes, notes, shared].flatMap((root) => [root, ...root.querySelectorAll("[data-for]")])) {
+    const spirit = !["wine", "beer"].includes(type);
+    for (const node of [identity, wineDetails, beerDetails, spiritDetails, spiritNotes, notes, shared].flatMap((root) => [root, ...root.querySelectorAll("[data-for]")])) {
       const target = node.dataset?.for;
       if (!target) continue;
       const targets = target.split(" ");
-      node.hidden = !(targets.includes(type) || (targets.includes("spirit") && type !== "wine"));
+      node.hidden = !(targets.includes(type) || (targets.includes("spirit") && spirit));
     }
     if (type === "wine") notes.querySelector("summary").after(descriptionField);
+    else if (type === "beer") beerDetails.append(descriptionField);
     else spiritNotesBox.prepend(descriptionField);
-    producerLabel.textContent = t(type === "wine" ? "cellar.field.producer.wine" : "cellar.field.producer.spirit");
+    producerLabel.textContent = t(`cellar.field.producer.${type === "wine" ? "wine" : type === "beer" ? "beer" : "spirit"}`);
     regionLabel.textContent = t(type === "rum" ? "cellar.field.zone" : "cellar.field.region");
-    spiritTitle.textContent = t(`cellar.form.spirit.${type}`);
+    if (spirit) spiritTitle.textContent = t(`cellar.form.spirit.${type}`);
     if (CATEGORIES[type] && controls.category.type() !== type) controls.category.fill(type);
   }
 
@@ -381,7 +408,7 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
   } }, icon("link"), t("cellar.grapeminds.button"));
   identity.append(grapeMindsButton);
 
-  const bottles = isNew && !elsewhere ? bottlesEditor(places, { volume: bottle.volume_ml ?? null, limited: household.places_limited }) : null;
+  const bottles = isNew && !elsewhere ? bottlesEditor(places, { volume: bottle.volume_ml ?? null, limited: household.places_limited, type: values.type }) : null;
   // Goûté ailleurs : la dégustation et « Envie d'en acheter » (mis dans « À acheter »).
   const tasting = isNew && elsewhere ? tastingFields("f-t") : null;
   let rebuy = false;
@@ -399,19 +426,19 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
   // Corps envoyé au serveur ; { error } si un nombre ne se lit pas.
   function read() {
     const type = values.type;
-    const keys = type === "wine" ? WINE_KEYS : SPIRIT_KEYS;
+    const keys = type === "wine" ? WINE_KEYS : type === "beer" ? BEER_KEYS : SPIRIT_KEYS;
     const out = { name: controls.name.get(), producer: controls.producer.get(), country: controls.country.get(), region: controls.region.get(), subtype: type === "other_spirit" ? controls.subtype.get() : "" };
     const parse = (key) => {
       const raw = controls[key].get();
       if (!raw) return null;
       const value = parseNumber(raw);
       if (Number.isNaN(value) || (INTEGERS.includes(key) && !Number.isInteger(value))) {
-        throw new Error({ vintage: "vintage_invalid", age: "age_invalid", decanting: "details_invalid", sugar: "sugar_invalid" }[key] ?? "year_invalid");
+        throw new Error({ vintage: "vintage_invalid", age: "age_invalid", ibu: "ibu_invalid", decanting: "details_invalid", sugar: "sugar_invalid" }[key] ?? "year_invalid");
       }
       return value;
     };
     try {
-      out.vintage = parse("vintage");
+      out.vintage = type === "beer" ? null : parse("vintage");
       const abv = controls.abv.get() ? parseNumber(controls.abv.get()) : null;
       if (Number.isNaN(abv)) throw new Error("abv_invalid");
       out.abv = abv;
@@ -467,6 +494,7 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
       h("div", { class: "cellar-form__col" }, identity, spiritNotes, notes),
       h("div", { class: "cellar-form__col" },
         wineDetails,
+        beerDetails,
         spiritDetails,
         bottles && h("section", { class: "card stack cellar-form__bottles", "aria-labelledby": "f-bottles" }, h("h2", { class: "card-title", id: "f-bottles" }, t("cellar.form.bottles")), bottles.node),
         tasting && h("section", { class: "card stack cellar-form__bottles", "aria-labelledby": "f-tasting" }, h("h2", { class: "card-title", id: "f-tasting" }, t("cellar.elsewhere.tasting")), tasting.nodes, rebuyRow),
@@ -532,7 +560,7 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
     const type = allowed.includes(fields.type) ? fields.type : allowed[0] ?? "wine";
     const form = itemForm({ mode: "new", household, places: data.places, draft: { ...fields, type }, origin, bottle, barcode, matches, toast, elsewhere });
     // Étiquette d'un spiritueux : sa fiche whisky.fr peut être cherchée (photo de l'étiquette gardée).
-    const lmdwSlot = offer && type !== "wine" ? lmdwOffer(form, { photo_id: fields.photo_id ?? null, origin: origin.photo ?? null }) : null;
+    const lmdwSlot = offer && !["wine", "beer"].includes(type) ? lmdwOffer(form, { photo_id: fields.photo_id ?? null, origin: origin.photo ?? null }) : null;
     const save = h("button", { type: "button", class: "btn btn--primary btn--block btn--lg cellar-save" }, t(elsewhere ? "cellar.elsewhere.confirm" : "cellar.add.confirm"));
     save.addEventListener("click", async () => {
       save.disabled = true;
@@ -702,7 +730,7 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
       h("div", { class: "stack stack--sm" },
         way("camera", t("cellar.add.label"), vision.available ? t(vision.remote ? "cellar.add.label.remote" : "cellar.add.label.local", { service: vision.service }) : t("cellar.add.label.off"), () => photoInput.click(), !vision.available),
         way("barcode", t("cellar.add.barcode"), t("cellar.add.barcode.hint"), barcodePanel),
-        allowed.some((type) => type !== "wine") && way("search", t("cellar.add.lmdw"), t("cellar.add.lmdw.hint"), () => lmdwPanel()),
+        allowed.some((type) => !["wine", "beer"].includes(type)) && way("search", t("cellar.add.lmdw"), t("cellar.add.lmdw.hint"), () => lmdwPanel()),
         way("pencil", t("cellar.add.manual"), null, () => showDraft({}))),
       photoInput,
     );

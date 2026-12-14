@@ -88,8 +88,20 @@ export async function freeSlots(placeId, count) {
 
 // Emplacement et nombre de bouteilles, avec achat. Partagé avec l'ajout d'une fiche.
 // Renvoie { node, read() } ; read() donne la liste des bouteilles ou un code d'erreur.
-export function bottlesEditor(places, { count = 1, volume = null, limited = false } = {}) {
-  const value = { count, place: places.length === 1 ? places[0].id : null, volume };
+// Contenances proposées : bouteilles de vin et de spiritueux, ou bières (bouteilles et canettes).
+const VOLUMES = [375, 500, 700, 750, 1500];
+const BEER_VOLUMES = [250, 330, 375, 440, 500, 750];
+
+// Date limite d'une bière (« À boire avant »), facultative.
+export function bestBeforeField(id, initial = null) {
+  const input = h("input", { class: "field", id, type: "date", value: initial ?? "" });
+  const node = h("div", { class: "form-row" }, h("label", { class: "label", for: id }, t("cellar.bottle.best_before")), pickerField(input));
+  return { node, read: () => input.value || null };
+}
+
+// type : celui de la fiche (contenances et date limite d'une bière) ; setType le change.
+export function bottlesEditor(places, { count = 1, volume = null, limited = false, type = null } = {}) {
+  const value = { count, place: places.length === 1 ? places[0].id : null, volume, type };
   const counter = h("span", { class: "stepper__value", "aria-live": "polite" });
   const slotsInfo = h("p", { class: "muted small", "aria-live": "polite" });
   const step = (delta) => {
@@ -125,9 +137,11 @@ export function bottlesEditor(places, { count = 1, volume = null, limited = fals
     const place = places.find((p) => p.id === value.place);
     slotsInfo.textContent = place?.kind === "grid" ? t("cellar.bottles.slots.auto") : "";
   };
-  const volumes = [375, 500, 700, 750, 1500];
   const volumeChoice = h("div", { class: "filter-row filter-row--wrap", role: "radiogroup", "aria-label": t("cellar.bottle.volume") });
+  const bestBefore = bestBeforeField("b-best-before");
   function drawVolumes() {
+    const volumes = value.type === "beer" ? BEER_VOLUMES : VOLUMES;
+    bestBefore.node.hidden = value.type !== "beer";
     const list = value.volume && !volumes.includes(value.volume) ? [...volumes, value.volume].sort((a, b) => a - b) : volumes;
     replaceChildren(volumeChoice, list.map((ml) => h("button", {
       type: "button", role: "radio", class: "filter-chip filter-chip--tap", "aria-checked": String(value.volume === ml),
@@ -149,6 +163,7 @@ export function bottlesEditor(places, { count = 1, volume = null, limited = fals
       ? h("div", { class: "form-row" }, h("p", { class: "label" }, t("cellar.place")), placeChoice, slotsInfo)
       : h("p", { class: "muted small" }, t("cellar.place.none.hint")),
     h("div", { class: "form-row" }, h("p", { class: "label" }, t("cellar.bottle.volume")), volumeChoice),
+    bestBefore.node,
     purchase.node,
   );
 
@@ -163,11 +178,20 @@ export function bottlesEditor(places, { count = 1, volume = null, limited = fals
       slot_row: slots[index]?.[0] ?? null,
       slot_col: slots[index]?.[1] ?? null,
       volume_ml: value.volume,
+      best_before: value.type === "beer" ? bestBefore.read() : null,
       ...bought,
     }));
     return { bottles };
   }
-  return { node, read };
+  // Type changé dans le formulaire : une contenance qui n'est plus proposée est oubliée.
+  function setType(next) {
+    if (next === value.type) return;
+    const before = value.type === "beer";
+    value.type = next;
+    if (before !== (next === "beer")) value.volume = null;
+    drawVolumes();
+  }
+  return { node, read, setType };
 }
 
 // Provenance d'une bouteille : achetée (prix, date et lieu d'achat) ou offerte (date de
@@ -220,7 +244,8 @@ export function bottleLine(bottle) {
   const origin = bottle.gift
     ? [bottle.gift_from ? t("cellar.bottle.gift.from", { name: bottle.gift_from }) : t("cellar.bottle.gift"), bottle.purchased_on && t("cellar.bottle.received", { date: dayText(bottle.purchased_on) })]
     : [bottle.price != null && t("cellar.bottle.price.value", { price: number(bottle.price, 2) }), bottle.purchased_on && t("cellar.bottle.bought", { date: dayText(bottle.purchased_on) })];
-  const extra = [volumeText(bottle.volume_ml), ...origin].filter(Boolean).join(" · ");
+  const before = bottle.best_before && t("cellar.bottle.best_before.value", { date: dayText(bottle.best_before) });
+  const extra = [volumeText(bottle.volume_ml), before, ...origin].filter(Boolean).join(" · ");
   return { where: bottle.place_id ? where : t("cellar.place.none"), extra };
 }
 
@@ -237,6 +262,7 @@ export function bottleBody(bottle) {
     gift: Boolean(bottle.gift),
     gift_from: bottle.gift_from ?? "",
     barcode: bottle.barcode ?? null,
+    best_before: bottle.best_before ?? null,
   };
 }
 
