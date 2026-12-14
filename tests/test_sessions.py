@@ -46,9 +46,11 @@ def test_session_older_than_max_age_expires(tmp_path):
 def test_active_session_is_touched_at_most_every_few_minutes(prod):
     setup_admin(prod)
     conn = db(prod)
-    conn.execute("UPDATE sessions SET last_seen_at = ?", (stamp(minutes=2),))
+    # Une seule valeur : deux appels à stamp() peuvent tomber de part et d'autre d'une seconde.
+    recent = stamp(minutes=2)
+    conn.execute("UPDATE sessions SET last_seen_at = ?", (recent,))
     prod.get("/api/me")
-    assert conn.execute("SELECT last_seen_at FROM sessions").fetchone()[0] == stamp(minutes=2)
+    assert conn.execute("SELECT last_seen_at FROM sessions").fetchone()[0] == recent
     conn.execute("UPDATE sessions SET last_seen_at = ?", (stamp(hours=1),))
     prod.get("/api/me")
     assert conn.execute("SELECT last_seen_at FROM sessions").fetchone()[0] > stamp(minutes=1)
