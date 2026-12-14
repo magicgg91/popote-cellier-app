@@ -281,6 +281,8 @@ export async function aboutView({ profile }) {
       dev: ["muted", t("about.update.dev")],
     };
     const [tone, text] = checking ? ["muted", t("about.update.checking")] : words[update.status] ?? words.unknown;
+    // Le point de Réglages suit la réponse (installée depuis : il disparaît).
+    if (!checking) window.dispatchEvent(new CustomEvent("popote:update", { detail: { status: update.status } }));
     const label =
       update.status === "available" && update.compare_url && !checking
         ? h("a", { class: tone, href: update.compare_url, ...outside }, text)

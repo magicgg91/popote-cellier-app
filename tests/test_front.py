@@ -238,6 +238,25 @@ def test_cellar_add_in_two_steps(server, seeded, axe_source):
     page.close()
 
 
+def test_settings_shows_a_dot_when_an_update_is_available(server, seeded):
+    """Administrateur : point sur Réglages tant qu'une mise à jour existe ; À propos le retire une fois installée."""
+    page = seeded["context"].new_page()
+    errors = watch(page)
+    status = {"value": "available"}
+    page.route("**/api/about/update", lambda route: route.fulfill(json={"status": status["value"], "checked_at": "2026-12-14T10:00:00Z"}))
+    show(page, server, "/accueil")
+    link = page.locator('#nav a[href="#/reglages"]')
+    link.locator(".nav__dot").wait_for()
+    assert link.get_attribute("aria-label") == LABELS["nav.settings.update"]
+    status["value"] = "up_to_date"
+    show(page, server, "/reglages/apropos")
+    page.get_by_text(LABELS["about.update.up_to_date"], exact=True).wait_for()
+    assert link.locator(".nav__dot").count() == 0
+    assert link.get_attribute("aria-label") is None
+    assert not errors
+    page.close()
+
+
 def test_recipe_search_filters_the_list(server, seeded):
     page = seeded["context"].new_page()
     errors = watch(page)

@@ -396,6 +396,13 @@ button { cursor: pointer; }
   border-radius: var(--radius-md); color: var(--color-text-2); text-decoration: none; font-size: var(--text-sm); font-weight: 500;
 }
 .nav a[aria-current="page"] { background: var(--color-accent-soft); color: var(--color-accent-ink); font-weight: 600; }
+/* Réglages : point bleu quand une nouvelle version existe (administrateur). */
+.nav__icon { position: relative; display: inline-flex; flex: none; }
+.nav__dot {
+  position: absolute; top: -3px; right: -5px; width: 10px; height: 10px; border-radius: 50%;
+  background: light-dark(#2A66DE, #5B8DEF); box-shadow: 0 0 0 2px var(--color-surface);
+}
+@media (forced-colors: active) { .nav__dot { background: CanvasText; forced-color-adjust: none; } }
 /* Sept entrées (Semaine et Repas sans le module Recettes) : libellés un peu plus petits sur téléphone. */
 @media (max-width: 767px) { .nav:has(> a:nth-of-type(7)) a { font-size: 12px; padding: 0 2px; } }
 
@@ -1912,6 +1919,7 @@ a.stepper__btn[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
   .swatch[data-value="fir"] { --swatch: #2E6B5B; }
   .swatch[data-value="graphite"] { --swatch: #3A3E45; }
   .swatch { color: #FFFFFF; }
+  .nav__dot { background: #2A66DE; }
   :root { --wine-red: #7B2235; --wine-white: #C9AE4F; --wine-rose: #D9787A; --wine-sparkling: #B3A245; --wine-sweet: #C58A1E; --wine-orange: #C96A22; --wine-spirit: #A86A1F; --wine-beer: #6B8E23; --pill-base-bg: #E2EAF5; --pill-base-ink: #2B4F7A; }
   .stats { --stats-red: #a8324a; --stats-white: #e0a526; --stats-rose: #ee7fac; --stats-beer: #6b8e23; --stats-spirits: #6a4ce2; --stats-buy: #257de0; --stats-out: #f47230; }
   [data-theme="dark"]:root { --color-success: #5CC08A; --color-success-ink: #7BD3A3; --color-success-soft: #1C2E23; --color-warn: #E0A43A; --color-warn-ink: #F2C46F; --color-warn-soft: #3A2B12; --color-danger: #F06B6B; --color-danger-ink: #F58A8A; --color-danger-soft: #3A2230; --color-on-danger: #1A0B0B; --color-scrim: rgba(0, 0, 0, 0.6); --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3); --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.4); }
@@ -1928,6 +1936,7 @@ a.stepper__btn[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
   [data-theme="dark"] .swatch[data-value="fir"] { --swatch: #6FB8A3; }
   [data-theme="dark"] .swatch[data-value="graphite"] { --swatch: #C8CCD2; }
   [data-theme="dark"] .swatch { color: #1A0D07; }
+  [data-theme="dark"] .nav__dot { background: #5B8DEF; }
   [data-theme="dark"]:root { --wine-red: #D0566F; --wine-white: #E2CB7E; --wine-rose: #E59A97; --wine-sparkling: #D6C77A; --wine-sweet: #E3B254; --wine-orange: #E8955A; --wine-spirit: #D9A055; --wine-beer: #9DBF4A; --pill-base-bg: #1D2A3A; --pill-base-ink: #A9C5EA; }
   [data-theme="dark"] .stats { --stats-red: #c94a62; --stats-white: #c58a10; --stats-rose: #e26a9c; --stats-beer: #7ea432; --stats-spirits: #9887ef; --stats-buy: #338ced; --stats-out: #e76624; }
   @media (prefers-color-scheme: dark) {
@@ -1945,6 +1954,7 @@ a.stepper__btn[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
     [data-theme="auto"] .swatch[data-value="fir"] { --swatch: #6FB8A3; }
     [data-theme="auto"] .swatch[data-value="graphite"] { --swatch: #C8CCD2; }
     [data-theme="auto"] .swatch { color: #1A0D07; }
+    [data-theme="auto"] .nav__dot { background: #5B8DEF; }
     [data-theme="auto"]:root { --wine-red: #D0566F; --wine-white: #E2CB7E; --wine-rose: #E59A97; --wine-sparkling: #D6C77A; --wine-sweet: #E3B254; --wine-orange: #E8955A; --wine-spirit: #D9A055; --wine-beer: #9DBF4A; --pill-base-bg: #1D2A3A; --pill-base-ink: #A9C5EA; }
     [data-theme="auto"] .stats { --stats-red: #c94a62; --stats-white: #c58a10; --stats-rose: #e26a9c; --stats-beer: #7ea432; --stats-spirits: #9887ef; --stats-buy: #338ced; --stats-out: #e76624; }
   }

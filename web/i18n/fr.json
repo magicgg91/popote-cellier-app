@@ -5,6 +5,7 @@
   "nav.home": "Accueil",
   "nav.recipes": "Recettes",
   "nav.settings": "Réglages",
+  "nav.settings.update": "Réglages, mise à jour disponible",
   "nav.search": "Chercher",
   "home.hello": "Bonjour {name}",
   "home.edit": "Personnaliser l'accueil",

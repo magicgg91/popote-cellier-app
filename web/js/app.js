@@ -1,5 +1,5 @@
 // Coquille de l'application : profil, apparence, navigation entre les vues.
-import { ApiError, getProfile, logout, saveModule, saveSettings } from "./api.js";
+import { ApiError, getProfile, getUpdate, logout, saveModule, saveSettings } from "./api.js";
 import { sendPendingChangelog } from "./changelog.js";
 import { h, icon, replaceChildren } from "./dom.js";
 import { getLocale, loadMessages, rememberedLanguage, resolveLanguage, t, tn, translatePage, useLanguage } from "./i18n.js";
@@ -392,6 +392,7 @@ async function signedIn() {
   await rememberUser(state.profile.user.id);
   startOffline(state.profile.user.id);
   sendPendingChangelog(state.profile);
+  watchUpdate();
   // Arrivée par l'écran « Autoriser » d'un assistant IA : on y revient.
   const next = takeNext() ?? "#/";
   if (location.hash === next) render();
@@ -421,6 +422,7 @@ async function forgetDevice(options) {
   await clearCaches().catch(() => {});
   forgetLocalData(options);
   state.profile = null;
+  watchUpdate();
 }
 
 async function signOut() {
@@ -473,8 +475,32 @@ function currentRoute() {
   return { path: "", route: ROUTES[0], params: [], query: new URLSearchParams() };
 }
 
+// Nouvelle version de Popote (administrateur) : un point sur Réglages, jusqu'à l'installation.
+// L'état vient du serveur (réponse gardée quelques heures) ; À propos le tient aussi à jour.
+let updateTimer = null;
+function setUpdateAvailable(available) {
+  if (state.updateAvailable === available) return;
+  state.updateAvailable = available;
+  if (!navElement.hidden && state.profile) renderNav(state.nav);
+}
+function watchUpdate() {
+  clearInterval(updateTimer);
+  updateTimer = null;
+  if (!state.profile?.user.is_admin) {
+    setUpdateAvailable(false);
+    return;
+  }
+  const ask = () => getUpdate().then((update) => setUpdateAvailable(update.status === "available"), () => {});
+  ask();
+  updateTimer = setInterval(ask, UPDATE_EVERY);
+}
+window.addEventListener("popote:update", (event) => {
+  if (state.profile?.user.is_admin && event.detail?.status && event.detail.status !== "unknown") setUpdateAvailable(event.detail.status === "available");
+});
+
 // Barre du bas sur téléphone, menu latéral sur tablette et ordinateur (même liste, autre style).
 function renderNav(activeNav) {
+  state.nav = activeNav;
   const items = NAV.filter((item) => (!item.module || [item.module].flat().some(moduleEnabled)) && !(item.unless && moduleEnabled(item.unless)));
   if (["planning", "meals"].includes(activeNav) && moduleEnabled("recipes")) activeNav = "recipes";
   replaceChildren(
@@ -483,8 +509,13 @@ function renderNav(activeNav) {
     items.map((item) =>
       h(
         "a",
-        { href: item.href, class: item.id === "settings" ? "nav__end" : item.wideOnly ? "nav__wide" : null, "aria-current": item.id === activeNav ? "page" : null },
-        icon(item.icon),
+        {
+          href: item.href, class: item.id === "settings" ? "nav__end" : item.wideOnly ? "nav__wide" : null, "aria-current": item.id === activeNav ? "page" : null,
+          "aria-label": item.id === "settings" && state.updateAvailable ? t("nav.settings.update") : null,
+        },
+        item.id === "settings" && state.updateAvailable
+          ? h("span", { class: "nav__icon" }, icon(item.icon), h("span", { class: "nav__dot" }))
+          : icon(item.icon),
         h("span", {}, t(`nav.${item.id}`)),
       ),
     ),
@@ -741,6 +772,7 @@ async function start() {
   await rememberUser(state.profile.user.id);
   startOffline(state.profile.user.id);
   sendPendingChangelog(state.profile);
+  watchUpdate();
   // Retour d'une connexion par le fournisseur OIDC, lancée depuis l'écran « Autoriser ».
   const next = takeNext();
   if (next) history.replaceState(null, "", next);
