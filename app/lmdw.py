@@ -17,7 +17,6 @@ un User-Agent qui nomme l'appli, et un cache des fiches déjà lues.
 from __future__ import annotations
 
 import html
-import io
 import json
 import re
 import threading
@@ -26,9 +25,7 @@ import unicodedata
 from collections import OrderedDict
 from urllib.parse import urlencode, urlsplit
 
-from PIL import Image, UnidentifiedImageError
-
-from . import __version__, importer
+from . import __version__, importer, sources
 
 SOURCE = "lmdw"
 HOSTS = ("www.whisky.fr", "whisky.fr")
@@ -68,13 +65,8 @@ COUNTRIES = {
 }
 
 
-class LmdwError(Exception):
+class LmdwError(sources.SourceError):
     """Lecture impossible, expliquée par un code (traduit dans l'interface) et un statut HTTP."""
-
-    def __init__(self, code: str, status: int = 422):
-        super().__init__(code)
-        self.code = code
-        self.status = status
 
 
 def _fold(text: str) -> str:
@@ -338,67 +330,17 @@ def read(url: str) -> dict:
     return json.loads(json.dumps(result))
 
 
-# --- Mise à jour d'une fiche déjà enregistrée : la fiche du site est relue, chaque champ comparé,
-# et la personne choisit ce qu'elle reprend.
+# --- Mise à jour d'une fiche déjà enregistrée (logique commune aux sites : `sources`).
 
-COLUMNS = ("name", "subtype", "producer", "country", "region", "vintage", "abv")
-
-
-def _empty(value) -> bool:
-    return value is None or value == "" or value == []
-
-
-def _candidates(item: dict, found: dict) -> dict:
-    """Valeurs du site comparables à la fiche : {champ: (valeur du site, valeur actuelle)}."""
-    fields = found["fields"]
-    same_type = fields.get("type") == item["type"]
-    result = {}
-    for key in COLUMNS:
-        if key in fields and (same_type or key != "subtype"):
-            result[key] = (fields[key], item.get(key))
-    for key, value in (fields.get("details") or {}).items():
-        # Une catégorie ou un style n'a de sens que pour le même type de spiritueux.
-        if key == "source_url" or (not same_type and key in ("category", "style")):
-            continue
-        result[key] = (value, item["details"].get(key))
-    return result
+COLUMNS = sources.COLUMNS
 
 
 def changes(item: dict, found: dict) -> dict:
-    """Champs qui diffèrent, chacun avec son état : « new » (champ vide), « changed » (valeur lue
-    sur le site et laissée telle quelle : le site a changé), « edited » (saisie de la personne
-    ou d'une autre source, à ne pas remplacer d'office) ; et la liste des champs identiques."""
-    result, same = [], []
-    for key, (value, current) in _candidates(item, found).items():
-        if value == current:
-            same.append(key)
-            continue
-        if _empty(current):
-            status = "new"
-        elif (item["provenance"].get(key) or {}).get("source") == SOURCE:
-            status = "changed"
-        else:
-            status = "edited"
-        result.append({"field": key, "value": value, "current": None if _empty(current) else current, "status": status})
-    return {"changes": result, "same": same}
+    return sources.changes(item, found, SOURCE)
 
 
 def updated_values(item: dict, found: dict, fields: list[str]) -> tuple[dict, dict]:
-    """Données complètes de la fiche avec les champs choisis repris du site, et leur provenance.
-    Un champ qui n'est pas (ou plus) proposé est refusé."""
-    candidates = _candidates(item, found)
-    proposed = {c["field"] for c in changes(item, found)["changes"]}
-    if any(f not in proposed for f in fields):
-        raise LmdwError("lmdw_fields_invalid", 422)
-    data = {key: item.get(key) for key in COLUMNS}
-    data.update(type=item["type"], details=dict(item["details"]), photo_id=item.get("photo_id"))
-    entry = {"source": SOURCE, "method": "read", "confidence": "high", "reader": ""}
-    for key in fields:
-        if key in COLUMNS:
-            data[key] = candidates[key][0]
-        else:
-            data["details"][key] = candidates[key][0]
-    return data, {key: dict(entry) for key in fields}
+    return sources.updated_values(item, found, fields, SOURCE)
 
 
 # --- Recherche d'une fiche par son nom. Le site n'a pas d'API publique : sa page de recherche
@@ -414,7 +356,6 @@ SEARCH_MAX = 8
 SEARCH_BYTES = 2 * 1024 * 1024
 MINI_LITRES = 0.2
 IMAGE_HOSTS = ("cdn.prod2.whisky.fr",)
-THUMB_SIDE = 160
 THUMB_BYTES = 2 * 1024 * 1024
 THUMB_CACHE_SIZE = 300
 
@@ -526,19 +467,11 @@ def thumbnail(url: str) -> bytes:
         _thumb_cache.move_to_end(url)
         return _thumb_cache[url]
     try:
-        content = importer.fetch(url, THUMB_BYTES, accept="image/avif,image/webp,image/*;q=0.8", user_agent=USER_AGENT)[2]
-        with Image.open(io.BytesIO(content)) as image:
-            if image.width * image.height > 40_000_000:
-                raise LmdwError("lmdw_image_invalid")
-            image = image.convert("RGB")
-            image.thumbnail((THUMB_SIDE, THUMB_SIDE), Image.Resampling.LANCZOS)
-            out = io.BytesIO()
-            image.save(out, "JPEG", quality=80)
+        data = sources.thumbnail_jpeg(importer.fetch(url, THUMB_BYTES, accept="image/avif,image/webp,image/*;q=0.8", user_agent=USER_AGENT)[2])
     except importer.ImportFailed as error:
         raise LmdwError("lmdw_unavailable", 503) from error
-    except (OSError, UnidentifiedImageError, Image.DecompressionBombError) as error:
+    except ValueError as error:
         raise LmdwError("lmdw_image_invalid") from error
-    data = out.getvalue()
     _thumb_cache[url] = data
     while len(_thumb_cache) > THUMB_CACHE_SIZE:
         _thumb_cache.popitem(last=False)

@@ -434,3 +434,38 @@ def test_beer_api(logged_client):
     assert c.post(f"/api/cellar/bottles/{bottle}/open").status_code == 409
     bad = c.post(f"/api/cellar/items/{item['id']}/bottles", json={"bottles": [{"best_before": "bientôt"}]})
     assert bad.status_code == 422
+
+
+def test_untappd_routes(logged_client, monkeypatch):
+    """Untappd : mêmes routes que whisky.fr, sous /api/cellar/untappd."""
+    from app import untappd
+    from tests.test_untappd import URL, beer_page
+
+    c = logged_client
+    hid = household(c)
+    monkeypatch.setattr(untappd, "read", lambda url: untappd.from_html(beer_page(), untappd.check_url(url)))
+    monkeypatch.setattr(importer, "fetch", lambda *args, **kwargs: (args[0], "image/jpeg", jpeg()))
+    bad = c.post("/api/cellar/untappd", json={"household_id": hid, "url": "https://untappd.com/user/x"})
+    assert bad.status_code == 422 and bad.json()["detail"]["code"] == "untappd_url_invalid"
+    draft = c.post("/api/cellar/untappd", json={"household_id": hid, "url": URL}).json()
+    assert draft["fields"]["type"] == "beer" and draft["fields"]["details"]["ibu"] == 32 and draft["fields"]["photo_id"]
+    assert draft["origin"]["photo"]["source"] == "untappd" and draft["url"] == URL
+    item = c.post("/api/cellar/items", json={
+        "household_id": hid, "type": "beer", "name": draft["fields"]["name"], "producer": draft["fields"]["producer"], "abv": draft["fields"]["abv"],
+        "details": draft["fields"]["details"], "photo_id": draft["fields"]["photo_id"], "origin": draft["origin"], "bottles": [{"volume_ml": 330}],
+    }).json()
+    assert item["provenance"]["style"]["source"] == "untappd" and item["details"]["source_url"] == URL
+    # Une bière saisie à la main, reliée ensuite à sa fiche, puis complétée.
+    manual = c.post("/api/cellar/items", json={"household_id": hid, "type": "beer", "name": "Valfroid Triple", "producer": "Brasserie de Valfroid"}).json()
+    check = c.post(f"/api/cellar/items/{manual['id']}/untappd/check", json={"url": URL}).json()
+    assert {"ibu", "style", "photo"} <= {change["field"] for change in check["changes"]}
+    done = c.post(f"/api/cellar/items/{manual['id']}/untappd/apply", json={"fields": ["ibu"], "url": URL}).json()
+    assert done["details"]["ibu"] == 32 and done["details"]["source_url"] == URL and done["provenance"]["ibu"]["source"] == "untappd"
+    assert c.post(f"/api/cellar/items/{manual['id']}/untappd/apply", json={"fields": []}).json()["detail"]["code"] == "untappd_fields_invalid"
+    # Recherche et miniature.
+    monkeypatch.setattr(untappd, "search", lambda term: [{"name": "Valfroid Triple"}] if term == "Valfroid Triple" else [])
+    found = c.post("/api/cellar/untappd/search", json={"household_id": hid, "producer": "Brasserie de Valfroid", "name": "Valfroid Triple"}).json()
+    assert found == {"query": "Valfroid Triple", "results": [{"name": "Valfroid Triple"}]}
+    monkeypatch.setattr(untappd, "thumbnail", lambda url: untappd.image_url(url) and jpeg())
+    assert c.get("/api/cellar/untappd/thumb", params={"url": "https://assets.untappd.com/site/beer_logos/b.jpeg"}).status_code == 200
+    assert c.get("/api/cellar/untappd/thumb", params={"url": "https://cdn.prod2.whisky.fr/media/k.jpg"}).status_code == 404

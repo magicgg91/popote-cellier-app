@@ -246,6 +246,7 @@ Derrière un pare-feu sortant, le serveur n'a besoin que de ce que vous utilisez
 | Importer une recette par lien | les sites des recettes et de leurs images |
 | Fiches produit et code-barres | `world.openfoodfacts.org`, `images.openfoodfacts.org` |
 | Spiritueux de La Maison du Whisky | `www.whisky.fr` et l'hôte de ses photos |
+| Bières d'Untappd | `untappd.com`, `assets.untappd.com` et son service de recherche (`*-dsn.algolia.net`) |
 | GrapeMinds | `api.grapeminds.eu` |
 | Lecture des étiquettes par le service d'IA de chacun | `api.anthropic.com`, `api.openai.com`, `api.mistral.ai`, `generativelanguage.googleapis.com`, `openrouter.ai` |
 | Modèle de la maison | votre serveur Ollama |

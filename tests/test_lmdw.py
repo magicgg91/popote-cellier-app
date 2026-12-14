@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from app import cellar, importer, lmdw
+from app import cellar, importer, lmdw, sources
 
 
 def page(product: dict | None = None, ld: dict | None = None) -> str:
@@ -239,7 +239,7 @@ def test_thumbnail(monkeypatch, quiet):
     url = "https://cdn.prod2.whisky.fr/media/catalog/product/kilnaver-10-ans.jpg"
     data = lmdw.thumbnail(url)
     with Image.open(io.BytesIO(data)) as image:
-        assert image.format == "JPEG" and max(image.size) == lmdw.THUMB_SIDE
+        assert image.format == "JPEG" and max(image.size) == sources.THUMB_SIDE
     assert lmdw.thumbnail(url) == data and calls == [url]
     for bad in ("http://cdn.prod2.whisky.fr/media/a.jpg", "https://example.invalid/media/a.jpg", "https://cdn.prod2.whisky.fr/autre/a.jpg"):
         with pytest.raises(lmdw.LmdwError):

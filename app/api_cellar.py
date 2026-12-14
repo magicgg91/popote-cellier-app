@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from . import cellar, grapeminds, importer, lmdw, openfoodfacts, pairing, photos, recipe_cellar, users, vision
+from . import cellar, grapeminds, importer, lmdw, openfoodfacts, pairing, photos, recipe_cellar, sources, untappd, users, vision
 from .auth import current_user_id, module_user, refuse
 from .cellar import CellarError
 from .db import get_db
@@ -408,52 +408,10 @@ def barcode(code: str, household: int, request: Request, user_id: int = Depends(
     return {"barcode": code, "item_id": None, "found": True, "fields": fields, "origin": origin}
 
 
-@router.post("/lmdw")
-def read_lmdw(body: LmdwIn, request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
-    """Brouillon tiré d'une fiche de La Maison du Whisky dont la personne a collé l'adresse.
-    Bouteille déjà connue du foyer (même code-barres) : son numéro, pour y ajouter des bouteilles."""
-    _run(lambda: cellar.require(conn, body.household_id, user_id, write=True))
-    try:
-        found = lmdw.read(body.url)
-    except lmdw.LmdwError as error:
-        refuse(error.code, error.status)
-    code = found["barcode"]
-    known = cellar.find_by_barcode(conn, body.household_id, user_id, code) if code else None
-    if known is not None:
-        return {"barcode": code, "item_id": known}
-    fields = {**found["fields"], "photo_id": None}
-    origin = found["origin"]
-    if found["photo_url"]:
-        # Comme pour Open Food Facts : la photo est gardée tout de suite (orpheline si rien n'est enregistré).
-        try:
-            _, _, content = importer.fetch(found["photo_url"], photos.MAX_BYTES, accept="image/avif,image/webp,image/*;q=0.8", user_agent=lmdw.USER_AGENT)
-            fields["photo_id"] = photos.store(conn, request.app.state.settings.data_dir, content, user_id)["id"]
-            origin["photo"] = {"source": lmdw.SOURCE, "method": "read", "confidence": "high", "reader": ""}
-        except (importer.ImportFailed, photos.InvalidImage):
-            pass
-    matches = cellar.matches(conn, body.household_id, user_id, fields["type"], fields.get("name", ""), fields.get("producer", ""), fields.get("vintage"))
-    return {"barcode": code, "item_id": None, "fields": fields, "origin": origin, "bottle": found["bottle"], "url": found["url"], "matches": matches}
+# --- Sites où chercher et lire la fiche d'une bouteille : whisky.fr (spiritueux) et Untappd
+# (bières). Mêmes routes pour chacun, sous /api/cellar/<site>.
 
-
-@router.post("/lmdw/search")
-def search_lmdw(body: LmdwSearchIn, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
-    """Fiches de whisky.fr trouvées par le nom tapé, ou par la marque et le nom d'une fiche
-    (puis la marque seule, puis le nom seul). Rien n'est enregistré."""
-    _run(lambda: cellar.require(conn, body.household_id, user_id, write=True))
-    try:
-        return lmdw.find(body.query, body.producer, body.name, body.type)
-    except lmdw.LmdwError as error:
-        refuse(error.code, error.status)
-
-
-@router.get("/lmdw/thumb")
-def lmdw_thumb(url: str = Query(max_length=1000), user_id: int = Depends(current_user_id)) -> Response:
-    """Miniature d'un résultat, récupérée par le serveur : le navigateur ne contacte pas whisky.fr."""
-    try:
-        content = lmdw.thumbnail(url)
-    except lmdw.LmdwError:
-        raise HTTPException(status_code=404) from None
-    return Response(content, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=86400"})
+SITES = {"lmdw": lmdw, "untappd": untappd}
 
 
 class LmdwCheckIn(Strict):
@@ -467,55 +425,108 @@ class LmdwApplyIn(Strict):
     url: str | None = Field(default=None, max_length=1000)
 
 
-def _lmdw_source(conn, item_id: int, user_id: int, day: str | None, url: str | None = None) -> tuple[dict, dict]:
-    """Fiche (accès en écriture) et fiche du site relue (cache d'un jour) : celle d'où vient
-    la bouteille, ou celle choisie après une recherche."""
-    _run(lambda: cellar._item_access(conn, item_id, user_id, write=True))
-    item = _item(conn, item_id, user_id, day)
-    try:
-        found = lmdw.read(lmdw.check_url(url if url is not None else item["details"].get("source_url") or ""))
-    except lmdw.LmdwError as error:
-        refuse(error.code, error.status)
-    return item, found
+def _site_photo(conn, site, url: str, data_dir, user_id: int) -> str:
+    """Photo de la fiche du site, gardée tout de suite (orpheline si rien n'est enregistré)."""
+    _, _, content = importer.fetch(url, photos.MAX_BYTES, accept="image/avif,image/webp,image/*;q=0.8", user_agent=site.USER_AGENT)
+    return photos.store(conn, data_dir, content, user_id)["id"]
 
 
-@router.post("/items/{item_id}/lmdw/check")
-def check_lmdw(item_id: int, request: Request, body: LmdwCheckIn | None = None, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
-    """Relit la fiche du site d'où vient la bouteille (ou celle choisie) et propose les champs
-    qui diffèrent ; rien n'est modifié. Une photo n'est proposée que si la fiche n'en a pas."""
-    item, found = _lmdw_source(conn, item_id, user_id, day, body.url if body else None)
-    result = lmdw.changes(item, found)
-    if not item["photo_id"] and found["photo_url"]:
+def _site_routes(name: str, site) -> None:
+    def read_site(body: LmdwIn, request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+        """Brouillon tiré d'une fiche du site dont la personne a collé (ou choisi) l'adresse.
+        Bouteille déjà connue du foyer (même code-barres) : son numéro, pour y ajouter des bouteilles."""
+        _run(lambda: cellar.require(conn, body.household_id, user_id, write=True))
         try:
-            _, _, content = importer.fetch(found["photo_url"], photos.MAX_BYTES, accept="image/avif,image/webp,image/*;q=0.8", user_agent=lmdw.USER_AGENT)
-            photo_id = photos.store(conn, request.app.state.settings.data_dir, content, user_id)["id"]
-            result["changes"].append({"field": "photo", "value": photo_id, "current": None, "status": "new"})
-        except (importer.ImportFailed, photos.InvalidImage):
-            pass
-    return result
+            found = site.read(body.url)
+        except sources.SourceError as error:
+            refuse(error.code, error.status)
+        code = found["barcode"]
+        known = cellar.find_by_barcode(conn, body.household_id, user_id, code) if code else None
+        if known is not None:
+            return {"barcode": code, "item_id": known}
+        fields = {**found["fields"], "photo_id": None}
+        origin = found["origin"]
+        if found["photo_url"]:
+            try:
+                fields["photo_id"] = _site_photo(conn, site, found["photo_url"], request.app.state.settings.data_dir, user_id)
+                origin["photo"] = {"source": site.SOURCE, "method": "read", "confidence": "high", "reader": ""}
+            except (importer.ImportFailed, photos.InvalidImage):
+                pass
+        matches = cellar.matches(conn, body.household_id, user_id, fields["type"], fields.get("name", ""), fields.get("producer", ""), fields.get("vintage"))
+        return {"barcode": code, "item_id": None, "fields": fields, "origin": origin, "bottle": found["bottle"], "url": found["url"], "matches": matches}
+
+    def search_site(body: LmdwSearchIn, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+        """Fiches trouvées par le nom tapé, ou par la marque et le nom d'une fiche (puis l'un
+        ou l'autre seul). Rien n'est enregistré."""
+        _run(lambda: cellar.require(conn, body.household_id, user_id, write=True))
+        try:
+            return site.find(body.query, body.producer, body.name, body.type)
+        except sources.SourceError as error:
+            refuse(error.code, error.status)
+
+    def site_thumb(url: str = Query(max_length=1000), user_id: int = Depends(current_user_id)) -> Response:
+        """Miniature d'un résultat, récupérée par le serveur : le navigateur ne contacte pas le site."""
+        try:
+            content = site.thumbnail(url)
+        except sources.SourceError:
+            raise HTTPException(status_code=404) from None
+        return Response(content, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=86400"})
+
+    def source(conn, item_id: int, user_id: int, day: str | None, url: str | None = None) -> tuple[dict, dict]:
+        """Fiche (accès en écriture) et fiche du site relue (cache d'un jour) : celle d'où vient
+        la bouteille, ou celle choisie après une recherche."""
+        _run(lambda: cellar._item_access(conn, item_id, user_id, write=True))
+        item = _item(conn, item_id, user_id, day)
+        try:
+            found = site.read(site.check_url(url if url is not None else item["details"].get("source_url") or ""))
+        except sources.SourceError as error:
+            refuse(error.code, error.status)
+        return item, found
+
+    def check_site(item_id: int, request: Request, body: LmdwCheckIn | None = None, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+        """Relit la fiche du site d'où vient la bouteille (ou celle choisie) et propose les champs
+        qui diffèrent ; rien n'est modifié. Une photo n'est proposée que si la fiche n'en a pas."""
+        item, found = source(conn, item_id, user_id, day, body.url if body else None)
+        result = site.changes(item, found)
+        if not item["photo_id"] and found["photo_url"]:
+            try:
+                photo_id = _site_photo(conn, site, found["photo_url"], request.app.state.settings.data_dir, user_id)
+                result["changes"].append({"field": "photo", "value": photo_id, "current": None, "status": "new"})
+            except (importer.ImportFailed, photos.InvalidImage):
+                pass
+        return result
+
+    def apply_site(item_id: int, body: LmdwApplyIn, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+        """Reprend les champs cochés par la personne, avec la provenance du site. Avec `url`
+        (fiche choisie après une recherche), la fiche est aussi reliée, même sans champ coché."""
+        invalid = f"{name}_fields_invalid"
+        if not body.fields and body.url is None:
+            refuse(invalid, 422)
+        item, found = source(conn, item_id, user_id, day, body.url)
+        fields = [f for f in body.fields if f != "photo"]
+        try:
+            data, origin = site.updated_values(item, found, fields)
+        except sources.SourceError as error:
+            refuse(error.code, error.status)
+        if body.url is not None:
+            data["details"]["source_url"] = found["url"]
+        if "photo" in body.fields:
+            if item["photo_id"] or not body.photo_id:
+                refuse(invalid, 422)
+            data["photo_id"] = body.photo_id
+            origin["photo"] = {"source": site.SOURCE, "method": "read", "confidence": "high", "reader": ""}
+        _run(lambda: cellar.apply_import(conn, item_id, user_id, data, origin))
+        return _item(conn, item_id, user_id, day)
+
+    router.add_api_route(f"/{name}", read_site, methods=["POST"])
+    router.add_api_route(f"/{name}/search", search_site, methods=["POST"])
+    router.add_api_route(f"/{name}/thumb", site_thumb, methods=["GET"])
+    router.add_api_route(f"/items/{{item_id}}/{name}/check", check_site, methods=["POST"])
+    router.add_api_route(f"/items/{{item_id}}/{name}/apply", apply_site, methods=["POST"])
 
 
-@router.post("/items/{item_id}/lmdw/apply")
-def apply_lmdw(item_id: int, body: LmdwApplyIn, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
-    """Reprend les champs cochés par la personne, avec la provenance « La Maison du Whisky ».
-    Avec `url` (fiche choisie après une recherche), la fiche est aussi reliée, même sans champ coché."""
-    if not body.fields and body.url is None:
-        refuse("lmdw_fields_invalid", 422)
-    item, found = _lmdw_source(conn, item_id, user_id, day, body.url)
-    fields = [f for f in body.fields if f != "photo"]
-    try:
-        data, origin = lmdw.updated_values(item, found, fields)
-    except lmdw.LmdwError as error:
-        refuse(error.code, error.status)
-    if body.url is not None:
-        data["details"]["source_url"] = found["url"]
-    if "photo" in body.fields:
-        if item["photo_id"] or not body.photo_id:
-            refuse("lmdw_fields_invalid", 422)
-        data["photo_id"] = body.photo_id
-        origin["photo"] = {"source": lmdw.SOURCE, "method": "read", "confidence": "high", "reader": ""}
-    _run(lambda: cellar.apply_import(conn, item_id, user_id, data, origin))
-    return _item(conn, item_id, user_id, day)
+for _name, _site in SITES.items():
+    _site_routes(_name, _site)
 
 
 # --- GrapeMinds : clé personnelle, recherche d'un vin, choix du candidat, application à une fiche.

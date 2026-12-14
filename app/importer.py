@@ -75,10 +75,10 @@ def check_url(url: str) -> str:
     return url
 
 
-def fetch(url: str, max_bytes: int, accept: str = "text/html,*/*;q=0.8", user_agent: str = USER_AGENT) -> tuple[str, str, bytes]:
+def fetch(url: str, max_bytes: int, accept: str = "text/html,*/*;q=0.8", user_agent: str = USER_AGENT, extra_headers: dict | None = None) -> tuple[str, str, bytes]:
     """Télécharge `url` (redirections vérifiées une à une). Renvoie (adresse finale, type, contenu).
     La connexion part vers l'adresse vérifiée (netguard) : pas de « DNS rebinding »."""
-    headers = {"User-Agent": user_agent, "Accept": accept, "Accept-Language": "fr-FR,fr;q=0.9"}
+    headers = {"User-Agent": user_agent, "Accept": accept, "Accept-Language": "fr-FR,fr;q=0.9", **(extra_headers or {})}
     deadline = time.monotonic() + TOTAL_TIMEOUT
     guard = netguard.GuardedTransport(transport, frozenset(), resolve=lambda host, port: _resolve(host, port))
     try:
