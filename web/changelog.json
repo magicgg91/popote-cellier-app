@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "version": 97,
+      "date": "2026-12-14",
+      "items": [
+        { "kind": "new", "admin": true, "fr": "Un point bleu sur « Réglages » signale qu'une nouvelle version de Popote est disponible, jusqu'à son installation.", "en": "A blue dot on “Settings” shows that a new version of Popote is available, until it is installed." }
+      ]
+    },
+    {
       "version": 96,
       "date": "2026-12-14",
       "items": [

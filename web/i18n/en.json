@@ -5,6 +5,7 @@
   "nav.home": "Home",
   "nav.recipes": "Recipes",
   "nav.settings": "Settings",
+  "nav.settings.update": "Settings, update available",
   "nav.search": "Search",
   "home.hello": "Hello {name}",
   "home.edit": "Customise home",
