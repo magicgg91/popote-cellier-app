@@ -80,6 +80,23 @@ def test_long_texts_are_cut():
     cellar.clean_details("whisky", details)
 
 
+@pytest.mark.parametrize(("text", "flags"), [
+    ("Ni coloré, ni filtré à froid", {"non_chill_filtered", "natural_color"}),
+    ("Non-filtré, sans ajout de colorant", {"non_chill_filtered", "natural_color"}),
+    ("Sans filtration à froid", {"non_chill_filtered"}),
+    ("Couleur naturelle, pas de caramel", {"natural_color"}),
+    ("Filtré à froid, coloré au caramel", set()),
+])
+def test_spirit_flags(text, flags):
+    assert set(lmdw.spirit_flags(text)) == flags
+
+
+def test_flags_from_description():
+    product = {"name": "ESSAI", "m3_category": select("whisky"), "short_description": {"html": "Tourbé.<br>Ni coloré, ni filtré à froid"}}
+    details = lmdw.from_html(page(product), URL)["fields"]["details"]
+    assert details["non_chill_filtered"] is True and details["natural_color"] is True
+
+
 def test_rum_gin_and_other_pages():
     rum = lmdw.from_html(page({
         "name": "DIPLOMATICO 12 years Reserva Exclusiva", "distillery": "DISTILERIAS UNIDAS", "strength": 40, "volume": "0.7",

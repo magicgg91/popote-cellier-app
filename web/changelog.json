@@ -4,7 +4,8 @@
       "version": 99,
       "date": "2026-12-14",
       "items": [
-        { "kind": "better", "fr": "Cave : la source « whisky.fr » s'appelle désormais « La Maison du Whisky ».", "en": "Cellar: the “whisky.fr” source is now called “La Maison du Whisky”." }
+        { "kind": "better", "fr": "Cave : la source « whisky.fr » s'appelle désormais « La Maison du Whisky ».", "en": "Cellar: the “whisky.fr” source is now called “La Maison du Whisky”." },
+        { "kind": "fix", "fr": "Cave : « Ni coloré, ni filtré à froid » et les tournures voisines d'une fiche importée cochent bien « Non filtré à froid » et « Sans colorant ».", "en": "Cellar: “neither coloured nor chill-filtered” and similar wording on an imported page now ticks “Non chill-filtered” and “No added colouring”." }
       ]
     },
     {

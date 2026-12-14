@@ -27,7 +27,7 @@ from collections import OrderedDict
 from urllib.parse import quote, urlsplit
 
 from . import importer, sources
-from .lmdw import USER_AGENT, _fold, _gin_style, _number, _peat, _place, _rum_category, _type, _whisky_category, search_terms
+from .lmdw import USER_AGENT, _fold, _gin_style, _number, _peat, _place, _rum_category, _type, _whisky_category, search_terms, spirit_flags
 from .vandb import _cut, _volume_ml, clean_name
 
 SOURCE = "wdm"
@@ -309,11 +309,7 @@ def from_html(page: str, url: str) -> dict:
         peat = _peat(f"{family} {infos}")
         if peat:
             details["peat"] = peat
-    folded = _fold(infos)
-    if "non filtre a froid" in folded:
-        details["non_chill_filtered"] = True
-    if "sans colorant" in folded or "couleur naturelle" in folded or "coloration naturelle" in folded:
-        details["natural_color"] = True
+    details.update(spirit_flags(infos))
     if lines:
         details["description"] = _cut("\n".join(lines), DESCRIPTION_MAX)
     notes = _NOTES.search(body)

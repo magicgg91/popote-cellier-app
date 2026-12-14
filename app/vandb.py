@@ -25,7 +25,7 @@ from collections import OrderedDict
 from urllib.parse import parse_qs, quote, urlsplit
 
 from . import importer, sources
-from .lmdw import USER_AGENT, _fold, _gin_style, _number, _place, _rum_category, _type, _whisky_category, search_terms
+from .lmdw import USER_AGENT, _fold, _gin_style, _number, _place, _rum_category, _type, _whisky_category, search_terms, spirit_flags
 
 SOURCE = "vandb"
 HOSTS = ("www.vandb.fr", "vandb.fr")
@@ -413,6 +413,8 @@ def from_html(page: str, url: str) -> dict:
     description = _cut(" ".join(str(product.get("description") or "").split()), DESCRIPTION_MAX)
     if description:
         details["description"] = description
+        if item_type not in ("wine", "beer"):
+            details.update(spirit_flags(description))
     notes = _notes(tokens)
     if item_type not in ("wine", "beer"):
         for key in ("nose", "palate"):

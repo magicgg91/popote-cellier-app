@@ -73,6 +73,26 @@ def _fold(text: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFD", str(text or "").lower()) if not unicodedata.combining(c)).strip()
 
 
+# Mentions d'un descriptif de spiritueux, sur le texte sans accents : « Non filtré à froid »,
+# « Ni coloré, ni filtré à froid », « Sans filtration à froid », « Sans colorant », « Couleur naturelle »…
+_NON_CHILL_FILTERED = re.compile(r"\b(?:non|ni|pas)[\s-]+filtres?e?s?\b|\bsans\s+filtration\b")
+_NATURAL_COLOR = re.compile(
+    r"\b(?:non|ni|pas)[\s-]+colores?e?s?\b|\bsans\s+(?:ajout\s+de\s+)?(?:colorants?|coloration|caramel)\b"
+    r"|\bpas\s+de\s+(?:colorants?|caramel)\b|\b(?:couleur|coloration)\s+naturelle\b"
+)
+
+
+def spirit_flags(text: str) -> dict:
+    """Cases « Non filtré à froid » et « Sans colorant » cochées d'après un descriptif."""
+    folded = _fold(text)
+    flags = {}
+    if _NON_CHILL_FILTERED.search(folded):
+        flags["non_chill_filtered"] = True
+    if _NATURAL_COLOR.search(folded):
+        flags["natural_color"] = True
+    return flags
+
+
 def check_url(url: str) -> str:
     """Adresse d'une fiche produit de whisky.fr (https, page .html), sans paramètres ni ancre."""
     url = str(url or "").strip()
@@ -277,6 +297,8 @@ def from_html(page: str, url: str) -> dict:
     description = _text(product.get("short_description"), DESCRIPTION_MAX) or _text(product.get("descriptionHTML"), DESCRIPTION_MAX)
     if description:
         details["description"] = description
+        if item_type not in ("wine", "beer"):
+            details.update(spirit_flags(description))
     # Notes de dégustation : nez, bouche et finale (« overall » sur le site).
     for key, source in (("nose", "nose"), ("palate", "palate"), ("finish", "overall")):
         note = _text(product.get(source), NOTE_MAX)
