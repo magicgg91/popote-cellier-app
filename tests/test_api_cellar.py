@@ -533,3 +533,47 @@ def test_lookup_routes(logged_client, monkeypatch):
     assert draft["fields"]["photo_id"] and draft["origin"]["photo"]["source"] == "vandb"
     assert draft["alternatives"]["style"][0]["value"] == "Blonde - Triple" and len(draft["sources"]) == 2
     assert draft["item_id"] is None and draft["matches"] == [] and draft["bottle"] == {"volume_ml": 330}
+
+
+def test_lookup_complete_routes(logged_client, monkeypatch):
+    """Compléter depuis… : champs proposés avec le site de chaque valeur (vides « new », saisis
+    « edited »), photo proposée même quand la fiche en a une ; reprise avec la provenance de chaque
+    fiche, lien posé vers la fiche principale ; un champ non proposé est refusé."""
+    from app import sites
+
+    c = logged_client
+    hid = household(c)
+    photo = c.post("/api/photos", content=jpeg(), headers={"content-type": "image/jpeg"}).json()["id"]
+    item = c.post("/api/cellar/items", json={
+        "household_id": hid, "type": "beer", "name": "Valfroid Triple", "producer": "Valfroid", "abv": 8.0,
+        "details": {}, "photo_id": photo, "bottles": [{"volume_ml": 330}],
+    }).json()
+    urls = ["https://untappd.com/b/valfroid-triple/424242", "https://www.vandb.fr/eshop/biere/valfroid-triple-33-cl"]
+    r = lambda source: {"source": source, "method": "read", "confidence": "high", "reader": ""}  # noqa: E731
+    found = {
+        "fields": {"type": "beer", "name": "Valfroid Triple", "producer": "Brasserie de Valfroid", "abv": 8.5, "details": {"style": "Tripel", "serving_temp": "6-8 °C"}},
+        "origin": {"name": r("untappd"), "producer": r("untappd"), "abv": r("untappd"), "style": r("untappd"), "serving_temp": r("vandb")},
+        "bottle": {}, "barcode": None, "photo_url": "https://s3.eu-central-1.amazonaws.com/medusajs.essai/v.png", "photo_site": "vandb",
+        "url": urls[0], "sources": [{"site": "untappd", "url": urls[0]}, {"site": "vandb", "url": urls[1]}], "alternatives": {},
+    }
+    monkeypatch.setattr(sites, "read_many", lambda got: found)
+    monkeypatch.setattr(importer, "fetch", lambda *args, **kwargs: (args[0], "image/jpeg", jpeg()))
+    check = c.post(f"/api/cellar/items/{item['id']}/lookup/check", json={"urls": urls}).json()
+    by = {change["field"]: change for change in check["changes"]}
+    assert (by["style"]["status"], by["style"]["source"]) == ("new", "untappd")
+    assert (by["serving_temp"]["source"], by["producer"]["status"], by["producer"]["current"]) == ("vandb", "edited", "Valfroid")
+    assert by["photo"]["status"] == "edited" and by["photo"]["current"] == photo and "name" in check["same"]
+    assert check["name"] == "Valfroid Triple" and len(check["sources"]) == 2
+    bad = c.post(f"/api/cellar/items/{item['id']}/lookup/apply", json={"urls": urls, "fields": ["vintage"]})
+    assert bad.status_code == 422 and bad.json()["detail"]["code"] == "lookup_fields_invalid"
+    done = c.post(f"/api/cellar/items/{item['id']}/lookup/apply", json={"urls": urls, "fields": ["style", "serving_temp", "photo"], "photo_id": by["photo"]["value"]}).json()
+    assert done["details"]["style"] == "Tripel" and done["details"]["serving_temp"] == "6-8 °C" and done["producer"] == "Valfroid"
+    assert done["provenance"]["style"]["source"] == "untappd" and done["provenance"]["serving_temp"]["source"] == "vandb"
+    assert done["photo_id"] == by["photo"]["value"] and done["provenance"]["photo"]["source"] == "vandb"
+    assert done["details"]["source_url"] == urls[0]
+    # Déjà reliée : rien à reprendre est refusé.
+    assert c.post(f"/api/cellar/items/{item['id']}/lookup/apply", json={"urls": urls, "fields": []}).status_code == 422
+    # Pas encore reliée : sans champ coché, la fiche est seulement reliée.
+    other = c.post("/api/cellar/items", json={"household_id": hid, "type": "beer", "name": "Valfroid Triple", "details": {}, "bottles": [{"volume_ml": 330}]}).json()
+    linked = c.post(f"/api/cellar/items/{other['id']}/lookup/apply", json={"urls": urls, "fields": []}).json()
+    assert linked["details"]["source_url"] == urls[0] and "style" not in linked["details"]

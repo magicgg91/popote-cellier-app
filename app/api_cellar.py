@@ -573,6 +573,75 @@ def lookup_read(body: LookupReadIn, request: Request, user_id: int = Depends(cur
     return draft if draft["item_id"] is not None else {**draft, "sources": found["sources"], "alternatives": found["alternatives"]}
 
 
+# --- Compléter depuis… : une fiche déjà enregistrée, complétée par les fiches d'une même
+# bouteille sur un ou plusieurs sites (fusionnées comme pour un ajout).
+
+
+class LookupUrlsIn(Strict):
+    urls: list[Annotated[str, Field(max_length=1000)]] = Field(min_length=1, max_length=len(sites.SITES))
+
+
+class LookupApplyIn(LookupUrlsIn):
+    fields: list[str] = Field(max_length=40)
+    photo_id: str | None = Field(default=None, max_length=64)
+
+
+def _lookup_source(conn, item_id: int, user_id: int, day: str | None, urls: list[str]) -> tuple[dict, dict]:
+    """Fiche (accès en écriture) et fiches des sites relues puis fusionnées (cache d'un jour)."""
+    _run(lambda: cellar._item_access(conn, item_id, user_id, write=True))
+    item = _item(conn, item_id, user_id, day)
+    try:
+        found = sites.read_many(urls)
+    except sources.SourceError as error:
+        refuse(error.code, error.status)
+    return item, found
+
+
+@router.post("/items/{item_id}/lookup/check")
+def lookup_check(item_id: int, body: LookupUrlsIn, request: Request, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    """Champs des fiches trouvées qui diffèrent de la fiche, avec le site de chaque valeur ;
+    rien n'est modifié. La photo du site est proposée même si la fiche en a une (décochée)."""
+    item, found = _lookup_source(conn, item_id, user_id, day, body.urls)
+    result = sources.changes(item, found)
+    if found["photo_url"]:
+        site = SITES[found.get("photo_site") or sites.of_url(found["url"])]
+        try:
+            photo_id = _site_photo(conn, site, found["photo_url"], request.app.state.settings.data_dir, user_id)
+            result["changes"].append({
+                "field": "photo", "value": photo_id, "current": item["photo_id"], "status": "edited" if item["photo_id"] else "new",
+                "source": site.SOURCE, "current_source": (item["provenance"].get("photo") or {}).get("source", "") if item["photo_id"] else "",
+            })
+        except (importer.ImportFailed, photos.InvalidImage):
+            pass
+    return {**result, "url": found["url"], "name": found["fields"].get("name", ""), "sources": found["sources"]}
+
+
+@router.post("/items/{item_id}/lookup/apply")
+def lookup_apply(item_id: int, body: LookupApplyIn, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    """Reprend les champs cochés, chacun avec la provenance de sa fiche. Une fiche sans lien
+    vers un site est reliée à la fiche principale (« Mettre à jour depuis… » la relira), même
+    sans champ coché."""
+    item, found = _lookup_source(conn, item_id, user_id, day, body.urls)
+    linked = sites.of_url(item["details"].get("source_url") or "")
+    # Sans champ coché, seulement relier une fiche qui n'a pas encore de lien.
+    if not body.fields and linked:
+        refuse("lookup_fields_invalid", 422)
+    fields = [f for f in body.fields if f != "photo"]
+    try:
+        data, origin = sources.updated_values(item, found, fields)
+    except sources.SourceError as error:
+        refuse(error.code, error.status)
+    if not linked:
+        data["details"]["source_url"] = found["url"]
+    if "photo" in body.fields:
+        if not body.photo_id or not found["photo_url"]:
+            refuse("lookup_fields_invalid", 422)
+        data["photo_id"] = body.photo_id
+        origin["photo"] = {"source": SITES[found.get("photo_site") or sites.of_url(found["url"])].SOURCE, "method": "read", "confidence": "high", "reader": ""}
+    _run(lambda: cellar.apply_import(conn, item_id, user_id, data, origin))
+    return _item(conn, item_id, user_id, day)
+
+
 # --- GrapeMinds : clé personnelle, recherche d'un vin, choix du candidat, application à une fiche.
 
 
