@@ -469,3 +469,31 @@ def test_untappd_routes(logged_client, monkeypatch):
     monkeypatch.setattr(untappd, "thumbnail", lambda url: untappd.image_url(url) and jpeg())
     assert c.get("/api/cellar/untappd/thumb", params={"url": "https://assets.untappd.com/site/beer_logos/b.jpeg"}).status_code == 200
     assert c.get("/api/cellar/untappd/thumb", params={"url": "https://cdn.prod2.whisky.fr/media/k.jpg"}).status_code == 404
+
+
+def test_vandb_routes(logged_client, monkeypatch):
+    """V and B : mêmes routes, sous /api/cellar/vandb ; un vin garde le lien vers sa fiche."""
+    from app import vandb
+    from tests.test_vandb import WINE_URL, product_page
+
+    c = logged_client
+    hid = household(c)
+    page = product_page(
+        name="Les Terres d'Essai 2021 - Domaine Imaginaire",
+        cards=[("Couleur - Appellation", "Rouge - Côtes Fictives AOP"), ("% d'alcool", "alc. 13.5 % vol."), ("Contenance", "0.75 L")],
+        techniques=[("Millésime", "2021")],
+    )
+    monkeypatch.setattr(vandb, "read", lambda url: vandb.from_html(page, vandb.check_url(url)))
+    monkeypatch.setattr(importer, "fetch", lambda *args, **kwargs: (args[0], "image/jpeg", jpeg()))
+    bad = c.post("/api/cellar/vandb", json={"household_id": hid, "url": "https://www.vandb.fr/eshop/verres/verre"})
+    assert bad.status_code == 422 and bad.json()["detail"]["code"] == "vandb_url_invalid"
+    draft = c.post("/api/cellar/vandb", json={"household_id": hid, "url": WINE_URL}).json()
+    fields = draft["fields"]
+    assert (fields["type"], fields["vintage"], fields["details"]["color"]) == ("wine", 2021, "red") and fields["photo_id"]
+    item = c.post("/api/cellar/items", json={
+        "household_id": hid, "type": "wine", "name": fields["name"], "producer": fields["producer"], "vintage": fields["vintage"], "abv": fields["abv"],
+        "details": fields["details"], "photo_id": fields["photo_id"], "origin": draft["origin"], "bottles": [{"volume_ml": 750}],
+    }).json()
+    assert item["details"]["source_url"] == WINE_URL and item["provenance"]["appellation"]["source"] == "vandb"
+    check = c.post(f"/api/cellar/items/{item['id']}/vandb/check").json()
+    assert check["changes"] == [] and "appellation" in check["same"]

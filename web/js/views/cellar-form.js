@@ -17,7 +17,7 @@ import { SITES, siteForType, siteSearch } from "./cellar-sites.js";
 const TYPES = ["wine", "beer", "whisky", "rum", "gin", "other_spirit"];
 const COLORS = ["red", "white", "rose", "sparkling", "sweet", "orange"];
 const FLAVORS = ["sweetness", "acidity", "tannins", "alcohol", "body", "finish"];
-const WINE_KEYS = ["appellation", "color", "grapes", "drink_from", "drink_until", "peak", "serving_temp", "decanting", "pairings", "description", "tasting_note", "pairing_note", "window_note", "flavor"];
+const WINE_KEYS = ["appellation", "color", "grapes", "drink_from", "drink_until", "peak", "serving_temp", "decanting", "pairings", "description", "tasting_note", "pairing_note", "window_note", "flavor", "source_url"];
 const SPIRIT_KEYS = [
   "category", "age", "cask", "style", "botanicals", "pairings", "bottler", "peat",
   "non_chill_filtered", "natural_color", "limited_edition", "sugar", "nose", "palate", "finish", "description", "source_url",

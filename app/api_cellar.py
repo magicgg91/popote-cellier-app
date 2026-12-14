@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from . import cellar, grapeminds, importer, lmdw, openfoodfacts, pairing, photos, recipe_cellar, sources, untappd, users, vision
+from . import cellar, grapeminds, importer, lmdw, openfoodfacts, pairing, photos, recipe_cellar, sources, untappd, users, vandb, vision
 from .auth import current_user_id, module_user, refuse
 from .cellar import CellarError
 from .db import get_db
@@ -411,7 +411,7 @@ def barcode(code: str, household: int, request: Request, user_id: int = Depends(
 # --- Sites où chercher et lire la fiche d'une bouteille : whisky.fr (spiritueux) et Untappd
 # (bières). Mêmes routes pour chacun, sous /api/cellar/<site>.
 
-SITES = {"lmdw": lmdw, "untappd": untappd}
+SITES = {"lmdw": lmdw, "untappd": untappd, "vandb": vandb}
 
 
 class LmdwCheckIn(Strict):

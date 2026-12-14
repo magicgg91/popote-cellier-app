@@ -35,13 +35,13 @@ MAX_BOTTLES = 120
 MAX_GUESTS = 20
 TASTING_PLACE_MAX = 120
 CONFIDENCES = ("high", "medium", "low")
-SOURCES = ("label", "openfoodfacts", "grapeminds", "lmdw", "untappd", "assistant")
+SOURCES = ("label", "openfoodfacts", "grapeminds", "lmdw", "untappd", "vandb", "assistant")
 METHODS = ("read", "deduced")
 # Champs d'une fiche (colonnes) et détails propres à chaque type (JSON).
 ITEM_FIELDS = ("subtype", "name", "producer", "country", "region", "vintage", "abv")
 WINE_DETAILS = (
     "appellation", "color", "grapes", "drink_from", "drink_until", "peak", "serving_temp", "decanting", "pairings",
-    "description", "tasting_note", "pairing_note", "window_note", "flavor",
+    "description", "tasting_note", "pairing_note", "window_note", "flavor", "source_url",
 )
 # Bière : style libre (tel que la brasserie ou Untappd le nomme), amertume en IBU ; pas de
 # millésime ni de garde, mais une date limite par bouteille (`best_before`).

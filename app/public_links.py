@@ -29,7 +29,7 @@ KINDS = {"recipe": "recipes", "bottle": "cellar", "meal": "meals"}
 SETTING = "public_links"
 TOKEN_PATTERN = re.compile(r"^[A-Za-z0-9_-]{22,64}$")
 # Sources dont le contenu ne peut pas être republié sur une page publique.
-PRIVATE_SOURCES = ("grapeminds", "lmdw", "untappd")
+PRIVATE_SOURCES = ("grapeminds", "lmdw", "untappd", "vandb")
 # Détails d'une bouteille montrés sur la page publique, dans cet ordre.
 BOTTLE_DETAILS = ("category", "appellation", "color", "grapes", "age", "cask", "style", "botanicals", "peat", "description", "tasting_note", "nose", "palate", "finish")
 MAX_PORTIONS = 100
