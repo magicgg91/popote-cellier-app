@@ -305,6 +305,79 @@ def test_recipe_search_filters_the_list(server, seeded):
     page.close()
 
 
+def label(key, **values):
+    text = LABELS[key]
+    for name, value in values.items():
+        text = text.replace("{" + name + "}", str(value))
+    return text
+
+
+def test_cellar_filters_are_chosen_in_one_sheet(server, seeded, axe_source):
+    """Cave : plus de pastilles qui défilent ; tout se choisit dans « Filtres », le choix est rappelé sous la recherche."""
+    page = seeded["context"].new_page()
+    errors = watch(page)
+    request = lambda path, data: page.request.post(server + path, data=data, headers={"Origin": server}).json()
+    household = request("/api/households", {"name": "Cave des filtres"})["id"]
+    request("/api/cellar/items", {"household_id": household, "type": "wine", "name": "Vin des filtres", "bottles": [{}]})
+    request("/api/cellar/items", {"household_id": household, "type": "beer", "name": "Bière des filtres", "bottles": [{}]})
+    show(page, server, f"/cave?foyer={household}")
+    page.get_by_text("Vin des filtres").wait_for()
+    assert page.locator(".filter-chip").count() == 0
+    page.get_by_role("button", name=LABELS["filters.title"], exact=True).click()
+    dialog = page.get_by_role("dialog")
+    dialog.get_by_role("button", name=f"{LABELS['cellar.type.beer']} · 1", exact=True).click()
+    assert dialog.get_by_role("button", name=f"{LABELS['cellar.type.beer']} · 1", exact=True).get_attribute("aria-pressed") == "true"
+    assert serious_violations(page, axe_source) == []
+    dialog.get_by_role("button", name=label("cellar.filters.show.one", n=1), exact=True).click()
+    remove = page.get_by_role("button", name=label("filters.remove", name=LABELS["cellar.type.beer"]), exact=True)
+    remove.wait_for()
+    assert page.get_by_role("button", name=label("filters.button.active", n=1), exact=True).is_visible()
+    assert page.get_by_text("Vin des filtres").count() == 0
+    remove.click()
+    page.get_by_text("Vin des filtres").wait_for()
+    assert page.get_by_role("button", name=LABELS["filters.title"], exact=True).is_visible()
+    assert not errors
+    page.close()
+
+
+def test_recipe_filters_are_chosen_in_one_sheet(server, seeded):
+    """Recettes : le tri et les filtres dans la feuille « Filtres », une croix pour retirer un filtre."""
+    page = seeded["context"].new_page()
+    errors = watch(page)
+    page.request.post(server + "/api/recipes", data={"title": "Salade des filtres", "tags": ["filtrée"]}, headers={"Origin": server})
+    show(page, server, "/recettes")
+    page.get_by_text("Soupe de potiron").first.wait_for()
+    page.get_by_role("button", name=LABELS["filters.title"], exact=True).click()
+    page.get_by_role("dialog").get_by_role("button", name="filtrée · 1", exact=True).click()
+    page.keyboard.press("Escape")
+    remove = page.get_by_role("button", name=label("filters.remove", name="filtrée"), exact=True)
+    remove.wait_for()
+    page.get_by_text("Soupe de potiron").first.wait_for(state="detached")
+    assert page.get_by_text("Salade des filtres").first.is_visible()
+    remove.click()
+    page.get_by_text("Soupe de potiron").first.wait_for()
+    assert not errors
+    page.close()
+
+
+def test_cellar_cards_view_on_a_computer(server, seeded):
+    """Ordinateur : trois vues (table, cartes, vignettes) ; les cartes reprennent la ligne du téléphone, le choix reste."""
+    page = seeded["context"].new_page()
+    page.set_viewport_size({"width": 1440, "height": 900})
+    errors = watch(page)
+    show(page, server, f"/cave?foyer={seeded['ids']['household']}")
+    cards = page.get_by_role("button", name=LABELS["cellar.view.choice.cards"], exact=True)
+    cards.click()
+    page.locator(".cellar-cards .cellar-row").first.wait_for()
+    assert cards.get_attribute("aria-pressed") == "true"
+    page.reload()
+    page.locator(".cellar-cards .cellar-row").first.wait_for()
+    page.get_by_role("button", name=LABELS["cellar.view.choice.list"], exact=True).click()
+    page.locator(".cellar-table").first.wait_for()
+    assert not errors
+    page.close()
+
+
 def test_admin_deletes_an_account_after_typing_its_username(server, seeded):
     page = seeded["context"].new_page()
     errors = watch(page)

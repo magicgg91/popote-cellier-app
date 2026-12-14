@@ -1263,14 +1263,13 @@ h3.guide__title { font-size: var(--text-item); }
 .household-kicker { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; max-width: 100%; padding: 0; border: 0; background: none; font: inherit; font-size: var(--text-sm); font-weight: 600; color: var(--color-accent-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .household-kicker--button { position: relative; cursor: pointer; }
 .household-kicker--button::before { content: ""; position: absolute; inset: -6px -8px; }
-.cellar-search { display: flex; gap: var(--space-1); align-items: center; }
-.cellar-search .search { flex: 1; min-width: 0; }
-.cellar-filter-btn { position: relative; }
+.cellar-search, .search-row { display: flex; gap: var(--space-1); align-items: center; }
+.cellar-search .search, .search-row .search { flex: 1; min-width: 0; }
+.filter-btn { position: relative; }
 .icon-btn__badge { position: absolute; top: 2px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--color-accent); color: var(--color-on-accent); font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; }
 .icon-btn__badge[hidden] { display: none; }
-.cellar-chips { align-items: center; }
-.cellar-chips .filter-chip { flex: none; white-space: nowrap; }
-.cellar-chips__sep { flex: none; width: 1px; height: 22px; background: var(--color-border); }
+/* Filtres en cours, sous la recherche : en accent, une croix pour chacun. */
+.filter-chip--active { display: inline-flex; align-items: center; gap: 4px; background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); font-weight: 600; }
 /* Ligne : photo, nom sur deux lignes, « ● Rouge · Domaine · Région », état ; nombre et niveau à droite. */
 .cellar-row { gap: 12px; align-items: center; }
 .cellar-thumb { width: 44px; height: 60px; flex: none; border-radius: 8px; object-fit: cover; background: var(--color-photo-bg, #fff); }
@@ -1833,8 +1832,19 @@ a.stepper__btn[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
 
 /* Cave sur ordinateur : filtres au-dessus de la liste, bouton « Ajouter » dans l'en-tête (pas de bouton flottant), table alignée. */
 .cellar-head__add { display: none; }
+/* Choix de la vue : un bouton sur téléphone, trois sur ordinateur (table, cartes, vignettes). */
+.view-choice { display: none; gap: 2px; padding: 3px; border-radius: var(--radius-pill); background: var(--color-neutral-soft); }
+.view-choice button { width: var(--tap-min); height: var(--tap-min); border: 0; border-radius: 50%; background: transparent; color: var(--color-text-2); display: grid; place-items: center; }
+.view-choice button[aria-pressed="true"] { background: var(--color-surface); color: var(--color-accent-ink); box-shadow: var(--shadow-1); }
+.view-choice button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 @media (min-width: 1024px) {
   .cellar-head__add { display: inline-flex; }
+  .cellar-view-toggle { display: none; }
+  .view-choice { display: flex; }
+  /* Cartes : la ligne du téléphone, une carte par fiche, sur plusieurs colonnes. */
+  .cellar-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
+  .cellar-cards > .cellar-row { background: var(--color-surface); border-radius: var(--radius-md); box-shadow: var(--shadow-1); min-height: 76px; }
+  .cellar-cards > .row + .row { border-top: 0; }
   .cellar-fab, .cellar-fab-space { display: none; }
   .cellar-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
   .cellar-table { display: flex; flex-direction: column; background: var(--color-surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-1); overflow-x: auto; position: relative; }

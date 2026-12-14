@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "version": 102,
+      "date": "2026-12-14",
+      "items": [
+        { "kind": "better", "fr": "Cave et recettes : les filtres se choisissent tous dans le bouton Filtres, à côté de la recherche ; ceux en cours s'affichent dessous, une croix pour chacun. Fini les pastilles qui défilent.", "en": "Cellar and recipes: all filters are chosen from the Filters button next to the search; active ones show below it, each with a cross. No more scrolling chips." },
+        { "kind": "new", "fr": "Cave sur ordinateur : une vue en cartes, la ligne du téléphone sur plusieurs colonnes, à côté du tableau et des vignettes.", "en": "Cellar on a computer: a cards view, the phone row over several columns, next to the table and tiles." }
+      ]
+    },
+    {
       "version": 101,
       "date": "2026-12-14",
       "items": [

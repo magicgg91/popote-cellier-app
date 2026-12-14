@@ -19,11 +19,17 @@ En haut, le bouton à côté des emplacements passe de la **liste** aux **vignet
 
 ![La cave en vignettes](images/cave-grille.webp)
 
-Sous « Chercher », qui trouve un vin par son nom, son domaine, sa région ou son appellation, une ligne de puces filtre d'un geste : le type, « Entamées » (les fiches qui ont une bouteille ouverte), « Goûtés ailleurs » et « À acheter » (voir plus bas). Le bouton **Filtres**, à droite de la recherche, ouvre les autres : la période de garde, la couleur, l'emplacement et « Plus en cave » (les fiches dont toutes les bouteilles sont sorties). La liste suit vos choix à mesure ; « Voir n fiches » referme la feuille, « Effacer » enlève tout. Un filtre en cours s'affiche aussi en puce, avec une croix pour l'enlever, et le bouton porte leur nombre.
+« Chercher » trouve un vin par son nom, son domaine, sa région ou son appellation. Le bouton **Filtres**, à droite de la recherche, ouvre tous les filtres : le type, l'état (« Entamées » : les fiches qui ont une bouteille ouverte ; « Goûtés ailleurs » et « À acheter », voir plus bas), la période de garde, la couleur, l'emplacement et « Plus en cave » (les fiches dont toutes les bouteilles sont sorties). La liste suit vos choix à mesure ; « Voir n fiches » referme la feuille, « Effacer » enlève tout. Les filtres en cours s'affichent sous la recherche, chacun avec une croix pour l'enlever, et le bouton porte leur nombre.
 
 ![Les filtres de la cave](images/cave-filtres.webp)
 
-Sur un ordinateur, le bouton « Ajouter une bouteille » est en haut de la page, les filtres sont au-dessus de la liste comme sur le téléphone, et la liste devient une table aux colonnes alignées : nom, pays, région, domaine ou marque, degré, garde (pour les vins) et bouteilles. Les vignettes, plus nombreuses par ligne, gardent le même contenu que sur le téléphone.
+Sur un ordinateur, le bouton « Ajouter une bouteille » est en haut de la page, les filtres sont au-dessus de la liste comme sur le téléphone, et trois boutons en haut choisissent l'affichage, retenu par l'appareil :
+
+- **Tableau** : une table aux colonnes alignées : nom, pays, région, domaine ou marque, degré, garde (pour les vins) et bouteilles ;
+- **Cartes** : la ligne du téléphone, une carte par fiche, sur plusieurs colonnes ;
+- **Vignettes** : plus nombreuses par ligne, avec le même contenu que sur le téléphone.
+
+![La cave en cartes sur un ordinateur](images/cave-cartes.webp)
 
 ![La cave sur un ordinateur](images/cave-ordinateur.webp)
 

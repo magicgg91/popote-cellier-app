@@ -1,14 +1,15 @@
-// Liste des recettes : recherche, filtres rapides, tri.
+// Liste des recettes : recherche, filtres et tri dans la feuille « Filtres ».
 import { listRecipes, searchCellar, searchStock } from "../api.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t, tn } from "../i18n.js";
 import { formatMinutes } from "../quantities.js";
-import { chip, loadMeta, recipePhoto, setSplitWanted, sourceLabel, servingsText, splitWanted, todayIso } from "../recipe-ui.js";
+import { chip, loadMeta, recipePhoto, setSplitWanted, sheet, sourceLabel, servingsText, splitWanted, todayIso } from "../recipe-ui.js";
 import { recipeTabs } from "../recipe-tabs.js";
-import { actionMenu } from "../menu.js";
+import { activeChip, activeRow, filterButton, filterChip, filterSection } from "../filters.js";
 
 // Filtres gardés tant que l'application est ouverte : on les retrouve en revenant d'une fiche.
-const filters = { q: "", quick: "all", sort: "title", tag: "" };
+// show : toutes, avec mon stock ou favorites ; category et tag : vides pour toutes.
+const filters = { q: "", show: "all", category: "", sort: "title", tag: "" };
 const SORTS = ["title", "recent", "rating"];
 
 function card(recipe) {
@@ -73,51 +74,89 @@ export async function recipesView({ search = false, query, pane = false, profile
   const withCellar = search && profile.modules.some((module) => module.id === "cellar" && module.enabled);
   // Arrivée depuis l'accueil : recherche ou filtre passés dans l'adresse.
   if (query.has("q")) filters.q = query.get("q");
-  if (query.get("filtre") === "favorites") filters.quick = "favorites";
-  if (query.get("filtre") === "stock") filters.quick = "stock";
+  if (query.get("filtre") === "favorites") filters.show = "favorites";
+  if (query.get("filtre") === "stock") filters.show = "stock";
   const meta = await loadMeta({ refresh: true });
   const results = h("div", { class: "stack stack--sm recipe-results", "aria-live": "polite" });
   const count = h("span", { class: "muted count" });
   let timer;
   let latest = 0;
 
-  const quickFilters = [
-    { id: "all", label: t("recipes.filter.all") },
-    // « Avec mon stock » : seulement avec le module Stock, et pas dans la recherche globale.
-    stockEnabled && !search && { id: "stock", label: [icon("basket", "icon--sm"), " ", t("recipes.filter.stock")] },
-    { id: "favorites", label: t("recipes.filter.favorites") },
-    ...meta.categories.filter((c) => meta.category_counts[c]).map((c) => ({ id: c, label: t(`category.${c}.plural`) })),
-  ].filter(Boolean);
-  if (!quickFilters.some((f) => f.id === filters.quick)) filters.quick = "all";
-  const chipsRow = h("div", { class: "filter-row", role: "group", "aria-label": t("recipes.filter.label") });
+  // « Avec mon stock » : seulement avec le module Stock, et pas dans la recherche globale.
+  const shows = ["all", stockEnabled && !search && "stock", "favorites"].filter(Boolean);
+  const categories = meta.categories.filter((c) => meta.category_counts[c]);
+  if (!shows.includes(filters.show)) filters.show = "all";
+  if (filters.category && !categories.includes(filters.category)) filters.category = "";
+  if (filters.tag && !meta.tags.some(({ tag }) => tag === filters.tag)) filters.tag = "";
+  const showLabel = (show) => (show === "stock" ? [icon("basket", "icon--sm"), " ", t("recipes.filter.stock")] : t(`recipes.filter.${show}`));
+  const chipsBox = h("div");
+  const filtersBtn = filterButton(() => openFilters());
+  let sheetBody = null;
+  // Nombre de recettes affichées, pour « Voir n recettes » (inconnu avec « Avec mon stock »).
+  let shownCount = null;
 
-  function drawChips() {
-    replaceChildren(
-      chipsRow,
-      quickFilters.map((f) =>
-        h("button", {
-          type: "button",
-          class: "filter-chip",
-          "aria-pressed": String(filters.quick === f.id),
-          "data-focus-key": `quick:${f.id}`,
-          onClick: () => {
-            filters.quick = f.id;
-            drawChips();
-            refresh();
-          },
-        }, f.label),
-      ),
-    );
+  const activeCount = () => [filters.show !== "all", filters.category, filters.tag].filter(Boolean).length;
+
+  function change(next) {
+    Object.assign(filters, next);
+    drawFilters();
+    refresh();
+  }
+
+  // Sous la recherche : les filtres choisis, chacun retiré par sa croix.
+  function activeChips() {
+    const one = (label, text, next, key) => activeChip(label, text, () => {
+      change(next);
+      filtersBtn.focus();
+    }, `active:${key}`);
+    return activeRow([
+      filters.show !== "all" && one(showLabel(filters.show), t(`recipes.filter.${filters.show}`), { show: "all" }, "show"),
+      filters.category && one(t(`category.${filters.category}.plural`), t(`category.${filters.category}.plural`), { category: "" }, "category"),
+      filters.tag && one(filters.tag, filters.tag, { tag: "" }, "tag"),
+    ]);
+  }
+
+  // Feuille « Filtres » : quoi afficher, puis, hors « Avec mon stock », catégorie, tri et étiquette.
+  function sheetContent() {
+    const chip = (label, pressed, onClick, key) => filterChip(label, pressed, onClick, `sheet:${key}`);
+    const lists = filters.show !== "stock";
+    return [
+      filterSection(t("recipes.filters.show"), shows.map((show) => chip(showLabel(show), filters.show === show, () => change({ show }), `show:${show}`))),
+      lists && filterSection(t("recipes.filters.category"), categories.map((c) => chip(`${t(`category.${c}.plural`)} · ${meta.category_counts[c]}`, filters.category === c, () => change({ category: filters.category === c ? "" : c }), `category:${c}`))),
+      lists && filterSection(t("recipes.sort.label"), SORTS.map((sort) => chip(t(`recipes.sort.${sort}`), filters.sort === sort, () => change({ sort }), `sort:${sort}`))),
+      lists && filterSection(t("recipes.tags"), meta.tags.map(({ tag, count: n }) => chip(`${tag} · ${n}`, filters.tag === tag, () => change({ tag: filters.tag === tag ? "" : tag }), `tag:${tag}`))),
+      h("div", { class: "sheet__actions" },
+        activeCount() > 0 && h("button", { type: "button", class: "btn btn--secondary", onClick: () => change({ show: "all", category: "", tag: "" }) }, t("cellar.filters.clear")),
+        h("button", { type: "button", class: "btn btn--primary", onClick: () => sheetBody?.closest("dialog")?.close() },
+          shownCount == null ? t("recipes.filters.done") : tn("recipes.filters.see", shownCount, { n: shownCount }))),
+    ];
+  }
+
+  function openFilters() {
+    sheetBody = h("div", { class: "stack" }, sheetContent());
+    const dialog = sheet(t("filters.title"), sheetBody);
+    dialog.addEventListener("close", () => {
+      sheetBody = null;
+      filtersBtn.focus();
+    });
+  }
+
+  function drawFilters() {
+    const focused = document.activeElement?.dataset?.focusKey;
+    replaceChildren(chipsBox, activeChips());
+    if (sheetBody) replaceChildren(sheetBody, sheetContent());
+    filtersBtn.setCount(activeCount());
+    if (focused) document.querySelector(`[data-focus-key="${CSS.escape(focused)}"]`)?.focus();
   }
 
   async function refresh() {
-    if (filters.quick === "stock") return refreshStock();
+    if (filters.show === "stock") return refreshStock();
     const params = {
       q: filters.q,
       sort: filters.sort,
       tag: filters.tag,
-      favorite: filters.quick === "favorites",
-      category: ["all", "favorites"].includes(filters.quick) ? "" : filters.quick,
+      favorite: filters.show === "favorites",
+      category: filters.category,
     };
     const asked = ++latest;
     let data;
@@ -137,10 +176,10 @@ export async function recipesView({ search = false, query, pane = false, profile
     // Une frappe plus récente a déjà lancé sa propre recherche.
     if (asked !== latest) return;
     count.textContent = data.total ? `· ${data.total}` : "";
-    const filtered = filters.q || filters.tag || filters.quick !== "all";
-    const summary = filters.q
-      ? h("p", { class: "muted small" }, tn("recipes.found", data.items.length, { n: data.items.length, q: filters.q }))
-      : filters.tag && h("p", { class: "muted small" }, t("recipes.tag.active", { tag: filters.tag }));
+    shownCount = data.items.length;
+    drawFilters();
+    const filtered = filters.q || activeCount() > 0;
+    const summary = filters.q && h("p", { class: "muted small" }, tn("recipes.found", data.items.length, { n: data.items.length, q: filters.q }));
     if (!data.total) {
       replaceChildren(
         results,
@@ -178,6 +217,8 @@ export async function recipesView({ search = false, query, pane = false, profile
     }
     if (asked !== latest) return;
     count.textContent = "";
+    shownCount = null;
+    drawFilters();
     replaceChildren(results, nodes);
   }
 
@@ -198,29 +239,8 @@ export async function recipesView({ search = false, query, pane = false, profile
     }, 200);
   });
 
-  // Trier et filtrer : menu déroulant (tri, puis étiquette) ; relu à chaque ouverture.
-  function optionItems() {
-    return [
-      { heading: t("recipes.sort.label") },
-      ...SORTS.map((sort) => ({ text: t(`recipes.sort.${sort}`), checked: filters.sort === sort, onSelect: () => {
-        filters.sort = sort;
-        refresh();
-      } })),
-      meta.tags.length > 0 && { separator: true },
-      meta.tags.length > 0 && { heading: t("recipes.tags") },
-      ...(meta.tags.length ? [{ tag: "", n: null }, ...meta.tags.map(({ tag, count: n }) => ({ tag, n }))] : []).map(({ tag, n }) => ({
-        text: tag ? `${tag} (${n})` : t("recipes.filter.all"),
-        checked: filters.tag === tag,
-        onSelect: () => {
-          filters.tag = tag;
-          refresh();
-        },
-      })),
-    ];
-  }
-
   const tabs = recipeTabs(profile, "recipes");
-  drawChips();
+  drawFilters();
   await refresh();
   if (search) requestAnimationFrame(() => searchInput.focus());
 
@@ -243,12 +263,11 @@ export async function recipesView({ search = false, query, pane = false, profile
         },
       }, icon("columns")),
       h("a", { class: "icon-btn", href: "#/importer", "aria-label": t("import.title") }, icon("import")),
-      actionMenu({ label: t("recipes.options"), items: optionItems, buttonClass: "icon-btn", buttonIcon: "sliders" }),
       h("a", { class: "icon-btn icon-btn--accent recipes-head-add", href: "#/recettes/nouvelle", "aria-label": t("recipes.add") }, icon("plus")),
     ),
     // Onglets « Semaine » et « Repas » (pas dans la recherche globale).
     !search && tabs,
-    h("div", { class: "stack stack--sm list-head" }, h("label", { class: "search" }, icon("search", "icon--sm"), searchInput), chipsRow),
+    h("div", { class: "stack stack--sm list-head" }, h("div", { class: "search-row" }, h("label", { class: "search" }, icon("search", "icon--sm"), searchInput), filtersBtn), chipsBox),
     results,
     !pane && h("a", { class: "fab recipes-fab", href: "#/recettes/nouvelle", "aria-label": t("recipes.add") }, icon("plus")),
   ];

@@ -32,7 +32,7 @@ Ce guide suit la version installée de l'application et se lit aussi sans résea
 
 ## Cave
 
-- [La cave](cave.md) : vins, bières et spiritueux en liste ou en vignettes (en table sur un ordinateur), filtres, ajout par photo de l'étiquette, code-barres ou fiche de La Maison du Whisky, bouteilles entamées et niveau, bouteilles et emplacements (avec la case de chaque bouteille d'un casier), dégustations, vins goûtés ailleurs, vins à acheter, GrapeMinds.
+- [La cave](cave.md) : vins, bières et spiritueux en liste ou en vignettes (en table ou en cartes sur un ordinateur), filtres, ajout par photo de l'étiquette, code-barres ou fiche de La Maison du Whisky, bouteilles entamées et niveau, bouteilles et emplacements (avec la case de chaque bouteille d'un casier), dégustations, vins goûtés ailleurs, vins à acheter, GrapeMinds.
 
 ## Pour l'administrateur
 
