@@ -44,41 +44,56 @@ def _candidates(item: dict, found: dict) -> dict:
     return result
 
 
-def changes(item: dict, found: dict, source: str) -> dict:
+def _origin(found: dict, key: str, source: str | None) -> dict:
+    """Provenance d'une valeur : celle du site donné, ou (fiche fusionnée de plusieurs sites,
+    `source` absent) celle de la fiche d'où vient le champ."""
+    if source is None and (found.get("origin") or {}).get(key):
+        return dict(found["origin"][key])
+    return {"source": source or "", "method": "read", "confidence": "high", "reader": ""}
+
+
+def changes(item: dict, found: dict, source: str | None = None) -> dict:
     """Champs qui diffèrent, chacun avec son état : « new » (champ vide), « changed » (valeur lue
-    sur le site et laissée telle quelle : le site a changé), « edited » (saisie de la personne
-    ou d'une autre source, à ne pas remplacer d'office) ; et la liste des champs identiques."""
+    sur le même site et laissée telle quelle : le site a changé), « edited » (saisie de la
+    personne ou d'une autre source, à ne pas remplacer d'office) ; et la liste des champs
+    identiques. Chaque champ dit aussi le site de la valeur proposée (`source`) et celui de la
+    valeur actuelle (`current_source`, vide pour une saisie). Sans `source` : fiche fusionnée."""
     result, same = [], []
     for key, (value, current) in _candidates(item, found).items():
         if value == current:
             same.append(key)
             continue
+        origin = _origin(found, key, source)["source"]
+        current_source = (item["provenance"].get(key) or {}).get("source") or ""
         if _empty(current):
             status = "new"
-        elif (item["provenance"].get(key) or {}).get("source") == source:
+        elif current_source == origin:
             status = "changed"
         else:
             status = "edited"
-        result.append({"field": key, "value": value, "current": None if _empty(current) else current, "status": status})
+        result.append({
+            "field": key, "value": value, "current": None if _empty(current) else current, "status": status,
+            "source": origin, "current_source": "" if _empty(current) else current_source,
+        })
     return {"changes": result, "same": same}
 
 
-def updated_values(item: dict, found: dict, fields: list[str], source: str) -> tuple[dict, dict]:
+def updated_values(item: dict, found: dict, fields: list[str], source: str | None = None) -> tuple[dict, dict]:
     """Données complètes de la fiche avec les champs choisis repris du site, et leur provenance.
-    Un champ qui n'est pas (ou plus) proposé est refusé."""
+    Un champ qui n'est pas (ou plus) proposé est refusé. Sans `source` : fiche fusionnée, chaque
+    champ garde la provenance de la fiche d'où il vient."""
     candidates = _candidates(item, found)
     proposed = {c["field"] for c in changes(item, found, source)["changes"]}
     if any(f not in proposed for f in fields):
-        raise SourceError(f"{source}_fields_invalid", 422)
+        raise SourceError(f"{source or 'lookup'}_fields_invalid", 422)
     data = {key: item.get(key) for key in COLUMNS}
     data.update(type=item["type"], details=dict(item["details"]), photo_id=item.get("photo_id"))
-    entry = {"source": source, "method": "read", "confidence": "high", "reader": ""}
     for key in fields:
         if key in COLUMNS:
             data[key] = candidates[key][0]
         else:
             data["details"][key] = candidates[key][0]
-    return data, {key: dict(entry) for key in fields}
+    return data, {key: _origin(found, key, source) for key in fields}
 
 
 def thumbnail_jpeg(content: bytes) -> bytes:
