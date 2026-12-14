@@ -589,14 +589,28 @@ function savePages() {
   }
 }
 
-// Clé de l'entrée d'historique courante, posée dans son état à la première visite.
-function entryKey() {
+// Clé de l'entrée d'historique courante, posée dans son état à la première visite, avec
+// la page d'où l'on venait (`from`) : un « < » qui y mène revient en arrière.
+function entryKey(from = null) {
   const known = history.state?.popotePage;
   if (known) return known;
   const key = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-  history.replaceState({ ...(history.state ?? {}), popotePage: key }, "");
+  history.replaceState({ ...(history.state ?? {}), popotePage: key, popoteFrom: from }, "");
   return key;
 }
+
+// « < » d'un en-tête vers la page précédente : retour arrière plutôt qu'une nouvelle entrée,
+// pour retrouver la liste au même endroit (sur iPhone, c'est le geste habituel dans l'appli).
+document.addEventListener("click", (event) => {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const link = event.target.closest?.("a[href^='#/']");
+  if (!link?.querySelector("use[href='#i-chev-l']")) return;
+  const target = link.getAttribute("href").replace(/^#\/?/, "").split("?")[0].replace(/\/$/, "");
+  const from = history.state?.popoteFrom;
+  if (from == null || from !== target) return;
+  event.preventDefault();
+  history.back();
+});
 
 function pageMemory(key) {
   if (!pages.has(key)) pages.set(key, {});
@@ -799,7 +813,7 @@ window.addEventListener("hashchange", () => {
   // Position de la page qu'on quitte, puis celle de la page retrouvée (Retour, Suivant).
   if (pageKey) pageMemory(pageKey).y = window.scrollY;
   const revisited = Boolean(history.state?.popotePage);
-  pageKey = entryKey();
+  pageKey = entryKey(lastPath);
   const saved = revisited ? pageMemory(pageKey).y : null;
   savePages();
   pendingScroll = saved > 0 ? saved : null;

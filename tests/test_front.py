@@ -341,7 +341,7 @@ def test_back_returns_to_the_same_place_in_lists(server, seeded):
     for number in range(25):
         call("POST", "/api/recipes", {"title": f"Plat du retour {number:02d}"})
 
-    def open_and_come_back(route, links):
+    def open_and_come_back(route, links, back_label=None):
         show(page, server, route)
         # Comme Safari sur iPhone : le navigateur ne remet pas lui-même la position au retour.
         page.evaluate("history.scrollRestoration = 'manual'")
@@ -352,14 +352,22 @@ def test_back_returns_to_the_same_place_in_lists(server, seeded):
         visible = next(link for link in page.locator(links).all() if 150 < link.bounding_box()["y"] < 700)
         visible.click()
         page.wait_for_url(re.compile(r".*#/(cave|recettes)/\d+$"))
-        page.go_back()
+        length = page.evaluate("history.length")
+        if back_label:
+            # Le « < » de la fiche (le geste habituel sur iPhone) revient en arrière, sans nouvelle entrée.
+            page.get_by_role("link", name=back_label, exact=True).first.click()
+        else:
+            page.go_back()
         page.locator(links).nth(20).wait_for()
+        assert page.evaluate("history.length") == length
         # La position doit tenir, pas seulement passer par la bonne valeur.
         page.wait_for_timeout(1_000)
         assert page.evaluate("window.scrollY") == before
 
     open_and_come_back(f"/cave?foyer={household}", "a[href^='#/cave/']:not([href*='ajouter'])")
     open_and_come_back("/recettes", "a.recipe-card")
+    open_and_come_back(f"/cave?foyer={household}", "a[href^='#/cave/']:not([href*='ajouter'])", LABELS["common.back"])
+    open_and_come_back("/recettes", "a.recipe-card", LABELS["recipe.back"])
 
     # La recherche de la cave est retrouvée au retour.
     show(page, server, f"/cave?foyer={household}")
