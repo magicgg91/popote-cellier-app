@@ -329,6 +329,8 @@ def test_back_returns_to_the_same_place_in_lists(server, seeded):
 
     # La recherche de la cave est retrouvée au retour.
     show(page, server, f"/cave?foyer={household}")
+    # Simple changement d'ancre depuis les recettes : attendre que la cave ait remplacé leur champ de recherche.
+    page.locator("a[href^='#/cave/']", has_text="Retour 25").wait_for()
     page.get_by_role("searchbox").first.fill("Retour 1")
     page.locator("a[href^='#/cave/']", has_text="Retour 12").click()
     page.wait_for_url(re.compile(r".*#/cave/\d+$"))
