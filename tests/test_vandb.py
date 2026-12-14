@@ -102,6 +102,10 @@ def test_whisky_page():
     details = fields["details"]
     assert (details["category"], details["bottler"], details["age"], details["cask"]) == ("single_malt", "independent", 10, "Chêne Américain")
     assert details["nose"] == "Épices douces" and details["palate"] == "Ronde, finale sèche" and "serving_temp" not in details
+    assert "non_chill_filtered" not in details
+    page = page.replace("Une triple invent", "Non filtré à froid et sans colorant. Une triple invent")
+    details = vandb.from_html(page, WHISKY_URL)["fields"]["details"]
+    assert details["non_chill_filtered"] is True and details["natural_color"] is True
 
 
 def test_wine_page():

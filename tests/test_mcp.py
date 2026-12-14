@@ -571,7 +571,7 @@ def test_spirit_from_whisky_fr(client, home, sources):
     conn = home["conn"]
     token = connect_assistant(client, access="write")["access_token"]
     found = call(client, token, "find_bottle_source", type="whisky", name="10 ans", producer="Kilnaver")["structuredContent"]
-    assert found["source"] == "whisky.fr" and found["candidates"][0]["url"] == LMDW_URL
+    assert found["source"] == "La Maison du Whisky" and found["candidates"][0]["url"] == LMDW_URL
     assert sources["searches"] == [("Kilnaver", "10 ans", "whisky")]
     # Création avec le produit choisi : les champs donnés par l'assistant restent, les vides viennent du site.
     added = call(client, token, "add_cellar_item", type="whisky", name="Kilnaver 10 ans", producer="Kilnaver", abv=40,

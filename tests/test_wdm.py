@@ -109,6 +109,11 @@ def test_arranged_rum_and_unknown_category():
     assert (other["type"], other["subtype"]) == ("other_spirit", "Calvados")
 
 
+def test_flags_from_infos():
+    details = wdm.from_html(product_page(infos=("Vieilli en fûts de bourbon", "Ni coloré, ni filtré à froid")), URL)["fields"]["details"]
+    assert details["non_chill_filtered"] is True and details["natural_color"] is True
+
+
 def test_unreadable():
     for page in ("<html><body>pas une fiche</body></html>", "<html><body><h1>Nom seul</h1></body></html>"):
         with pytest.raises(wdm.WdmError) as error:

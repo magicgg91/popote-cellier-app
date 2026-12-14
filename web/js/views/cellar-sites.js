@@ -1,4 +1,4 @@
-// Sites de fiches : whisky.fr (La Maison du Whisky) et Whiskies du Monde pour les spiritueux,
+// Sites de fiches : La Maison du Whisky (whisky.fr) et Whiskies du Monde pour les spiritueux,
 // Untappd pour les bières, V and B pour tous. « Chercher en ligne » interroge les sites du type à la fois et
 // regroupe une même bouteille vue sur plusieurs ; une bouteille se met à jour depuis sa fiche. Pour
 // la mise à jour, la fiche est relue, seuls les champs qui diffèrent sont proposés, et la
