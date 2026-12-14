@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "version": 90,
+      "date": "2026-12-14",
+      "items": [
+        { "kind": "fix", "fr": "Cave sur ordinateur : le bouton de choix des colonnes ne déborde plus de l'en-tête du tableau.", "en": "Cellar on computer: the column picker button no longer spills over the table header." }
+      ]
+    },
+    {
       "version": 89,
       "date": "2026-12-14",
       "items": [

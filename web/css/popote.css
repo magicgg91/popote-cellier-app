@@ -1835,9 +1835,14 @@ a.stepper__btn[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
   .cellar-table__arrow { width: 14px; height: 14px; flex: none; color: var(--color-accent-ink); }
   .cellar-table__arrow--desc { transform: rotate(180deg); }
   .cellar-table__last { display: flex; align-items: center; justify-content: flex-end; gap: 2px; overflow: visible; }
-  .cellar-table__gear { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; margin: -12px -14px -12px -6px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--color-text-2); cursor: pointer; }
-  .cellar-table__gear .icon { width: 18px; height: 18px; }
-  .cellar-table__gear:hover { background: var(--color-neutral-soft); color: var(--color-text); }
+  /* Zone tactile de 44 px, invisible ; le fond et le focus sont un rond de 32 px dessiné dedans, sans déborder. */
+  .cellar-table__gear { position: relative; display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; margin: -2px -10px -2px 0; padding: 0; border: 0; background: none; color: var(--color-text-2); cursor: pointer; }
+  .cellar-table__gear::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; }
+  .cellar-table__gear .icon { position: relative; width: 18px; height: 18px; }
+  .cellar-table__gear:hover { color: var(--color-text); }
+  .cellar-table__gear:hover::before { background: var(--color-neutral-soft); }
+  .cellar-table__gear:focus-visible { outline: none; }
+  .cellar-table__gear:focus-visible::before { outline: 2px solid var(--color-accent); outline-offset: 0; }
   /* Choix des colonnes : fenêtre centrée et compacte, cases sur deux colonnes. */
   .sheet.col-picker { width: min(540px, calc(100vw - 32px)); margin: auto; border-radius: var(--radius-lg); }
   .col-picker .sheet__head { padding: 14px 12px 0 20px; }
