@@ -52,7 +52,9 @@ After reading a label, the “Find its page online” button runs the search wit
 
 ![A search on all sites: each bottle with the sites that have it](images/chercher-en-ligne.webp)
 
-Nothing is saved before “Add to the cellar”: check the draft. For a wine, fields taken from a label or a database carry a badge (“Label”, “Open Food Facts”, “GrapeMinds”, “To check”) that disappears as soon as you change the field; for a spirit, only “To check” remains. If the cellar already has an entry with the same name, Popote offers to add the bottles to it rather than create a second one.
+Adding takes two steps. **The bottle**: the entry (name, producer, vintage, details), then **Continue**. **In the cellar**: a reminder of the entry, then the number of bottles, where they go, their size and purchase. The pencil on the reminder, or the browser's back button, returns to the entry without losing anything. Nothing is saved before “Add to the cellar”: check the draft. For a wine, fields taken from a label or a database carry a badge (“Label”, “Open Food Facts”, “GrapeMinds”, “To check”) that disappears as soon as you change the field; for a spirit, only “To check” remains. If the cellar already has an entry with the same name, Popote offers to add the bottles to it rather than create a second one.
+
+![The “In the cellar” step: the entry's reminder, then the bottles](images/cave-ajout-etapes.webp)
 
 At the bottom of the draft, choose the number of bottles, their place, size and origin: **Bought** (price, purchase date and place) or **Gift** (no price; the date received and, if you like, who gave it). In a rack, they take the first free slots; move them afterwards if needed.
 
@@ -118,7 +120,7 @@ On the home screen, the “To buy” tile shows the latest marked wines with the
 
 ## Tasted elsewhere
 
-A wine or spirit you had at a restaurant or at friends' can be logged without having it in the cellar. In **Add a bottle**, choose **Tasted elsewhere** at the top, then how to find it, as for a bottle: label photo, barcode, online search or by hand. The form keeps the entry (name, producer, vintage, GrapeMinds…), but the “Bottles” part gives way to the **Tasting**: rating, comment, where, with whom, date. A rating or a comment is enough. Tick **I'd like to buy some** to put it on the “To buy” list. If the cellar already has this wine, Popote offers to log the tasting there.
+A wine or spirit you had at a restaurant or at friends' can be logged without having it in the cellar. In **Add a bottle**, choose **Tasted elsewhere** at the top, then how to find it, as for a bottle: label photo, barcode, online search or by hand. The first step keeps the entry (name, producer, vintage, GrapeMinds…); the second, instead of the bottles, is the **Tasting**: rating, comment, where, with whom, date. A rating or a comment is enough. Tick **I'd like to buy some** to put it on the “To buy” list. If the cellar already has this wine, Popote offers to log the tasting there.
 
 ![Logging a wine tasted elsewhere](images/goute-ailleurs-formulaire.webp)
 
