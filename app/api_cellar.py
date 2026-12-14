@@ -57,23 +57,27 @@ class OriginIn(Strict):
     reader: str = Field(default="", max_length=60)
 
 
+class TastingIn(Strict):
+    tasted_on: str | None = Field(default=None, max_length=10)
+    rating: float | None = None
+    comment: str = Field(default="", max_length=5000)
+    place: str = Field(default="", max_length=cellar.TASTING_PLACE_MAX)
+    guests: list[str] = Field(default_factory=list, max_length=cellar.MAX_GUESTS)
+
+
 class NewItemIn(ItemIn):
     household_id: int
     type: Literal[cellar.TYPES]  # type: ignore[valid-type]
     bottles: list[BottleIn] = Field(default_factory=list, max_length=cellar.MAX_BOTTLES)
     # Provenance des champs lus sur une étiquette ou une base, envoyée à la création seulement.
     origin: dict[str, OriginIn] = Field(default_factory=dict, max_length=40)
+    # « Goûté ailleurs » : fiche sans bouteille, avec sa première dégustation.
+    tasting: TastingIn | None = None
+    rebuy: bool = False
 
 
 class BottlesIn(Strict):
     bottles: list[BottleIn] = Field(min_length=1, max_length=cellar.MAX_BOTTLES)
-
-
-class TastingIn(Strict):
-    tasted_on: str | None = Field(default=None, max_length=10)
-    rating: float | None = None
-    comment: str = Field(default="", max_length=5000)
-    guests: list[str] = Field(default_factory=list, max_length=cellar.MAX_GUESTS)
 
 
 class OutIn(Strict):
@@ -198,7 +202,10 @@ def get_item(item_id: int, day: str | None = DAY, user_id: int = Depends(current
 def create_item(body: NewItemIn, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
     data = {**_item_fields(body), "type": body.type}
     origin = {field: value.model_dump() for field, value in body.origin.items()}
-    item_id = _run(lambda: cellar.create_item(conn, user_id, body.household_id, data, [b.model_dump() for b in body.bottles], origin))
+    tasting = body.tasting.model_dump() if body.tasting else None
+    item_id = _run(lambda: cellar.create_item(
+        conn, user_id, body.household_id, data, [b.model_dump() for b in body.bottles], origin, tasting, body.rebuy, _day(day),
+    ))
     return _item(conn, item_id, user_id, day)
 
 

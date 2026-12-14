@@ -599,11 +599,13 @@ def _cellar(conn: sqlite3.Connection, data: dict, users: dict) -> None:
             bottles = {b["id"] for b in item.get("bottles", [])}
             for tasting in item.get("tastings", []):
                 conn.execute(
-                    "INSERT INTO cellar_tastings (item_id, user_id, bottle_id, tasted_on, rating, comment, guests, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO cellar_tastings (item_id, user_id, bottle_id, tasted_on, rating, comment, guests, place, created_at)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     (
                         iid, users.get(tasting.get("user_id")), tasting.get("bottle_id") if tasting.get("bottle_id") in bottles else None,
                         tasting["tasted_on"], _rating(tasting.get("rating")), tasting.get("comment") or "",
-                        json.dumps(tasting.get("guests") or [], ensure_ascii=False), _when(tasting.get("created_at")),
+                        json.dumps(tasting.get("guests") or [], ensure_ascii=False), str(tasting.get("place") or "")[:120],
+                        _when(tasting.get("created_at")),
                     ),
                 )
         for wine in home.get("wines", []):

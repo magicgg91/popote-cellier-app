@@ -19,7 +19,7 @@ En haut, le bouton à côté des emplacements passe de la **liste** aux **vignet
 
 ![La cave en vignettes](images/cave-grille.webp)
 
-Sous « Chercher », qui trouve un vin par son nom, son domaine, sa région ou son appellation, une ligne de puces filtre d'un geste : le type, « Entamées » (les fiches qui ont une bouteille ouverte) et « À racheter » (voir plus bas). Le bouton **Filtres**, à droite de la recherche, ouvre les autres : la période de garde, la couleur, l'emplacement et « Plus en cave » (les fiches dont toutes les bouteilles sont sorties). La liste suit vos choix à mesure ; « Voir n fiches » referme la feuille, « Effacer » enlève tout. Un filtre en cours s'affiche aussi en puce, avec une croix pour l'enlever, et le bouton porte leur nombre.
+Sous « Chercher », qui trouve un vin par son nom, son domaine, sa région ou son appellation, une ligne de puces filtre d'un geste : le type, « Entamées » (les fiches qui ont une bouteille ouverte), « Goûtés ailleurs » et « À acheter » (voir plus bas). Le bouton **Filtres**, à droite de la recherche, ouvre les autres : la période de garde, la couleur, l'emplacement et « Plus en cave » (les fiches dont toutes les bouteilles sont sorties). La liste suit vos choix à mesure ; « Voir n fiches » referme la feuille, « Effacer » enlève tout. Un filtre en cours s'affiche aussi en puce, avec une croix pour l'enlever, et le bouton porte leur nombre.
 
 ![Les filtres de la cave](images/cave-filtres.webp)
 
@@ -35,7 +35,7 @@ Un clic sur le titre d'une colonne trie la table selon cette colonne ; un second
 
 L'onglet Chercher et la recherche de l'accueil trouvent aussi les bouteilles.
 
-Sur l'accueil, la tuile « À boire » montre les bouteilles à ouvrir en priorité (passées, puis bientôt passées, puis à boire), « À racheter » les vins à racheter, et « Dernières dégustations » ce que le foyer a noté. Elles s'ajoutent dans Réglages › Accueil, avec le raccourci « Ajouter une bouteille ».
+Sur l'accueil, la tuile « À boire » montre les bouteilles à ouvrir en priorité (passées, puis bientôt passées, puis à boire), « À acheter » les vins à acheter, et « Dernières dégustations » ce que le foyer a noté. Elles s'ajoutent dans Réglages › Accueil, avec le raccourci « Ajouter une bouteille ».
 
 ## Ajouter une bouteille
 
@@ -89,7 +89,7 @@ Avec le module Recettes, l'onglet **Recettes** d'un vin montre les plats qui le 
 
 Dans **Rangement**, touchez ⋮ à côté d'une bouteille : la feuille donne d'abord son **niveau** (voir plus bas), puis :
 
-- **Sortir de la cave** : bue, offerte ou cassée. Pour une bouteille bue, vous pouvez noter la dégustation tout de suite (note, commentaire, avec qui, date).
+- **Sortir de la cave** : bue, offerte ou cassée. Pour une bouteille bue, vous pouvez noter la dégustation tout de suite (note, commentaire, où, avec qui, date).
 - **Déplacer** : vers un autre emplacement ; pour un casier, vous choisissez ensuite la case.
 - **Achat ou cadeau** : change la provenance d'une bouteille déjà en cave, achetée ou offerte, avec son prix, sa date et son lieu d'achat, ou qui l'a offerte. « Appliquer aux n bouteilles de ce vin » (coché au départ) fait la même chose pour toutes les bouteilles en cave de cette fiche.
 - **Retirer** : seulement pour une erreur de saisie. Une bouteille bue ou offerte se sort plutôt, pour garder son historique.
@@ -98,21 +98,35 @@ Dans **Rangement**, touchez ⋮ à côté d'une bouteille : la feuille donne d'a
 
 « Sorties » garde les bouteilles parties, avec leur date ; « Remettre en cave » annule une sortie faite par erreur.
 
-Dans l'onglet **Avis**, **Mon avis** est votre note et votre commentaire sur ce vin ; la note du foyer est la moyenne des avis. Les **dégustations** gardent chaque bouteille ouverte : la date, la note, avec qui. Chacun modifie ou supprime les siennes.
+Dans l'onglet **Avis**, **Mon avis** est votre note et votre commentaire sur ce vin ; la note du foyer est la moyenne des avis. Les **dégustations** gardent chaque bouteille ouverte : la date, la note, où (restaurant, chez des amis…), avec qui. Chacun modifie ou supprime les siennes.
 
 Une bouteille prévue pour un repas partagé porte « Prévue pour … » sous sa quantité : touchez-le pour ouvrir le repas. Elle n'est ni réservée ni retirée ; après le repas, la mention propose de la sortir.
 
-## À racheter
+## À acheter
 
-Sur la fiche d'un vin ou d'un spiritueux, le **signet** en haut, à côté du crayon, le met dans la liste à racheter, commune au foyer : il se remplit et la fiche affiche « À racheter ». Touchez-le de nouveau pour l'en sortir. Quand vous sortez la dernière bouteille d'une fiche, la feuille « Sortir » propose aussi la case « À racheter », décochée : cochez-la si vous voulez en racheter.
+Sur la fiche d'un vin ou d'un spiritueux, le **signet** en haut, à côté du crayon, le met dans la liste à acheter, commune au foyer : il se remplit et la fiche affiche « À acheter ». Touchez-le de nouveau pour l'en sortir. Quand vous sortez la dernière bouteille d'une fiche, la feuille « Sortir » propose aussi la case « À acheter », décochée : cochez-la si vous voulez en racheter. Un vin goûté ailleurs y entre par la case « Envie d'en acheter » (voir plus bas).
 
 La marque s'enlève toute seule quand ce vin revient en cave : des bouteilles ajoutées sur sa fiche, ou une sortie annulée par « Remettre en cave ».
 
-Dans la cave, le filtre « À racheter » montre ces vins, en cave ou non, regroupés par lieu d'achat (le dernier noté sur leurs bouteilles), sinon par producteur. « Copier la liste » copie le tout, groupe par groupe, à coller où vous voulez. Cette liste n'est jamais envoyée à Listo : on rachète un vin chez un caviste ou un producteur, pas au supermarché.
+Dans la cave, le filtre « À acheter » montre ces vins, en cave, plus en cave ou goûtés ailleurs, regroupés par lieu d'achat (le dernier noté sur leurs bouteilles), sinon par producteur. « Copier la liste » copie le tout, groupe par groupe, à coller où vous voulez. Cette liste n'est jamais envoyée à Listo : on rachète un vin chez un caviste ou un producteur, pas au supermarché.
 
-![Le filtre « À racheter »](images/a-racheter.webp)
+![Le filtre « À acheter »](images/a-racheter.webp)
 
-Sur l'accueil, la tuile « À racheter » montre les derniers vins marqués avec leur lieu d'achat ou leur producteur ; ajoutez-la dans Réglages › Accueil si votre accueil est déjà personnalisé.
+Sur l'accueil, la tuile « À acheter » montre les derniers vins marqués avec leur lieu d'achat ou leur producteur ; ajoutez-la dans Réglages › Accueil si votre accueil est déjà personnalisé.
+
+## Goûté ailleurs
+
+Un vin ou un spiritueux bu au restaurant ou chez des amis se note sans l'avoir en cave. Dans **Ajouter une bouteille**, choisissez **Goûté ailleurs** en haut, puis la façon de le trouver, comme pour une bouteille : photo de l'étiquette, code-barres, whisky.fr ou à la main. Le formulaire garde la fiche (nom, domaine, millésime, GrapeMinds…), mais la partie « Bouteilles » laisse place à la **Dégustation** : note, commentaire, où, avec qui, date. Une note ou un commentaire suffit. Cochez **Envie d'en acheter** pour le mettre dans la liste « À acheter ». Si la cave a déjà ce vin, Popote propose d'y noter la dégustation.
+
+![Noter un vin goûté ailleurs](images/goute-ailleurs-formulaire.webp)
+
+Dans la cave, ces fiches sont à part : le filtre **Goûtés ailleurs** les montre avec la date et le lieu de la dernière dégustation et leur note ; elles ne comptent pas dans les bouteilles et n'apparaissent pas sous « Tout ».
+
+Leur fiche porte « Goûté ailleurs », la note moyenne des dégustations et un seul onglet, **Dégustations**, pour en ajouter d'autres. Le jour où vous en achetez, **J'en ai acheté** ajoute les bouteilles : la fiche devient une fiche ordinaire, garde ses dégustations et quitte « À acheter ».
+
+![La fiche d'un vin goûté ailleurs](images/goute-ailleurs-fiche.webp)
+
+Avec un accès limité à certains emplacements, « Goûté ailleurs » n'est pas proposé : une fiche sans bouteille n'a pas d'emplacement.
 
 ## Les spiritueux
 

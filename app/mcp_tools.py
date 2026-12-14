@@ -464,6 +464,14 @@ def add_cellar_item(conn, ctx: Context, args: dict) -> dict:
     if kind == "wine":
         data["details"].pop("age", None)
     count = _int(args, "count", required=False, low=0, high=MAX_ADDED)
+    tasted = args.get("tasted")
+    if tasted is not None:
+        # Goûté ailleurs : la fiche n'a pas de bouteille, seulement cette dégustation.
+        if not isinstance(tasted, dict):
+            raise ToolError("« tasted » : un objet est attendu.")
+        if count:
+            raise ToolError("« tasted » : un vin goûté ailleurs n'a pas de bouteille (count 0).")
+        count = 0
     bottles = [] if count == 0 else _bottles(conn, ctx, args, household_id, {})
     level = _level(args)
     opened = args.get("opened") is True or level is not None
@@ -472,7 +480,9 @@ def add_cellar_item(conn, ctx: Context, args: dict) -> dict:
     source = _source_args(args, kind)
     filled = [k for k in NEW_ITEM_FIELDS if data.get(k) not in (None, "")] + list(data["details"])
     origin = {f: {"source": "assistant", "method": "read", "confidence": "medium", "reader": ctx.client_name[:60]} for f in filled}
-    item_id = cellar.create_item(conn, ctx.user_id, household_id, data, bottles, origin)
+    item_id = cellar.create_item(
+        conn, ctx.user_id, household_id, data, bottles, origin, tasted, args.get("want_to_buy") is True, ctx.today,
+    )
     if opened:
         first = conn.execute("SELECT id FROM cellar_bottles WHERE item_id = ? ORDER BY id LIMIT 1", (item_id,)).fetchone()["id"]
         cellar.open_bottle(conn, first, ctx.user_id, ctx.today, level or cellar.OPENED_LEVEL)
@@ -760,7 +770,8 @@ TOOLS: list[Tool] = [
          " Refusé si la cave a déjà la même fiche : utilisez alors bottles_added. place_id vient de list_places ; dans un casier, les premières cases libres."
          " Les champs remplis sont marqués comme venant de l'assistant. Avec le produit choisi dans find_bottle_source (source_url ou grapeminds_id),"
          " les champs restés vides sont complétés depuis la source (photo, région, notes, accords, garde…), avec sa provenance."
-         " opened et level : la première bouteille est entamée. Confirmez avec la personne avant d'écrire.",
+         " opened et level : la première bouteille est entamée. Vin ou spiritueux goûté ailleurs (restaurant, chez des amis) :"
+         " tasted, sans bouteille ; want_to_buy le met dans « À acheter ». Confirmez avec la personne avant d'écrire.",
          ("cellar",), True,
          _schema({
              "type": {"type": "string", "enum": list(cellar.TYPES)},
@@ -782,6 +793,18 @@ TOOLS: list[Tool] = [
              "opened": {"type": "boolean", "description": "La première bouteille est déjà entamée."},
              "level": LEVEL,
              **SOURCE,
+             "tasted": {
+                 "type": "object", "additionalProperties": False,
+                 "description": "Goûté ailleurs, sans bouteille en cave : note ou commentaire au moins.",
+                 "properties": {
+                     "rating": {"type": "number", "minimum": 0.5, "maximum": 5, "multipleOf": 0.5, "description": "Note sur 5."},
+                     "comment": {"type": "string", "maxLength": 5000},
+                     "place": {"type": "string", "maxLength": cellar.TASTING_PLACE_MAX, "description": "Où : restaurant, chez des amis…"},
+                     "guests": {"type": "array", "items": {"type": "string", "maxLength": 60}, "maxItems": cellar.MAX_GUESTS, "description": "Avec qui (prénoms)."},
+                     "tasted_on": {"type": "string", "format": "date", "description": "Date (AAAA-MM-JJ), aujourd'hui par défaut."},
+                 },
+             },
+             "want_to_buy": {"type": "boolean", "description": "Avec tasted : mettre la fiche dans « À acheter »."},
          }, ("type", "name")),
          add_cellar_item, external=True),
     Tool("find_bottle_source", "Chercher un produit pour compléter une fiche",
