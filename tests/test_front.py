@@ -289,3 +289,58 @@ def test_admin_deletes_an_account_after_typing_its_username(server, seeded):
     assert "eden" not in names and "dorian" in names
     assert not errors
     page.close()
+
+
+def test_back_returns_to_the_same_place_in_lists(server, seeded):
+    """Retour arrière depuis une fiche : même position dans la liste, même recherche ; un lien neuf part du haut."""
+    page = seeded["context"].new_page()
+    errors = watch(page)
+
+    def call(method, path, data=None):
+        response = page.request.fetch(server + path, method=method, data=data, headers={"Origin": server})
+        assert response.ok, (path, response.status, response.text())
+        return response.json()
+
+    household = call("POST", "/api/households", {"name": "Cave du retour"})["id"]
+    for number in range(30):
+        call("POST", "/api/cellar/items", {"household_id": household, "type": "wine", "name": f"Retour {number:02d}", "bottles": [{}]})
+    for number in range(25):
+        call("POST", "/api/recipes", {"title": f"Plat du retour {number:02d}"})
+
+    def open_and_come_back(route, links):
+        show(page, server, route)
+        # Comme Safari sur iPhone : le navigateur ne remet pas lui-même la position au retour.
+        page.evaluate("history.scrollRestoration = 'manual'")
+        page.locator(links).nth(20).wait_for()
+        page.evaluate("window.scrollTo(0, 900)")
+        before = page.evaluate("window.scrollY")
+        assert before > 0
+        visible = next(link for link in page.locator(links).all() if 150 < link.bounding_box()["y"] < 700)
+        visible.click()
+        page.wait_for_url(re.compile(r".*#/(cave|recettes)/\d+$"))
+        page.go_back()
+        page.locator(links).nth(20).wait_for()
+        # La position doit tenir, pas seulement passer par la bonne valeur.
+        page.wait_for_timeout(1_000)
+        assert page.evaluate("window.scrollY") == before
+
+    open_and_come_back(f"/cave?foyer={household}", "a[href^='#/cave/']:not([href*='ajouter'])")
+    open_and_come_back("/recettes", "a.recipe-card")
+
+    # La recherche de la cave est retrouvée au retour.
+    show(page, server, f"/cave?foyer={household}")
+    page.get_by_role("searchbox").first.fill("Retour 1")
+    page.locator("a[href^='#/cave/']", has_text="Retour 12").click()
+    page.wait_for_url(re.compile(r".*#/cave/\d+$"))
+    page.go_back()
+    page.locator("a[href^='#/cave/']", has_text="Retour 12").wait_for()
+    assert page.get_by_role("searchbox").first.input_value() == "Retour 1"
+    assert page.locator("a[href^='#/cave/']", has_text="Retour 2").count() == 0
+
+    # Un lien vers une autre page part du haut.
+    page.evaluate("window.scrollTo(0, 400)")
+    page.evaluate("location.hash = '#/recettes'")
+    page.locator("a.recipe-card").first.wait_for()
+    assert page.evaluate("window.scrollY") == 0
+    assert not errors
+    page.close()
