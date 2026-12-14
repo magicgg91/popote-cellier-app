@@ -71,7 +71,7 @@ The server encrypts its secrets (sessions, provider secret, API keys, two-factor
 
 ## Help and About
 
-**Help** opens this guide. **About** gives the version running (a link to its code) and says whether an update is available: the check happens on its own, at most every six hours, and the button next to it runs it again straight away. To update, pull the new image and restart the container. The page also links to the project on GitHub, and gives the licence and the source of scanned product data (Open Food Facts).
+**Help** opens this guide. **About** gives the version running (a link to its code) and says whether an update is available: the check happens on its own, at most every six hours, and the button next to it runs it again straight away. For the administrator, a blue dot on **Settings** (bottom bar, or left menu on a computer) flags a new version; it stays until it is installed. To update, pull the new image and restart the container. The page also links to the project on GitHub, and gives the licence and the source of scanned product data (Open Food Facts).
 
 Once the server is updated, the app picks up the new version by itself: it looks for it when you come back to it and every hour, then reloads at the next change of screen (never in the middle of typing or in cooking mode). If a screen still seems stuck on the old version, **Clear the app cache**, at the bottom of **About**, fetches everything again from the server and reloads the app; your settings and pending changes are kept.
 
@@ -81,8 +81,8 @@ After each update, a banner at the top of **Home** says Popote has been updated:
 
 ![The Home banner after an update](images/quoi-de-neuf-accueil.webp)
 
-Until the changes have been read, a dot shows on the Settings tab and on the **About** row. **Settings › About › Changelog** shows one section per update, headed by its date, most recent first (two updates on the same day stay separate); each change carries a **New**, **Improved** or **Fixed** label. Opening the page clears the dot.
+Until the changes have been read, a dot shows on the **About** row. **Settings › About › Changelog** shows one section per update, headed by its date, most recent first (two updates on the same day stay separate); each change carries a **New**, **Improved** or **Fixed** label. Opening the page clears the dot.
 
 ![Settings › About › Changelog](images/quoi-de-neuf.webp)
 
-The administrator also sees the changes that only concern them (**Admin** label). To find out whether a new version is out, use the **About** page (see above).
+The administrator also sees the changes that only concern them (**Admin** label). To find out whether a new version is out, look for the blue dot on **Settings** and the **About** page (see above).
