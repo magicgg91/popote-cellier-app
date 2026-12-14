@@ -19,7 +19,7 @@ At the top, the button next to places switches from the **list** to **tiles** (o
 
 ![The cellar as tiles](images/cave-grille.webp)
 
-Below “Search”, which finds a wine by name, producer, region or appellation, a row of chips filters in one tap: type, “Opened” (entries with an open bottle) and “To buy again” (see below). The **Filters** button, right of the search, opens the others: drinking window, colour, place and “None left” (entries whose bottles have all been taken out). The list follows your choices as you go; “Show n items” closes the sheet, “Clear” removes everything. An active filter also shows as a chip, with a cross to remove it, and the button shows how many there are.
+Below “Search”, which finds a wine by name, producer, region or appellation, a row of chips filters in one tap: type, “Opened” (entries with an open bottle), “Tasted elsewhere” and “To buy” (see below). The **Filters** button, right of the search, opens the others: drinking window, colour, place and “None left” (entries whose bottles have all been taken out). The list follows your choices as you go; “Show n items” closes the sheet, “Clear” removes everything. An active filter also shows as a chip, with a cross to remove it, and the button shows how many there are.
 
 ![The cellar filters](images/cave-filtres.webp)
 
@@ -35,7 +35,7 @@ Click a column heading to sort the table by that column; click again to reverse 
 
 The Search tab and the home search also find bottles.
 
-On the home screen, the “Drink now” tile shows the bottles to open first (past, then drink soon, then ready), “To buy again” the wines to buy again, and “Latest tastings” what the household has logged. Add them in Settings › Home, along with the “Add a bottle” shortcut.
+On the home screen, the “Drink now” tile shows the bottles to open first (past, then drink soon, then ready), “To buy” the wines to buy, and “Latest tastings” what the household has logged. Add them in Settings › Home, along with the “Add a bottle” shortcut.
 
 ## Adding a bottle
 
@@ -89,7 +89,7 @@ With the Recipes module, the **Recipes** tab of a wine shows the dishes that use
 
 In **Storage**, tap ⋮ next to a bottle: the sheet first shows its **level** (see below), then:
 
-- **Take out**: drunk, given away or broken. For a bottle drunk, you can log the tasting right away (rating, comment, with whom, date).
+- **Take out**: drunk, given away or broken. For a bottle drunk, you can log the tasting right away (rating, comment, where, with whom, date).
 - **Move**: to another place; for a rack, you then choose the slot.
 - **Bought or gift**: changes the origin of a bottle already in the cellar, bought or a gift, with its price, date and place of purchase, or who gave it. “Apply to the n bottles of this wine” (ticked to start with) does the same for all the bottles of this entry in the cellar.
 - **Remove**: only for a mistake. A bottle drunk or given away is better taken out, to keep its history.
@@ -98,21 +98,35 @@ In **Storage**, tap ⋮ next to a bottle: the sheet first shows its **level** (s
 
 “Taken out” keeps the bottles that left, with their date; “Put back” undoes a mistaken take-out.
 
-In the **Review** tab, **My review** is your rating and comment on this wine; the household rating is the average of the reviews. **Tastings** record each bottle opened: the date, the rating, with whom. Everyone edits or deletes their own.
+In the **Review** tab, **My review** is your rating and comment on this wine; the household rating is the average of the reviews. **Tastings** record each bottle opened: the date, the rating, where (restaurant, at friends'…), with whom. Everyone edits or deletes their own.
 
 A bottle planned for a shared meal shows “Planned for …” under its quantity: tap it to open the meal. It isn't reserved or taken out; after the meal, the label offers to take it out.
 
-## To buy again
+## To buy
 
-On a wine or spirit entry, the **bookmark** at the top, next to the pencil, adds it to the buy-again list, shared by the household: it fills in and the entry shows “To buy again”. Tap it again to take it off. When you take out the last bottle of an entry, the “Take out” sheet also offers a “To buy again” box, unticked: tick it if you want to buy more.
+On a wine or spirit entry, the **bookmark** at the top, next to the pencil, adds it to the to-buy list, shared by the household: it fills in and the entry shows “To buy”. Tap it again to take it off. When you take out the last bottle of an entry, the “Take out” sheet also offers a “To buy” box, unticked: tick it if you want to buy more. A wine tasted elsewhere gets there with the “I'd like to buy some” box (see below).
 
 The mark goes away by itself when this wine is back in the cellar: bottles added to its entry, or a take-out undone with “Put back”.
 
-In the cellar, the “To buy again” filter shows these wines, in the cellar or not, grouped by place of purchase (the latest one recorded on their bottles), otherwise by producer. “Copy the list” copies it all, group by group, to paste wherever you like. This list is never sent to Listo: you buy wine again from a wine shop or a producer, not at the supermarket.
+In the cellar, the “To buy” filter shows these wines, in the cellar, none left or tasted elsewhere, grouped by place of purchase (the latest one recorded on their bottles), otherwise by producer. “Copy the list” copies it all, group by group, to paste wherever you like. This list is never sent to Listo: you buy wine again from a wine shop or a producer, not at the supermarket.
 
-![The “To buy again” filter](images/a-racheter.webp)
+![The “To buy” filter](images/a-racheter.webp)
 
-On the home screen, the “To buy again” tile shows the latest marked wines with their place of purchase or producer; add it in Settings › Home if you have already customised your home screen.
+On the home screen, the “To buy” tile shows the latest marked wines with their place of purchase or producer; add it in Settings › Home if you have already customised your home screen.
+
+## Tasted elsewhere
+
+A wine or spirit you had at a restaurant or at friends' can be logged without having it in the cellar. In **Add a bottle**, choose **Tasted elsewhere** at the top, then how to find it, as for a bottle: label photo, barcode, whisky.fr or by hand. The form keeps the entry (name, producer, vintage, GrapeMinds…), but the “Bottles” part gives way to the **Tasting**: rating, comment, where, with whom, date. A rating or a comment is enough. Tick **I'd like to buy some** to put it on the “To buy” list. If the cellar already has this wine, Popote offers to log the tasting there.
+
+![Logging a wine tasted elsewhere](images/goute-ailleurs-formulaire.webp)
+
+In the cellar, these entries are kept apart: the **Tasted elsewhere** filter shows them with the date and place of the latest tasting and their rating; they don't count as bottles and don't show under “All”.
+
+Their entry shows “Tasted elsewhere”, the average rating of the tastings and a single tab, **Tastings**, to add more. The day you buy some, **I bought some** adds the bottles: the entry becomes an ordinary one, keeps its tastings and leaves “To buy”.
+
+![The entry of a wine tasted elsewhere](images/goute-ailleurs-fiche.webp)
+
+With access limited to some places, “Tasted elsewhere” isn't offered: an entry without a bottle has no place.
 
 ## Spirits
 

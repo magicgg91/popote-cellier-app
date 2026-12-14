@@ -1320,7 +1320,7 @@ def _clean_tasting(data: dict, today: date) -> dict:
     if len(comment) > 5000:
         raise CellarError("comment_invalid")
     guests = _list(data.get("guests"), "guests_invalid", limit=MAX_GUESTS)
-    place = _text(data.get("place"), TASTING_PLACE_MAX, "place_invalid")
+    place = _text(data.get("place"), TASTING_PLACE_MAX, "tasting_place_invalid")
     return {"tasted_on": tasted_on, "rating": rating_in(data.get("rating")), "comment": comment, "guests": guests, "place": place}
 
 

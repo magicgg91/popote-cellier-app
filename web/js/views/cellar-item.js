@@ -2,14 +2,14 @@
 import { addCellarBottles, addCellarTasting, applyWine, deleteCellarBottle, deleteCellarItem, deleteCellarTasting, getCellarItem, restoreCellarBottle, reviewCellarItem, setCellarBottleLevel, setCellarRebuy, takeOutCellarBottle, updateCellarBottle, updateCellarTasting } from "../api.js";
 import { levelChoices } from "../cellar-level.js";
 import { attempt, categoryText, fieldOriginPill, itemDot, itemTitle, levelGauge, levelText, number, placeText, sourceLine, styleText, typeText, windowBadge, windowYears } from "../cellar-ui.js";
-import { photoButton, pickerField, segmentedChoice } from "../components.js";
+import { photoButton, segmentedChoice } from "../components.js";
 import { h, icon, replaceChildren, safeHref } from "../dom.js";
 import { t, tn } from "../i18n.js";
 import { wasQueued } from "../offline.js";
 import { confirmAction, formatDay, sheet, starIcons, starRating, todayIso } from "../recipe-ui.js";
 import { actionMenu } from "../menu.js";
 import { shareControls } from "../share.js";
-import { bottleBody, bottleLine, bottlesEditor, freeSlots, purchaseFields } from "./cellar-common.js";
+import { bottleBody, bottleLine, bottlesEditor, freeSlots, purchaseFields, tastingFields } from "./cellar-common.js";
 import { grapeMindsSheet } from "./cellar-grapeminds.js";
 import { lmdwSearch, lmdwUpdateSheet } from "./cellar-lmdw.js";
 
@@ -57,19 +57,13 @@ export async function cellarItemView({ params, query, profile, toast }) {
 
   function outSheet(bottle, { finished = false } = {}) {
     let status = "drunk";
-    let rating = null;
     const box2 = h("div", { class: "stack" });
-    const comment = h("textarea", { class: "field", id: "out-comment", rows: "3", maxlength: "5000" });
-    const guests = h("input", { class: "field", id: "out-guests", autocomplete: "off", maxlength: "600" });
-    const date = h("input", { class: "field", id: "out-date", type: "date", value: todayIso(), max: todayIso() });
+    const fields = tastingFields("out");
     const tasting = h(
       "section",
       { class: "stack stack--sm", "aria-labelledby": "out-tasting" },
       h("h3", { class: "card-title", id: "out-tasting" }, t("cellar.tasting.optional")),
-      h("div", { class: "form-row" }, h("p", { class: "label" }, t("cellar.tasting.rating")), starRating(null, (value) => (rating = value), { label: t("cellar.tasting.rating") })),
-      h("div", { class: "form-row" }, h("label", { class: "label", for: "out-comment" }, t("cellar.tasting.comment")), comment),
-      h("div", { class: "form-row" }, h("label", { class: "label", for: "out-guests" }, t("cellar.tasting.guests")), guests, h("p", { class: "muted small field-hint" }, t("cellar.tasting.guests.hint"))),
-      h("div", { class: "form-row" }, h("label", { class: "label", for: "out-date" }, t("cellar.tasting.date")), pickerField(date)),
+      fields.nodes,
     );
     const save = h("button", { type: "button", class: "btn btn--primary btn--block" }, t(finished ? "cellar.finished.confirm" : "cellar.out.confirm"));
     // Dernière bouteille de la fiche : « À racheter » proposé, décoché (un choix de la personne).
@@ -105,10 +99,8 @@ export async function cellarItemView({ params, query, profile, toast }) {
     const dialog = sheet(t(finished ? "cellar.finished.title" : "cellar.out.title", { name: itemTitle(item) }), box2);
     save.addEventListener("click", async () => {
       save.disabled = true;
-      const text = comment.value.trim();
-      const people = guests.value.split(",").map((g) => g.trim()).filter(Boolean);
       const body = { status, rebuy };
-      if (status === "drunk" && (rating || text || people.length)) body.tasting = { rating, comment: text, guests: people, tasted_on: date.value || null };
+      if (status === "drunk" && !fields.empty()) body.tasting = fields.read();
       const next = await act(() => takeOutCellarBottle(bottle.id, body, todayIso()), t(finished ? "cellar.finished.done" : `cellar.out.done.${status}`));
       save.disabled = false;
       if (next) dialog.close();
@@ -245,18 +237,11 @@ export async function cellarItemView({ params, query, profile, toast }) {
   }
 
   function tastingSheet(tasting = null) {
-    let rating = tasting?.rating ?? null;
-    const comment = h("textarea", { class: "field", id: "t-comment", rows: "4", maxlength: "5000" });
-    comment.value = tasting?.comment ?? "";
-    const guests = h("input", { class: "field", id: "t-guests", autocomplete: "off", maxlength: "600", value: (tasting?.guests ?? []).join(", ") });
-    const date = h("input", { class: "field", id: "t-date", type: "date", value: tasting?.tasted_on ?? todayIso(), max: todayIso() });
+    const fields = tastingFields("t", tasting);
     const save = h("button", { type: "button", class: "btn btn--primary btn--block" }, t("common.save"));
     const dialog = sheet(
       t(tasting ? "cellar.tasting.edit" : "cellar.tasting.add"),
-      h("div", { class: "form-row" }, h("p", { class: "label" }, t("cellar.tasting.rating")), starRating(rating, (value) => (rating = value), { label: t("cellar.tasting.rating") })),
-      h("div", { class: "form-row" }, h("label", { class: "label", for: "t-comment" }, t("cellar.tasting.comment")), comment),
-      h("div", { class: "form-row" }, h("label", { class: "label", for: "t-guests" }, t("cellar.tasting.guests")), guests, h("p", { class: "muted small field-hint" }, t("cellar.tasting.guests.hint"))),
-      h("div", { class: "form-row" }, h("label", { class: "label", for: "t-date" }, t("cellar.tasting.date")), pickerField(date)),
+      fields.nodes,
       save,
       tasting && h("button", { type: "button", class: "btn btn--ghost btn--danger-text btn--block", onClick: async () => {
         const ok = await confirmAction({ title: t("cellar.tasting.delete.title"), confirm: t("cellar.tasting.delete"), danger: true });
@@ -265,7 +250,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
     );
     save.addEventListener("click", async () => {
       save.disabled = true;
-      const body = { rating, comment: comment.value.trim(), guests: guests.value.split(",").map((g) => g.trim()).filter(Boolean), tasted_on: date.value || null };
+      const body = fields.read();
       const next = await act(() => (tasting ? updateCellarTasting(tasting.id, body, todayIso()) : addCellarTasting(item.id, body, todayIso())), t("cellar.tasting.saved"));
       save.disabled = false;
       if (next) dialog.close();
@@ -470,7 +455,8 @@ export async function cellarItemView({ params, query, profile, toast }) {
           h("span", { class: "row__main row__main--col" },
             h("span", { class: "row__title" }, [dayText(tasting.tasted_on), tasting.name, tasting.rating != null && t("rating.value", { value: number(tasting.rating) })].filter(Boolean).join(" · ")),
             tasting.comment && h("span", { class: "small pre-line" }, tasting.comment),
-            tasting.guests.length > 0 && h("span", { class: "muted small" }, t("cellar.tasting.with", { names: tasting.guests.join(", ") }))),
+            (tasting.place || tasting.guests.length > 0) && h("span", { class: "muted small" },
+              [tasting.place, tasting.guests.length > 0 && t("cellar.tasting.with", { names: tasting.guests.join(", ") })].filter(Boolean).join(" · "))),
         ];
         return tasting.mine
           ? h("button", { type: "button", class: "row row--link row--button", "aria-label": t("cellar.tasting.edit.label", { date: dayText(tasting.tasted_on) }), onClick: () => tastingSheet(tasting) }, content, icon("pencil", "muted"))
@@ -564,6 +550,16 @@ export async function cellarItemView({ params, query, profile, toast }) {
   // Haut de la fiche, à côté de la photo : la note (ligne 1), puis « 2 bt » et un petit
   // « − | + » (ligne 2) ; à droite, sur les deux lignes, la jauge de l'entamée.
   function itemMeta(canWrite) {
+    // Goûté ailleurs : la note des dégustations, sans bouteille ni − / +.
+    if (item.elsewhere) {
+      const rating = item.tasted?.rating;
+      return h("div", { class: "item-meta" },
+        rating != null && h("p", { class: "item-rating" },
+          h("span", { class: "item-rating__stars", "aria-hidden": "true" }, starIcons(rating)),
+          h("span", { class: "small strong", "aria-hidden": "true" }, t("cellar.rating.short", { value: number(rating) })),
+          h("span", { class: "visually-hidden" }, t("rating.value", { value: number(rating) }))),
+        h("div", { class: "item-meta__qty" }, h("span", { class: "chip" }, t("cellar.elsewhere.badge"))));
+    }
     const n = presentBottles().length;
     const current = openedBottle() ?? presentBottles()[0];
     const level = current && bottleLevel(current);
@@ -614,12 +610,15 @@ export async function cellarItemView({ params, query, profile, toast }) {
     const hasDescription = DESCRIPTION_KEYS.some((key) => d[key]);
     const hasNotes = ["nose", "palate", "finish", "tasting_note"].some((key) => d[key]) || hasFlavor();
     const section = (id, title, content) => content && h("section", { class: "stack stack--sm", "aria-labelledby": id }, h("h3", { class: "card-title", id }, title), content);
+    // Goûté ailleurs : ni rangement ni avis à part, la note vient des dégustations.
+    const tastingsTab = { id: "tastings", label: t("cellar.tastings"), content: () => tastingsSection() };
     return [
+      item.elsewhere && tastingsTab,
       hasDescription && { id: "description", label: t("cellar.tab.description"), content: () => texts(DESCRIPTION_KEYS) },
       hasNotes && { id: "notes", label: t("cellar.tab.notes"), content: () => [section("item-ref-notes", t("cellar.notes.title"), referenceNotes()), texts(["tasting_note"], { withFlavor: true })] },
-      { id: "bottles", label: t("cellar.tab.bottles"), content: () => bottlesSection(canWrite) },
-      { id: "review", label: t("cellar.tab.review"), content: () => [section("item-review", t("cellar.review.title"), reviewsSection()), section("item-tastings", t("cellar.tastings"), tastingsSection())] },
-      cookTotal > 0 && { id: "cook", label: t("cellar.tab.cook"), content: () => cookBox },
+      !item.elsewhere && { id: "bottles", label: t("cellar.tab.bottles"), content: () => bottlesSection(canWrite) },
+      !item.elsewhere && { id: "review", label: t("cellar.tab.review"), content: () => [section("item-review", t("cellar.review.title"), reviewsSection()), section("item-tastings", t("cellar.tastings"), tastingsSection())] },
+      !item.elsewhere && cookTotal > 0 && { id: "cook", label: t("cellar.tab.cook"), content: () => cookBox },
     ].filter(Boolean);
   }
 
@@ -736,6 +735,8 @@ export async function cellarItemView({ params, query, profile, toast }) {
             h("div", { class: "row-actions row-actions--wrap" }, windowBadge(item.window), windowYears(item) && h("span", { class: "muted small" }, windowYears(item))),
             itemMeta(canWrite),
             item.rebuy_at && h("p", {}, h("span", { class: "chip chip--accent" }, icon("bookmark", "icon--xs"), t("cellar.rebuy.on"))),
+            // « J'en ai acheté » : les bouteilles entrent en cave, la fiche devient une fiche ordinaire.
+            item.elsewhere && canWrite && h("button", { type: "button", class: "btn btn--soft btn--compact", onClick: addBottlesSheet }, icon("plus"), t("cellar.elsewhere.bought")),
             // Repère : prévue pour un repas partagé (aucune réservation, rien n'est retiré seul).
             (item.meals ?? []).map((meal) => h("p", {}, h("a", { class: "chip chip--accent cellar-meal", href: `#/repas/${meal.id}` }, icon("users", "icon--xs"),
               tn(meal.past ? "cellar.meal.past" : "cellar.meal.planned", meal.bottles ?? 1, { n: meal.bottles ?? 1, title: meal.title })))),
@@ -755,6 +756,11 @@ export async function cellarItemView({ params, query, profile, toast }) {
 
   draw();
   if (query.get("ajout") === "1" && item.household.access === "write") setTimeout(addBottlesSheet, 0);
+  // Venue de « Goûté ailleurs » sur une fiche déjà là : noter la dégustation.
+  if (query.get("degustation") === "1") {
+    history.replaceState(null, "", `#/cave/${item.id}`);
+    setTimeout(() => tastingSheet(), 0);
+  }
   // Venue de la jauge d'une liste (« Bouteille terminée ») : la sortie de cette bouteille.
   const finishing = item.bottles.find((b) => b.id === Number(query.get("fin")) && ["cellar", "opened"].includes(b.status));
   if (finishing && item.household.access === "write") {

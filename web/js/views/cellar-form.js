@@ -10,7 +10,7 @@ import { photoButton, segmentedChoice, selectBox } from "../components.js";
 import { t } from "../i18n.js";
 import { todayIso } from "../recipe-ui.js";
 import { cameraAvailable, startScanner, validBarcode } from "../scanner.js";
-import { bottlesEditor } from "./cellar-common.js";
+import { bottlesEditor, tastingFields } from "./cellar-common.js";
 import { grapeMindsSheet } from "./cellar-grapeminds.js";
 import { lmdwSearch } from "./cellar-lmdw.js";
 
@@ -56,7 +56,8 @@ function asText(value) {
 // --- Formulaire d'une fiche
 
 // draft : { type, name, …, details, photo_id } ; origin : provenance des champs lus.
-function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bottle = {}, barcode = null, matches = [], toast, onTypeChange }) {
+// elsewhere : « Goûté ailleurs », la dégustation remplace les bouteilles.
+function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bottle = {}, barcode = null, matches = [], toast, onTypeChange, elsewhere = false }) {
   const isNew = mode === "new";
   const values = { type: draft.type ?? "wine", photo_id: draft.photo_id ?? null };
   const origin = { ...givenOrigin };
@@ -380,7 +381,20 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
   } }, icon("link"), t("cellar.grapeminds.button"));
   identity.append(grapeMindsButton);
 
-  const bottles = isNew ? bottlesEditor(places, { volume: bottle.volume_ml ?? null, limited: household.places_limited }) : null;
+  const bottles = isNew && !elsewhere ? bottlesEditor(places, { volume: bottle.volume_ml ?? null, limited: household.places_limited }) : null;
+  // Goûté ailleurs : la dégustation et « Envie d'en acheter » (mis dans « À acheter »).
+  const tasting = isNew && elsewhere ? tastingFields("f-t") : null;
+  let rebuy = false;
+  const rebuyBox = tasting && h("button", {
+    type: "button", role: "checkbox", class: "pick-box", "aria-checked": "false", "aria-labelledby": "f-rebuy",
+    onClick: () => {
+      rebuy = !rebuy;
+      rebuyBox.setAttribute("aria-checked", String(rebuy));
+      rebuyRow.classList.toggle("pick-row--off", !rebuy);
+    },
+  }, icon("check", "icon--sm"));
+  const rebuyRow = tasting && h("div", { class: "pick-row pick-row--off" }, rebuyBox,
+    h("span", { class: "row__main" }, h("span", { class: "row__title", id: "f-rebuy" }, t("cellar.elsewhere.want"))));
 
   // Corps envoyé au serveur ; { error } si un nombre ne se lit pas.
   function read() {
@@ -431,7 +445,9 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
     { class: "notice notice--warn stack stack--xs", role: "status" },
     h("p", { class: "strong" }, t("cellar.matches.title")),
     h("div", { class: "stack stack--xs" }, matches.map((match) =>
-      h("a", { class: "btn btn--secondary btn--block", href: `#/cave/${match.id}?ajout=1` }, t("cellar.matches.add", { name: itemTitle(match), n: match.count })))),
+      elsewhere
+        ? h("a", { class: "btn btn--secondary btn--block", href: `#/cave/${match.id}?degustation=1` }, t("cellar.matches.taste", { name: itemTitle(match) }))
+        : h("a", { class: "btn btn--secondary btn--block", href: `#/cave/${match.id}?ajout=1` }, t("cellar.matches.add", { name: itemTitle(match), n: match.count })))),
     h("p", { class: "small" }, t("cellar.matches.hint")),
   );
 
@@ -453,6 +469,7 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
         wineDetails,
         spiritDetails,
         bottles && h("section", { class: "card stack cellar-form__bottles", "aria-labelledby": "f-bottles" }, h("h2", { class: "card-title", id: "f-bottles" }, t("cellar.form.bottles")), bottles.node),
+        tasting && h("section", { class: "card stack cellar-form__bottles", "aria-labelledby": "f-tasting" }, h("h2", { class: "card-title", id: "f-tasting" }, t("cellar.elsewhere.tasting")), tasting.nodes, rebuyRow),
         shared)),
   );
 
@@ -466,7 +483,16 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
     };
     if (result.error) return fail(result.error);
     const body = { ...result.body };
-    if (isNew) {
+    if (isNew && tasting) {
+      const first = tasting.read();
+      if (!first.rating && !first.comment) return fail("tasting_empty");
+      body.household_id = household.id;
+      body.type = values.type;
+      body.bottles = [];
+      body.tasting = first;
+      body.rebuy = rebuy;
+      body.origin = keptOrigin();
+    } else if (isNew) {
       const bottleList = await bottles.read();
       if (bottleList.error) return fail(bottleList.error);
       body.household_id = household.id;
@@ -494,14 +520,20 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
   const allowed = TYPES.filter((type) => (!household.types || household.types.includes(type)) && !data.hidden_types.includes(type));
   let scanner = null;
   onLeave(() => scanner?.stop());
+  // « Des bouteilles » ou « Goûté ailleurs » (sans bouteille). Pas pour un accès limité à
+  // certains emplacements : une fiche sans bouteille n'a pas d'emplacement, elle serait invisible.
+  const canElsewhere = !household.places_limited;
+  let elsewhere = canElsewhere && query.get("mode") === "ailleurs";
+  // Fiche déjà dans la cave : y ajouter des bouteilles, ou y noter la dégustation.
+  const known = (id) => `#/cave/${id}?${elsewhere ? "degustation" : "ajout"}=1`;
 
   function showDraft({ fields = {}, origin = {}, bottle = {}, barcode = null, matches = [], note = null, offer = false }) {
     scanner?.stop();
     const type = allowed.includes(fields.type) ? fields.type : allowed[0] ?? "wine";
-    const form = itemForm({ mode: "new", household, places: data.places, draft: { ...fields, type }, origin, bottle, barcode, matches, toast });
+    const form = itemForm({ mode: "new", household, places: data.places, draft: { ...fields, type }, origin, bottle, barcode, matches, toast, elsewhere });
     // Étiquette d'un spiritueux : sa fiche whisky.fr peut être cherchée (photo de l'étiquette gardée).
     const lmdwSlot = offer && type !== "wine" ? lmdwOffer(form, { photo_id: fields.photo_id ?? null, origin: origin.photo ?? null }) : null;
-    const save = h("button", { type: "button", class: "btn btn--primary btn--block btn--lg cellar-save" }, t("cellar.add.confirm"));
+    const save = h("button", { type: "button", class: "btn btn--primary btn--block btn--lg cellar-save" }, t(elsewhere ? "cellar.elsewhere.confirm" : "cellar.add.confirm"));
     save.addEventListener("click", async () => {
       save.disabled = true;
       const body = await form.collect();
@@ -511,7 +543,7 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
       }
       try {
         const item = await createCellarItem(body, todayIso());
-        toast(t("cellar.added"));
+        toast(t(elsewhere ? "cellar.elsewhere.added" : "cellar.added"));
         location.hash = `#/cave/${item.id}`;
       } catch (error) {
         form.showStatus(cellarErrorText(error));
@@ -543,7 +575,7 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
       const result = await lookupCellarBarcode(code, household.id);
       if (result.item_id) {
         toast(t("cellar.barcode.known"));
-        location.hash = `#/cave/${result.item_id}?ajout=1`;
+        location.hash = known(result.item_id);
         return;
       }
       const note = !result.found && h("p", { class: "notice notice--warn", role: "status" }, icon("barcode"), h("span", {}, t(result.unavailable ? "stock.scan.unavailable" : "stock.scan.unknown")));
@@ -592,7 +624,7 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
       const result = await readLmdw(household.id, url);
       if (result.item_id) {
         toast(t("cellar.barcode.known"));
-        location.hash = `#/cave/${result.item_id}?ajout=1`;
+        location.hash = known(result.item_id);
         return;
       }
       const fields = { ...result.fields }, origin = { ...result.origin };
@@ -652,8 +684,20 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
     const way = (iconName, title, hint, onClick, disabled = false) =>
       h("button", { type: "button", class: "choice-card cellar-way", disabled, onClick }, h("span", { class: "module-icon module-icon--on" }, icon(iconName)),
         h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, title), hint && h("span", { class: "muted small" }, hint)));
+    const modeRow = canElsewhere && segmentedChoice(
+      t("cellar.add.mode"),
+      [{ id: "bottles", content: t("cellar.add.mode.bottles") }, { id: "elsewhere", content: t("cellar.add.mode.elsewhere") }],
+      elsewhere ? "elsewhere" : "bottles",
+      (next) => {
+        elsewhere = next === "elsewhere";
+        history.replaceState(null, "", `#/cave/ajouter?foyer=${household.id}${elsewhere ? "&mode=ailleurs" : ""}`);
+        choose();
+        box.querySelector(`[data-value="${next}"]`)?.focus();
+      },
+    );
     replaceChildren(
       box,
+      modeRow,
       problem && h("p", { class: "notice notice--warn", role: "alert" }, problem),
       h("div", { class: "stack stack--sm" },
         way("camera", t("cellar.add.label"), vision.available ? t(vision.remote ? "cellar.add.label.remote" : "cellar.add.label.local", { service: vision.service }) : t("cellar.add.label.off"), () => photoInput.click(), !vision.available),

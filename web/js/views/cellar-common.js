@@ -6,7 +6,7 @@ import { pickerField, segmentedChoice } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { attachMenu, householdItems } from "../menu.js";
 import { t } from "../i18n.js";
-import { formatDay, sheet, todayIso } from "../recipe-ui.js";
+import { formatDay, sheet, starRating, todayIso } from "../recipe-ui.js";
 
 const dayText = (iso) => formatDay(iso, { day: "numeric", month: "short", year: "numeric" });
 
@@ -237,5 +237,32 @@ export function bottleBody(bottle) {
     gift: Boolean(bottle.gift),
     gift_from: bottle.gift_from ?? "",
     barcode: bottle.barcode ?? null,
+  };
+}
+
+// Champs d'une dégustation : note, commentaire, où, avec qui, date. `prefix` rend les id uniques.
+// read() rend le corps envoyé au serveur ; empty() : rien de saisi (ni note, ni texte, ni prénom).
+export function tastingFields(prefix, tasting = null) {
+  let rating = tasting?.rating ?? null;
+  const id = (name) => `${prefix}-${name}`;
+  const comment = h("textarea", { class: "field", id: id("comment"), rows: "3", maxlength: "5000" });
+  comment.value = tasting?.comment ?? "";
+  const place = h("input", { class: "field", id: id("place"), autocomplete: "off", maxlength: "120", placeholder: t("cellar.tasting.place.placeholder"), value: tasting?.place ?? "" });
+  const guests = h("input", { class: "field", id: id("guests"), autocomplete: "off", maxlength: "600", value: (tasting?.guests ?? []).join(", ") });
+  const date = h("input", { class: "field", id: id("date"), type: "date", value: tasting?.tasted_on ?? todayIso(), max: todayIso() });
+  const row = (name, label, field, hint = null) =>
+    h("div", { class: "form-row" }, h("label", { class: "label", for: id(name) }, label), field, hint && h("p", { class: "muted small field-hint" }, hint));
+  const nodes = [
+    h("div", { class: "form-row" }, h("p", { class: "label" }, t("cellar.tasting.rating")), starRating(rating, (value) => (rating = value), { label: t("cellar.tasting.rating") })),
+    row("comment", t("cellar.tasting.comment"), comment),
+    row("place", t("cellar.tasting.place"), place),
+    row("guests", t("cellar.tasting.guests"), guests, t("cellar.tasting.guests.hint")),
+    row("date", t("cellar.tasting.date"), pickerField(date)),
+  ];
+  const people = () => guests.value.split(",").map((g) => g.trim()).filter(Boolean);
+  return {
+    nodes,
+    read: () => ({ rating, comment: comment.value.trim(), place: place.value.trim(), guests: people(), tasted_on: date.value || null }),
+    empty: () => !rating && !comment.value.trim() && !place.value.trim() && !people().length,
   };
 }

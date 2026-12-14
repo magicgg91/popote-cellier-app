@@ -1,6 +1,15 @@
 {
   "entries": [
     {
+      "version": 89,
+      "date": "2026-12-14",
+      "items": [
+        { "kind": "new", "fr": "Cave : notez un vin ou un spiritueux goûté ailleurs, sans l'avoir en cave, et retrouvez-le dans le filtre Goûtés ailleurs.", "en": "Cellar: record a wine or spirit tasted elsewhere, without having it in the cellar, and find it under the Tasted elsewhere filter." },
+        { "kind": "better", "fr": "Dégustations : nouveau champ Où.", "en": "Tastings: new Where field." },
+        { "kind": "better", "fr": "Cave : « À racheter » devient « À acheter ».", "en": "Cellar: “To buy again” becomes “To buy”." }
+      ]
+    },
+    {
       "version": 88,
       "date": "2026-12-13",
       "items": [

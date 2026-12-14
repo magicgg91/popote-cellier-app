@@ -54,6 +54,7 @@ export async function cellarView({ query, profile, toast, rerender, onLeave }) {
     out: false,
     opened: query.get("entamees") === "1",
     rebuy: query.get("filtre") === "racheter",
+    elsewhere: query.get("filtre") === "ailleurs",
     view: savedView(),
   };
   const base = "#/cave";
@@ -65,10 +66,13 @@ export async function cellarView({ query, profile, toast, rerender, onLeave }) {
 
   const windowOf = (item, filter) => (filter === "now" ? ["ready", "ending"].includes(item.window) : item.window === filter);
   function matches(item, { ignore = null } = {}) {
-    // « À racheter » : en cave ou plus en cave, seulement les fiches marquées.
+    // « À acheter » : en cave, plus en cave ou goûtées ailleurs, seulement les fiches marquées.
+    // « Goûtés ailleurs » : les fiches qui n'ont jamais eu de bouteille, à part partout ailleurs.
     if (state.rebuy) {
       if (!item.rebuy_at) return false;
-    } else if (state.out ? item.count > 0 : item.count === 0) return false;
+    } else if (state.elsewhere) {
+      if (!item.elsewhere) return false;
+    } else if (item.elsewhere || (state.out ? item.count > 0 : item.count === 0)) return false;
     if (ignore !== "type" && state.type !== "all" && item.type !== state.type) return false;
     if (ignore !== "color" && state.color && item.color !== state.color) return false;
     if (ignore !== "window" && state.window && !windowOf(item, state.window)) return false;
@@ -90,8 +94,9 @@ export async function cellarView({ query, profile, toast, rerender, onLeave }) {
         .map((filter) => ({ filter, n: items.filter((item) => windowOf(item, filter) && matches(item, { ignore: "window" })).length }))
         .filter((o) => o.n > 0 || state.window === o.filter),
       places: places.length > 1 ? places.filter((place) => place.bottles > 0) : [],
-      out: items.filter((item) => item.count === 0).length,
+      out: items.filter((item) => item.count === 0 && !item.elsewhere).length,
       rebuy: items.filter((item) => item.rebuy_at).length,
+      elsewhere: items.filter((item) => item.elsewhere).length,
       opened: items.filter((item) => matches(item, { ignore: "opened" })).reduce((sum, item) => sum + item.opened, 0),
     };
   }
@@ -101,8 +106,9 @@ export async function cellarView({ query, profile, toast, rerender, onLeave }) {
     color: (color) => ({ color: state.color === color ? null : color }),
     window: (filter) => ({ window: state.window === filter ? null : filter }),
     place: (id) => ({ place: state.place === id ? null : id }),
-    out: () => ({ out: !state.out, rebuy: false }),
-    rebuy: () => ({ rebuy: !state.rebuy, out: false }),
+    out: () => ({ out: !state.out, rebuy: false, elsewhere: false }),
+    rebuy: () => ({ rebuy: !state.rebuy, out: false, elsewhere: false }),
+    elsewhere: () => ({ elsewhere: !state.elsewhere, out: false, rebuy: false, opened: false }),
     opened: () => ({ opened: !state.opened }),
   };
   // Filtres rangés derrière le bouton (téléphone) : garde, couleur, emplacement, bues.
@@ -121,6 +127,7 @@ export async function cellarView({ query, profile, toast, rerender, onLeave }) {
     ];
     const stateChips = [
       (o.opened > 0 || state.opened) && chip(t("cellar.filter.opened", { n: o.opened }), state.opened, () => change(toggle.opened()), "opened"),
+      (o.elsewhere > 0 || state.elsewhere) && chip(t("cellar.filter.elsewhere", { n: o.elsewhere }), state.elsewhere, () => change(toggle.elsewhere()), "elsewhere"),
       (o.rebuy > 0 || state.rebuy) && chip(t("cellar.filter.rebuy", { n: o.rebuy }), state.rebuy, () => change(toggle.rebuy()), "rebuy"),
       state.window && chip(t(`cellar.filter.window.${state.window}`), true, () => change({ window: null }), "active:window"),
       state.color && chip(colorLabel(state.color), true, () => change({ color: null }), "active:color"),

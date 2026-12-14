@@ -3,6 +3,7 @@ import { ApiError, photoUrl } from "./api.js";
 import { h, icon } from "./dom.js";
 import { getLocale, t } from "./i18n.js";
 import { apiErrorText, attempt as attemptWith } from "./errors.js";
+import { formatDay } from "./recipe-ui.js";
 
 // Refus du serveur → texte « cellar.error.<code> » (GrapeMinds et lecture d'étiquette compris).
 export function cellarErrorText(error) {
@@ -156,10 +157,18 @@ const abvText = (item) => (item.abv != null ? `${number(item.abv)}\u00a0%` : nul
 
 // Troisième ligne : la région et la garde d'un vin (« Bourgogne · À boire »), le degré d'un spiritueux (« 46 % »).
 function itemState(item) {
+  if (item.elsewhere) return tastedState(item);
   const first = item.type === "wine" ? item.region || item.appellation || null : abvText(item);
   const window = item.count && item.window ? h("span", { class: `cellar-state--${item.window}` }, t(`cellar.window.${item.window}`)) : null;
   if (!first && !window) return null;
   return h("span", { class: "small cellar-state" }, first, first && window && " · ", window);
+}
+
+// Goûté ailleurs : « Goûté le 12 déc. · Bistrot du port ».
+export function tastedState(item) {
+  if (!item.tasted) return h("span", { class: "small cellar-state" }, t("cellar.elsewhere.badge"));
+  const day = t("cellar.elsewhere.on", { date: formatDay(item.tasted.on) });
+  return h("span", { class: "small cellar-state" }, item.tasted.place ? `${day} · ${item.tasted.place}` : day);
 }
 
 // Ordinateur, affichage en table : une ligne par fiche, colonnes alignées. Chacun choisit les colonnes
@@ -247,6 +256,13 @@ export function itemTable(items, { keys, sort = null, places = new Map(), id = "
 }
 
 function countBadge(item, className) {
+  // Goûté ailleurs : la note des dégustations à la place du nombre de bouteilles.
+  if (item.elsewhere) {
+    const rating = item.tasted?.rating;
+    return rating != null && h("span", { class: className },
+      h("span", { "aria-hidden": "true" }, `★ ${number(rating)}`),
+      h("span", { class: "visually-hidden" }, t("rating.value", { value: number(rating) })));
+  }
   return h("span", { class: item.count ? className : `${className} ${className}--none` },
     h("span", { "aria-hidden": "true" }, item.count ? shortCountText(item) : t("cellar.count.none")),
     item.count > 0 && h("span", { class: "visually-hidden" }, countText(item)));
