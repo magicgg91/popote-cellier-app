@@ -5,8 +5,7 @@ Recipes are shared by the whole family. Favourites, ratings, comments and histor
 ## Finding a recipe
 
 - **Search**: the title, an ingredient or a tag. Search is also on the home page and in the Search tab; with the Stock module, these two also show matching products from the stock, before the recipes.
-- **Quick filters**: all recipes, or just your favourites; a category (starters, mains, desserts…). With the Stock module, "With my stock" shows what you can cook with the household's stock: see [Recipes and stock](recettes-et-stock.md).
-- **Sort and filter**: this button drops down a menu; sort by title, by date added or by your rating; filter by tag.
+- **Filters**: the button right of the search opens a sheet. **Show**: all recipes, or just your favourites; with the Stock module, "With my stock" shows what you can cook with the household's stock: see [Recipes and stock](recettes-et-stock.md). Then a **category** (starters, mains, desserts…), the **sort** (by title, by date added or by your rating) and a **tag**. Active filters show below the search, each with a cross to remove it, and the button shows how many there are.
 
 On a computer, the “Add a recipe” button (+) is at the top of the page. On a large screen, a recipe opens beside the list; the **Recipe beside the list** button at the top, left of import, changes this: off, the list takes the full width, in several columns, and a recipe opens full size. Press it again to go back to the list and the recipe side by side. The device remembers your choice.
 

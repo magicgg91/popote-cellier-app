@@ -56,7 +56,8 @@ const VIEW_KEY = "popote.cellar.view";
 
 export function savedView() {
   try {
-    return localStorage.getItem(VIEW_KEY) === "grid" ? "grid" : "list";
+    const view = localStorage.getItem(VIEW_KEY);
+    return ["grid", "cards"].includes(view) ? view : "list";
   } catch {
     return "list";
   }

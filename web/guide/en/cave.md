@@ -19,11 +19,17 @@ At the top, the button next to places switches from the **list** to **tiles** (o
 
 ![The cellar as tiles](images/cave-grille.webp)
 
-Below “Search”, which finds a wine by name, producer, region or appellation, a row of chips filters in one tap: type, “Opened” (entries with an open bottle), “Tasted elsewhere” and “To buy” (see below). The **Filters** button, right of the search, opens the others: drinking window, colour, place and “None left” (entries whose bottles have all been taken out). The list follows your choices as you go; “Show n items” closes the sheet, “Clear” removes everything. An active filter also shows as a chip, with a cross to remove it, and the button shows how many there are.
+“Search” finds a wine by name, producer, region or appellation. The **Filters** button, right of the search, opens all the filters: type, state (“Opened”: entries with an open bottle; “Tasted elsewhere” and “To buy”, see below), drinking window, colour, place and “None left” (entries whose bottles have all been taken out). The list follows your choices as you go; “Show n items” closes the sheet, “Clear” removes everything. Active filters show below the search, each with a cross to remove it, and the button shows how many there are.
 
 ![The cellar filters](images/cave-filtres.webp)
 
-On a computer, the “Add a bottle” button is at the top of the page, the filters sit above the list as on a phone, and the list becomes a table with aligned columns: name, country, region, estate or brand, ABV, window (for wines) and bottles. Tiles, more per row, show the same content as on a phone.
+On a computer, the “Add a bottle” button is at the top of the page, the filters sit above the list as on a phone, and three buttons at the top choose the view, remembered by the device:
+
+- **Table**: aligned columns: name, country, region, estate or brand, ABV, window (for wines) and bottles;
+- **Cards**: the phone row, one card per entry, over several columns;
+- **Tiles**: more per row, with the same content as on a phone.
+
+![The cellar as cards on a computer](images/cave-cartes.webp)
 
 ![The cellar on a computer](images/cave-ordinateur.webp)
 
