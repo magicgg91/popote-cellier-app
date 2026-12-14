@@ -273,10 +273,12 @@ export const updateCellarPlace = (id, body) => api(`/api/cellar/places/${id}`, {
 export const deleteCellarPlace = (id) => api(`/api/cellar/places/${id}`, { method: "DELETE" });
 export const getCellarSettings = () => api("/api/cellar/settings");
 export const saveCellarSettings = (body) => api("/api/cellar/settings", { method: "PUT", body });
-// Sites de fiches (`site` : "lmdw" pour whisky.fr, "untappd").
+// Sites de fiches (`site` : "lmdw" pour whisky.fr, "untappd", "vandb").
 export const readSite = (site, household, url) => api(`/api/cellar/${site}`, { method: "POST", body: { household_id: household, url } });
-export const searchSite = (site, household, { query = "", producer = "", name = "", type = "" }) =>
-  api(`/api/cellar/${site}/search`, { method: "POST", body: { household_id: household, query, producer, name, type } });
+// Chercher en ligne : sur plusieurs sites à la fois, puis lire les fiches d'une même bouteille.
+export const lookupSites = (household, { query = "", producer = "", name = "", type = "", sites = [] }) =>
+  api("/api/cellar/lookup", { method: "POST", body: { household_id: household, query, producer, name, type, sites } });
+export const readLookup = (household, urls) => api("/api/cellar/lookup/read", { method: "POST", body: { household_id: household, urls } });
 export const siteThumbUrl = (site, url) => withQuery(`/api/cellar/${site}/thumb`, { url });
 // `url` : fiche choisie après une recherche, relue puis reliée à la bouteille.
 export const checkSiteUpdate = (site, id, url = null) => api(`/api/cellar/items/${id}/${site}/check`, { method: "POST", body: url ? { url } : undefined });

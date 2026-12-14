@@ -1786,6 +1786,11 @@ a.stepper__btn[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
 .lmdw-result .row__main { flex: 1; min-width: 0; }
 .card .lmdw-result { gap: 10px; padding-inline: var(--space-1); }
 .lmdw-result .btn { padding-inline: 12px; }
+.lmdw-result .chips { margin-top: 2px; }
+/* Autre valeur lue sur un autre site, sous un champ du brouillon. */
+.field-alt:empty { display: none; }
+.field-alt__row { display: flex; align-items: center; gap: var(--space-1); margin-top: 6px; }
+.field-alt__row > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 
 /* Photo agrandie d'un appui : la miniature est un bouton sans dessin propre. */
 .photo-button { flex: none; padding: 0; border: 0; background: none; border-radius: var(--radius-md); cursor: zoom-in; }

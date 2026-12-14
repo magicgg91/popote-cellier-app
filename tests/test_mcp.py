@@ -636,6 +636,28 @@ def test_wine_from_grapeminds(client, home, sources):
     assert "find_bottle_source" in names and not names & {"enrich_bottle", "bottle_level"}
 
 
+def test_wine_from_vandb_without_grapeminds(client, home, sources, monkeypatch):
+    """Vin sans clé GrapeMinds : les fiches de V and B suffisent, et la fiche se complète depuis l'une d'elles."""
+    from app import vandb
+    from tests.test_vandb import WINE_URL, product_page
+
+    conn = home["conn"]
+    token = connect_assistant(client, access="write")["access_token"]
+    monkeypatch.setattr(vandb, "search", lambda term: [{
+        "name": "Clos des Ardoises", "producer": "Domaine d'Essai", "type": "wine", "family": "Blanc - Côtes Fictives AOP",
+        "country": "France", "abv": 12.5, "ibu": None, "volume_ml": 750, "url": WINE_URL, "image": "",
+    }] if "Ardoises" in term else [])
+    page = product_page(name="Clos des Ardoises", cards=[("Couleur - Appellation", "Blanc - Côtes Fictives AOP"), ("Provenance", "France")], techniques=[])
+    monkeypatch.setattr(vandb, "read", lambda url: vandb.from_html(page, vandb.check_url(url)))
+    found = call(client, token, "find_bottle_source", type="wine", name="Clos des Ardoises")["structuredContent"]
+    assert found["source"] == "V and B" and found["candidates"][0]["url"] == WINE_URL and found["candidates"][0]["site"] == "V and B"
+    assert call(client, token, "enrich_bottle", item_id=home["wine"], source_url="https://untappd.com/b/x/1")["isError"]
+    done = call(client, token, "enrich_bottle", item_id=home["wine"], source_url=WINE_URL)["structuredContent"]
+    assert done["source"] == "V and B" and "pairings" in done["fields"] and "color" not in done["fields"]
+    wine = cellar.item(conn, home["wine"], home["me"], __import__("datetime").date.today())
+    assert wine["details"]["source_url"] == WINE_URL and wine["provenance"]["pairings"]["source"] == "vandb"
+
+
 def test_household_access_applies(client, home):
     """Un compte sans accès à la cave du foyer ne la voit pas par l'assistant non plus."""
     conn = home["conn"]

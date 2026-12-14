@@ -193,9 +193,9 @@ def test_cellar_quantity_button_adds_a_bottle(server, seeded):
     page = seeded["context"].new_page()
     errors = watch(page)
     show(page, server, f"/cave/{seeded['ids']['item']}")
-    page.get_by_role("button", name=LABELS["cellar.qty.add"], exact=True).click()
-    page.wait_for_load_state("networkidle")
-    page.wait_for_timeout(300)
+    # On attend la réponse de l'ajout lui-même : « réseau calme » pouvait arriver avant l'envoi.
+    with page.expect_response(lambda r: r.request.method == "POST" and "/bottles" in r.url and f"/items/{seeded['ids']['item']}/" in r.url):
+        page.get_by_role("button", name=LABELS["cellar.qty.add"], exact=True).click()
     response = page.request.get(f"{server}/api/cellar/items/{seeded['ids']['item']}")
     present = [b for b in response.json()["bottles"] if b["status"] in ("cellar", "opened")]
     assert len(present) == 2

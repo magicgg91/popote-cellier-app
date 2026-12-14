@@ -1,8 +1,9 @@
 // Sites de fiches : whisky.fr (La Maison du Whisky) pour les spiritueux, Untappd pour les
-// bières. Chercher une fiche par son nom, et mettre à jour une bouteille depuis sa fiche. Pour
+// bières, V and B pour tous. « Chercher en ligne » interroge les sites du type à la fois et
+// regroupe une même bouteille vue sur plusieurs ; une bouteille se met à jour depuis sa fiche. Pour
 // la mise à jour, la fiche est relue, seuls les champs qui diffèrent sont proposés, et la
 // personne coche ce qu'elle reprend. Une valeur saisie à la main n'est jamais remplacée d'office.
-import { applySiteUpdate, checkSiteUpdate, searchSite, siteThumbUrl } from "../api.js";
+import { applySiteUpdate, checkSiteUpdate, lookupSites, siteThumbUrl } from "../api.js";
 import { categoryText, cellarErrorText, number, styleText, volumeText } from "../cellar-ui.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
@@ -10,36 +11,37 @@ import { sheet } from "../recipe-ui.js";
 
 const LONG = ["description", "nose", "palate", "finish"];
 
-// Textes propres à chaque site ; les autres sont communs (cellar.lmdw.*).
+// Textes propres à chaque site ; les autres sont communs (cellar.lmdw.*, cellar.lookup.*).
 export const SITES = {
-  lmdw: {
-    id: "lmdw", icon: "bottle", url: /^https:\/\/(www\.)?whisky\.fr\/\S+\.html/,
-    text: {
-      add: "cellar.add.lmdw", addHint: "cellar.add.lmdw.hint", read: "cellar.lmdw.read", running: "cellar.lmdw.search.running",
-      title: "cellar.lmdw.search.title", button: "cellar.lmdw.search.button", offer: "cellar.lmdw.offer.title",
-      open: "cellar.lmdw.open", updateMenu: "cellar.lmdw.update.menu", updateTitle: "cellar.lmdw.update.title",
-    },
-  },
   untappd: {
     id: "untappd", icon: "bottle", url: /^https:\/\/(www\.)?untappd\.com\/b\/\S+/,
-    text: {
-      add: "cellar.add.untappd", addHint: "cellar.add.untappd.hint", read: "cellar.untappd.read", running: "cellar.untappd.search.running",
-      title: "cellar.untappd.search.title", button: "cellar.untappd.search.button", offer: "cellar.untappd.offer.title",
-      open: "cellar.untappd.open", updateMenu: "cellar.untappd.update.menu", updateTitle: "cellar.untappd.update.title",
-    },
+    text: { open: "cellar.untappd.open", updateMenu: "cellar.untappd.update.menu", updateTitle: "cellar.untappd.update.title" },
+  },
+  lmdw: {
+    id: "lmdw", icon: "bottle", url: /^https:\/\/(www\.)?whisky\.fr\/\S+\.html/,
+    text: { open: "cellar.lmdw.open", updateMenu: "cellar.lmdw.update.menu", updateTitle: "cellar.lmdw.update.title" },
+  },
+  vandb: {
+    id: "vandb", icon: "bottle", url: /^https:\/\/(www\.)?vandb\.fr\/eshop\/\S+/,
+    text: { open: "cellar.vandb.open", updateMenu: "cellar.vandb.update.menu", updateTitle: "cellar.vandb.update.title" },
   },
 };
 
-// Site où chercher la fiche d'un type de bouteille (aucun pour un vin).
-export const siteForType = (type) => (type === "wine" ? null : type === "beer" ? SITES.untappd : SITES.lmdw);
+// Sites d'un type de bouteille, le site spécialisé d'abord ; tous pour un type inconnu.
+export function sitesForType(type) {
+  if (!type) return Object.values(SITES);
+  if (type === "wine") return [SITES.vandb];
+  return [type === "beer" ? SITES.untappd : SITES.lmdw, SITES.vandb];
+}
 // Site d'une adresse de fiche déjà reliée.
 export const siteOfUrl = (url) => Object.values(SITES).find((site) => site.url.test(url ?? "")) ?? null;
+export const siteName = (id) => t(`cellar.origin.${id}`);
 
 // Miniature servie par Popote ; une icône si le site n'en a pas ou si elle ne se charge pas.
-function thumb(site, result) {
-  const empty = () => h("span", { class: "lmdw-thumb lmdw-thumb--empty" }, icon(site.icon));
-  if (!result.image) return empty();
-  const img = h("img", { class: "lmdw-thumb", src: siteThumbUrl(site.id, result.image), alt: "", loading: "lazy" });
+function thumb(siteId, image) {
+  const empty = () => h("span", { class: "lmdw-thumb lmdw-thumb--empty" }, icon("bottle"));
+  if (!image) return empty();
+  const img = h("img", { class: "lmdw-thumb", src: siteThumbUrl(siteId, image), alt: "", loading: "lazy" });
   img.addEventListener("error", () => img.replaceWith(empty()));
   return img;
 }
@@ -51,27 +53,46 @@ function resultMeta(result) {
   ].filter(Boolean).join(" · ");
 }
 
-// Champ « nom ou adresse » et résultats de la recherche sur `site`. `onPick(url)` reçoit
-// l'adresse de la fiche choisie (ou collée). `action` : libellé d'un bouton par résultat (sinon
-// la ligne entière se touche). `auto` : la recherche est lancée tout de suite avec le texte de départ.
-export function siteSearch({ site, household, query = "", producer = "", name = "", type = "", action = null, auto = false, onPick }) {
+// Chercher en ligne : champ « nom ou adresse », choix des sites (« Tous les sites » d'office),
+// résultats regroupés par bouteille avec les sites qui l'ont. `onPick(sources)` reçoit les fiches
+// ({ site, url }) de la bouteille choisie, ou celle dont l'adresse a été collée. `sites` : ceux
+// proposés (ceux du type par défaut). `action` : libellé d'un bouton par résultat (sinon la ligne
+// entière se touche). `auto` : la recherche part tout de suite de la marque et du nom.
+export function lookupSearch({ household, query = "", producer = "", name = "", type = "", sites = sitesForType(type), action = null, auto = false, onPick }) {
   const input = h("input", {
     class: "field", id: "lmdw-query", type: "search", autocomplete: "off", maxlength: "1000", enterkeyhint: "search",
     value: query || [producer, name].filter(Boolean).join(" "),
   });
   const status = h("div", { class: "stack stack--sm", "aria-live": "polite" });
   const go = h("button", { type: "submit", class: "btn btn--secondary btn--block" }, icon("search"), t("cellar.lmdw.search.action"));
+  // Un seul site, ou tous : pas de choix à faire quand le type n'en a qu'un.
+  let chosen = "all";
+  const chips = sites.length > 1 && h("div", { class: "filter-row filter-row--wrap", role: "radiogroup", "aria-label": t("cellar.lookup.sites") });
+  const drawChips = () => chips && replaceChildren(chips, [{ id: "all", text: t("cellar.lookup.all") }, ...sites.map((site) => ({ id: site.id, text: siteName(site.id) }))].map((choice) =>
+    h("button", {
+      type: "button", role: "radio", class: "filter-chip filter-chip--tap", "aria-checked": String(chosen === choice.id), "data-site": choice.id,
+      onClick: () => {
+        chosen = choice.id;
+        drawChips();
+        chips.querySelector(`[data-site="${choice.id}"]`)?.focus();
+        if (input.value.trim().length >= 2) run();
+      },
+    }, choice.text)));
+  drawChips();
   const form = h("form", { class: "stack stack--sm", novalidate: true, role: "search" },
-    h("label", { class: "label", for: "lmdw-query" }, t("cellar.lmdw.search.label")), input, go);
+    h("label", { class: "label", for: "lmdw-query" }, t("cellar.lmdw.search.label")), input, chips, go);
 
   function rows(results) {
     return h("div", { class: "group" }, results.map((result) => {
-      const main = [thumb(site, result), h("span", { class: "row__main row__main--col" },
-        h("span", { class: "row__title" }, result.name), h("span", { class: "muted small" }, resultMeta(result)))];
+      const names = result.sources.map((source) => siteName(source.site));
+      const main = [thumb(result.image_site, result.image), h("span", { class: "row__main row__main--col" },
+        h("span", { class: "row__title" }, result.name), h("span", { class: "muted small" }, resultMeta(result)),
+        h("span", { class: "chips", "aria-label": t("cellar.lookup.on", { sites: names.join(", ") }) }, names.map((text) => h("span", { class: "pill pill--base", "aria-hidden": "true" }, text))))];
+      const pick = () => onPick(result.sources);
       return action
         ? h("div", { class: "row lmdw-result" }, ...main,
-          h("button", { type: "button", class: "btn btn--soft btn--fit", "aria-label": t("cellar.lmdw.search.take", { name: result.name }), onClick: () => onPick(result.url) }, action))
-        : h("button", { type: "button", class: "row lmdw-result lmdw-result--button", onClick: () => onPick(result.url) }, ...main, icon("chev-r", "muted"));
+          h("button", { type: "button", class: "btn btn--soft btn--fit", "aria-label": t("cellar.lmdw.search.take", { name: result.name }), onClick: pick }, action))
+        : h("button", { type: "button", class: "row lmdw-result lmdw-result--button", onClick: pick }, ...main, icon("chev-r", "muted"));
     }));
   }
 
@@ -79,8 +100,9 @@ export function siteSearch({ site, household, query = "", producer = "", name = 
   let first = auto && !query;
   async function run() {
     const text = input.value.trim();
-    if (site.url.test(text)) {
-      onPick(text);
+    const pasted = siteOfUrl(text);
+    if (pasted) {
+      onPick([{ site: pasted.id, url: text }]);
       return;
     }
     if (text.length < 2) {
@@ -88,17 +110,20 @@ export function siteSearch({ site, household, query = "", producer = "", name = 
       return;
     }
     go.disabled = true;
-    replaceChildren(status, h("p", { class: "loading muted", role: "status" }, t(site.text.running)));
+    replaceChildren(status, h("p", { class: "loading muted", role: "status" }, t("cellar.lookup.running")));
+    const names = chosen === "all" ? sites.map((site) => site.id) : [chosen];
     try {
-      const found = await searchSite(site.id, household, first ? { producer, name, type } : { query: text, type });
+      const found = await lookupSites(household, first ? { producer, name, type, sites: names } : { query: text, type, sites: names });
       first = false;
+      const down = Object.keys(found.errors ?? {});
+      const downText = down.length > 0 && h("p", { class: "small warn-text" }, t("cellar.lookup.down", { sites: down.map(siteName).join(", ") }));
       if (!found.results.length) {
-        replaceChildren(status, h("p", { class: "notice", role: "status" }, t("cellar.lmdw.search.none", { query: found.query || text })));
+        replaceChildren(status, h("p", { class: "notice", role: "status" }, t("cellar.lmdw.search.none", { query: found.query || text })), downText);
         return;
       }
       replaceChildren(status,
-        h("p", { class: "muted small", role: "status" }, t(found.results.length === 1 ? "cellar.lmdw.search.found.one" : "cellar.lmdw.search.found.other", { n: found.results.length, query: found.query })),
-        rows(found.results));
+        h("p", { class: "muted small", role: "status" }, t(found.results.length === 1 ? "cellar.lookup.found.one" : "cellar.lookup.found.other", { n: found.results.length, query: found.query })),
+        downText, rows(found.results));
     } catch (error) {
       replaceChildren(status, h("p", { class: "notice notice--warn", role: "alert" }, cellarErrorText(error)));
     } finally {
@@ -121,9 +146,10 @@ function label(item, field) {
   return t(`cellar.field.${field}`);
 }
 
-function valueText(item, field, value) {
+export function valueText(item, field, value) {
   if (value == null || value === "") return "";
   switch (field) {
+    case "color": return t(`cellar.color.${value}`);
     case "abv": return `${number(value)} %`;
     case "age": return t("cellar.age.value", { n: value });
     case "category": return categoryText({ type: item.type, details: { category: value } });

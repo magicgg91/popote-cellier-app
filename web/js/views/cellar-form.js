@@ -2,7 +2,7 @@
 // partagé avec la modification. Rien n'est enregistré avant « Ajouter à la cave » :
 // la personne relit le brouillon, chaque champ lu garde sa pastille de provenance tant qu'elle n'y touche pas.
 import {
-  ApiError, createCellarItem, getCellar, getCellarItem, getCellarSettings, lookupCellarBarcode, readCellarLabel, readSite, updateCellarItem, uploadPhoto,
+  ApiError, createCellarItem, getCellar, getCellarItem, getCellarSettings, lookupCellarBarcode, readCellarLabel, readLookup, updateCellarItem, uploadPhoto,
 } from "../api.js";
 import { GIN_STYLES, attempt, cellarErrorText, fieldOriginPill, itemTitle, number, parseNumber } from "../cellar-ui.js";
 import { h, icon, replaceChildren } from "../dom.js";
@@ -12,12 +12,12 @@ import { todayIso } from "../recipe-ui.js";
 import { cameraAvailable, startScanner, validBarcode } from "../scanner.js";
 import { bottlesEditor, tastingFields } from "./cellar-common.js";
 import { grapeMindsSheet } from "./cellar-grapeminds.js";
-import { SITES, siteForType, siteSearch } from "./cellar-sites.js";
+import { lookupSearch, siteName, sitesForType, valueText } from "./cellar-sites.js";
 
 const TYPES = ["wine", "beer", "whisky", "rum", "gin", "other_spirit"];
 const COLORS = ["red", "white", "rose", "sparkling", "sweet", "orange"];
 const FLAVORS = ["sweetness", "acidity", "tannins", "alcohol", "body", "finish"];
-const WINE_KEYS = ["appellation", "color", "grapes", "drink_from", "drink_until", "peak", "serving_temp", "decanting", "pairings", "description", "tasting_note", "pairing_note", "window_note", "flavor"];
+const WINE_KEYS = ["appellation", "color", "grapes", "drink_from", "drink_until", "peak", "serving_temp", "decanting", "pairings", "description", "tasting_note", "pairing_note", "window_note", "flavor", "source_url"];
 const SPIRIT_KEYS = [
   "category", "age", "cask", "style", "botanicals", "pairings", "bottler", "peat",
   "non_chill_filtered", "natural_color", "limited_edition", "sugar", "nose", "palate", "finish", "description", "source_url",
@@ -61,7 +61,8 @@ function asText(value) {
 
 // draft : { type, name, …, details, photo_id } ; origin : provenance des champs lus.
 // elsewhere : « Goûté ailleurs », la dégustation remplace les bouteilles.
-function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bottle = {}, barcode = null, matches = [], toast, onTypeChange, elsewhere = false }) {
+// alternatives : { champ: [{ value, source }] }, les autres valeurs lues sur d'autres sites.
+function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bottle = {}, barcode = null, matches = [], toast, onTypeChange, elsewhere = false, alternatives = {} }) {
   const isNew = mode === "new";
   const values = { type: draft.type ?? "wine", photo_id: draft.photo_id ?? null };
   const origin = { ...givenOrigin };
@@ -503,6 +504,44 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
         shared)),
   );
 
+  // Fiches de plusieurs sites : sous un champ, l'autre valeur trouvée, à prendre d'un appui. La
+  // valeur remplacée devient l'autre proposée, pour revenir en arrière.
+  function alternativeRows(key, others) {
+    const control = controls[key];
+    const rows = (pillHosts[key] ?? []).map((host) => host.closest(".form-row")).filter(Boolean);
+    if (typeof control?.set !== "function" || !rows.length) return;
+    const slots = rows.map((row) => {
+      const slot = h("div", { class: "field-alt" });
+      row.append(slot);
+      return { slot, field: row.querySelector(".label")?.textContent ?? key };
+    });
+    let current = initial[key];
+    let choices = others.map((other) => ({ value: other.value, origin: { source: other.source, method: "read", confidence: "high", reader: "" } }));
+    const take = (index) => {
+      const choice = choices[index];
+      // La valeur affichée revient dans les choix si elle venait d'une fiche et n'a pas été retouchée.
+      const previous = origin[key] && control.get() === asText(current) ? { value: current, origin: origin[key] } : null;
+      control.set(choice.value);
+      current = choice.value;
+      mark(key, choice.origin);
+      choices = choices.filter((_, i) => i !== index);
+      if (previous && previous.value != null && previous.value !== "") choices.splice(index, 0, previous);
+      draw();
+    };
+    const draw = () => {
+      for (const { slot, field } of slots) {
+        replaceChildren(slot, choices.map((choice, index) => {
+          const site = siteName(choice.origin.source);
+          return h("p", { class: "field-alt__row small" },
+            h("span", { class: "muted" }, t("cellar.lookup.other", { site, value: valueText({ type: values.type }, key, choice.value) })),
+            h("button", { type: "button", class: "btn btn--soft btn--fit", "aria-label": t("cellar.lookup.take.label", { field, site }), onClick: () => take(index) }, t("cellar.lookup.take")));
+        }));
+      }
+    };
+    draw();
+  }
+  for (const [key, others] of Object.entries(alternatives)) alternativeRows(key, others);
+
   async function collect() {
     replaceChildren(status);
     const result = read();
@@ -557,14 +596,12 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
   // Fiche déjà dans la cave : y ajouter des bouteilles, ou y noter la dégustation.
   const known = (id) => `#/cave/${id}?${elsewhere ? "degustation" : "ajout"}=1`;
 
-  function showDraft({ fields = {}, origin = {}, bottle = {}, barcode = null, matches = [], note = null, offer = false }) {
+  function showDraft({ fields = {}, origin = {}, bottle = {}, barcode = null, matches = [], note = null, offer = false, alternatives = {} }) {
     scanner?.stop();
     const type = allowed.includes(fields.type) ? fields.type : allowed[0] ?? "wine";
-    const form = itemForm({ mode: "new", household, places: data.places, draft: { ...fields, type }, origin, bottle, barcode, matches, toast, elsewhere });
-    // Étiquette d'une bière ou d'un spiritueux : sa fiche Untappd ou whisky.fr peut être cherchée
-    // (photo de l'étiquette gardée).
-    const site = offer ? siteForType(type) : null;
-    const siteSlot = site ? siteOffer(form, site, { photo_id: fields.photo_id ?? null, origin: origin.photo ?? null }) : null;
+    const form = itemForm({ mode: "new", household, places: data.places, draft: { ...fields, type }, origin, bottle, barcode, matches, toast, elsewhere, alternatives });
+    // Après une étiquette : sa fiche peut être cherchée en ligne (photo de l'étiquette gardée).
+    const siteSlot = offer ? siteOffer(form, { photo_id: fields.photo_id ?? null, origin: origin.photo ?? null }) : null;
     const save = h("button", { type: "button", class: "btn btn--primary btn--block btn--lg cellar-save" }, t(elsewhere ? "cellar.elsewhere.confirm" : "cellar.add.confirm"));
     save.addEventListener("click", async () => {
       save.disabled = true;
@@ -649,11 +686,12 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
     replaceChildren(box, camera, form, h("button", { type: "button", class: "btn btn--ghost btn--block", onClick: () => choose() }, t("common.back")));
   }
 
-  // `label` : photo de l'étiquette déjà prise (et sa provenance), gardée si la fiche du site n'en a pas.
-  async function siteFound(site, url, label = null) {
+  // Fiches choisies en ligne (une bouteille, un ou plusieurs sites), lues puis fusionnées.
+  // `label` : photo de l'étiquette déjà prise (et sa provenance), gardée si aucune fiche n'en a.
+  async function lookupFound(sources, label = null) {
     replaceChildren(box, h("p", { class: "loading muted", role: "status" }, t("cellar.lmdw.reading")));
     try {
-      const result = await readSite(site.id, household.id, url);
+      const result = await readLookup(household.id, sources.map((source) => source.url));
       if (result.item_id) {
         toast(t("cellar.barcode.known"));
         location.hash = known(result.item_id);
@@ -665,17 +703,22 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
         if (label.origin) origin.photo = label.origin;
         else delete origin.photo;
       }
-      const note = h("p", { class: "notice notice--success", role: "status" }, icon("check"), h("span", {}, t(site.text.read), " ", t("cellar.label.check")));
-      showDraft({ fields, origin, bottle: result.bottle, barcode: result.barcode, matches: result.matches, note });
+      const names = result.sources.map((source) => siteName(source.site)).join(", ");
+      const note = h("p", { class: "notice notice--success", role: "status" }, icon("check"),
+        h("span", {}, t(result.sources.length > 1 ? "cellar.lookup.read.other" : "cellar.lookup.read.one", { sites: names }), " ", t("cellar.label.check")));
+      showDraft({ fields, origin, bottle: result.bottle, barcode: result.barcode, matches: result.matches, note, alternatives: result.alternatives });
     } catch (error) {
       if (label) choose(cellarErrorText(error));
-      else sitePanel(site, url, cellarErrorText(error));
+      else lookupPanel(sources.length === 1 ? sources[0].url : "", cellarErrorText(error));
     }
   }
 
-  // Chercher sur un site : un nom, ou l'adresse d'une fiche collée.
-  function sitePanel(site, value = "", problem = "") {
-    const search = siteSearch({ site, household: household.id, query: value, onPick: (url) => siteFound(site, url) });
+  // Sites des types de bouteilles permis dans ce foyer.
+  const allowedSites = () => sitesForType("").filter((site) => allowed.some((type) => sitesForType(type).includes(site)));
+
+  // Chercher en ligne : un nom, ou l'adresse d'une fiche collée.
+  function lookupPanel(value = "", problem = "") {
+    const search = lookupSearch({ household: household.id, query: value, sites: allowedSites(), onPick: (sources) => lookupFound(sources) });
     replaceChildren(box,
       problem && h("p", { class: "notice notice--warn", role: "alert" }, problem),
       h("div", { class: "card" }, search.node),
@@ -683,21 +726,21 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
     search.focus();
   }
 
-  // Après la lecture d'une étiquette : sur un bouton, chercher sa fiche sur le site du type.
-  function siteOffer(form, site, label) {
+  // Après la lecture d'une étiquette : sur un bouton, chercher sa fiche sur les sites du type.
+  function siteOffer(form, label) {
     const slot = h("div", {});
     const open = () => {
       const { name, producer, type } = form.identity();
-      const search = siteSearch({
-        site, household: household.id, producer, name, type, auto: true, action: t("cellar.lmdw.search.take.short"),
-        onPick: (url) => siteFound(site, url, label),
+      const search = lookupSearch({
+        household: household.id, producer, name, type, auto: true, action: t("cellar.lmdw.search.take.short"),
+        onPick: (sources) => lookupFound(sources, label),
       });
       replaceChildren(slot, h("section", { class: "card stack stack--sm", "aria-labelledby": "lmdw-offer" },
-        h("h2", { class: "card-title", id: "lmdw-offer" }, t(site.text.offer)),
+        h("h2", { class: "card-title", id: "lmdw-offer" }, t("cellar.lookup.offer")),
         search.node,
         h("button", { type: "button", class: "link-button", onClick: () => replaceChildren(slot) }, t("cellar.lmdw.offer.none"))));
     };
-    replaceChildren(slot, h("button", { type: "button", class: "btn btn--soft btn--block" }, icon("search"), t(site.text.button)));
+    replaceChildren(slot, h("button", { type: "button", class: "btn btn--soft btn--block" }, icon("search"), t("cellar.lookup.button")));
     slot.firstChild.addEventListener("click", open);
     return slot;
   }
@@ -734,8 +777,7 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
       h("div", { class: "stack stack--sm" },
         way("camera", t("cellar.add.label"), vision.available ? t(vision.remote ? "cellar.add.label.remote" : "cellar.add.label.local", { service: vision.service }) : t("cellar.add.label.off"), () => photoInput.click(), !vision.available),
         way("barcode", t("cellar.add.barcode"), t("cellar.add.barcode.hint"), barcodePanel),
-        allowed.includes("beer") && way("search", t(SITES.untappd.text.add), t(SITES.untappd.text.addHint), () => sitePanel(SITES.untappd)),
-        allowed.some((type) => siteForType(type) === SITES.lmdw) && way("search", t(SITES.lmdw.text.add), t(SITES.lmdw.text.addHint), () => sitePanel(SITES.lmdw)),
+        allowed.length > 0 && way("search", t("cellar.add.lookup"), t("cellar.add.lookup.hint", { sites: allowedSites().map((site) => siteName(site.id)).join(", ") }), () => lookupPanel()),
         way("pencil", t("cellar.add.manual"), null, () => showDraft({}))),
       photoInput,
     );
