@@ -129,7 +129,7 @@ function shortCountText(item) {
 
 // Photo de la fiche, sinon une bouteille dessinée.
 // extra : classe en plus (taille), sans toucher au suffixe « --empty ».
-function itemThumb(item, className, extra = "") {
+export function itemThumb(item, className, extra = "") {
   const classes = (...names) => [...names, extra].filter(Boolean).join(" ");
   return item.photo_id
     ? h("img", { class: classes(className), src: photoUrl(item.photo_id, "thumb"), alt: "", loading: "lazy", decoding: "async" })
