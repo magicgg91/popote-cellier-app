@@ -148,16 +148,21 @@ export function lookupSearch({ household, query = "", producer = "", name = "", 
   return { node: h("div", { class: "stack" }, form, status), focus: () => input.focus() };
 }
 
+// Cases à cocher des spiritueux : leur libellé est celui de la case.
+const FLAGS = ["non_chill_filtered", "natural_color", "limited_edition"];
+
 function label(item, field) {
   if (field === "producer") return t(item.type === "beer" ? "cellar.field.producer.beer" : "cellar.field.producer.spirit");
   if (field === "region" && item.type === "rum") return t("cellar.field.zone");
   if (field === "category" && item.type === "gin") return t("cellar.field.style");
   if (field === "photo") return t("cellar.field.photo");
+  if (FLAGS.includes(field)) return t(`cellar.flag.${field}`);
   return t(`cellar.field.${field}`);
 }
 
 export function valueText(item, field, value) {
   if (value == null || value === "") return "";
+  if (typeof value === "boolean") return t(value ? "common.yes" : "common.no");
   switch (field) {
     case "color": return t(`cellar.color.${value}`);
     case "abv": return `${number(value)} %`;

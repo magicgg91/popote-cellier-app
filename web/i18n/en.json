@@ -1037,6 +1037,8 @@
   "stock.recipe.untracked.other": "{names}: not tracked in the stock.",
   "nav.cellar": "Cellar",
   "common.retry": "Try again",
+  "common.yes": "Yes",
+  "common.no": "No",
   "common.saved": "Saved",
   "cellar.title": "Cellar",
   "cellar.add": "Add a bottle",

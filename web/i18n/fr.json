@@ -1037,6 +1037,8 @@
   "stock.recipe.untracked.other": "{names} : pas suivis dans le stock.",
   "nav.cellar": "Cave",
   "common.retry": "Réessayer",
+  "common.yes": "Oui",
+  "common.no": "Non",
   "common.saved": "Enregistré",
   "cellar.title": "Cave",
   "cellar.add": "Ajouter une bouteille",

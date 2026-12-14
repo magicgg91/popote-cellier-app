@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "version": 100,
+      "date": "2026-12-14",
+      "items": [
+        { "kind": "fix", "fr": "Cave : dans « Mettre à jour depuis… » et « Compléter depuis… », les cases « Non filtré à froid », « Sans colorant » et « Édition limitée » s'affichent avec leur nom et « Oui » ou « Non ».", "en": "Cellar: in “Update from…” and “Complete from…”, the “Non chill-filtered”, “No added colouring” and “Limited edition” boxes show their name and “Yes” or “No”." }
+      ]
+    },
+    {
       "version": 99,
       "date": "2026-12-14",
       "items": [
