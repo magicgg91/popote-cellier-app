@@ -304,12 +304,15 @@ button { cursor: pointer; }
 .kind--better { background: var(--color-neutral-soft); color: var(--color-text-2); }
 .kind--fix { background: var(--color-success-soft); color: var(--color-success-ink); }
 .kind--admin { border: 1px solid var(--color-border); color: var(--color-text-2); }
+.kind--mine { background: var(--color-accent); color: var(--color-on-accent); }
+.kind--soon { border: 1px dashed var(--color-accent-ink); color: var(--color-accent-ink); }
 .release + .release { margin-top: var(--space-2); }
 .release__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 0 0 var(--space-1); }
 .release__head h2 { margin: 0; font-size: var(--text-lg); }
 .release__items { list-style: none; margin: 0; padding: 0; }
 .release__items li { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px var(--space-2); }
 .release__items li + li { border-top: 1px solid var(--color-border); }
+.release__items--soon { border: 1px dashed var(--color-accent-ink); }
 .release__chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .about-update { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; font-size: var(--text-sm); }
 .about-update__ok { color: var(--color-success-ink); font-weight: 600; }

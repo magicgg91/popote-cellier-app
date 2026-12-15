@@ -53,7 +53,7 @@ Toute la configuration passe par des variables d'environnement, toutes visibles 
 | `POPOTE_OIDC_CLIENT_ID` | Identifiant du client déclaré chez le fournisseur | `popote-cellier` |
 | `POPOTE_OIDC_NAME` | Nom du fournisseur sur le bouton « Se connecter avec … » | `SSO` |
 | `POPOTE_LOCAL_LOGIN` | `off` : plus de connexion par mot de passe, fournisseur seulement | activée |
-| `POPOTE_UPDATE_CHECK` | `off` : plus de vérification des mises à jour (Réglages › À propos, API publique de GitHub, au plus toutes les 6 heures) | activée |
+| `POPOTE_UPDATE_CHECK` | `off` : plus de vérification des mises à jour (Réglages › À propos, API publique de GitHub, au plus toutes les 6 heures ; nouveautés à venir dans Quoi de neuf, au plus toutes les heures) | activée |
 | `POPOTE_LOG_LEVEL` | Niveau du journal : `debug`, `info`, `warning`, `error` | `info` |
 | `POPOTE_OLLAMA_URL` | Facultatif : se règle plutôt dans l'interface (Réglages › Modèle de la maison, administrateur). Serveur Ollama du modèle de la maison, proposé à tous pour lire les étiquettes de la cave (ex. `http://ollama:11434`) ; ce qui est enregistré dans l'interface le remplace. Chacun peut aussi relier son propre service d'IA dans Réglages › Connexions | vide |
 | `POPOTE_OLLAMA_MODEL` | Modèle de vision d'Ollama, lui aussi réglable dans l'interface | `qwen2.5vl` |
@@ -208,7 +208,7 @@ Avec `POPOTE_MCP=on`, Popote ouvre `/mcp`, une porte au protocole MCP (HTTP « s
 
 - **Statistiques** (onglet Stats) : la cave (bouteilles, payé, sorties, garde, entrées et sorties, pays…) et les recettes (cuisinées, favorites…), sur 3 mois, 12 mois ou depuis le début, avec le tableau des chiffres sous chaque graphique. Voir [Les statistiques](web/guide/fr/statistiques.md).
 - **Quoi de neuf** : après chaque mise à jour, un bandeau sur l'accueil mène à Réglages › À propos › Quoi de neuf, la liste des nouveautés en phrases courtes. Elle vient de [`web/changelog.json`](web/changelog.json), écrit à la main à chaque PR.
-- **Mises à jour** : Réglages › À propos dit si une nouvelle image est publiée (API publique de GitHub, au plus toutes les 6 heures ; `POPOTE_UPDATE_CHECK=off` pour couper). Rien n'est jamais installé tout seul.
+- **Mises à jour** : Réglages › À propos dit si une nouvelle image est publiée (API publique de GitHub, au plus toutes les 6 heures ; `POPOTE_UPDATE_CHECK=off` pour couper). Quoi de neuf montre à l'administrateur les nouveautés de la dernière image publiée, pas encore installée (journal lu sur GitHub, au plus toutes les heures). Rien n'est jamais installé tout seul.
 
 ## Guide d'utilisation
 

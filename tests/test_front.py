@@ -370,6 +370,30 @@ def test_settings_shows_a_dot_when_an_update_is_available(server, seeded):
     page.close()
 
 
+def test_changelog_shows_what_is_coming_to_the_admin(server, seeded):
+    """Administrateur : « À venir » en tête (dernière image publiée, pas installée) et « Votre version »."""
+    page = seeded["context"].new_page()
+    errors = watch(page)
+    upcoming = {"status": "available", "entries": [{"version": 9999, "date": "2026-12-20", "items": [{"kind": "new", "fr": "Nouveauté d'essai.", "en": "Test feature."}]}]}
+    page.route("**/api/changelog/upcoming", lambda route: route.fulfill(json=upcoming))
+    show(page, server, "/reglages/apropos/nouveautes")
+    page.get_by_role("heading", name=LABELS["changelog.upcoming"]).wait_for()
+    sections = page.locator(".stack > .release")
+    assert sections.first.get_by_text(LABELS["changelog.upcoming.chip"]).is_visible()
+    assert sections.first.get_by_text("Nouveauté d'essai.").is_visible()
+    assert sections.nth(1).locator(".kind--mine").inner_text().strip() == LABELS["changelog.mine"]
+    assert page.locator(".kind--mine").count() == 1
+    # Rien de publié au-delà de la version installée : pas de section « À venir ».
+    upcoming["status"] = "none"
+    page.reload()
+    page.wait_for_load_state("networkidle")
+    page.locator(".kind--mine").wait_for()
+    page.wait_for_timeout(300)
+    assert page.get_by_role("heading", name=LABELS["changelog.upcoming"]).count() == 0
+    assert not errors
+    page.close()
+
+
 def test_recipe_search_filters_the_list(server, seeded):
     page = seeded["context"].new_page()
     errors = watch(page)
