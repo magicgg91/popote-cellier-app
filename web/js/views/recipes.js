@@ -67,6 +67,19 @@ async function cellarResults(q) {
 }
 
 // pane : liste affichée à côté d'une fiche (ordinateur). Sur ordinateur, le bouton d'ajout est dans l'en-tête.
+// Recherche de la saisie sur les sites de recettes : carte quand rien ne correspond, lien discret sous les résultats.
+function onlineLink(q, big) {
+  const href = `#/importer?chercher=${encodeURIComponent(q)}`;
+  if (!big) return h("a", { class: "tile__more online-link", href }, icon("search", "icon--sm"), t("recipes.online", { query: q }), icon("chev-r", "icon--sm"));
+  return h(
+    "a",
+    { class: "card online-card", href },
+    icon("search"),
+    h("span", { class: "online-card__text" }, h("strong", {}, t("recipes.online", { query: q })), h("span", { class: "muted small" }, t("recipes.online.sites"))),
+    icon("chev-r", "icon--sm"),
+  );
+}
+
 // search : onglet Chercher, qui cherche aussi dans le stock quand le module est actif.
 export async function recipesView({ search = false, query, pane = false, profile, toast, rerender }) {
   const stockEnabled = profile.modules.some((module) => module.id === "stock" && module.enabled);
@@ -179,7 +192,7 @@ export async function recipesView({ search = false, query, pane = false, profile
     shownCount = data.items.length;
     drawFilters();
     const filtered = filters.q || activeCount() > 0;
-    const summary = filters.q && h("p", { class: "muted small" }, tn("recipes.found", data.items.length, { n: data.items.length, q: filters.q }));
+    const summary = filters.q && data.items.length > 0 && h("p", { class: "muted small" }, tn("recipes.found", data.items.length, { n: data.items.length, q: filters.q }));
     if (!data.total) {
       replaceChildren(
         results,
@@ -193,6 +206,7 @@ export async function recipesView({ search = false, query, pane = false, profile
           h("a", { class: "btn btn--primary", href: "#/recettes/nouvelle" }, icon("plus"), t("recipes.add")),
           h("a", { class: "btn btn--secondary", href: "#/importer" }, icon("import"), t("import.title")),
         ),
+        filters.q && onlineLink(filters.q, true),
       );
       return;
     }
@@ -203,6 +217,7 @@ export async function recipesView({ search = false, query, pane = false, profile
       (products || bottles) && h("h2", { class: "group-name" }, t("search.recipes")),
       summary,
       data.items.length ? data.items.map(card) : h("p", { class: "card empty" }, t(filtered ? "recipes.nomatch" : "recipes.empty")),
+      filters.q && onlineLink(filters.q, !data.items.length),
     );
   }
 

@@ -9,11 +9,11 @@ disparaît avec les photos orphelines.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from pydantic import Field
 
-from . import importer, pdf_reader, photos, provenance, vision
+from . import importer, pdf_reader, photos, provenance, recipe_search, vision
 from .api_recipes import Strict
 from .auth import current_user_id, module_user
 from .db import get_db
@@ -81,6 +81,34 @@ def import_url(body: UrlIn, request: Request, user_id: int = Depends(current_use
     draft["provenance_source"] = draft["source"]
     draft["duplicate"] = _same_source(conn, draft["source"])
     return draft
+
+
+@router.get("/search")
+def search(
+    q: str = Query(min_length=1, max_length=200),
+    sites: list[str] | None = Query(default=None, max_length=len(recipe_search.SITES)),
+    conn=Depends(get_db),
+) -> dict:
+    """Recettes trouvées sur les sites sources ; rien n'est lu au-delà de la page de résultats.
+    Une recette déjà importée depuis la même page porte son numéro (`recipe_id`)."""
+    try:
+        found = recipe_search.search(q, sites)
+    except recipe_search.SearchError as error:
+        raise HTTPException(status_code=error.status, detail={"code": error.code}) from error
+    for result in found["results"]:
+        same = _same_source(conn, result["url"])
+        result["recipe_id"] = same["id"] if same else None
+    return found
+
+
+@router.get("/thumb")
+def thumb(url: str = Query(max_length=1000)) -> Response:
+    """Miniature d'un résultat, récupérée par le serveur : le navigateur ne contacte pas le site."""
+    try:
+        content = recipe_search.thumbnail(url)
+    except recipe_search.SearchError:
+        raise HTTPException(status_code=404) from None
+    return Response(content, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=86400"})
 
 
 @router.post("/text")

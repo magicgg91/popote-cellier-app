@@ -78,6 +78,12 @@ export const parseIngredients = (text) => api("/api/recipes/parse-ingredients", 
 export const importFromUrl = (url) => api("/api/import/url", { method: "POST", body: { url } });
 export const importFromText = (text) => api("/api/import/text", { method: "POST", body: { text } });
 export const recentImports = () => api("/api/import/recent");
+// Recettes trouvées sur les sites sources (une page de résultats par site), miniatures servies par Popote.
+export const searchRecipesOnline = (q, sites) => {
+  const query = new URLSearchParams([["q", q], ...sites.map((site) => ["sites", site])]);
+  return api(`/api/import/search?${query}`);
+};
+export const recipeThumbUrl = (url) => `/api/import/thumb?${new URLSearchParams({ url })}`;
 export const importReading = () => api("/api/import/reading");
 export const importFromPhotos = (photoIds) => api("/api/import/photos", { method: "POST", body: { photo_ids: photoIds } });
 // PDF envoyé tel quel : lu en mémoire sur le serveur, jamais gardé.

@@ -142,8 +142,9 @@ Le serveur compresse lui-même ses réponses (gzip) : inutile de le faire dans l
 
 ## Importer une recette
 
-Depuis la liste des recettes, le bouton d'import (ou « Importez-la » sur la page de création) propose deux façons :
+Depuis la liste des recettes, le bouton d'import (ou « Importez-la » sur la page de création) propose plusieurs façons :
 
+- **Chercher sur les sites** : la recherche interroge en parallèle Marmiton, 750g et CuisineAZ (une page de résultats chacun, à la demande de la personne) et lit titre, lien, vignette, note et durée dans leurs pages de résultats. Les vignettes passent par le serveur (hôtes d'images de ces trois sites seulement). Une recette choisie est ensuite lue comme un lien collé. La même recherche s'ouvre depuis la liste des recettes, avec la saisie en cours.
 - **Depuis un lien** : l'application lit les données de recette que publient la plupart des sites (format schema.org JSON-LD : Marmiton, 750g, Cuisine AZ…), et télécharge la photo. Si elles manquent ou sont incomplètes, [recipe-scrapers](https://github.com/hhursev/recipe-scrapers) prend le relais sur la page déjà téléchargée (lecteurs propres à chaque site, microdonnées, RDFa), sans jamais rien lire d'autre sur le réseau ; ses champs y sont notés de confiance moyenne.
 - **Copier-coller** : le texte collé est découpé par des règles simples (titre, « Pour 6 personnes », durées, intertitres « Ingrédients » et « Préparation », étapes numérotées). Aucun service extérieur ni modèle de langue.
 
@@ -244,6 +245,7 @@ Derrière un pare-feu sortant, le serveur n'a besoin que de ce que vous utilisez
 | Pour | Hôtes |
 | --- | --- |
 | Importer une recette par lien | les sites des recettes et de leurs images |
+| Chercher une recette sur les sites | `www.marmiton.org`, `www.750g.com`, `www.cuisineaz.com` et leurs images (`assets.afcdn.com`, `static.750g.com`, `img.cuisineaz.com`) |
 | Fiches produit et code-barres | `world.openfoodfacts.org`, `images.openfoodfacts.org` |
 | Spiritueux de La Maison du Whisky | `www.whisky.fr` et l'hôte de ses photos |
 | Bières d'Untappd | `untappd.com`, `assets.untappd.com` et son service de recherche (`*-dsn.algolia.net`) |

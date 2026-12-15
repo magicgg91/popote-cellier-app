@@ -4,6 +4,7 @@
       "version": 103,
       "date": "2026-12-15",
       "items": [
+        { "kind": "new", "fr": "Recettes : cherchez une recette sur Marmiton, 750g et CuisineAZ sans quitter Popote, avec un aperçu avant de l'importer. Depuis Importer › Chercher, ou directement depuis la recherche de vos recettes.", "en": "Recipes: search Marmiton, 750g and CuisineAZ without leaving Popote, with a preview before importing. From Import › Search, or straight from searching your recipes." },
         { "kind": "better", "fr": "Import par lien : quand une page ne publie pas sa recette dans le format habituel, un second lecteur, qui connaît plusieurs centaines de sites, prend le relais.", "en": "Import from a link: when a page doesn't publish its recipe in the usual format, a second reader that knows several hundred websites takes over." },
         { "kind": "better", "admin": true, "fr": "Installation : compose.yaml publie le port 8000 sur 127.0.0.1 seulement, l'application n'est plus joignable en direct depuis le réseau. À reporter dans votre compose.yaml.", "en": "Installation: compose.yaml publishes port 8000 on 127.0.0.1 only, so the app can no longer be reached directly from the network. Copy this into your compose.yaml." }
       ]

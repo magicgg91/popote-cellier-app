@@ -2,6 +2,16 @@
 
 Une recette trouvée sur un site ou reçue dans un message s'importe en deux temps : Popote la lit, puis vous la relisez. Rien n'est enregistré avant votre relecture.
 
+## Chercher sur les sites
+
+Onglet « Chercher », le premier : tapez un plat ou un ingrédient, puis « Chercher ». Popote interroge Marmiton, 750g et CuisineAZ en même temps et mêle leurs résultats, avec la note, le nombre d'avis et la durée quand le site les donne. Le bouton à gauche de « Chercher » choisit les sites ; votre choix est gardé.
+
+![L'onglet « Chercher » avec des résultats de trois sites](images/import-search.webp)
+
+Touchez une recette pour un aperçu : personnes, temps, ingrédients et nombre d'étapes. « Importer cette recette » la mène à la relecture, comme un lien collé ; « Ouvrir sur … » montre la page du site. Une recette que vous avez déjà importée de cette page porte « Déjà dans vos recettes » et ouvre votre fiche.
+
+Un site qui ne répond pas est signalé sous la liste, les autres résultats restent. La recherche se lance à votre demande, une page de résultats à la fois.
+
 ## Depuis un lien
 
 Onglet « Lien » : collez l'adresse de la page (Marmiton, 750g, Cuisine AZ et la plupart des sites de recettes), puis « Lire la recette ». Le titre, les personnes, les temps, les ingrédients, les étapes et la photo sont repris. Si la page ne publie pas sa recette dans le format habituel, un second lecteur, qui connaît la mise en page de plusieurs centaines de sites, prend le relais.
