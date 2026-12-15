@@ -42,7 +42,7 @@ Le crayon ouvre **Familles de plat** : touchez une famille pour l'ajouter ou la 
 
 ## Ajouter une recette
 
-Un seul bouton, « Ajouter une recette » (+), ouvre des onglets en haut de page : **Chercher**, **Lien**, **Texte**, **Photo** et **À la main**. Les quatre premiers importent une recette (voir [Importer une recette](importer.md)) ; **À la main** est le formulaire vide, décrit ici. L'appareil retient le dernier onglet choisi : le + y revient directement. Passer à un autre onglet après avoir commencé à saisir demande confirmation.
+Un seul bouton, « Ajouter une recette » (+), ouvre des onglets en haut de page : **Chercher**, **Texte**, **Photo** et **À la main**. Les trois premiers importent une recette (voir [Importer une recette](importer.md)) ; **À la main** est le formulaire vide, décrit ici. L'appareil retient le dernier onglet choisi : le + y revient directement. Passer à un autre onglet après avoir commencé à saisir demande confirmation.
 
 Dans l'onglet **À la main** :
 

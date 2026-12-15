@@ -42,7 +42,7 @@ The pencil opens **Dish families**: tap a family to add or remove it, then "Save
 
 ## Adding a recipe
 
-A single button, “Add a recipe” (+), opens tabs at the top of the page: **Search**, **Link**, **Text**, **Photo** and **By hand**. The first four import a recipe (see [Import a recipe](importer.md)); **By hand** is the empty form, described here. The device remembers the last tab chosen: + goes straight back to it. Switching to another tab after you've started typing asks for confirmation.
+A single button, “Add a recipe” (+), opens tabs at the top of the page: **Search**, **Text**, **Photo** and **By hand**. The first three import a recipe (see [Import a recipe](importer.md)); **By hand** is the empty form, described here. The device remembers the last tab chosen: + goes straight back to it. Switching to another tab after you've started typing asks for confirmation.
 
 In the **By hand** tab:
 

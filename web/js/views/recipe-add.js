@@ -1,12 +1,12 @@
-// « Ajouter une recette » : un seul « + » mène à des onglets Chercher, Lien, Texte, Photo et À la main.
-// Les quatre premiers sont la page Importer (#/importer), le dernier le formulaire vide (#/recettes/nouvelle).
+// « Ajouter une recette » : un seul « + » mène à des onglets Chercher (un nom ou l'adresse d'une page),
+// Texte, Photo et À la main. Les trois premiers sont la page Importer (#/importer), le dernier le formulaire vide (#/recettes/nouvelle).
 // Le dernier onglet choisi est retenu par l'appareil ; « #/recettes/ajouter » y mène.
 import { markTopTabs, rememberTab, savedTab, topTabs } from "../components.js";
 import { t } from "../i18n.js";
 
-export const ADD_TABS = ["search", "url", "text", "photo", "manual"];
+export const ADD_TABS = ["search", "text", "photo", "manual"];
 const TAB_KEY = "popote.import.tab";
-const ICONS = { search: "search", url: "link", text: "copy", photo: "camera", manual: "pencil" };
+const ICONS = { search: "search", text: "copy", photo: "camera", manual: "pencil" };
 const PREFIX = "import-tab";
 
 export const savedAddTab = () => savedTab(TAB_KEY, ADD_TABS, "search");

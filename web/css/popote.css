@@ -1817,9 +1817,11 @@ a.stepper__btn[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
 .online-thumb { width: 56px; height: 56px; object-fit: cover; background: var(--color-neutral-soft); }
 .import-tabs { grid-auto-columns: auto; }
 .import-tabs button { gap: 4px; padding-inline: 6px; white-space: nowrap; }
-/* Cinq onglets sur téléphone : l'icône au-dessus du texte. */
+/* Sur téléphone, les onglets passent sur deux lignes plutôt que de se serrer : 3 + 2 pour cinq, 2 + 2 pour quatre. */
 @media (max-width: 600px) {
-  .import-tabs button { flex-direction: column; gap: 2px; padding: 6px 2px; font-size: var(--text-sm); }
+  .import-tabs { display: flex; flex-wrap: wrap; }
+  .import-tabs button { flex: 1 1 calc(33.333% - 4px); min-width: 0; }
+  .import-tabs--4 button { flex-basis: calc(50% - 4px); }
 }
 .online-preview__head { display: flex; gap: 12px; align-items: center; }
 .online-preview__photo { width: 84px; height: 84px; flex: none; border-radius: var(--radius-md); object-fit: cover; }

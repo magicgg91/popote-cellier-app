@@ -71,7 +71,7 @@ export function topTabs({ tabs, current, label, prefix, panel = null, onSelect }
   const ids = tabs.map((tab) => tab.id);
   const bar = h(
     "div",
-    { class: "segmented import-tabs", role: "tablist", "aria-label": label },
+    { class: `segmented import-tabs import-tabs--${tabs.length}`, role: "tablist", "aria-label": label },
     tabs.map((tab) =>
       h("button", {
         type: "button",

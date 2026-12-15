@@ -65,24 +65,20 @@ export async function importView({ query }) {
   // Venue de la recherche des recettes : seulement la recherche en ligne.
   const online = query.has("chercher");
   // « À la main » retenu mais page Importer ouverte (lien direct) : la recherche.
-  let tab = shared ? "url" : savedAddTab();
+  let tab = shared ? "search" : savedAddTab();
   if (tab === "manual") tab = "search";
   let busy = false;
 
   const status = h("div", { class: "form-errors", role: "alert", tabindex: "-1" });
-  const urlInput = h("input", {
-    class: "field", id: "import-url", type: "url", inputmode: "url", autocomplete: "off", spellcheck: "false",
-    placeholder: t("import.url.placeholder"), value: shared, enterkeyhint: "go",
-  });
   const textArea = h("textarea", { class: "field import-text", id: "import-text", rows: "12", placeholder: t("import.text.placeholder") });
-  const urlButton = h("button", { type: "submit", class: "btn btn--primary btn--block" }, t("import.url.read"));
   const textButton = h("button", { type: "submit", class: "btn btn--primary btn--block" }, t("import.text.read"));
 
   async function read(request, button, busyText = t("import.reading")) {
     if (busy) return;
     replaceChildren(status);
     busy = true;
-    const label = button.textContent;
+    // Le contenu du bouton (icône comprise) revient après la lecture.
+    const label = [...button.childNodes];
     button.disabled = true;
     button.textContent = busyText;
     try {
@@ -95,30 +91,10 @@ export async function importView({ query }) {
     } finally {
       busy = false;
       button.disabled = false;
-      button.textContent = label;
+      button.replaceChildren(...label);
     }
   }
 
-  const urlForm = h(
-    "form",
-    {
-      class: "stack stack--sm",
-      novalidate: true,
-      onSubmit: (event) => {
-        event.preventDefault();
-        const url = urlInput.value.trim();
-        if (!url) {
-          replaceChildren(status, h("p", {}, t("import.error.address")));
-          urlInput.focus();
-          return;
-        }
-        read(() => importFromUrl(/^https?:\/\//i.test(url) ? url : `https://${url}`), urlButton);
-      },
-    },
-    h("label", { class: "label", for: "import-url" }, t("import.url.label")),
-    urlInput,
-    urlButton,
-  );
   const textForm = h(
     "form",
     {
@@ -140,10 +116,10 @@ export async function importView({ query }) {
   );
 
   const scan = scanPanel({ read, status });
-  const search = onlinePanel({ read, errorText: errorMessage, query: online ? query.get("chercher") ?? "" : "" });
+  const search = onlinePanel({ read, errorText: errorMessage, query: online ? query.get("chercher") ?? "" : shared });
   const panel = h("div", { class: "card stack", role: "tabpanel", id: "import-panel" });
   const tabs = addTabs(tab, select);
-  const forms = { search: search.form, url: urlForm, text: textForm, photo: scan.form };
+  const forms = { search: search.form, text: textForm, photo: scan.form };
 
   function select(id, focus = false) {
     rememberAddTab(id);
@@ -160,7 +136,7 @@ export async function importView({ query }) {
     if (focus) {
       if (id === "photo") scan.focus();
       else if (id === "search") search.focus();
-      else (id === "url" ? urlInput : textArea).focus();
+      else textArea.focus();
     }
   }
   if (online) {
@@ -193,7 +169,7 @@ export async function importView({ query }) {
     .catch(() => {});
 
   // Un lien partagé depuis une autre appli est lu tout de suite.
-  if (shared) read(() => importFromUrl(shared), urlButton);
+  if (shared) read(() => importFromUrl(shared), search.button);
 
   return [
     h(

@@ -373,7 +373,7 @@ def test_one_add_button_leads_to_the_add_tabs(server, seeded):
     page.locator("#view a[href='#/recettes/ajouter']:visible").first.click()
     page.wait_for_url(re.compile(r".*#/importer$"))
     page.get_by_role("tab", selected=True).wait_for()
-    assert page.get_by_role("tab").count() == 5
+    assert page.get_by_role("tab").count() == 4
     assert page.get_by_role("tab", selected=True).inner_text().strip() == LABELS["import.tab.search"]
     page.get_by_role("tab", name=LABELS["import.tab.manual"]).click()
     page.wait_for_url(re.compile(r".*#/recettes/nouvelle$"))
@@ -386,11 +386,32 @@ def test_one_add_button_leads_to_the_add_tabs(server, seeded):
     page.wait_for_url(re.compile(r".*#/recettes/nouvelle$"))
     # Une saisie commencée est confirmée avant de changer d'onglet.
     page.locator("#f-title").fill("Gratin d'essai")
-    page.get_by_role("tab", name=LABELS["import.tab.url"]).click()
+    page.get_by_role("tab", name=LABELS["import.tab.text"]).click()
     page.get_by_role("button", name=LABELS["edit.discard.confirm"]).click()
     page.wait_for_url(re.compile(r".*#/importer$"))
-    page.locator("#import-url").wait_for()
-    assert page.get_by_role("tab", selected=True).inner_text().strip() == LABELS["import.tab.url"]
+    page.locator("#import-text").wait_for()
+    assert page.get_by_role("tab", selected=True).inner_text().strip() == LABELS["import.tab.text"]
+    assert not errors
+    page.close()
+
+
+def test_import_search_reads_a_pasted_link(server, seeded):
+    """Importer › Chercher : une adresse collée n'est pas cherchée, la recette de la page est lue."""
+    page = seeded["context"].new_page()
+    errors = watch(page)
+    searched = []
+    read = []
+    url = "https://www.example.org/recettes/tarte-des-essais"
+    draft = importer.from_html(ONLINE_PAGE, url) | {"duplicate": None}
+    page.route("**/api/import/search?*", lambda route: (searched.append(1), route.fulfill(json={"results": [], "errors": {}})))
+    page.route("**/api/import/url", lambda route: (read.append(route.request.post_data_json["url"]), route.fulfill(json=draft)))
+    show(page, server, "/recettes")
+    page.evaluate("localStorage.setItem('popote.import.tab', 'search')")
+    show(page, server, "/importer")
+    page.locator("#import-online-q").fill("www.example.org/recettes/tarte-des-essais")
+    page.locator("#import-online-q").press("Enter")
+    page.wait_for_url(re.compile(r".*#/importer/relecture$"))
+    assert read == [url] and not searched
     assert not errors
     page.close()
 
