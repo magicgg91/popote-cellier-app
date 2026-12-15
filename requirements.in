@@ -19,3 +19,7 @@ pillow==13.0.0
 pypdf==7.3.1
 # QR code de la double authentification (pur Python, sans dépendance).
 segno==1.6.6
+# Repli de l'import par lien quand une page n'a pas de données schema.org JSON-LD lisibles :
+# lecteurs propres à chaque site, microdonnées et RDFa. Toujours hors ligne (on lui passe
+# la page déjà lue par importer.fetch), importé seulement au besoin.
+recipe-scrapers==15.14.0

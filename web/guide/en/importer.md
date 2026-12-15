@@ -4,7 +4,7 @@ A recipe found on a website or received in a message is imported in two stages: 
 
 ## From a link
 
-“Link” tab: paste the page's address (Marmiton, 750g, Cuisine AZ and most recipe websites), then “Read the recipe”. The title, servings, times, ingredients, steps and photo are picked up.
+“Link” tab: paste the page's address (Marmiton, 750g, Cuisine AZ and most recipe websites), then “Read the recipe”. The title, servings, times, ingredients, steps and photo are picked up. If the page doesn't publish its recipe in the usual format, a second reader that knows the layout of several hundred websites takes over.
 
 ## By copy and paste
 

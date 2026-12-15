@@ -4,7 +4,7 @@ Une recette trouvée sur un site ou reçue dans un message s'importe en deux tem
 
 ## Depuis un lien
 
-Onglet « Lien » : collez l'adresse de la page (Marmiton, 750g, Cuisine AZ et la plupart des sites de recettes), puis « Lire la recette ». Le titre, les personnes, les temps, les ingrédients, les étapes et la photo sont repris.
+Onglet « Lien » : collez l'adresse de la page (Marmiton, 750g, Cuisine AZ et la plupart des sites de recettes), puis « Lire la recette ». Le titre, les personnes, les temps, les ingrédients, les étapes et la photo sont repris. Si la page ne publie pas sa recette dans le format habituel, un second lecteur, qui connaît la mise en page de plusieurs centaines de sites, prend le relais.
 
 ## Par copier-coller
 

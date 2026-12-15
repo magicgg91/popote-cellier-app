@@ -144,7 +144,7 @@ Le serveur compresse lui-même ses réponses (gzip) : inutile de le faire dans l
 
 Depuis la liste des recettes, le bouton d'import (ou « Importez-la » sur la page de création) propose deux façons :
 
-- **Depuis un lien** : l'application lit les données de recette que publient la plupart des sites (format schema.org : Marmiton, 750g, Cuisine AZ…), et télécharge la photo.
+- **Depuis un lien** : l'application lit les données de recette que publient la plupart des sites (format schema.org JSON-LD : Marmiton, 750g, Cuisine AZ…), et télécharge la photo. Si elles manquent ou sont incomplètes, [recipe-scrapers](https://github.com/hhursev/recipe-scrapers) prend le relais sur la page déjà téléchargée (lecteurs propres à chaque site, microdonnées, RDFa), sans jamais rien lire d'autre sur le réseau ; ses champs y sont notés de confiance moyenne.
 - **Copier-coller** : le texte collé est découpé par des règles simples (titre, « Pour 6 personnes », durées, intertitres « Ingrédients » et « Préparation », étapes numérotées). Aucun service extérieur ni modèle de langue.
 
 Rien n'est enregistré avant la relecture : chaque champ y porte une pastille (« Lu sur la page », « Déduit », « À vérifier ») et les lignes d'ingrédients douteuses montrent le texte d'origine. Une recette déjà importée depuis la même page est signalée. Après l'enregistrement, chaque champ garde sa provenance (source, date) tant qu'il n'est pas modifié.

@@ -142,6 +142,64 @@ def test_page_without_recipe():
         importer.from_html(page({"@type": "Recipe", "name": "Vide"}), SITE)
 
 
+# Page inventée sans JSON-LD, en microdonnées schema.org : lue par le repli recipe-scrapers.
+MICRODATA = """<!doctype html><html><head><title>Tarte d'essai</title></head><body>
+<article itemscope itemtype="https://schema.org/Recipe">
+  <h1 itemprop="name">Tarte d'essai aux poireaux</h1>
+  <span itemprop="recipeYield">4 personnes</span>
+  <meta itemprop="prepTime" content="PT20M"><meta itemprop="cookTime" content="PT35M">
+  <img itemprop="image" src="https://cuisine.example/img/tarte.png" alt="">
+  <ul><li itemprop="recipeIngredient">3 poireaux</li><li itemprop="recipeIngredient">20 cl de crème</li>
+  <li itemprop="recipeIngredient">1 pâte brisée</li></ul>
+  <ol><li itemprop="recipeInstructions">Émincer les poireaux et les faire fondre 10 min.</li>
+  <li itemprop="recipeInstructions">Garnir la pâte et cuire 35 min à 200 °C.</li></ol>
+</article></body></html>"""
+
+
+def test_fallback_reads_microdata(monkeypatch):
+    # Le repli ne touche jamais au réseau : il lit la page déjà téléchargée.
+    def no_network(*args, **kwargs):
+        raise AssertionError("appel réseau inattendu")
+
+    monkeypatch.setattr("socket.socket.connect", no_network)
+    draft = importer.from_html(MICRODATA, SITE + "/tarte")
+    assert draft["title"] == "Tarte d'essai aux poireaux"
+    assert draft["servings"] == 4
+    assert (draft["prep_minutes"], draft["cook_minutes"]) == (20, 35)
+    assert [i["name"] for i in draft["ingredients"]] == ["poireaux", "crème", "pâte brisée"]
+    assert [s["timer_minutes"] for s in draft["steps"]] == [10, 35]
+    assert draft["image_url"] == "https://cuisine.example/img/tarte.png"
+    assert draft["origin"] == {"kind": "url", "site": "cuisine.example", "reader": "recipe-scrapers"}
+    # Lu par un lecteur de secours : confiance moyenne, la page reste la provenance.
+    assert draft["provenance"]["title"] == {"method": "page", "confidence": "medium"}
+    assert draft["provenance"]["source"] == {"method": "page", "confidence": "high"}
+
+
+def test_fallback_after_incomplete_json_ld():
+    incomplete = MICRODATA.replace("<body>", '<body><script type="application/ld+json">{"@type": "Recipe", "name": "Vide"}</script>')
+    draft = importer.from_html(incomplete, SITE)
+    assert draft["origin"]["reader"] == "recipe-scrapers"
+    assert len(draft["ingredients"]) == 3
+
+
+def test_complete_json_ld_does_not_use_fallback(monkeypatch):
+    monkeypatch.setattr(importer, "_scraped", lambda *args: pytest.fail("repli inutile"))
+    draft = importer.from_html(page(), SITE)
+    assert "reader" not in draft["origin"]
+    assert draft["provenance"]["title"]["confidence"] == "high"
+
+
+def test_fallback_keeps_first_error():
+    # Repli sans résultat : l'erreur expliquée reste celle de la lecture d'origine.
+    with pytest.raises(importer.ImportFailed) as error:
+        importer.from_html(page({"@type": "Recipe", "name": "Vide"}), SITE)
+    assert error.value.code == "incomplete"
+    broken = MICRODATA.replace('itemprop="recipeIngredient"', "").replace('itemprop="recipeInstructions"', "")
+    with pytest.raises(importer.ImportFailed) as error:
+        importer.from_html(broken, SITE)
+    assert error.value.code == "no_recipe"
+
+
 def test_lenient_json():
     broken = page(extra='<script type="application/ld+json">{"@type": "Recipe", "name": "Autre", "recipeIngredient": ["1 pomme",],}</script>')
     assert importer.from_html(broken, SITE)["title"] == "Clafoutis d'essai aux cerises"
