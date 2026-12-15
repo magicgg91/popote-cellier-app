@@ -1816,7 +1816,10 @@ a.stepper__btn[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
 .online-thumb { width: 56px; height: 56px; object-fit: cover; background: var(--color-neutral-soft); }
 .import-tabs { grid-auto-columns: auto; }
 .import-tabs button { gap: 4px; padding-inline: 6px; white-space: nowrap; }
-@media (max-width: 380px) { .import-tabs .icon { display: none; } }
+/* Cinq onglets sur téléphone : l'icône au-dessus du texte. */
+@media (max-width: 600px) {
+  .import-tabs button { flex-direction: column; gap: 2px; padding: 6px 2px; font-size: var(--text-sm); }
+}
 .online-preview__head { display: flex; gap: 12px; align-items: center; }
 .online-preview__photo { width: 84px; height: 84px; flex: none; border-radius: var(--radius-md); object-fit: cover; }
 .online-preview__list { margin: 0; padding-left: 1.2em; line-height: 1.55; }

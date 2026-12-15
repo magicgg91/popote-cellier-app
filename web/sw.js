@@ -128,6 +128,7 @@ const SHELL = [
   "/js/views/households.js",
   "/js/views/listo-settings.js",
   "/js/views/import.js",
+  "/js/views/recipe-add.js",
   "/js/views/import-online.js",
   "/js/views/import-scan.js",
   "/js/views/login.js",

@@ -325,6 +325,38 @@ def test_recipes_search_online(server, seeded, axe_source):
     page.close()
 
 
+def test_one_add_button_leads_to_the_add_tabs(server, seeded):
+    """Recettes : un seul « + », qui ouvre le dernier onglet choisi ; « À la main » est le formulaire vide."""
+    page = seeded["context"].new_page()
+    errors = watch(page)
+    show(page, server, "/recettes")
+    page.evaluate("localStorage.removeItem('popote.import.tab')")
+    assert page.locator('#view a[href="#/importer"]').count() == 0
+    page.locator("#view a[href='#/recettes/ajouter']:visible").first.click()
+    page.wait_for_url(re.compile(r".*#/importer$"))
+    page.get_by_role("tab", selected=True).wait_for()
+    assert page.get_by_role("tab").count() == 5
+    assert page.get_by_role("tab", selected=True).inner_text().strip() == LABELS["import.tab.search"]
+    page.get_by_role("tab", name=LABELS["import.tab.manual"]).click()
+    page.wait_for_url(re.compile(r".*#/recettes/nouvelle$"))
+    page.locator("#f-title").wait_for()
+    assert page.get_by_role("heading", name=LABELS["edit.title.new"]).is_visible()
+    assert page.get_by_role("tab", selected=True).inner_text().strip() == LABELS["import.tab.manual"]
+    # Retenu : le « + » rouvre le formulaire.
+    show(page, server, "/recettes")
+    page.locator("#view a[href='#/recettes/ajouter']:visible").first.click()
+    page.wait_for_url(re.compile(r".*#/recettes/nouvelle$"))
+    # Une saisie commencée est confirmée avant de changer d'onglet.
+    page.locator("#f-title").fill("Gratin d'essai")
+    page.get_by_role("tab", name=LABELS["import.tab.url"]).click()
+    page.get_by_role("button", name=LABELS["edit.discard.confirm"]).click()
+    page.wait_for_url(re.compile(r".*#/importer$"))
+    page.locator("#import-url").wait_for()
+    assert page.get_by_role("tab", selected=True).inner_text().strip() == LABELS["import.tab.url"]
+    assert not errors
+    page.close()
+
+
 def test_import_opens_on_the_search_tab(server, seeded):
     """Importer : l'onglet « Chercher » vient en premier ; seuls les sites cochés sont interrogés."""
     page = seeded["context"].new_page()

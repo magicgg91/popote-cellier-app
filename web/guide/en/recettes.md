@@ -7,7 +7,7 @@ Recipes are shared by the whole family. Favourites, ratings, comments and histor
 - **Search**: the title, an ingredient or a tag. Search is also on the home page and in the Search tab; with the Stock module, these two also show matching products from the stock, before the recipes. Under the results, “Search … online” looks for what you typed on Marmiton, 750g and CuisineAZ: see [Import a recipe](importer.md).
 - **Filters**: the button right of the search opens a sheet. **Show**: all recipes, or just your favourites; with the Stock module, "With my stock" shows what you can cook with the household's stock: see [Recipes and stock](recettes-et-stock.md). Then a **category** (starters, mains, desserts…), the **sort** (by title, by date added or by your rating) and a **tag**. Active filters show below the search, each with a cross to remove it, and the button shows how many there are.
 
-On a computer, the “Add a recipe” button (+) is at the top of the page. On a large screen, a recipe opens beside the list; the **Recipe beside the list** button at the top, left of import, changes this: off, the list takes the full width, in several columns, and a recipe opens full size. Press it again to go back to the list and the recipe side by side. The device remembers your choice.
+On a computer, the “Add a recipe” button (+) is at the top of the page. On a large screen, a recipe opens beside the list; the **Recipe beside the list** button at the top, left of +, changes this: off, the list takes the full width, in several columns, and a recipe opens full size. Press it again to go back to the list and the recipe side by side. The device remembers your choice.
 
 ![Recipes on a computer, opened full size](images/recettes-ordinateur.webp)
 
@@ -42,7 +42,9 @@ The pencil opens **Dish families**: tap a family to add or remove it, then "Save
 
 ## Adding a recipe
 
-The “Add a recipe” button (or + in the list):
+A single button, “Add a recipe” (+), opens tabs at the top of the page: **Search**, **Link**, **Text**, **Photo** and **By hand**. The first four import a recipe (see [Import a recipe](importer.md)); **By hand** is the empty form, described here. The device remembers the last tab chosen: + goes straight back to it. Switching to another tab after you've started typing asks for confirmation.
+
+In the **By hand** tab:
 
 - **Title, servings, category, times** (prep, cooking, resting) and **tags**.
 - **Ingredients**: the quantity (2, 1/2, 2-3), the unit, then the ingredient; a detail after a comma (“butter, diced”). When importing and pasting, a preparation written after the name in French (“oignon émincé”, sliced onion; “persil finement haché”, finely chopped parsley) also becomes a detail: the shopping list says “oignon”. “+ Group” separates, for example, the pastry and the filling; each group then has its own “+ Ingredient” button. “Paste a list” adds several ingredients at once, one line per ingredient. Units are recognised in French and as metric abbreviations (g, kg, ml, cl, l).

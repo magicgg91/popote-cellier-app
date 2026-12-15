@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "version": 105,
+      "date": "2026-12-15",
+      "items": [
+        { "kind": "better", "fr": "Recettes : un seul bouton + pour ajouter une recette, comme dans la cave. Il ouvre des onglets Chercher, Lien, Texte, Photo et À la main, et retient le dernier choisi.", "en": "Recipes: a single + button to add a recipe, as in the cellar. It opens Search, Link, Text, Photo and By hand tabs, and remembers the last one chosen." }
+      ]
+    },
+    {
       "version": 104,
       "date": "2026-12-15",
       "items": [

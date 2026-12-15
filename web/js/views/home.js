@@ -71,7 +71,7 @@ function recipeOfDayTile(tile, recipe) {
 }
 
 function addTile(tile) {
-  return h("a", { class: tileClass(tile, "tile--action"), href: "#/recettes/nouvelle" }, icon("plus", "icon--lg"), h("span", { class: "tile__action-label" }, t("recipes.add")));
+  return h("a", { class: tileClass(tile, "tile--action"), href: "#/recettes/ajouter" }, icon("plus", "icon--lg"), h("span", { class: "tile__action-label" }, t("recipes.add")));
 }
 
 function sectionTile(tile, title, body, more) {

@@ -7,7 +7,7 @@ Les recettes sont communes à toute la famille. Les favoris, les notes, les comm
 - **Chercher** : le titre, un ingrédient ou une étiquette. La recherche est aussi sur l'accueil et dans l'onglet Chercher ; avec le module Stock, ces deux-là montrent aussi les produits du stock qui correspondent, avant les recettes. Sous les résultats, « Chercher … en ligne » reprend votre saisie sur Marmiton, 750g et CuisineAZ : voir [Importer une recette](importer.md).
 - **Filtres** : le bouton à droite de la recherche ouvre une feuille. **Afficher** : toutes les recettes, ou seulement vos favorites ; avec le module Stock, « Avec mon stock » montre ce que vous pouvez cuisiner avec le stock du foyer : voir [Recettes et stock](recettes-et-stock.md). Puis une **catégorie** (entrées, plats, desserts…), le **tri** (par titre, par date d'ajout ou par votre note) et une **étiquette**. Les filtres en cours s'affichent sous la recherche, chacun avec une croix pour l'enlever, et le bouton porte leur nombre.
 
-Sur un ordinateur, le bouton « Ajouter une recette » (+) est en haut de la page. Sur un grand écran, la fiche s'ouvre à côté de la liste ; le bouton **Recette à côté de la liste**, en haut, à gauche de l'import, change cela : éteint, la liste prend toute la largeur, sur plusieurs colonnes, et une recette s'ouvre en grand. Touchez-le de nouveau pour revenir à la liste et la fiche côte à côte. L'appareil retient votre choix.
+Sur un ordinateur, le bouton « Ajouter une recette » (+) est en haut de la page. Sur un grand écran, la fiche s'ouvre à côté de la liste ; le bouton **Recette à côté de la liste**, en haut, à gauche du +, change cela : éteint, la liste prend toute la largeur, sur plusieurs colonnes, et une recette s'ouvre en grand. Touchez-le de nouveau pour revenir à la liste et la fiche côte à côte. L'appareil retient votre choix.
 
 ![Les recettes sur un ordinateur, ouvertes en grand](images/recettes-ordinateur.webp)
 
@@ -42,7 +42,9 @@ Le crayon ouvre **Familles de plat** : touchez une famille pour l'ajouter ou la 
 
 ## Ajouter une recette
 
-Bouton « Ajouter une recette » (ou + dans la liste) :
+Un seul bouton, « Ajouter une recette » (+), ouvre des onglets en haut de page : **Chercher**, **Lien**, **Texte**, **Photo** et **À la main**. Les quatre premiers importent une recette (voir [Importer une recette](importer.md)) ; **À la main** est le formulaire vide, décrit ici. L'appareil retient le dernier onglet choisi : le + y revient directement. Passer à un autre onglet après avoir commencé à saisir demande confirmation.
+
+Dans l'onglet **À la main** :
 
 - **Titre, personnes, catégorie, temps** (préparation, cuisson, repos) et **étiquettes**.
 - **Ingrédients** : la quantité (2, 1/2, 2-3), l'unité, puis l'ingrédient ; une précision après une virgule (« beurre, en dés »). À l'import et au collage, une préparation écrite après le nom (« oignon émincé », « persil finement haché ») passe elle aussi en précision : la liste de courses dit « oignon ». « + Groupe » sépare par exemple la pâte et la garniture ; chaque groupe a alors son bouton « + Ingrédient ». « Coller une liste » ajoute plusieurs ingrédients d'un coup, une ligne par ingrédient.

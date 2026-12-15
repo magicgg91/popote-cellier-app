@@ -2,6 +2,8 @@
 
 Une recette trouvée sur un site ou reçue dans un message s'importe en deux temps : Popote la lit, puis vous la relisez. Rien n'est enregistré avant votre relecture.
 
+L'import se fait depuis le bouton « Ajouter une recette » (+) de la liste des recettes : ses onglets **Chercher**, **Lien**, **Texte** et **Photo** importent, le dernier, **À la main**, ouvre le formulaire vide (voir [Recettes](recettes.md)).
+
 ## Chercher sur les sites
 
 Onglet « Chercher », le premier : tapez un plat ou un ingrédient, puis « Chercher ». Popote interroge Marmiton, 750g et CuisineAZ en même temps et mêle leurs résultats, avec la note, le nombre d'avis et la durée quand le site les donne. Le bouton à gauche de « Chercher » choisit les sites ; votre choix est gardé.
