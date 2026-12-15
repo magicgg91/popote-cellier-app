@@ -211,7 +211,7 @@ def test_cellar_add_in_two_steps(server, seeded, axe_source):
     page = seeded["context"].new_page()
     errors = watch(page)
     show(page, server, f"/cave/ajouter?foyer={seeded['ids']['household']}")
-    page.get_by_role("button", name=LABELS["cellar.add.manual"]).click()
+    page.get_by_role("tab", name=LABELS["cellar.add.tab.manual"]).click()
     next_step = page.get_by_role("button", name=LABELS["cellar.step.next"])
     next_step.click()
     # Sans nom, on reste sur la fiche.
@@ -240,6 +240,44 @@ def test_cellar_add_in_two_steps(server, seeded, axe_source):
     page.close()
 
 
+def test_cellar_add_tabs_remember_the_last_one(server, seeded, axe_source):
+    """Ajouter une bouteille : quatre onglets en haut ; le dernier choisi est retenu, et quitter
+    « À la main » après une saisie se confirme."""
+    page = seeded["context"].new_page()
+    errors = watch(page)
+    url = f"/cave/ajouter?foyer={seeded['ids']['household']}"
+    show(page, server, "/cave")
+    page.evaluate("localStorage.removeItem('popote.cellar.add.tab')")
+    show(page, server, url)
+    tabs = page.get_by_role("tab")
+    tabs.first.wait_for()
+    assert tabs.count() == 4
+    # Première fois : Chercher.
+    assert page.get_by_role("tab", name=LABELS["cellar.add.tab.search"]).get_attribute("aria-selected") == "true"
+    assert page.locator("#lmdw-query").is_visible()
+    page.get_by_role("tab", name=LABELS["cellar.add.tab.label"]).click()
+    assert page.get_by_role("button", name=LABELS["cellar.add.label.take"]).is_visible()
+    assert not serious_violations(page, axe_source)
+    page.get_by_role("tab", name=LABELS["cellar.add.tab.manual"]).click()
+    page.locator("#f-name").fill("Cuvée des onglets")
+    assert not serious_violations(page, axe_source)
+    # Changer d'onglet avec une saisie : on confirme, « Annuler » garde la fiche.
+    page.get_by_role("tab", name=LABELS["cellar.add.tab.barcode"]).click()
+    dialog = page.get_by_role("alertdialog")
+    dialog.get_by_role("button", name=LABELS["common.cancel"]).click()
+    assert page.locator("#f-name").input_value() == "Cuvée des onglets"
+    page.get_by_role("tab", name=LABELS["cellar.add.tab.barcode"]).click()
+    page.get_by_role("alertdialog").get_by_role("button", name=LABELS["edit.discard.confirm"]).click()
+    page.locator("#cb-code").wait_for()
+    # Retenu : la page rouverte s'ouvre sur Code-barres.
+    show(page, server, "/cave")
+    show(page, server, url)
+    page.locator("#cb-code").wait_for()
+    assert page.get_by_role("tab", name=LABELS["cellar.add.tab.barcode"]).get_attribute("aria-selected") == "true"
+    assert not errors
+    page.close()
+
+
 def test_lookup_sites_are_ticked_in_a_list(server, seeded, axe_source):
     """Chercher en ligne : les sites se cochent dans une liste ; seuls les sites cochés sont interrogés."""
     page = seeded["context"].new_page()
@@ -252,7 +290,7 @@ def test_lookup_sites_are_ticked_in_a_list(server, seeded, axe_source):
 
     page.route("**/api/cellar/lookup", answer)
     show(page, server, f"/cave/ajouter?foyer={seeded['ids']['household']}")
-    page.get_by_role("button", name=LABELS["cellar.add.lookup"]).click()
+    page.get_by_role("tab", name=LABELS["cellar.add.tab.search"]).click()
     picker = page.get_by_role("button", name=f"{LABELS['cellar.lookup.chosen']} {LABELS['cellar.lookup.all']}")
     assert picker.is_visible()
     # Cases : tout est coché d'office ; « Tous les sites » décoche tout, puis deux sites.

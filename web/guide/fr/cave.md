@@ -45,12 +45,16 @@ Sur l'accueil, la tuile « À boire » montre les bouteilles à ouvrir en priori
 
 ## Ajouter une bouteille
 
-Le bouton + (sur un ordinateur, « Ajouter une bouteille ») propose quatre façons :
+Le bouton + (sur un ordinateur, « Ajouter une bouteille ») ouvre quatre onglets en haut de l'écran : Chercher, Étiquette, Code-barres et À la main. L'appareil retient le dernier choisi : le + y ramène la fois suivante (Chercher, la première fois). Au-dessus, « Des bouteilles » ou « Goûté ailleurs » dit ce que vous ajoutez.
 
-- **Photo de l'étiquette** : le téléphone propose de prendre une photo ou d'en choisir une déjà prise (photothèque, fichiers). Un modèle de vision lit l'étiquette et préremplit la fiche (nom, domaine, millésime, appellation, couleur…). Selon votre réglage (Réglages › Connexions › Lecture par IA), la photo est lue par le modèle de la maison, sur le serveur de la famille, ou envoyée à votre propre service d'IA ; l'écran le dit avant la photo.
-- **Scanner le code-barres** : surtout utile pour les spiritueux ; le nom et la marque viennent d'Open Food Facts quand il les connaît. Une bouteille déjà en cave ouvre directement sa fiche, sur « Ajouter des bouteilles ».
-- **Chercher en ligne** : tapez le nom d'une bouteille (ou collez l'adresse de sa page sur l'un des sites) ; Popote cherche en même temps sur Untappd (bières), La Maison du Whisky (whisky.fr, spiritueux), Whiskies du Monde (spiritueux, dont des bouteilles introuvables ailleurs) et V and B (vins, bières et spiritueux). « Tous les sites » est choisi d'office ; la liste à côté de « Chercher » permet de cocher un ou plusieurs sites pour ne chercher que sur eux (le bouton les résume, par exemple « LMDW, WdM »). Une même bouteille trouvée sur plusieurs sites, ou en plusieurs contenances (« 33 cl ou 75 cl »), n'apparaît qu'une fois, avec la pastille de chaque site ; ses contenances sont proposées à l'ajout des bouteilles. Un site qui ne répond pas n'empêche pas les autres : l'écran dit lequel. Touchez la bonne bouteille : Popote lit ses fiches et les réunit (nom, producteur, pays, degré, style ou appellation, cépages, âge, fût, description, notes de dégustation, accords, température de service, photo). Le site spécialisé passe d'abord pour l'identité de la bouteille, V and B pour les textes en français et les conseils de service. Quand deux sites ne disent pas la même chose, l'autre valeur s'affiche sous le champ (« Sur V and B : … ») : « Prendre » l'échange avec celle du champ.
-- **Saisir à la main** : le nom suffit ; le reste peut attendre.
+![Les onglets d'« Ajouter une bouteille »](images/cave-ajout-onglets.webp)
+
+- **Étiquette** : « Prendre ou choisir une photo » ; le téléphone propose de prendre une photo ou d'en choisir une déjà prise (photothèque, fichiers). Un modèle de vision lit l'étiquette et préremplit la fiche (nom, domaine, millésime, appellation, couleur…). Selon votre réglage (Réglages › Connexions › Lecture par IA), la photo est lue par le modèle de la maison, sur le serveur de la famille, ou envoyée à votre propre service d'IA ; l'écran le dit sous le bouton. Sans lecture réglée, le bouton est grisé.
+- **Code-barres** : la caméra s'ouvre avec l'onglet, ou tapez le code ; surtout utile pour les spiritueux ; le nom et la marque viennent d'Open Food Facts quand il les connaît. Une bouteille déjà en cave ouvre directement sa fiche, sur « Ajouter des bouteilles ».
+- **Chercher** : tapez le nom d'une bouteille (ou collez l'adresse de sa page sur l'un des sites) ; Popote cherche en même temps sur Untappd (bières), La Maison du Whisky (whisky.fr, spiritueux), Whiskies du Monde (spiritueux, dont des bouteilles introuvables ailleurs) et V and B (vins, bières et spiritueux). « Tous les sites » est choisi d'office ; la liste à côté de « Chercher » permet de cocher un ou plusieurs sites pour ne chercher que sur eux (le bouton les résume, par exemple « LMDW, WdM »). Une même bouteille trouvée sur plusieurs sites, ou en plusieurs contenances (« 33 cl ou 75 cl »), n'apparaît qu'une fois, avec la pastille de chaque site ; ses contenances sont proposées à l'ajout des bouteilles. Un site qui ne répond pas n'empêche pas les autres : l'écran dit lequel. Touchez la bonne bouteille : Popote lit ses fiches et les réunit (nom, producteur, pays, degré, style ou appellation, cépages, âge, fût, description, notes de dégustation, accords, température de service, photo). Le site spécialisé passe d'abord pour l'identité de la bouteille, V and B pour les textes en français et les conseils de service. Quand deux sites ne disent pas la même chose, l'autre valeur s'affiche sous le champ (« Sur V and B : … ») : « Prendre » l'échange avec celle du champ.
+- **À la main** : la fiche s'affiche directement sous les onglets ; le nom suffit, le reste peut attendre. Changer d'onglet après avoir commencé à saisir demande confirmation.
+
+Après une lecture (étiquette, code-barres ou fiche trouvée en ligne), le brouillon s'affiche seul, avec « Recommencer » pour revenir aux onglets.
 
 En haut du formulaire, l'appareil photo ajoute ou change la photo, la corbeille rouge la retire ; le type se choisit sur une seule rangée (Vin, Bière, Whisky, Rhum, Gin, Autre). Sur un ordinateur, le formulaire tient sur deux colonnes : la bouteille et ses textes à gauche ; les détails, les bouteilles et les accords à droite.
 
@@ -148,7 +152,7 @@ Chaque lot de bouteilles a sa date **À boire avant**, dans « Bouteilles » du 
 
 Une bière n'a pas de niveau : **−** la sort tout de suite, comme bue, en commençant par celle à boire le plus tôt.
 
-Une bière se cherche sur Untappd et V and B, comme toute bouteille (voir « Chercher en ligne » plus haut) ; une bière reliée à Untappd se met à jour depuis le menu ⋯ de sa fiche (« Mettre à jour depuis Untappd »).
+Une bière se cherche sur Untappd et V and B, comme toute bouteille (voir l'onglet « Chercher » plus haut) ; une bière reliée à Untappd se met à jour depuis le menu ⋯ de sa fiche (« Mettre à jour depuis Untappd »).
 
 ## Les spiritueux
 

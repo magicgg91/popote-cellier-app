@@ -6,9 +6,9 @@ import {
 } from "../api.js";
 import { GIN_STYLES, attempt, cellarErrorText, fieldOriginPill, itemThumb, itemTitle, number, parseNumber, typeText } from "../cellar-ui.js";
 import { h, icon, replaceChildren } from "../dom.js";
-import { photoButton, segmentedChoice, selectBox } from "../components.js";
+import { photoButton, rememberTab, savedTab, segmentedChoice, selectBox, topTabs } from "../components.js";
 import { t } from "../i18n.js";
-import { todayIso } from "../recipe-ui.js";
+import { confirmAction, todayIso } from "../recipe-ui.js";
 import { cameraAvailable, startScanner, validBarcode } from "../scanner.js";
 import { bottlesEditor, tastingFields } from "./cellar-common.js";
 import { grapeMindsSheet } from "./cellar-grapeminds.js";
@@ -598,7 +598,11 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
   } };
 }
 
-// --- Ajouter : choisir comment, puis relire le brouillon
+// --- Ajouter : un onglet par façon de faire (le dernier choisi est retenu), puis relire le brouillon
+
+const ADD_TABS = ["search", "label", "barcode", "manual"];
+const ADD_TAB_KEY = "popote.cellar.add.tab";
+const ADD_ICONS = { search: "search", label: "camera", barcode: "barcode", manual: "pencil" };
 
 export async function cellarAddView({ query, profile, toast, onLeave }) {
   const [data, settings] = await Promise.all([getCellar({ household: query.get("foyer"), day: todayIso() }), getCellarSettings()]);
@@ -623,8 +627,14 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
   let elsewhere = canElsewhere && query.get("mode") === "ailleurs";
   // Fiche déjà dans la cave : y ajouter des bouteilles, ou y noter la dégustation.
   const known = (id) => `#/cave/${id}?${elsewhere ? "degustation" : "ajout"}=1`;
+  let tab = savedTab(ADD_TAB_KEY, ADD_TABS, "search");
+  // Saisie commencée dans l'onglet « À la main » : la quitter se confirme.
+  let dirty = false;
+  // Texte de la recherche en ligne, gardé quand la lecture d'une fiche échoue.
+  let searchValue = "";
 
-  function showDraft({ fields = {}, origin = {}, bottle = {}, barcode = null, matches = [], note = null, offer = false, alternatives = {} }) {
+  // top : en-tête et panneau des onglets pour « À la main » ; null après une lecture (brouillon seul).
+  function showDraft({ fields = {}, origin = {}, bottle = {}, barcode = null, matches = [], note = null, offer = false, alternatives = {} }, top = null) {
     scanner?.stop();
     const type = allowed.includes(fields.type) ? fields.type : allowed[0] ?? "wine";
     const form = itemForm({ mode: "new", household, places: data.places, draft: { ...fields, type }, origin, bottle, barcode, matches, toast, elsewhere, alternatives });
@@ -644,7 +654,17 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
     let onSecond = false;
     function first() {
       onSecond = false;
-      replaceChildren(box, steps(1), note, siteSlot, form.node, next, restart);
+      if (top) {
+        replaceChildren(top.panel, steps(1), form.node, next);
+        replaceChildren(box, ...top.nodes, top.panel);
+      } else {
+        replaceChildren(box, steps(1), note, siteSlot, form.node, next, restart);
+      }
+    }
+    if (top) {
+      const touched = () => { dirty = true; };
+      form.node.addEventListener("input", touched);
+      form.node.addEventListener("change", touched);
     }
     function secondStep() {
       if (!form.check()) return;
@@ -687,7 +707,7 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
       }
     });
     first();
-    window.scrollTo(0, 0);
+    if (!top) window.scrollTo(0, 0);
   }
 
   async function readLabel(file) {
@@ -721,7 +741,7 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
     }
   }
 
-  function barcodePanel() {
+  function barcodePanel(panel) {
     const video = h("video", { class: "scanner__video", "aria-hidden": "true" });
     const cameraStatus = h("p", { class: "scanner__status", role: "status" });
     const camera = h("div", { class: "scanner" }, video, h("div", { class: "scanner__aim", "aria-hidden": "true" }), cameraStatus);
@@ -750,7 +770,8 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
       camera.classList.add("scanner--off");
       cameraStatus.textContent = t("stock.scan.no_camera");
     }
-    replaceChildren(box, camera, form, h("button", { type: "button", class: "btn btn--ghost btn--block", onClick: () => choose() }, t("common.back")));
+    panel.append(camera, form);
+    return input;
   }
 
   // Fiches choisies en ligne (une bouteille, un ou plusieurs sites), lues puis fusionnées.
@@ -776,8 +797,11 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
         h("span", {}, t(result.sources.length > 1 ? "cellar.lookup.read.other" : "cellar.lookup.read.one", { sites: names }), " ", t("cellar.label.check")));
       showDraft({ fields, origin, bottle: { ...result.bottle, found_volumes: volumes }, barcode: result.barcode, matches: result.matches, note, alternatives: result.alternatives });
     } catch (error) {
-      if (label) choose(cellarErrorText(error));
-      else lookupPanel(sources.length === 1 ? sources[0].url : "", cellarErrorText(error));
+      if (!label) {
+        tab = "search";
+        searchValue = sources.length === 1 ? sources[0].url : "";
+      }
+      choose(cellarErrorText(error));
     }
   }
 
@@ -785,13 +809,29 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
   const allowedSites = () => sitesForType("").filter((site) => allowed.some((type) => sitesForType(type).includes(site)));
 
   // Chercher en ligne : un nom, ou l'adresse d'une fiche collée.
-  function lookupPanel(value = "", problem = "") {
-    const search = lookupSearch({ household: household.id, query: value, sites: allowedSites(), onPick: (sources, volumes) => lookupFound(sources, null, volumes) });
-    replaceChildren(box,
-      problem && h("p", { class: "notice notice--warn", role: "alert" }, problem),
-      h("div", { class: "card" }, search.node),
-      h("button", { type: "button", class: "btn btn--ghost btn--block", onClick: () => choose() }, t("common.back")));
-    search.focus();
+  function searchPanel(panel) {
+    const search = lookupSearch({ household: household.id, query: searchValue, sites: allowedSites(), onPick: (sources, volumes) => lookupFound(sources, null, volumes) });
+    panel.append(h("div", { class: "card" }, search.node));
+    return search;
+  }
+
+  // Photo de l'étiquette : sans « capture », le téléphone propose son menu photo
+  // (prendre une photo, ou en choisir une déjà prise).
+  function labelPanel(panel) {
+    const photoInput = h("input", { type: "file", accept: "image/*", class: "visually-hidden", tabindex: "-1", "aria-hidden": "true" });
+    photoInput.addEventListener("change", () => {
+      const file = photoInput.files?.[0];
+      photoInput.value = "";
+      if (file) readLabel(file);
+    });
+    const vision = settings.vision;
+    const take = h("button", { type: "button", class: "btn btn--primary btn--block btn--lg", disabled: !vision.available, onClick: () => photoInput.click() }, icon("camera"), t("cellar.add.label.take"));
+    panel.append(h("section", { class: "card stack cellar-add-label", "aria-labelledby": "cellar-add-label-title" },
+      h("span", { class: "module-icon module-icon--on" }, icon("camera")),
+      h("h2", { class: "row__title", id: "cellar-add-label-title" }, t("cellar.add.label")),
+      h("p", { class: "muted small" }, vision.available ? t(vision.remote ? "cellar.add.label.remote" : "cellar.add.label.local", { service: vision.service }) : t("cellar.add.label.off")),
+      take), photoInput);
+    return take;
   }
 
   // Après la lecture d'une étiquette : sur un bouton, chercher sa fiche sur les sites du type.
@@ -813,43 +853,63 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
     return slot;
   }
 
-  function choose(problem = null) {
-    scanner?.stop();
-    scanner = null;
-    stepBack = null;
-    // Sans « capture » : le téléphone propose son menu photo (prendre une photo, ou en choisir une déjà prise).
-    const photoInput = h("input", { type: "file", accept: "image/*", class: "visually-hidden", tabindex: "-1", "aria-hidden": "true" });
-    photoInput.addEventListener("change", () => {
-      const file = photoInput.files?.[0];
-      photoInput.value = "";
-      if (file) readLabel(file);
-    });
-    const vision = settings.vision;
-    const way = (iconName, title, hint, onClick, disabled = false) =>
-      h("button", { type: "button", class: "choice-card cellar-way", disabled, onClick }, h("span", { class: "module-icon module-icon--on" }, icon(iconName)),
-        h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, title), hint && h("span", { class: "muted small" }, hint)));
-    const modeRow = canElsewhere && segmentedChoice(
+  function modeRow() {
+    return canElsewhere && segmentedChoice(
       t("cellar.add.mode"),
       [{ id: "bottles", content: t("cellar.add.mode.bottles") }, { id: "elsewhere", content: t("cellar.add.mode.elsewhere") }],
       elsewhere ? "elsewhere" : "bottles",
-      (next) => {
+      async (next) => {
+        if ((next === "elsewhere") === elsewhere) return;
+        if (!(await leaveManual())) {
+          box.querySelector(".cellar-add-mode")?.replaceChildren(modeRow());
+          return;
+        }
         elsewhere = next === "elsewhere";
         history.replaceState(null, "", `#/cave/ajouter?foyer=${household.id}${elsewhere ? "&mode=ailleurs" : ""}`);
         choose();
         box.querySelector(`[data-value="${next}"]`)?.focus();
       },
     );
-    replaceChildren(
-      box,
-      modeRow,
-      problem && h("p", { class: "notice notice--warn", role: "alert" }, problem),
-      h("div", { class: "stack stack--sm" },
-        way("camera", t("cellar.add.label"), vision.available ? t(vision.remote ? "cellar.add.label.remote" : "cellar.add.label.local", { service: vision.service }) : t("cellar.add.label.off"), () => photoInput.click(), !vision.available),
-        way("barcode", t("cellar.add.barcode"), t("cellar.add.barcode.hint"), barcodePanel),
-        allowed.length > 0 && way("search", t("cellar.add.lookup"), t("cellar.add.lookup.hint", { sites: allowedSites().map((site) => siteName(site.id)).join(", ") }), () => lookupPanel()),
-        way("pencil", t("cellar.add.manual"), null, () => showDraft({}))),
-      photoInput,
-    );
+  }
+
+  async function leaveManual() {
+    if (!dirty) return true;
+    const ok = await confirmAction({ title: t("edit.discard.title"), text: t("edit.discard.text"), confirm: t("edit.discard.confirm"), danger: true });
+    if (ok) dirty = false;
+    return ok;
+  }
+
+  async function select(id, focus) {
+    if (id === tab || !(await leaveManual())) return;
+    tab = id;
+    rememberTab(ADD_TAB_KEY, id);
+    choose(null, focus);
+  }
+
+  // focus : vrai, le champ de l'onglet prend la main ; faux, l'onglet la garde ; absent, rien.
+  function choose(problem = null, focus = null) {
+    scanner?.stop();
+    scanner = null;
+    stepBack = null;
+    dirty = false;
+    const bar = topTabs({
+      tabs: ADD_TABS.map((id) => ({ id, icon: ADD_ICONS[id], text: t(`cellar.add.tab.${id}`) })),
+      current: tab, label: t("cellar.add"), prefix: "cellar-add-tab", panel: "cellar-add-panel", onSelect: select,
+    });
+    const panel = h("div", { id: "cellar-add-panel", role: "tabpanel", "aria-labelledby": `cellar-add-tab-${tab}`, class: "stack stack--lg" });
+    const mode = modeRow();
+    const nodes = [mode && h("div", { class: "cellar-add-mode" }, mode), bar, problem && h("p", { class: "notice notice--warn", role: "alert" }, problem)].filter(Boolean);
+    replaceChildren(box, ...nodes, panel);
+    let target = null;
+    if (tab === "search") target = searchPanel(panel);
+    else if (tab === "label") target = labelPanel(panel);
+    else if (tab === "barcode") target = barcodePanel(panel);
+    else {
+      showDraft({}, { nodes, panel });
+      target = box.querySelector("#f-name");
+    }
+    if (focus === true) target?.focus();
+    else if (focus === false) bar.querySelector('[aria-selected="true"]')?.focus();
   }
 
   choose();

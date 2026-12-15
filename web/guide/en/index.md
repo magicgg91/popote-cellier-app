@@ -32,7 +32,7 @@ This guide matches the installed version of the app and can also be read offline
 
 ## Cellar
 
-- [The cellar](cave.md): wines, beers and spirits as a list or tiles (a table or cards on a computer), filters, adding by label photo, barcode or La Maison du Whisky page, opened bottles and level, bottles and places (with each bottle's slot in a rack), tastings, wines tasted elsewhere, wines to buy, GrapeMinds.
+- [The cellar](cave.md): wines, beers and spirits as a list or tiles (a table or cards on a computer), filters, adding through tabs (online search, label, barcode, by hand), opened bottles and level, bottles and places (with each bottle's slot in a rack), tastings, wines tasted elsewhere, wines to buy, GrapeMinds.
 
 ## For the administrator
 
