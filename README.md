@@ -29,7 +29,7 @@ Mettez votre adresse dans `POPOTE_PUBLIC_URL` (`compose.yaml`), puis :
 docker compose up -d
 ```
 
-L'application écoute sur le port 8000. Placez-la derrière un proxy inverse en HTTPS, puis ouvrez-la : le premier écran crée le compte administrateur. Faites-le tout de suite après le premier démarrage, avant d'ouvrir l'adresse aux autres : tant qu'aucun compte n'existe, la première personne qui arrive le crée.
+L'application écoute sur le port 8000, publié sur `127.0.0.1` seulement : elle n'est pas joignable en direct depuis le réseau. Placez-la derrière un proxy inverse en HTTPS (sur l'hôte, il vise `127.0.0.1:8000` ; dans un conteneur du même réseau Docker, retirez `ports` et visez `popote-cellier:8000`), puis ouvrez-la : le premier écran crée le compte administrateur. Faites-le tout de suite après le premier démarrage, avant d'ouvrir l'adresse aux autres : tant qu'aucun compte n'existe, la première personne qui arrive le crée.
 
 **Proxy inverse** : donnez son adresse vue du conteneur dans `FORWARDED_ALLOW_IPS` (par exemple l'adresse du conteneur du proxy sur le réseau Docker, ou la passerelle du réseau si le proxy tourne sur l'hôte). Sans elle, toutes les requêtes semblent venir du proxy : la limite des tentatives de connexion par adresse IP vaut alors pour tout le monde à la fois. N'y mettez jamais `*` : n'importe quel client pourrait alors choisir l'adresse sous laquelle il se présente.
 
