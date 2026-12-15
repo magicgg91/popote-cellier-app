@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 import uvicorn
 
+from app import importer
 from app.main import create_app
 from tests.conftest import make_settings
 
@@ -38,6 +39,7 @@ ROUTES = [
     "/recettes/{recipe}",
     "/recettes/{recipe}/cuisine",
     "/recettes/nouvelle",
+    "/importer",
     "/chercher",
     "/semaine",
     "/semaine/courses",
@@ -268,6 +270,83 @@ def test_lookup_sites_are_ticked_in_a_list(server, seeded, axe_source):
     page.get_by_role("button", name=LABELS["cellar.lmdw.search.action"], exact=True).click()
     page.get_by_role("status").filter(has_text="kilnaver").wait_for()
     assert sent == [["lmdw", "wdm"]]
+    assert not errors
+    page.close()
+
+
+ONLINE_PAGE = """<html><head><script type="application/ld+json">{"@type": "Recipe", "name": "Tarte des essais",
+"recipeYield": "6", "prepTime": "PT20M", "recipeIngredient": ["4 poires", "1 pâte brisée"],
+"recipeInstructions": ["Étaler la pâte.", "Ranger les poires.", "Cuire."]}</script></head></html>"""
+
+
+def test_recipes_search_online(server, seeded, axe_source):
+    """Recettes : rien ne correspond → « Chercher en ligne », résultats, aperçu, puis relecture de l'import."""
+    page = seeded["context"].new_page()
+    errors = watch(page)
+    asked = []
+    found = [
+        {"site": "marmiton", "url": "https://www.marmiton.org/recettes/recette_tarte-des-essais_1.aspx", "title": "Tarte des essais",
+         "image": None, "rating": 4.7, "votes": 12, "minutes": 50},
+        {"site": "750g", "url": "https://www.750g.com/soupe-r2.htm", "title": "Soupe de potiron", "image": None,
+         "rating": None, "votes": None, "minutes": 30, "recipe_id": seeded["ids"]["recipe"]},
+    ]
+    draft = importer.from_html(ONLINE_PAGE, found[0]["url"]) | {"duplicate": None}
+
+    def answer(route):
+        asked.append(route.request.url)
+        route.fulfill(json={"query": "tarte des essais", "results": found, "errors": {"cuisineaz": "cuisineaz_unavailable"}})
+
+    page.route("**/api/import/search?*", answer)
+    page.route("**/api/import/url", lambda route: route.fulfill(json=draft))
+    show(page, server, "/recettes")
+    page.get_by_role("searchbox").first.fill("tarte des essais")
+    link = page.get_by_role("link", name=re.compile(re.escape(LABELS["recipes.online"].replace("{query}", "tarte des essais"))))
+    link.wait_for()
+    link.click()
+    page.wait_for_url(re.compile(r".*#/importer\?chercher=tarte"))
+    page.get_by_role("heading", name=LABELS["import.online.title"]).wait_for()
+    assert page.get_by_role("tablist").count() == 0
+    page.get_by_text("Tarte des essais").first.wait_for()
+    assert "q=tarte+des+essais" in asked[0] and "sites=marmiton" in asked[0]
+    assert page.get_by_text(LABELS["import.online.down"].replace("{sites}", "CuisineAZ")).is_visible()
+    # Recette déjà chez soi : un lien vers sa fiche plutôt qu'un aperçu.
+    assert page.locator(f'a[href="#/recettes/{seeded["ids"]["recipe"]}"]').is_visible()
+    assert not serious_violations(page, axe_source)
+    page.get_by_role("button", name=re.compile("Tarte des essais")).click()
+    dialog = page.get_by_role("dialog")
+    dialog.get_by_text("4 poires").wait_for()
+    assert dialog.get_by_role("link", name=LABELS["import.online.open"].replace("{site}", "Marmiton")).get_attribute("target") == "_blank"
+    dialog.get_by_role("button", name=LABELS["import.online.take"]).click()
+    page.wait_for_url(re.compile(r".*#/importer/relecture$"))
+    title = page.get_by_label(LABELS["edit.title"], exact=True)
+    title.wait_for()
+    assert title.input_value() == "Tarte des essais"
+    assert not errors
+    page.close()
+
+
+def test_import_opens_on_the_search_tab(server, seeded):
+    """Importer : l'onglet « Chercher » vient en premier ; seuls les sites cochés sont interrogés."""
+    page = seeded["context"].new_page()
+    errors = watch(page)
+    asked = []
+
+    def answer(route):
+        asked.append(route.request.url)
+        route.fulfill(json={"query": "gratin", "results": [], "errors": {}})
+
+    page.route("**/api/import/search?*", answer)
+    page.add_init_script("localStorage.removeItem('popote.import.tab'); localStorage.removeItem('popote.import.sites')")
+    show(page, server, "/importer")
+    assert page.get_by_role("tab", name=LABELS["import.tab.search"]).get_attribute("aria-selected") == "true"
+    page.get_by_role("button", name=re.compile(LABELS["import.online.sites"])).click()
+    page.get_by_role("menuitemcheckbox", name=LABELS["import.online.all"]).click()
+    page.get_by_role("menuitemcheckbox", name="750g").click()
+    page.keyboard.press("Escape")
+    page.locator("#import-online-q").fill("gratin")
+    page.locator("#import-online-q").press("Enter")
+    page.get_by_text(LABELS["import.online.nothing"].replace("{query}", "gratin")).wait_for()
+    assert len(asked) == 1 and "sites=750g" in asked[0] and "marmiton" not in asked[0]
     assert not errors
     page.close()
 

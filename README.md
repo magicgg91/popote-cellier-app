@@ -29,7 +29,7 @@ Mettez votre adresse dans `POPOTE_PUBLIC_URL` (`compose.yaml`), puis :
 docker compose up -d
 ```
 
-L'application écoute sur le port 8000. Placez-la derrière un proxy inverse en HTTPS, puis ouvrez-la : le premier écran crée le compte administrateur. Faites-le tout de suite après le premier démarrage, avant d'ouvrir l'adresse aux autres : tant qu'aucun compte n'existe, la première personne qui arrive le crée.
+L'application écoute sur le port 8000, publié sur `127.0.0.1` seulement : elle n'est pas joignable en direct depuis le réseau. Placez-la derrière un proxy inverse en HTTPS (sur l'hôte, il vise `127.0.0.1:8000` ; dans un conteneur du même réseau Docker, retirez `ports` et visez `popote-cellier:8000`), puis ouvrez-la : le premier écran crée le compte administrateur. Faites-le tout de suite après le premier démarrage, avant d'ouvrir l'adresse aux autres : tant qu'aucun compte n'existe, la première personne qui arrive le crée.
 
 **Proxy inverse** : donnez son adresse vue du conteneur dans `FORWARDED_ALLOW_IPS` (par exemple l'adresse du conteneur du proxy sur le réseau Docker, ou la passerelle du réseau si le proxy tourne sur l'hôte). Sans elle, toutes les requêtes semblent venir du proxy : la limite des tentatives de connexion par adresse IP vaut alors pour tout le monde à la fois. N'y mettez jamais `*` : n'importe quel client pourrait alors choisir l'adresse sous laquelle il se présente.
 
@@ -142,9 +142,10 @@ Le serveur compresse lui-même ses réponses (gzip) : inutile de le faire dans l
 
 ## Importer une recette
 
-Depuis la liste des recettes, le bouton d'import (ou « Importez-la » sur la page de création) propose deux façons :
+Depuis la liste des recettes, le bouton d'import (ou « Importez-la » sur la page de création) propose plusieurs façons :
 
-- **Depuis un lien** : l'application lit les données de recette que publient la plupart des sites (format schema.org : Marmiton, 750g, Cuisine AZ…), et télécharge la photo.
+- **Chercher sur les sites** : la recherche interroge en parallèle Marmiton, 750g et CuisineAZ (une page de résultats chacun, à la demande de la personne) et lit titre, lien, vignette, note et durée dans leurs pages de résultats. Les vignettes passent par le serveur (hôtes d'images de ces trois sites seulement). Une recette choisie est ensuite lue comme un lien collé. La même recherche s'ouvre depuis la liste des recettes, avec la saisie en cours.
+- **Depuis un lien** : l'application lit les données de recette que publient la plupart des sites (format schema.org JSON-LD : Marmiton, 750g, Cuisine AZ…), et télécharge la photo. Si elles manquent ou sont incomplètes, [recipe-scrapers](https://github.com/hhursev/recipe-scrapers) prend le relais sur la page déjà téléchargée (lecteurs propres à chaque site, microdonnées, RDFa), sans jamais rien lire d'autre sur le réseau ; ses champs y sont notés de confiance moyenne.
 - **Copier-coller** : le texte collé est découpé par des règles simples (titre, « Pour 6 personnes », durées, intertitres « Ingrédients » et « Préparation », étapes numérotées). Aucun service extérieur ni modèle de langue.
 
 Rien n'est enregistré avant la relecture : chaque champ y porte une pastille (« Lu sur la page », « Déduit », « À vérifier ») et les lignes d'ingrédients douteuses montrent le texte d'origine. Une recette déjà importée depuis la même page est signalée. Après l'enregistrement, chaque champ garde sa provenance (source, date) tant qu'il n'est pas modifié.
@@ -244,6 +245,7 @@ Derrière un pare-feu sortant, le serveur n'a besoin que de ce que vous utilisez
 | Pour | Hôtes |
 | --- | --- |
 | Importer une recette par lien | les sites des recettes et de leurs images |
+| Chercher une recette sur les sites | `www.marmiton.org`, `www.750g.com`, `www.cuisineaz.com` et leurs images (`assets.afcdn.com`, `static.750g.com`, `img.cuisineaz.com`) |
 | Fiches produit et code-barres | `world.openfoodfacts.org`, `images.openfoodfacts.org` |
 | Spiritueux de La Maison du Whisky | `www.whisky.fr` et l'hôte de ses photos |
 | Bières d'Untappd | `untappd.com`, `assets.untappd.com` et son service de recherche (`*-dsn.algolia.net`) |

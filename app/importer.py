@@ -381,42 +381,34 @@ def site_name(url: str) -> str:
     return host.removeprefix("www.")
 
 
-def from_html(page: str, url: str) -> dict:
-    """Brouillon tiré des données schema.org Recipe d'une page."""
-    reader = _PageReader()
-    reader.feed(page)
-    recipe = None
-    for block in reader.blocks:
-        if (recipe := _find_recipe(_load_json(block))) is not None:
-            break
+def _fill(recipe: dict, meta: dict, url: str, confidence: str) -> dict:
+    """Brouillon tiré d'une recette au format schema.org (lue dans la page, ou
+    rebâtie par recipe-scrapers) ; ImportFailed si elle est incomplète."""
     draft = _draft({"kind": "url", "site": site_name(url)})
     draft["source"] = url.split("#")[0]
     draft["provenance"]["source"] = {"method": "page", "confidence": "high"}
-    if recipe is None:
-        raise ImportFailed("no_recipe", "Aucune recette lisible sur cette page. Copiez son texte et utilisez le copier-coller.")
-
-    _set(draft, "title", title_of(clean_text(recipe.get("name")) or clean_text(reader.meta.get("og:title"))), "page")
-    _set(draft, "servings", first_integer(recipe.get("recipeYield")), "page")
+    _set(draft, "title", title_of(clean_text(recipe.get("name")) or clean_text(meta.get("og:title"))), "page", confidence)
+    _set(draft, "servings", first_integer(recipe.get("recipeYield")), "page", confidence)
     # Catégorie du site rapprochée des nôtres ; à défaut, devinée d'après les mots-clés.
     _set(draft, "category", category_of(recipe.get("recipeCategory")), "page", "medium")
     if draft["category"] is None:
         keywords = recipe.get("keywords")
         _set(draft, "category", category_of(keywords.split(",") if isinstance(keywords, str) else keywords), "derived", "low")
     prep, cook, total = (iso_minutes(recipe.get(key)) for key in ("prepTime", "cookTime", "totalTime"))
-    _set(draft, "prep_minutes", prep, "page")
-    _set(draft, "cook_minutes", cook, "page")
+    _set(draft, "prep_minutes", prep, "page", confidence)
+    _set(draft, "cook_minutes", cook, "page", confidence)
     if total and total - (prep or 0) - (cook or 0) >= 5:
         # Le reste du temps total est le plus souvent un repos ; à vérifier.
         _set(draft, "rest_minutes", total - (prep or 0) - (cook or 0), "derived", "low")
 
     lines = recipe.get("recipeIngredient") or recipe.get("ingredients") or []
     items = [ingredient(line) for line in (lines if isinstance(lines, list) else [lines]) if clean_text(line)]
-    _set(draft, "ingredients", items, "page", "medium" if any(i["doubt"] for i in items) else "high")
+    _set(draft, "ingredients", items, "page", "medium" if any(i["doubt"] for i in items) else confidence)
 
     steps = [{"text": text, "timer_minutes": step_timer(text)} for text in _steps(recipe.get("recipeInstructions"))]
-    _set(draft, "steps", steps, "page")
+    _set(draft, "steps", steps, "page", confidence)
 
-    image = _image(recipe.get("image")) or reader.meta.get("og:image")
+    image = _image(recipe.get("image")) or meta.get("og:image")
     if image:
         draft["image_url"] = urljoin(url, image)
     if not draft["title"] or not (draft["ingredients"] or draft["steps"]):
@@ -424,6 +416,70 @@ def from_html(page: str, url: str) -> dict:
     if draft["servings"] is None:
         draft["warnings"].append("servings")
     return draft
+
+
+def _scraped(page: str, url: str) -> dict | None:
+    """Repli : la recette lue par recipe-scrapers (lecteur propre au site, microdonnées,
+    RDFa), remise au format schema.org ; None s'il ne trouve rien. Hors ligne : il ne
+    lit que la page déjà téléchargée, jamais le réseau."""
+    try:
+        from recipe_scrapers import scrape_html
+    except ImportError:  # pragma: no cover - dépendance absente : pas de repli
+        return None
+    try:
+        scraper = scrape_html(page, org_url=url, supported_only=False)
+    except Exception:  # noqa: BLE001 - page illisible pour lui aussi : on garde l'erreur d'origine
+        return None
+
+    def field(name: str):
+        # Chaque champ peut manquer (exception propre à la bibliothèque) : on le laisse vide.
+        try:
+            return getattr(scraper, name)()
+        except Exception:  # noqa: BLE001
+            return None
+
+    def duration(name: str) -> str | None:
+        minutes = field(name)
+        return f"PT{minutes}M" if isinstance(minutes, int) and 0 < minutes < 10000 else None
+
+    steps = field("instructions_list") or []
+    return {
+        "name": field("title"),
+        "recipeYield": field("yields"),
+        "recipeCategory": field("category"),
+        "keywords": field("keywords"),
+        "prepTime": duration("prep_time"),
+        "cookTime": duration("cook_time"),
+        "totalTime": duration("total_time"),
+        "recipeIngredient": [line for line in field("ingredients") or [] if isinstance(line, str)],
+        "recipeInstructions": [step for step in steps if isinstance(step, str)],
+        "image": field("image"),
+    }
+
+
+def from_html(page: str, url: str) -> dict:
+    """Brouillon tiré des données schema.org Recipe d'une page (JSON-LD). Si elles
+    manquent ou sont incomplètes, recipe-scrapers prend le relais."""
+    reader = _PageReader()
+    reader.feed(page)
+    recipe = None
+    for block in reader.blocks:
+        if (recipe := _find_recipe(_load_json(block))) is not None:
+            break
+    failure = ImportFailed("no_recipe", "Aucune recette lisible sur cette page. Copiez son texte et utilisez le copier-coller.")
+    if recipe is not None:
+        try:
+            return _fill(recipe, reader.meta, url, "high")
+        except ImportFailed as error:
+            failure = error
+    if (fallback := _scraped(page, url)) is not None:
+        try:
+            draft = _fill(fallback, reader.meta, url, "medium")
+        except ImportFailed:
+            raise failure from None
+        draft["origin"]["reader"] = "recipe-scrapers"
+        return draft
+    raise failure
 
 
 def from_url(url: str) -> dict:

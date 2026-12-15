@@ -3,8 +3,12 @@ services:
     image: ghcr.io/magicgg91/popote-cellier-app:latest
     container_name: popote-cellier
     restart: unless-stopped
+    # Port publié sur la boucle locale seulement : on passe par le proxy inverse (HTTPS),
+    # jamais en direct depuis le réseau. Proxy dans un conteneur du même réseau Docker :
+    # retirez « ports » et visez popote-cellier:8000. Accès direct voulu (essai sur le
+    # réseau local, sans HTTPS) : "8000:8000".
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     # Un seul secret, POPOTE_SECRET_KEY, lu dans le fichier .env à côté de ce
     # fichier (jamais versionné, hors de ./data). Voir le README, « Installation ».
     environment:

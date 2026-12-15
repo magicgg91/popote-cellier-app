@@ -2,9 +2,19 @@
 
 A recipe found on a website or received in a message is imported in two stages: Popote reads it, then you review it. Nothing is saved before you've reviewed it.
 
+## Search the websites
+
+“Search” tab, the first one: type a dish or an ingredient, then “Search”. Popote asks Marmiton, 750g and CuisineAZ at the same time and mixes their results, with the rating, the number of ratings and the time when the site gives them. The button left of “Search” picks the websites; your choice is kept.
+
+![The “Search” tab with results from three websites](images/import-search.webp)
+
+Tap a recipe for a preview: servings, times, ingredients and number of steps. “Import this recipe” takes it to the review, like a pasted link; “Open on …” shows the website's page. A recipe you've already imported from that page shows “Already in your recipes” and opens your copy.
+
+A website that doesn't answer is flagged under the list; the other results stay. The search only runs when you ask, one page of results at a time.
+
 ## From a link
 
-“Link” tab: paste the page's address (Marmiton, 750g, Cuisine AZ and most recipe websites), then “Read the recipe”. The title, servings, times, ingredients, steps and photo are picked up.
+“Link” tab: paste the page's address (Marmiton, 750g, Cuisine AZ and most recipe websites), then “Read the recipe”. The title, servings, times, ingredients, steps and photo are picked up. If the page doesn't publish its recipe in the usual format, a second reader that knows the layout of several hundred websites takes over.
 
 ## By copy and paste
 

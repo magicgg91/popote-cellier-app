@@ -1,8 +1,10 @@
-// Import d'une recette : depuis le lien d'une page, ou par copier-coller.
+// Import d'une recette : chercher sur les sites sources, depuis le lien d'une page, par copier-coller,
+// ou par photos des pages. « #/importer?chercher=… » : la recherche seule, lancée tout de suite.
 // Le serveur renvoie un brouillon, relu ensuite dans le formulaire (#/importer/relecture).
 import { ApiError, importFromText, importFromUrl, recentImports } from "../api.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
+import { onlinePanel } from "./import-online.js";
 import { scanPanel } from "./import-scan.js";
 
 const DRAFT_KEY = "popote.import.draft";
@@ -16,7 +18,7 @@ const ERROR_CODES = [
   "vision_busy", "vision_key_rejected", "vision_model_unknown", "vision_local_unreachable", "vision_local_model_missing",
   "vision_local_timeout", "vision_local_unreadable", "vision_remote_timeout", "vision_url_private",
 ];
-const TABS = ["url", "text", "photo"];
+const TABS = ["search", "url", "text", "photo"];
 
 // Brouillon gardé le temps de la relecture (onglet en cours seulement).
 function storeDraft(draft) {
@@ -69,7 +71,9 @@ function remember(key, value) {
 
 export async function importView({ query }) {
   const shared = firstLink(query.get("url")) || firstLink(query.get("text"));
-  let tab = "url";
+  // Venue de la recherche des recettes : seulement la recherche en ligne.
+  const online = query.has("chercher");
+  let tab = shared ? "url" : "search";
   try {
     const saved = localStorage.getItem(TAB_KEY);
     if (!shared && TABS.includes(saved)) tab = saved;
@@ -149,6 +153,7 @@ export async function importView({ query }) {
   );
 
   const scan = scanPanel({ read, status });
+  const search = onlinePanel({ read, errorText: errorMessage, query: online ? query.get("chercher") ?? "" : "" });
   const panel = h("div", { class: "card stack", role: "tabpanel", id: "import-panel" });
   const tabButton = (id, iconName) =>
     h("button", {
@@ -158,7 +163,9 @@ export async function importView({ query }) {
       "aria-controls": "import-panel",
       onClick: () => select(id, true),
     }, icon(iconName, "icon--sm"), t(`import.tab.${id}`));
-  const tabs = h("div", { class: "segmented", role: "tablist", "aria-label": t("import.title") }, tabButton("url", "link"), tabButton("text", "copy"), tabButton("photo", "camera"));
+  const tabs = h("div", { class: "segmented import-tabs", role: "tablist", "aria-label": t("import.title") },
+    tabButton("search", "search"), tabButton("url", "link"), tabButton("text", "copy"), tabButton("photo", "camera"));
+  const forms = { search: search.form, url: urlForm, text: textForm, photo: scan.form };
 
   function select(id, focus = false) {
     tab = id;
@@ -170,9 +177,10 @@ export async function importView({ query }) {
     }
     panel.setAttribute("aria-labelledby", `import-tab-${id}`);
     replaceChildren(status);
-    replaceChildren(panel, id === "url" ? urlForm : id === "text" ? textForm : scan.form);
+    replaceChildren(panel, forms[id]);
     if (focus) {
       if (id === "photo") scan.focus();
+      else if (id === "search") search.focus();
       else (id === "url" ? urlInput : textArea).focus();
     }
   }
@@ -184,10 +192,13 @@ export async function importView({ query }) {
     select(TABS[(TABS.indexOf(tab) + step) % TABS.length]);
     tabs.querySelector('[aria-selected="true"]').focus();
   });
-  select(tab);
+  if (online) {
+    panel.removeAttribute("role");
+    replaceChildren(panel, search.form);
+  } else select(tab);
 
   const recentBox = h("section", { class: "stack stack--sm", hidden: true, "aria-labelledby": "import-recent" });
-  recentImports()
+  if (!online) recentImports()
     .then(({ items }) => {
       if (!items.length) return;
       recentBox.hidden = false;
@@ -218,9 +229,9 @@ export async function importView({ query }) {
       "header",
       { class: "page-head" },
       h("a", { class: "icon-btn icon-btn--flat", href: "#/recettes", "aria-label": t("import.back") }, icon("chev-l")),
-      h("div", { class: "page-head__text" }, h("p", { class: "muted small" }, t("nav.recipes")), h("h1", { class: "title" }, t("import.title"))),
+      h("div", { class: "page-head__text" }, h("p", { class: "muted small" }, t("nav.recipes")), h("h1", { class: "title" }, t(online ? "import.online.title" : "import.title"))),
     ),
-    h("div", { class: "stack import" }, tabs, status, panel, recentBox),
+    h("div", { class: "stack import" }, !online && tabs, status, panel, recentBox),
   ];
 }
 
