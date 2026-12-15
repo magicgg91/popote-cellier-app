@@ -86,3 +86,7 @@ Until the changes have been read, a dot shows on the **About** row. **Settings �
 ![Settings › About › Changelog](images/quoi-de-neuf.webp)
 
 The administrator also sees the changes that only concern them (**Admin** label). To find out whether a new version is out, look for the blue dot on **Settings** and the **About** page (see above).
+
+The administrator also sees, at the top of the page, a **Coming next** section (“Not installed yet”): what the latest published version brings that is not installed yet, read from GitHub at most once an hour. The most recent installed update carries the **Your version** badge. Nothing published beyond your version, or update checks turned off: no **Coming next** section.
+
+![Changelog for the administrator: Coming next, then Your version](images/quoi-de-neuf-a-venir.webp)

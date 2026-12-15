@@ -86,3 +86,7 @@ Tant que les nouveautés n'ont pas été lues, une pastille s'affiche sur la lig
 ![Réglages › À propos › Quoi de neuf](images/quoi-de-neuf.webp)
 
 L'administrateur voit aussi les changements qui ne concernent que lui (étiquette **Admin**). Pour savoir si une nouvelle version est sortie, c'est le point bleu sur **Réglages** et la page **À propos** (voir plus haut).
+
+L'administrateur voit en plus, en tête de page, la section **À venir** (« Pas encore installée ») : les nouveautés de la dernière version publiée qu'il n'a pas encore installée, lues sur GitHub au plus une fois par heure. La plus récente des mises à jour installées porte le badge **Votre version**. Rien de publié au-delà de votre version, ou la vérification des mises à jour coupée : pas de section **À venir**.
+
+![Quoi de neuf pour l'administrateur : À venir, puis Votre version](images/quoi-de-neuf-a-venir.webp)

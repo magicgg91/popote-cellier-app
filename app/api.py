@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
 from . import accounts, changelog, updates, users
+from .api_admin import admin_id
 from .auth import current_user_id
 from .db import get_db
 
@@ -62,6 +63,13 @@ def changelog_entries(user_id: int = Depends(current_user_id), conn=Depends(get_
     admin = bool(accounts.get(conn, user_id)["is_admin"])
     entries = changelog.installed()
     return {"entries": changelog.entries_for(entries, admin), **changelog.state(conn, user_id, admin)}
+
+
+@router.get("/changelog/upcoming")
+def changelog_upcoming(request: Request, _: int = Depends(admin_id)) -> dict:
+    """Admin : nouveautés de la dernière image publiée, pas encore installée (gardées une heure)."""
+    result = updates.upcoming(request.app.state.settings.update_check)
+    return {**result, "entries": changelog.entries_for(result["entries"], admin=True)}
 
 
 @router.post("/me/changelog")

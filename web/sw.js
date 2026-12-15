@@ -236,6 +236,7 @@ const LAZY = [
   "/guide/fr/images/stock.webp",
   "/guide/fr/images/quoi-de-neuf.webp",
   "/guide/fr/images/quoi-de-neuf-accueil.webp",
+  "/guide/fr/images/quoi-de-neuf-a-venir.webp",
   "/guide/en/images/acces.webp",
   "/guide/en/images/liens-publics.webp",
   "/guide/en/images/partage-feuille.webp",
@@ -314,6 +315,7 @@ const LAZY = [
   "/guide/en/images/stock.webp",
   "/guide/en/images/quoi-de-neuf.webp",
   "/guide/en/images/quoi-de-neuf-accueil.webp",
+  "/guide/en/images/quoi-de-neuf-a-venir.webp",
 ];
 
 // Lectures de l'API gardées pour la consultation hors ligne, et leur clé dans le cache.

@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "version": 104,
+      "date": "2026-12-15",
+      "items": [
+        { "kind": "new", "admin": true, "fr": "Quoi de neuf : une section À venir montre en tête les nouveautés de la dernière version publiée, pas encore installée, et le badge Votre version marque la mise à jour installée.", "en": "Changelog: a Coming next section at the top shows what the latest published version brings, not installed yet, and the Your version badge marks the installed update." }
+      ]
+    },
+    {
       "version": 103,
       "date": "2026-12-15",
       "items": [

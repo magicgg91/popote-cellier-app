@@ -180,6 +180,7 @@ export const adminRefuse = (id) => api(`/api/admin/requests/${id}/refuse`, { met
 export const adminGrantModule = (id, module, allowed) => api(`/api/admin/accounts/${id}/modules/${module}`, { method: "PUT", body: { allowed } });
 export const getAbout = () => api("/api/about");
 export const getChangelog = () => api("/api/changelog");
+export const getUpcomingChangelog = () => api("/api/changelog/upcoming");
 export const markChangelog = (change) => api("/api/me/changelog", { method: "POST", body: change });
 export const getUpdate = () => api("/api/about/update");
 export const checkUpdate = () => api("/api/about/update", { method: "POST" });
