@@ -4,6 +4,7 @@ import { h, icon, replaceChildren } from "../dom.js";
 import { selectBox } from "../components.js";
 import { getLocale, t } from "../i18n.js";
 import { clearDraft, loadDraft, sourceLabel } from "./import.js";
+import { addTabs, rememberAddTab } from "./recipe-add.js";
 import { formatMinutes, isKnownUnit, parseQuantity, quantityInput, scaleIngredient, unitLabel } from "../quantities.js";
 import { confirmAction, loadMeta, recipePhoto, sheet } from "../recipe-ui.js";
 import { moveItem, reorderHandle } from "../reorder.js";
@@ -641,6 +642,18 @@ export async function recipeEditView({ mode, params, query, state, toast, onLeav
     }
   }
 
+  // « Ajouter une recette » : un autre onglet mène à la page Importer ; une saisie commencée est confirmée.
+  async function switchTab(tab) {
+    if (tab === "manual") return;
+    if (JSON.stringify(form) !== initial) {
+      const ok = await confirmAction({ title: t("edit.discard.title"), text: t("edit.discard.text"), confirm: t("edit.discard.confirm"), danger: true });
+      if (!ok) return;
+    }
+    rememberAddTab(tab);
+    window.removeEventListener("beforeunload", guard);
+    location.replace("#/importer");
+  }
+
   async function cancel() {
     if (mode === "import") {
       const ok = await confirmAction({ title: t("import.discard.title"), text: t("import.discard.text"), confirm: t("import.discard.confirm"), danger: true });
@@ -722,7 +735,7 @@ export async function recipeEditView({ mode, params, query, state, toast, onLeav
       errorBox,
       reviewNotices(),
       importedNote(),
-      mode === "new" && h("p", { class: "muted small" }, t("edit.import.hint"), " ", h("a", { href: "#/importer" }, t("edit.import.link"))),
+      mode === "new" && addTabs("manual", switchTab, { panel: null }),
       // Sur ordinateur, deux colonnes : informations à gauche, ingrédients et étapes à droite.
       h(
         "div",

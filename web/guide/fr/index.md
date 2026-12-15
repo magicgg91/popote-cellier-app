@@ -17,7 +17,7 @@ Ce guide suit la version installée de l'application et se lit aussi sans résea
 
 ## Recettes
 
-- [Les recettes](recettes.md) : chercher, ajuster le nombre de personnes, noter, les vins qui vont avec, ajouter, modifier, créer une variante.
+- [Les recettes](recettes.md) : chercher, ajuster le nombre de personnes, noter, les vins qui vont avec, ajouter (un seul bouton +, à la main ou par import), modifier, créer une variante.
 - [Importer une recette](importer.md) : en cherchant sur les sites, depuis un lien, un texte copié, une photo ou un PDF.
 - [Le mode cuisine](mode-cuisine.md) : les étapes une à une, les minuteurs, l'écran qui reste allumé.
 - [Le planning des repas](planning.md) : les repas de la semaine, communs au foyer, les idées avec le stock, déplacer un repas, les courses de la semaine, la tuile « Au menu ».
@@ -32,7 +32,7 @@ Ce guide suit la version installée de l'application et se lit aussi sans résea
 
 ## Cave
 
-- [La cave](cave.md) : vins, bières et spiritueux en liste ou en vignettes (en table ou en cartes sur un ordinateur), filtres, ajout par photo de l'étiquette, code-barres ou fiche de La Maison du Whisky, bouteilles entamées et niveau, bouteilles et emplacements (avec la case de chaque bouteille d'un casier), dégustations, vins goûtés ailleurs, vins à acheter, GrapeMinds.
+- [La cave](cave.md) : vins, bières et spiritueux en liste ou en vignettes (en table ou en cartes sur un ordinateur), filtres, ajout en onglets (recherche en ligne, étiquette, code-barres, à la main), bouteilles entamées et niveau, bouteilles et emplacements (avec la case de chaque bouteille d'un casier), dégustations, vins goûtés ailleurs, vins à acheter, GrapeMinds.
 
 ## Pour l'administrateur
 

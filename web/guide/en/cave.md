@@ -45,12 +45,16 @@ On the home screen, the “Drink now” tile shows the bottles to open first (pa
 
 ## Adding a bottle
 
-The + button (on a computer, “Add a bottle”) offers four ways:
+The + button (on a computer, “Add a bottle”) opens four tabs at the top of the screen: Search, Label, Barcode and By hand. The device remembers the last one chosen: the + takes you back to it next time (Search, the first time). Above them, “Bottles” or “Tasted elsewhere” says what you are adding.
 
-- **Label photo**: your phone offers to take a photo or pick one you already have (photo library, files). A vision model reads the label and fills in the entry (name, producer, vintage, appellation, colour…). Depending on your setting (Settings › Connections › AI reading), the photo is read by the house model, on the family server, or sent to your own AI service; the screen says so before the photo.
-- **Scan the barcode**: mostly useful for spirits; name and brand come from Open Food Facts when it knows them. A bottle already in the cellar opens its entry directly, on “Add bottles”.
-- **Search online**: type the name of a bottle (or paste the address of its page on one of the sites); Popote searches Untappd (beers), La Maison du Whisky (whisky.fr, spirits), Whiskies du Monde (spirits, including bottles found nowhere else) and V and B (wines, beers and spirits) at the same time. “All sites” is chosen by default; the list next to “Search” lets you tick one or more sites to search only there (the button sums them up, for example “LMDW, WdM”). A bottle found on several sites, or in several sizes (“33 cl or 75 cl”), shows once, with a pill for each site; its sizes are offered when adding the bottles. A site that does not answer does not hold up the others: the screen says which one. Tap the right bottle: Popote reads its pages and combines them (name, producer, country, strength, style or appellation, grapes, age, cask, description, tasting notes, pairings, serving temperature, photo). The specialist site comes first for what the bottle is, V and B for the French texts and serving advice. When two sites disagree, the other value shows under the field (“On V and B: …”): “Use” swaps it with the field's value.
-- **Enter by hand**: the name is enough; the rest can wait.
+![The tabs of “Add a bottle”](images/cave-ajout-onglets.webp)
+
+- **Label**: “Take or choose a photo”; your phone offers to take a photo or pick one you already have (photo library, files). A vision model reads the label and fills in the entry (name, producer, vintage, appellation, colour…). Depending on your setting (Settings › Connections › AI reading), the photo is read by the house model, on the family server, or sent to your own AI service; the screen says so under the button. With no reading set up, the button is greyed out.
+- **Barcode**: the camera opens with the tab, or type the code; mostly useful for spirits; name and brand come from Open Food Facts when it knows them. A bottle already in the cellar opens its entry directly, on “Add bottles”.
+- **Search**: type the name of a bottle (or paste the address of its page on one of the sites); Popote searches Untappd (beers), La Maison du Whisky (whisky.fr, spirits), Whiskies du Monde (spirits, including bottles found nowhere else) and V and B (wines, beers and spirits) at the same time. “All sites” is chosen by default; the list next to “Search” lets you tick one or more sites to search only there (the button sums them up, for example “LMDW, WdM”). A bottle found on several sites, or in several sizes (“33 cl or 75 cl”), shows once, with a pill for each site; its sizes are offered when adding the bottles. A site that does not answer does not hold up the others: the screen says which one. Tap the right bottle: Popote reads its pages and combines them (name, producer, country, strength, style or appellation, grapes, age, cask, description, tasting notes, pairings, serving temperature, photo). The specialist site comes first for what the bottle is, V and B for the French texts and serving advice. When two sites disagree, the other value shows under the field (“On V and B: …”): “Use” swaps it with the field's value.
+- **By hand**: the entry shows right under the tabs; the name is enough, the rest can wait. Switching tabs after you have started typing asks for confirmation.
+
+After a reading (label, barcode or page found online), the draft shows on its own, with “Start over” to go back to the tabs.
 
 At the top of the form, the camera adds or changes the photo and the red bin removes it; the type is picked on a single row (Wine, Beer, Whisky, Rum, Gin, Other). On a computer, the form spans two columns: the bottle and its texts on the left; details, bottles and pairings on the right.
 
@@ -148,7 +152,7 @@ Each batch of bottles has its **Best before** date, under “Bottles” in the f
 
 A beer has no level: **−** takes one out at once, as drunk, starting with the one to drink first.
 
-A beer is searched on Untappd and V and B, like any bottle (see “Search online” above); a beer linked to Untappd can be updated from its entry's ⋯ menu (“Update from Untappd”).
+A beer is searched on Untappd and V and B, like any bottle (see the “Search” tab above); a beer linked to Untappd can be updated from its entry's ⋯ menu (“Update from Untappd”).
 
 ## Spirits
 

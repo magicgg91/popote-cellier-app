@@ -203,8 +203,7 @@ export async function recipesView({ search = false, query, pane = false, profile
           { class: "card empty" },
           icon("book", "icon--lg"),
           h("p", {}, t("recipes.empty")),
-          h("a", { class: "btn btn--primary", href: "#/recettes/nouvelle" }, icon("plus"), t("recipes.add")),
-          h("a", { class: "btn btn--secondary", href: "#/importer" }, icon("import"), t("import.title")),
+          h("a", { class: "btn btn--primary", href: "#/recettes/ajouter" }, icon("plus"), t("recipes.add")),
         ),
         filters.q && onlineLink(filters.q, true),
       );
@@ -277,13 +276,12 @@ export async function recipesView({ search = false, query, pane = false, profile
           rerender();
         },
       }, icon("columns")),
-      h("a", { class: "icon-btn", href: "#/importer", "aria-label": t("import.title") }, icon("import")),
-      h("a", { class: "icon-btn icon-btn--accent recipes-head-add", href: "#/recettes/nouvelle", "aria-label": t("recipes.add") }, icon("plus")),
+      h("a", { class: "icon-btn icon-btn--accent recipes-head-add", href: "#/recettes/ajouter", "aria-label": t("recipes.add") }, icon("plus")),
     ),
     // Onglets « Semaine » et « Repas » (pas dans la recherche globale).
     !search && tabs,
     h("div", { class: "stack stack--sm list-head" }, h("div", { class: "search-row" }, h("label", { class: "search" }, icon("search", "icon--sm"), searchInput), filtersBtn), chipsBox),
     results,
-    !pane && h("a", { class: "fab recipes-fab", href: "#/recettes/nouvelle", "aria-label": t("recipes.add") }, icon("plus")),
+    !pane && h("a", { class: "fab recipes-fab", href: "#/recettes/ajouter", "aria-label": t("recipes.add") }, icon("plus")),
   ];
 }

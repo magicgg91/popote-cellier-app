@@ -17,7 +17,7 @@ This guide matches the installed version of the app and can also be read offline
 
 ## Recipes
 
-- [Recipes](recettes.md): searching, adjusting the number of people, rating, the wines that go with it, adding, editing, creating a variant.
+- [Recipes](recettes.md): searching, adjusting the number of people, rating, the wines that go with it, adding (a single + button, by hand or by importing), editing, creating a variant.
 - [Import a recipe](importer.md): by searching websites, from a link, copied text, a photo or a PDF.
 - [Cooking mode](mode-cuisine.md): the steps one by one, timers, a screen that stays on.
 - [Meal planning](planning.md): the week's meals, shared by the household, ideas from the stock, moving a meal, shopping for the week, the “On the menu” tile.
@@ -32,7 +32,7 @@ This guide matches the installed version of the app and can also be read offline
 
 ## Cellar
 
-- [The cellar](cave.md): wines, beers and spirits as a list or tiles (a table or cards on a computer), filters, adding by label photo, barcode or La Maison du Whisky page, opened bottles and level, bottles and places (with each bottle's slot in a rack), tastings, wines tasted elsewhere, wines to buy, GrapeMinds.
+- [The cellar](cave.md): wines, beers and spirits as a list or tiles (a table or cards on a computer), filters, adding through tabs (online search, label, barcode, by hand), opened bottles and level, bottles and places (with each bottle's slot in a rack), tastings, wines tasted elsewhere, wines to buy, GrapeMinds.
 
 ## For the administrator
 

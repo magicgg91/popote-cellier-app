@@ -15,6 +15,9 @@ const PREVIEW_INGREDIENTS = 12;
 
 const siteName = (id) => t(`import.online.site.${id}`);
 
+// « https://… », ou « www.site.fr/recette » sans espace : une adresse plutôt qu'une recherche.
+export const isLink = (text) => /^https?:\/\/\S+$/i.test(text) || /^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+\/\S*$/i.test(text);
+
 function savedSites() {
   try {
     const saved = JSON.parse(localStorage.getItem(SITES_KEY) ?? "null");
@@ -122,6 +125,12 @@ export function onlinePanel({ read, errorText, query = "" }) {
 
   async function run() {
     const text = input.value.trim();
+    // Une adresse collée (avec ou sans https://) : la recette de cette page, lue tout de suite.
+    if (isLink(text)) {
+      replaceChildren(status);
+      read(() => importFromUrl(/^https?:\/\//i.test(text) ? text : `https://${text}`), go);
+      return;
+    }
     if (chosen.size === 0) {
       replaceChildren(status, h("p", { class: "small warn-text", role: "alert" }, t("import.online.pick")));
       return;
@@ -203,5 +212,5 @@ export function onlinePanel({ read, errorText, query = "" }) {
     run();
   });
   if (query.trim()) run();
-  return { form: h("div", { class: "stack" }, form, status), focus: () => input.focus() };
+  return { form: h("div", { class: "stack" }, form, status), focus: () => input.focus(), button: go };
 }

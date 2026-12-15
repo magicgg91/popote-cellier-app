@@ -63,6 +63,65 @@ function radioGroup(label, className, items, current, onChoose) {
   return { group, buttons };
 }
 
+// Onglets en haut d'un écran d'ajout (recettes, cave) : tabs = [{ id, icon, text }].
+// onSelect(id, focus) reçoit l'onglet choisi : focus vrai au clic (le champ de l'onglet prend la main),
+// faux aux flèches gauche et droite (l'onglet garde la main). panel : identifiant du panneau commandé
+// par les onglets, ou null s'il n'y en a pas. prefix : début des identifiants des boutons.
+export function topTabs({ tabs, current, label, prefix, panel = null, onSelect }) {
+  const ids = tabs.map((tab) => tab.id);
+  const bar = h(
+    "div",
+    { class: `segmented import-tabs import-tabs--${tabs.length}`, role: "tablist", "aria-label": label },
+    tabs.map((tab) =>
+      h("button", {
+        type: "button",
+        role: "tab",
+        id: `${prefix}-${tab.id}`,
+        "aria-controls": panel,
+        "aria-selected": String(tab.id === current),
+        tabindex: tab.id === current ? "0" : "-1",
+        onClick: () => onSelect(tab.id, true),
+      }, icon(tab.icon, "icon--sm"), h("span", {}, tab.text)),
+    ),
+  );
+  bar.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const selected = bar.querySelector('[aria-selected="true"]')?.id.slice(prefix.length + 1) ?? current;
+    const step = event.key === "ArrowRight" ? 1 : ids.length - 1;
+    onSelect(ids[(ids.indexOf(selected) + step) % ids.length], false);
+    bar.querySelector('[aria-selected="true"]')?.focus();
+  });
+  return bar;
+}
+
+// Marque l'onglet choisi dans une barre déjà affichée.
+export function markTopTabs(bar, prefix, current) {
+  for (const button of bar.children) {
+    const on = button.id === `${prefix}-${current}`;
+    button.setAttribute("aria-selected", String(on));
+    button.tabIndex = on ? 0 : -1;
+  }
+}
+
+// Onglet retenu par l'appareil (préférence d'affichage seulement) : allowed, ou fallback.
+export function savedTab(key, allowed, fallback) {
+  try {
+    const saved = localStorage.getItem(key);
+    return allowed.includes(saved) ? saved : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export function rememberTab(key, tab) {
+  try {
+    localStorage.setItem(key, tab);
+  } catch {
+    // Préférence d'affichage seulement.
+  }
+}
+
 // Choix segmenté générique : items = [{ id, content }].
 export function segmentedChoice(label, items, current, onChoose) {
   return radioGroup(label, "segmented", items, current, onChoose).group;

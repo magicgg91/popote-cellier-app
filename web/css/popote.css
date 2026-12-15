@@ -1409,8 +1409,9 @@ input.field[type="date"]:focus-within { outline: 2px solid var(--color-accent); 
 .item-tabs .tabs__tab[aria-selected="true"] { color: var(--color-text); border-bottom-color: var(--color-accent); }
 .item-panel .card, .item-panel .group { box-shadow: none; }
 .item-panel .card { padding-left: 0; padding-right: 0; }
-.cellar-way { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 72px; text-align: left; font: inherit; color: inherit; cursor: pointer; }
-.cellar-way:disabled { opacity: 0.6; cursor: not-allowed; }
+.cellar-add-label { align-items: center; text-align: center; }
+.cellar-add-label h2 { margin: 0; font-size: var(--text-md, 1rem); }
+.cellar-add-label .btn:disabled { opacity: 0.6; cursor: not-allowed; }
 .option--tall { min-height: 60px; padding-top: 8px; padding-bottom: 8px; }
 .group--flat { margin-top: var(--space-1); box-shadow: none; }
 .row--selected { background: var(--color-accent-soft); }
@@ -1816,7 +1817,12 @@ a.stepper__btn[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
 .online-thumb { width: 56px; height: 56px; object-fit: cover; background: var(--color-neutral-soft); }
 .import-tabs { grid-auto-columns: auto; }
 .import-tabs button { gap: 4px; padding-inline: 6px; white-space: nowrap; }
-@media (max-width: 380px) { .import-tabs .icon { display: none; } }
+/* Sur téléphone, les onglets passent sur deux lignes plutôt que de se serrer : 3 + 2 pour cinq, 2 + 2 pour quatre. */
+@media (max-width: 600px) {
+  .import-tabs { display: flex; flex-wrap: wrap; }
+  .import-tabs button { flex: 1 1 calc(33.333% - 4px); min-width: 0; }
+  .import-tabs--4 button { flex-basis: calc(50% - 4px); }
+}
 .online-preview__head { display: flex; gap: 12px; align-items: center; }
 .online-preview__photo { width: 84px; height: 84px; flex: none; border-radius: var(--radius-md); object-fit: cover; }
 .online-preview__list { margin: 0; padding-left: 1.2em; line-height: 1.55; }

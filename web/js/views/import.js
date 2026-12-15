@@ -6,9 +6,9 @@ import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
 import { onlinePanel } from "./import-online.js";
 import { scanPanel } from "./import-scan.js";
+import { addTabs, markAddTab, rememberAddTab, savedAddTab } from "./recipe-add.js";
 
 const DRAFT_KEY = "popote.import.draft";
-const TAB_KEY = "popote.import.tab";
 const ERROR_CODES = [
   "address", "private", "unknown_host", "refused", "http", "too_big", "timeout", "unreachable",
   "redirects", "not_html", "no_recipe", "incomplete", "empty", "nothing",
@@ -18,7 +18,6 @@ const ERROR_CODES = [
   "vision_busy", "vision_key_rejected", "vision_model_unknown", "vision_local_unreachable", "vision_local_model_missing",
   "vision_local_timeout", "vision_local_unreadable", "vision_remote_timeout", "vision_url_private",
 ];
-const TABS = ["search", "url", "text", "photo"];
 
 // Brouillon gardé le temps de la relecture (onglet en cours seulement).
 function storeDraft(draft) {
@@ -61,41 +60,25 @@ function errorMessage(error) {
   return t("error.server");
 }
 
-function remember(key, value) {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    // Préférence d'affichage seulement.
-  }
-}
-
 export async function importView({ query }) {
   const shared = firstLink(query.get("url")) || firstLink(query.get("text"));
   // Venue de la recherche des recettes : seulement la recherche en ligne.
   const online = query.has("chercher");
-  let tab = shared ? "url" : "search";
-  try {
-    const saved = localStorage.getItem(TAB_KEY);
-    if (!shared && TABS.includes(saved)) tab = saved;
-  } catch {
-    // Onglet par défaut.
-  }
+  // « À la main » retenu mais page Importer ouverte (lien direct) : la recherche.
+  let tab = shared ? "search" : savedAddTab();
+  if (tab === "manual") tab = "search";
   let busy = false;
 
   const status = h("div", { class: "form-errors", role: "alert", tabindex: "-1" });
-  const urlInput = h("input", {
-    class: "field", id: "import-url", type: "url", inputmode: "url", autocomplete: "off", spellcheck: "false",
-    placeholder: t("import.url.placeholder"), value: shared, enterkeyhint: "go",
-  });
   const textArea = h("textarea", { class: "field import-text", id: "import-text", rows: "12", placeholder: t("import.text.placeholder") });
-  const urlButton = h("button", { type: "submit", class: "btn btn--primary btn--block" }, t("import.url.read"));
   const textButton = h("button", { type: "submit", class: "btn btn--primary btn--block" }, t("import.text.read"));
 
   async function read(request, button, busyText = t("import.reading")) {
     if (busy) return;
     replaceChildren(status);
     busy = true;
-    const label = button.textContent;
+    // Le contenu du bouton (icône comprise) revient après la lecture.
+    const label = [...button.childNodes];
     button.disabled = true;
     button.textContent = busyText;
     try {
@@ -108,30 +91,10 @@ export async function importView({ query }) {
     } finally {
       busy = false;
       button.disabled = false;
-      button.textContent = label;
+      button.replaceChildren(...label);
     }
   }
 
-  const urlForm = h(
-    "form",
-    {
-      class: "stack stack--sm",
-      novalidate: true,
-      onSubmit: (event) => {
-        event.preventDefault();
-        const url = urlInput.value.trim();
-        if (!url) {
-          replaceChildren(status, h("p", {}, t("import.error.address")));
-          urlInput.focus();
-          return;
-        }
-        read(() => importFromUrl(/^https?:\/\//i.test(url) ? url : `https://${url}`), urlButton);
-      },
-    },
-    h("label", { class: "label", for: "import-url" }, t("import.url.label")),
-    urlInput,
-    urlButton,
-  );
   const textForm = h(
     "form",
     {
@@ -153,45 +116,29 @@ export async function importView({ query }) {
   );
 
   const scan = scanPanel({ read, status });
-  const search = onlinePanel({ read, errorText: errorMessage, query: online ? query.get("chercher") ?? "" : "" });
+  const search = onlinePanel({ read, errorText: errorMessage, query: online ? query.get("chercher") ?? "" : shared });
   const panel = h("div", { class: "card stack", role: "tabpanel", id: "import-panel" });
-  const tabButton = (id, iconName) =>
-    h("button", {
-      type: "button",
-      role: "tab",
-      id: `import-tab-${id}`,
-      "aria-controls": "import-panel",
-      onClick: () => select(id, true),
-    }, icon(iconName, "icon--sm"), t(`import.tab.${id}`));
-  const tabs = h("div", { class: "segmented import-tabs", role: "tablist", "aria-label": t("import.title") },
-    tabButton("search", "search"), tabButton("url", "link"), tabButton("text", "copy"), tabButton("photo", "camera"));
-  const forms = { search: search.form, url: urlForm, text: textForm, photo: scan.form };
+  const tabs = addTabs(tab, select);
+  const forms = { search: search.form, text: textForm, photo: scan.form };
 
   function select(id, focus = false) {
-    tab = id;
-    remember(TAB_KEY, id);
-    for (const button of tabs.children) {
-      const on = button.id === `import-tab-${id}`;
-      button.setAttribute("aria-selected", String(on));
-      button.tabIndex = on ? 0 : -1;
+    rememberAddTab(id);
+    // « À la main » : le formulaire vide, sous les mêmes onglets.
+    if (id === "manual") {
+      location.replace("#/recettes/nouvelle");
+      return;
     }
+    tab = id;
+    markAddTab(tabs, id);
     panel.setAttribute("aria-labelledby", `import-tab-${id}`);
     replaceChildren(status);
     replaceChildren(panel, forms[id]);
     if (focus) {
       if (id === "photo") scan.focus();
       else if (id === "search") search.focus();
-      else (id === "url" ? urlInput : textArea).focus();
+      else textArea.focus();
     }
   }
-  // Flèches gauche et droite entre les onglets.
-  tabs.addEventListener("keydown", (event) => {
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-    event.preventDefault();
-    const step = event.key === "ArrowRight" ? 1 : TABS.length - 1;
-    select(TABS[(TABS.indexOf(tab) + step) % TABS.length]);
-    tabs.querySelector('[aria-selected="true"]').focus();
-  });
   if (online) {
     panel.removeAttribute("role");
     replaceChildren(panel, search.form);
@@ -222,14 +169,14 @@ export async function importView({ query }) {
     .catch(() => {});
 
   // Un lien partagé depuis une autre appli est lu tout de suite.
-  if (shared) read(() => importFromUrl(shared), urlButton);
+  if (shared) read(() => importFromUrl(shared), search.button);
 
   return [
     h(
       "header",
       { class: "page-head" },
       h("a", { class: "icon-btn icon-btn--flat", href: "#/recettes", "aria-label": t("import.back") }, icon("chev-l")),
-      h("div", { class: "page-head__text" }, h("p", { class: "muted small" }, t("nav.recipes")), h("h1", { class: "title" }, t(online ? "import.online.title" : "import.title"))),
+      h("div", { class: "page-head__text" }, h("p", { class: "muted small" }, t("nav.recipes")), h("h1", { class: "title" }, t(online ? "import.online.title" : "recipes.add"))),
     ),
     h("div", { class: "stack import" }, !online && tabs, status, panel, recentBox),
   ];

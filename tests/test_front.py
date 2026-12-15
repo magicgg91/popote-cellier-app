@@ -211,7 +211,7 @@ def test_cellar_add_in_two_steps(server, seeded, axe_source):
     page = seeded["context"].new_page()
     errors = watch(page)
     show(page, server, f"/cave/ajouter?foyer={seeded['ids']['household']}")
-    page.get_by_role("button", name=LABELS["cellar.add.manual"]).click()
+    page.get_by_role("tab", name=LABELS["cellar.add.tab.manual"]).click()
     next_step = page.get_by_role("button", name=LABELS["cellar.step.next"])
     next_step.click()
     # Sans nom, on reste sur la fiche.
@@ -240,6 +240,44 @@ def test_cellar_add_in_two_steps(server, seeded, axe_source):
     page.close()
 
 
+def test_cellar_add_tabs_remember_the_last_one(server, seeded, axe_source):
+    """Ajouter une bouteille : quatre onglets en haut ; le dernier choisi est retenu, et quitter
+    « À la main » après une saisie se confirme."""
+    page = seeded["context"].new_page()
+    errors = watch(page)
+    url = f"/cave/ajouter?foyer={seeded['ids']['household']}"
+    show(page, server, "/cave")
+    page.evaluate("localStorage.removeItem('popote.cellar.add.tab')")
+    show(page, server, url)
+    tabs = page.get_by_role("tab")
+    tabs.first.wait_for()
+    assert tabs.count() == 4
+    # Première fois : Chercher.
+    assert page.get_by_role("tab", name=LABELS["cellar.add.tab.search"]).get_attribute("aria-selected") == "true"
+    assert page.locator("#lmdw-query").is_visible()
+    page.get_by_role("tab", name=LABELS["cellar.add.tab.label"]).click()
+    assert page.get_by_role("button", name=LABELS["cellar.add.label.take"]).is_visible()
+    assert not serious_violations(page, axe_source)
+    page.get_by_role("tab", name=LABELS["cellar.add.tab.manual"]).click()
+    page.locator("#f-name").fill("Cuvée des onglets")
+    assert not serious_violations(page, axe_source)
+    # Changer d'onglet avec une saisie : on confirme, « Annuler » garde la fiche.
+    page.get_by_role("tab", name=LABELS["cellar.add.tab.barcode"]).click()
+    dialog = page.get_by_role("alertdialog")
+    dialog.get_by_role("button", name=LABELS["common.cancel"]).click()
+    assert page.locator("#f-name").input_value() == "Cuvée des onglets"
+    page.get_by_role("tab", name=LABELS["cellar.add.tab.barcode"]).click()
+    page.get_by_role("alertdialog").get_by_role("button", name=LABELS["edit.discard.confirm"]).click()
+    page.locator("#cb-code").wait_for()
+    # Retenu : la page rouverte s'ouvre sur Code-barres.
+    show(page, server, "/cave")
+    show(page, server, url)
+    page.locator("#cb-code").wait_for()
+    assert page.get_by_role("tab", name=LABELS["cellar.add.tab.barcode"]).get_attribute("aria-selected") == "true"
+    assert not errors
+    page.close()
+
+
 def test_lookup_sites_are_ticked_in_a_list(server, seeded, axe_source):
     """Chercher en ligne : les sites se cochent dans une liste ; seuls les sites cochés sont interrogés."""
     page = seeded["context"].new_page()
@@ -252,7 +290,7 @@ def test_lookup_sites_are_ticked_in_a_list(server, seeded, axe_source):
 
     page.route("**/api/cellar/lookup", answer)
     show(page, server, f"/cave/ajouter?foyer={seeded['ids']['household']}")
-    page.get_by_role("button", name=LABELS["cellar.add.lookup"]).click()
+    page.get_by_role("tab", name=LABELS["cellar.add.tab.search"]).click()
     picker = page.get_by_role("button", name=f"{LABELS['cellar.lookup.chosen']} {LABELS['cellar.lookup.all']}")
     assert picker.is_visible()
     # Cases : tout est coché d'office ; « Tous les sites » décoche tout, puis deux sites.
@@ -321,6 +359,59 @@ def test_recipes_search_online(server, seeded, axe_source):
     title = page.get_by_label(LABELS["edit.title"], exact=True)
     title.wait_for()
     assert title.input_value() == "Tarte des essais"
+    assert not errors
+    page.close()
+
+
+def test_one_add_button_leads_to_the_add_tabs(server, seeded):
+    """Recettes : un seul « + », qui ouvre le dernier onglet choisi ; « À la main » est le formulaire vide."""
+    page = seeded["context"].new_page()
+    errors = watch(page)
+    show(page, server, "/recettes")
+    page.evaluate("localStorage.removeItem('popote.import.tab')")
+    assert page.locator('#view a[href="#/importer"]').count() == 0
+    page.locator("#view a[href='#/recettes/ajouter']:visible").first.click()
+    page.wait_for_url(re.compile(r".*#/importer$"))
+    page.get_by_role("tab", selected=True).wait_for()
+    assert page.get_by_role("tab").count() == 4
+    assert page.get_by_role("tab", selected=True).inner_text().strip() == LABELS["import.tab.search"]
+    page.get_by_role("tab", name=LABELS["import.tab.manual"]).click()
+    page.wait_for_url(re.compile(r".*#/recettes/nouvelle$"))
+    page.locator("#f-title").wait_for()
+    assert page.get_by_role("heading", name=LABELS["edit.title.new"]).is_visible()
+    assert page.get_by_role("tab", selected=True).inner_text().strip() == LABELS["import.tab.manual"]
+    # Retenu : le « + » rouvre le formulaire.
+    show(page, server, "/recettes")
+    page.locator("#view a[href='#/recettes/ajouter']:visible").first.click()
+    page.wait_for_url(re.compile(r".*#/recettes/nouvelle$"))
+    # Une saisie commencée est confirmée avant de changer d'onglet.
+    page.locator("#f-title").fill("Gratin d'essai")
+    page.get_by_role("tab", name=LABELS["import.tab.text"]).click()
+    page.get_by_role("button", name=LABELS["edit.discard.confirm"]).click()
+    page.wait_for_url(re.compile(r".*#/importer$"))
+    page.locator("#import-text").wait_for()
+    assert page.get_by_role("tab", selected=True).inner_text().strip() == LABELS["import.tab.text"]
+    assert not errors
+    page.close()
+
+
+def test_import_search_reads_a_pasted_link(server, seeded):
+    """Importer › Chercher : une adresse collée n'est pas cherchée, la recette de la page est lue."""
+    page = seeded["context"].new_page()
+    errors = watch(page)
+    searched = []
+    read = []
+    url = "https://www.example.org/recettes/tarte-des-essais"
+    draft = importer.from_html(ONLINE_PAGE, url) | {"duplicate": None}
+    page.route("**/api/import/search?*", lambda route: (searched.append(1), route.fulfill(json={"results": [], "errors": {}})))
+    page.route("**/api/import/url", lambda route: (read.append(route.request.post_data_json["url"]), route.fulfill(json=draft)))
+    show(page, server, "/recettes")
+    page.evaluate("localStorage.setItem('popote.import.tab', 'search')")
+    show(page, server, "/importer")
+    page.locator("#import-online-q").fill("www.example.org/recettes/tarte-des-essais")
+    page.locator("#import-online-q").press("Enter")
+    page.wait_for_url(re.compile(r".*#/importer/relecture$"))
+    assert read == [url] and not searched
     assert not errors
     page.close()
 

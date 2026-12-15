@@ -1,6 +1,7 @@
 // Coquille de l'application : profil, apparence, navigation entre les vues.
 import { ApiError, getProfile, getUpdate, logout, saveModule, saveSettings } from "./api.js";
 import { sendPendingChangelog } from "./changelog.js";
+import { addRecipeHash } from "./views/recipe-add.js";
 import { h, icon, replaceChildren } from "./dom.js";
 import { getLocale, loadMessages, rememberedLanguage, resolveLanguage, t, tn, translatePage, useLanguage } from "./i18n.js";
 import { offlineStatus, onOfflineChange, pending, startOffline } from "./offline.js";
@@ -82,7 +83,9 @@ const ROUTES = [
   { path: /^accueil\/modifier$/, redirect: "#/reglages/accueil" },
   { path: /^recettes$/, view: recipesView, nav: "recipes", module: "recipes", wide: true, split: "list" },
   { path: /^chercher$/, view: (context) => recipesView({ ...context, search: true }), nav: "search", module: "recipes", split: "list" },
-  { path: /^importer$/, view: importView, nav: "recipes", module: "recipes", title: "import.title" },
+  // Un seul « + » : l'onglet d'ajout choisi la dernière fois (Importer ou À la main).
+  { path: /^recettes\/ajouter$/, redirect: () => addRecipeHash() },
+  { path: /^importer$/, view: importView, nav: "recipes", module: "recipes", title: "recipes.add" },
   { path: /^importer\/relecture$/, view: (context) => recipeEditView({ ...context, mode: "import" }), nav: "recipes", module: "recipes", layout: "bare", rail: true, wide: true, title: "edit.title.import" },
   { path: /^recettes\/nouvelle$/, view: (context) => recipeEditView({ ...context, mode: "new" }), nav: "recipes", module: "recipes", layout: "bare", rail: true, wide: true, title: "edit.title.new" },
   { path: /^recettes\/(\d+)$/, view: recipeView, nav: "recipes", module: "recipes", layout: "flush", wide: true, split: "detail", title: "nav.recipes" },
@@ -726,7 +729,7 @@ function render() {
   showConnectivity();
   const { path, route, params, query } = currentRoute();
   if (route.redirect) {
-    location.replace(route.redirect);
+    location.replace(typeof route.redirect === "function" ? route.redirect() : route.redirect);
     return;
   }
   if (!route.public && !state.profile) return;
