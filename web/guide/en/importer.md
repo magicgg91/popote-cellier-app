@@ -48,4 +48,6 @@ Lines that could not be read with certainty are outlined in the review: check th
 - If the family already has a recipe with the same title, Popote says so and offers to open it.
 - “Save” adds the recipe; “Discard” keeps nothing.
 
+The equipment (oven, blender, cooking robot…) is guessed from the steps, with the **Inferred** badge: check it before saving. A Cookomix recipe is always marked "Cooking robot".
+
 The recipe keeps a record of where it came from (website, pasted text, photo or PDF, date of import) and can be edited like any other.

@@ -30,6 +30,12 @@ Each module is set separately, for each person:
 
 For the cellar, access can be limited to certain types of bottle (wines, whiskies, rums…) and to certain **places**: “Some”, then tick the visible places. The person then only sees the bottles kept there, and cannot change places. See [The cellar](cave.md).
 
+## Kitchen equipment
+
+On the household page, **Kitchen equipment** lists the appliances: oven, hob, microwave, blender, stand mixer, cooking robot (Thermomix…), air fryer, pressure cooker, barbecue or plancha. As long as nothing is set, everything is assumed to be there. The owner and co-owners uncheck what is missing; each tap is saved straight away.
+
+This equipment is used by the recipe filter "Only what I can make at home" (see [Recipes](recettes.md)). If you belong to several households, the equipment of those that have set it is combined.
+
 ## Roles
 
 - **Owner**: manages the people and their access, and the household's name. They can “Give ownership” to another person in the household: they then stay in the household, with permission to edit the stock and the cellar.

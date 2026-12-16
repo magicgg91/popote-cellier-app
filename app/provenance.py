@@ -11,7 +11,7 @@ import sqlite3
 
 FIELDS = (
     "title", "servings", "category", "prep_minutes", "cook_minutes", "rest_minutes",
-    "tags", "source", "photo", "ingredients", "steps",
+    "tags", "equipment", "source", "photo", "ingredients", "steps",
 )
 # read : recopié par un modèle de lecture (photos des pages ou PDF).
 METHODS = ("page", "text", "derived", "read")
@@ -47,6 +47,7 @@ def snapshot(recipe: dict) -> dict:
     return {
         **{field: recipe[field] for field in ("title", "servings", "category", "prep_minutes", "cook_minutes", "rest_minutes", "source")},
         "tags": sorted(recipe["tags"]),
+        "equipment": sorted(recipe.get("equipment", [])),
         "photo": recipe["photo_id"],
         "ingredients": [
             (i["group"], i["quantity"], i["quantity_max"], i["unit"], i["name"], i["note"]) for i in recipe["ingredients"]

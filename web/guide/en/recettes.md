@@ -5,7 +5,9 @@ Recipes are shared by the whole family. Favourites, ratings, comments and histor
 ## Finding a recipe
 
 - **Search**: the title, an ingredient or a tag. Search is also on the home page and in the Search tab; with the Stock module, these two also show matching products from the stock, before the recipes. Under the results, “Search … online” looks for what you typed on the recipe websites (Marmiton, 750g, CuisineAZ, Ptitchef, Cookomix, Papilles et Pupilles): see [Import a recipe](importer.md).
-- **Filters**: the button right of the search opens a sheet. **Show**: all recipes, or just your favourites; with the Stock module, "With my stock" shows what you can cook with the household's stock: see [Recipes and stock](recettes-et-stock.md). Then a **category** (starters, mains, desserts…), the **sort** (by title, by date added or by your rating) and a **tag**. Active filters show below the search, each with a cross to remove it, and the button shows how many there are.
+- **Filters**: the button right of the search opens a sheet. **Show**: all recipes, or just your favourites; with the Stock module, "With my stock" shows what you can cook with the household's stock: see [Recipes and stock](recettes-et-stock.md). Then a **category** (starters, mains, desserts…), the **sort** (by title, by date added or by your rating), the **equipment** and a **tag**. For equipment, a first tap keeps recipes **with** that appliance, a second those **without** it ("Without oven"), a third removes the filter. If your household has set its kitchen equipment (see [Households](foyers.md)), "Only what I can make at home" hides recipes that need an appliance you don't have; a recipe with no equipment set always stays visible. Active filters show below the search, each with a cross to remove it, and the button shows how many there are.
+
+![Equipment filters: without oven, and only what I can make at home](images/recettes-equipement.webp)
 
 On a computer, the “Add a recipe” button (+) is at the top of the page. On a large screen, a recipe opens beside the list; the **Recipe beside the list** button at the top, left of +, changes this: off, the list takes the full width, in several columns, and a recipe opens full size. Press it again to go back to the list and the recipe side by side. The device remembers your choice.
 
@@ -15,7 +17,7 @@ On a computer, the “Add a recipe” button (+) is at the top of the page. On a
 
 ![A recipe page](images/recette.webp)
 
-- **At the top**: the preparation, cooking and resting times, then two buttons:
+- **At the top**: the preparation, cooking and resting times, the equipment needed (oven, hob, blender…), then two buttons:
   - **Cooking mode**: see [Cooking mode](mode-cuisine.md).
   - **What's missing**: with the Stock module, see [Recipes and stock](recettes-et-stock.md). Without it, **Shopping list**: all the ingredients for the chosen number of people. Untick what you already have; “Copy the shopping list” copies them with their quantities, ready to paste into your shopping list; with Listo linked, “Send to Listo” sends them (see [Send to Listo](listo.md)).
 - **Photo**: tap it to see it full size; tap anywhere, press Escape or the cross to close it.
@@ -47,6 +49,7 @@ A single button, “Add a recipe” (+), opens tabs at the top of the page: **Se
 In the **By hand** tab:
 
 - **Title, servings, category, times** (prep, cooking, resting) and **tags**.
+- **Equipment**: tap the appliances needed (oven, hob, microwave, blender, stand mixer, cooking robot, air fryer, pressure cooker, barbecue or plancha). On import, Popote guesses it from the steps ("preheat the oven", "blend"): those light, dotted chips need checking.
 - **Ingredients**: the quantity (2, 1/2, 2-3), the unit, then the ingredient; a detail after a comma (“butter, diced”). When importing and pasting, a preparation written after the name in French (“oignon émincé”, sliced onion; “persil finement haché”, finely chopped parsley) also becomes a detail: the shopping list says “oignon”. “+ Group” separates, for example, the pastry and the filling; each group then has its own “+ Ingredient” button. “Paste a list” adds several ingredients at once, one line per ingredient. Units are recognised in French and as metric abbreviations (g, kg, ml, cl, l).
 - **Order**: drag the ⠿ handle to the left of an ingredient, or under a step's number, with a finger or the mouse to move it; with a keyboard, the up and down arrows do the same. An ingredient dragged into another group joins it; an emptied group disappears. A moved step keeps its photo and timer, and the numbers follow.
 - **Steps**: a photo and a timer per step if needed. The timer can then be started with one tap while cooking.

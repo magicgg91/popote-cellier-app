@@ -5,7 +5,9 @@ Les recettes sont communes à toute la famille. Les favoris, les notes, les comm
 ## Trouver une recette
 
 - **Chercher** : le titre, un ingrédient ou une étiquette. La recherche est aussi sur l'accueil et dans l'onglet Chercher ; avec le module Stock, ces deux-là montrent aussi les produits du stock qui correspondent, avant les recettes. Sous les résultats, « Chercher … en ligne » reprend votre saisie sur les sites de recettes (Marmiton, 750g, CuisineAZ, Ptitchef, Cookomix, Papilles et Pupilles) : voir [Importer une recette](importer.md).
-- **Filtres** : le bouton à droite de la recherche ouvre une feuille. **Afficher** : toutes les recettes, ou seulement vos favorites ; avec le module Stock, « Avec mon stock » montre ce que vous pouvez cuisiner avec le stock du foyer : voir [Recettes et stock](recettes-et-stock.md). Puis une **catégorie** (entrées, plats, desserts…), le **tri** (par titre, par date d'ajout ou par votre note) et une **étiquette**. Les filtres en cours s'affichent sous la recherche, chacun avec une croix pour l'enlever, et le bouton porte leur nombre.
+- **Filtres** : le bouton à droite de la recherche ouvre une feuille. **Afficher** : toutes les recettes, ou seulement vos favorites ; avec le module Stock, « Avec mon stock » montre ce que vous pouvez cuisiner avec le stock du foyer : voir [Recettes et stock](recettes-et-stock.md). Puis une **catégorie** (entrées, plats, desserts…), le **tri** (par titre, par date d'ajout ou par votre note), l'**équipement** et une **étiquette**. Pour l'équipement, un premier appui garde les recettes **avec** cet appareil, un deuxième celles **sans** (« Sans four »), un troisième retire le filtre. Si votre foyer a indiqué l'équipement de sa cuisine (voir [Les foyers](foyers.md)), « Seulement ce que je peux faire chez moi » écarte les recettes qui demandent un appareil que vous n'avez pas ; une recette sans équipement indiqué reste toujours visible. Les filtres en cours s'affichent sous la recherche, chacun avec une croix pour l'enlever, et le bouton porte leur nombre.
+
+![Les filtres de l'équipement : sans four, et seulement ce que je peux faire chez moi](images/recettes-equipement.webp)
 
 Sur un ordinateur, le bouton « Ajouter une recette » (+) est en haut de la page. Sur un grand écran, la fiche s'ouvre à côté de la liste ; le bouton **Recette à côté de la liste**, en haut, à gauche du +, change cela : éteint, la liste prend toute la largeur, sur plusieurs colonnes, et une recette s'ouvre en grand. Touchez-le de nouveau pour revenir à la liste et la fiche côte à côte. L'appareil retient votre choix.
 
@@ -15,7 +17,7 @@ Sur un ordinateur, le bouton « Ajouter une recette » (+) est en haut de la pag
 
 ![Une fiche recette](images/recette.webp)
 
-- **En haut** : les temps de préparation, de cuisson et de repos, puis deux boutons :
+- **En haut** : les temps de préparation, de cuisson et de repos, l'équipement nécessaire (four, plaques, mixeur…), puis deux boutons :
   - **Mode cuisine** : voir [Le mode cuisine](mode-cuisine.md).
   - **Ce qui manque** : avec le module Stock, voir [Recettes et stock](recettes-et-stock.md). Sans lui, **Liste de courses** : tous les ingrédients pour le nombre de personnes choisi. Décochez ce que vous avez déjà ; « Copier la liste de courses » les copie avec leurs quantités, prêts à coller dans votre liste de courses ; avec Listo relié, « Envoyer à Listo » les envoie (voir [Envoyer à Listo](listo.md)).
 - **Photo** : touchez-la pour l'afficher en grand ; un appui n'importe où, Échap ou la croix la referme.
@@ -47,6 +49,7 @@ Un seul bouton, « Ajouter une recette » (+), ouvre des onglets en haut de page
 Dans l'onglet **À la main** :
 
 - **Titre, personnes, catégorie, temps** (préparation, cuisson, repos) et **étiquettes**.
+- **Équipement** : touchez les appareils nécessaires (four, plaques, micro-ondes, mixeur, robot pâtissier, robot cuiseur, air fryer, autocuiseur, barbecue ou plancha). À l'import, Popote le devine d'après les étapes (« préchauffez le four », « mixez ») : ces pastilles, claires et en pointillé, sont à vérifier.
 - **Ingrédients** : la quantité (2, 1/2, 2-3), l'unité, puis l'ingrédient ; une précision après une virgule (« beurre, en dés »). À l'import et au collage, une préparation écrite après le nom (« oignon émincé », « persil finement haché ») passe elle aussi en précision : la liste de courses dit « oignon ». « + Groupe » sépare par exemple la pâte et la garniture ; chaque groupe a alors son bouton « + Ingrédient ». « Coller une liste » ajoute plusieurs ingrédients d'un coup, une ligne par ingrédient.
 - **Ordre** : la poignée ⠿ à gauche d'un ingrédient ou sous le numéro d'une étape se glisse au doigt ou à la souris pour la déplacer ; au clavier, les flèches haut et bas font de même. Un ingrédient glissé dans un autre groupe y entre ; un groupe vidé disparaît. Une étape déplacée garde sa photo et son minuteur, et les numéros suivent.
 - **Étapes** : une photo et un minuteur par étape si besoin. Le minuteur se lance ensuite d'un geste en cuisine.

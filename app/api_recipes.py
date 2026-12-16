@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from . import cellar, households, photos, planning, provenance, recipes, units, users
+from . import cellar, equipment, households, photos, planning, provenance, recipes, units, users
 from .auth import current_user_id, module_user
 from .db import get_db
 
@@ -21,6 +21,7 @@ photo_router = APIRouter(prefix="/api")
 
 Category = Literal["starter", "main", "side", "dessert", "sauce", "drink", "other"]
 PhotoId = Field(None, pattern=photos.ID_PATTERN)
+Equipment = Literal[equipment.KEYS]  # type: ignore[valid-type]
 
 
 class Strict(BaseModel):
@@ -66,6 +67,7 @@ class RecipeIn(Strict):
     photo_id: str | None = PhotoId
     parent_id: int | None = None
     tags: list[str] = Field(default_factory=list, max_length=30)
+    equipment: list[Equipment] = Field(default_factory=list, max_length=len(equipment.KEYS))
     ingredients: list[IngredientIn] = Field(default_factory=list, max_length=300)
     steps: list[StepIn] = Field(default_factory=list, max_length=200)
     provenance: ProvenanceIn | None = None
@@ -128,10 +130,19 @@ def list_recipes(
     tag: str | None = Query(None, max_length=40),
     favorite: bool = False,
     sort: Literal["title", "recent", "rating"] = "title",
+    equipment_with: str = Query("", alias="with", max_length=200),
+    equipment_without: str = Query("", alias="without", max_length=200),
+    can_make: bool = False,
     user_id: int = Depends(current_user_id),
     conn=Depends(get_db),
 ) -> dict:
-    items = recipes.list_recipes(conn, user_id, q=q, category=category, tag=tag, favorite=favorite, sort=sort)
+    """`with` et `without` : clés d'équipement séparées par des virgules ; `can_make` :
+    seulement les recettes faisables avec l'équipement déclaré de mes foyers."""
+    items = recipes.list_recipes(
+        conn, user_id, q=q, category=category, tag=tag, favorite=favorite, sort=sort,
+        with_equipment=equipment_with.split(","), without_equipment=equipment_without.split(","),
+        owned_equipment=equipment.mine(conn, user_id) if can_make else None,
+    )
     return {"items": items, "total": recipes.count(conn)}
 
 
@@ -142,6 +153,10 @@ def recipes_meta(user_id: int = Depends(current_user_id), conn=Depends(get_db)) 
         "categories": list(recipes.CATEGORIES),
         "category_counts": recipes.category_counts(conn),
         "tags": recipes.tags(conn),
+        "equipment": list(equipment.KEYS),
+        "equipment_counts": equipment.counts(conn),
+        # Équipement réuni des foyers qui l'ont indiqué ; None : rien de déclaré.
+        "my_equipment": equipment.mine(conn, user_id),
         "units": [{"key": key, "family": family, "factor": factor} for key, (family, factor) in units.UNITS.items()],
     }
 

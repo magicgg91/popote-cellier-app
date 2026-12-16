@@ -48,4 +48,6 @@ Les lignes que la lecture n'a pas pu lire avec certitude sont entourées dans la
 - Si la famille a déjà une recette du même titre, Popote le signale et propose de l'ouvrir.
 - « Enregistrer » ajoute la recette ; « Abandonner » ne garde rien.
 
+L'équipement (four, mixeur, robot cuiseur…) est deviné d'après les étapes, avec la pastille **Déduit** : vérifiez-le avant d'enregistrer. Une recette de Cookomix est toujours marquée « Robot cuiseur ».
+
 La recette garde la trace de sa provenance (site, texte collé, photo ou PDF, date de l'import) et reste modifiable comme les autres.

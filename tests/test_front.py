@@ -577,6 +577,60 @@ def test_recipe_filters_are_chosen_in_one_sheet(server, seeded):
     page.close()
 
 
+def test_recipe_equipment_form_sheet_and_filters(server, seeded, axe_source):
+    """Équipement : coché dans le formulaire, montré sur la fiche ; filtre avec / sans, et
+    « Seulement ce que je peux faire chez moi » d'après l'équipement du foyer."""
+    page = seeded["context"].new_page()
+    errors = watch(page)
+    post = lambda path, data: page.request.post(server + path, data=data, headers={"Origin": server}).json()
+    gratin = post("/api/recipes", {"title": "Gratin du four", "equipment": ["oven"]})["id"]
+    post("/api/recipes", {"title": "Risotto du robot", "equipment": ["cooker_robot"]})
+    show(page, server, f"/recettes/{gratin}/modifier")
+    group = page.get_by_role("group", name=LABELS["edit.equipment"], exact=True)
+    assert group.get_by_role("button", name=LABELS["equipment.oven"], exact=True).get_attribute("aria-pressed") == "true"
+    group.get_by_role("button", name=LABELS["equipment.hob"], exact=True).click()
+    assert serious_violations(page, axe_source) == []
+    page.locator("form button[type=submit]").first.click()
+    page.locator(".recipe-equipment").wait_for()
+    assert page.locator(".recipe-equipment").inner_text().endswith(f"{LABELS['equipment.oven']} · {LABELS['equipment.hob']}")
+
+    # Le foyer n'a rien déclaré : pas d'interrupteur, mais le filtre avec / sans.
+    show(page, server, "/recettes")
+    page.get_by_role("button", name=LABELS["filters.title"], exact=True).click()
+    dialog = page.get_by_role("dialog")
+    assert dialog.get_by_role("switch").count() == 0
+    oven = dialog.locator('[data-focus-key="sheet:equipment:oven"]')
+    oven.click()
+    page.get_by_text("Risotto du robot").first.wait_for(state="detached")
+    oven.click()
+    assert "filter-chip--without" in oven.get_attribute("class")
+    page.get_by_text("Risotto du robot").first.wait_for()
+    assert page.get_by_text("Gratin du four").count() == 0
+    oven.click()
+    assert oven.get_attribute("aria-pressed") == "false"
+    page.keyboard.press("Escape")
+
+    # Le foyer indique son équipement, sans robot cuiseur.
+    response = page.request.put(
+        server + f"/api/households/{seeded['ids']['household']}/equipment",
+        data={"equipment": ["oven", "hob"]}, headers={"Origin": server},
+    )
+    assert response.ok
+    show(page, server, f"/reglages/foyers/{seeded['ids']['household']}")
+    kitchen = page.get_by_role("group", name=LABELS["households.equipment"], exact=True)
+    assert kitchen.get_by_role("button", name=LABELS["equipment.cooker_robot"], exact=True).get_attribute("aria-pressed") == "false"
+    show(page, server, "/recettes")
+    page.get_by_role("button", name=LABELS["filters.title"], exact=True).click()
+    page.get_by_role("dialog").get_by_role("switch", name=LABELS["recipes.filters.can_make"]).click()
+    page.get_by_text("Risotto du robot").first.wait_for(state="detached")
+    assert page.get_by_text("Gratin du four").first.is_visible()
+    page.request.put(
+        server + f"/api/households/{seeded['ids']['household']}/equipment", data={"equipment": None}, headers={"Origin": server},
+    )
+    assert not errors
+    page.close()
+
+
 def test_cellar_cards_view_on_a_computer(server, seeded):
     """Ordinateur : trois vues (table, cartes, vignettes) ; les cartes reprennent la ligne du téléphone, le choix reste."""
     page = seeded["context"].new_page()

@@ -30,6 +30,12 @@ Chaque module se règle séparément, pour chaque personne :
 
 Pour la cave, l'accès peut se limiter à certains types de bouteilles (vins, whiskys, rhums…) et à certains **emplacements** : « Certains », puis cochez les emplacements visibles. La personne ne voit alors que les bouteilles rangées là, et ne peut pas changer les emplacements. Voir [La cave](cave.md).
 
+## L'équipement de la cuisine
+
+Sur la fiche du foyer, **Équipement de la cuisine** liste les appareils : four, plaques, micro-ondes, mixeur, robot pâtissier, robot cuiseur (Thermomix…), air fryer, autocuiseur, barbecue ou plancha. Tant que rien n'est indiqué, tout est censé être là. Le propriétaire et les copropriétaires décochent ce qui manque ; chaque appui est enregistré aussitôt.
+
+Cet équipement sert au filtre des recettes « Seulement ce que je peux faire chez moi » (voir [Les recettes](recettes.md)). Si vous faites partie de plusieurs foyers, l'équipement de ceux qui l'ont indiqué est réuni.
+
 ## Les rôles
 
 - **Propriétaire** : règle les personnes et leurs accès, et le nom du foyer. Il peut « Donner la propriété » à une autre personne du foyer : il reste alors dans le foyer, avec le droit de modifier le stock et la cave.

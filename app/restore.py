@@ -26,7 +26,7 @@ import zipfile
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from . import accounts, db, photos
+from . import accounts, db, equipment, photos
 from .export import FORMAT
 
 VERSIONS = (1, 2)
@@ -41,7 +41,7 @@ PHOTO_FILE = re.compile(r"^photos/([0-9a-f]{32})\.jpg$")
 # Tables vidées, enfants d'abord (les clés étrangères sont actives).
 REPLACED = (
     "public_links", "shared_meal_seen", "shared_meal_contributions", "shared_meal_needs", "shared_meal_responses", "shared_meal_guests", "shared_meals", "meal_plan", "planning_user", "notifications", "daily_recipe", "recipe_cooked", "recipe_user", "recipe_families", "recipe_provenance",
-    "recipe_tags", "recipe_steps", "recipe_ingredients",
+    "recipe_equipment", "recipe_tags", "recipe_steps", "recipe_ingredients",
     "stock_equivalences", "stock_ingredient_links", "stock_provenance", "stock_lots", "stock_products", "stock_locations", "stock_user",
     "cellar_ingredient_links", "cellar_tastings", "cellar_reviews", "cellar_provenance", "cellar_bottles", "cellar_items",
     "household_cellar_places", "household_cellar_types", "cellar_places", "cellar_wines", "cellar_user",
@@ -424,6 +424,7 @@ def _recipes(conn: sqlite3.Connection, data: dict, users: dict) -> None:
             parents.append((recipe["parent_id"], rid))
         for tag in recipe.get("tags", []):
             conn.execute("INSERT OR IGNORE INTO recipe_tags (recipe_id, tag) VALUES (?, ?)", (rid, tag))
+        equipment.write(conn, rid, recipe.get("equipment") or [])
         for position, item in enumerate(recipe.get("ingredients", [])):
             conn.execute(
                 "INSERT INTO recipe_ingredients (recipe_id, position, group_name, quantity, quantity_max, unit, name, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -484,6 +485,8 @@ def _households(conn: sqlite3.Connection, data: dict, users: dict) -> None:
     for home in data.get("households", []):
         hid = home["id"]
         conn.execute("INSERT INTO households (id, name, created_at) VALUES (?, ?, ?)", (hid, home["name"], _when(home.get("created_at"))))
+        if isinstance(home.get("equipment"), list):
+            equipment.set_household(conn, hid, home["equipment"])
         for member in home.get("members", []):
             uid = users.get(member.get("user_id"))
             if uid is None:

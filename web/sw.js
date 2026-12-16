@@ -164,6 +164,7 @@ const LAZY = [
   "/guide/fr/images/partage-feuille.webp",
   "/guide/fr/images/partage-page.webp",
   "/guide/fr/images/accords.webp",
+  "/guide/fr/images/recettes-equipement.webp",
   "/guide/fr/images/recette-cave.webp",
   "/guide/fr/images/choix-bouteille.webp",
   "/guide/fr/images/apres-recette.webp",
@@ -244,6 +245,7 @@ const LAZY = [
   "/guide/en/images/partage-feuille.webp",
   "/guide/en/images/partage-page.webp",
   "/guide/en/images/accords.webp",
+  "/guide/en/images/recettes-equipement.webp",
   "/guide/en/images/recette-cave.webp",
   "/guide/en/images/choix-bouteille.webp",
   "/guide/en/images/apres-recette.webp",
@@ -492,10 +494,21 @@ async function filteredRecipes(url) {
   const p = url.searchParams;
   const words = fold(p.get("q")).split(/\s+/).filter(Boolean);
   const tag = fold(p.get("tag"));
+  const keys = (name) => (p.get(name) || "").split(",").filter(Boolean);
+  const [withKeys, withoutKeys] = [keys("with"), keys("without")];
+  // « Seulement ce que je peux faire chez moi » : l'équipement de mes foyers, gardé avec /api/recipes/meta.
+  let owned = null;
+  if (p.get("can_make") === "true") {
+    const meta = await cache.match("/api/recipes/meta");
+    owned = meta ? (await meta.json()).my_equipment : null;
+  }
   let items = data.items.filter((r) =>
     (!p.get("category") || r.category === p.get("category")) &&
     (!tag || r.tags.some((x) => fold(x) === tag)) &&
     (p.get("favorite") !== "true" || r.favorite) &&
+    withKeys.every((key) => (r.equipment ?? []).includes(key)) &&
+    !withoutKeys.some((key) => (r.equipment ?? []).includes(key)) &&
+    (!owned || (r.equipment ?? []).every((key) => owned.includes(key))) &&
     words.every((w) => r.search.includes(w)));
   const byTitle = (a, b) => fold(a.title).localeCompare(fold(b.title)) || a.id - b.id;
   const sort = p.get("sort") || "title";

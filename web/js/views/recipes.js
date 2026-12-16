@@ -8,8 +8,9 @@ import { recipeTabs } from "../recipe-tabs.js";
 import { activeChip, activeRow, filterButton, filterChip, filterSection } from "../filters.js";
 
 // Filtres gardés tant que l'application est ouverte : on les retrouve en revenant d'une fiche.
-// show : toutes, avec mon stock ou favorites ; category et tag : vides pour toutes.
-const filters = { q: "", show: "all", category: "", sort: "title", tag: "" };
+// show : toutes, avec mon stock ou favorites ; category et tag : vides pour toutes ;
+// equipment : « with » ou « without » par appareil ; canMake : seulement ce que je peux faire chez moi.
+const filters = { q: "", show: "all", category: "", sort: "title", tag: "", equipment: {}, canMake: false };
 const SORTS = ["title", "recent", "rating"];
 
 function card(recipe) {
@@ -101,6 +102,11 @@ export async function recipesView({ search = false, query, pane = false, profile
   if (!shows.includes(filters.show)) filters.show = "all";
   if (filters.category && !categories.includes(filters.category)) filters.category = "";
   if (filters.tag && !meta.tags.some(({ tag }) => tag === filters.tag)) filters.tag = "";
+  if (meta.my_equipment == null) filters.canMake = false;
+  const equipmentName = (key) => t(`equipment.${key}`);
+  // « Sans four », « Without oven » : le nom en minuscule initiale après « Sans ».
+  const withoutName = (key) => t("recipes.filter.without", { name: equipmentName(key).charAt(0).toLowerCase() + equipmentName(key).slice(1) });
+  const equipmentLabel = (key) => (filters.equipment[key] === "without" ? withoutName(key) : equipmentName(key));
   const showLabel = (show) => (show === "stock" ? [icon("basket", "icon--sm"), " ", t("recipes.filter.stock")] : t(`recipes.filter.${show}`));
   const chipsBox = h("div");
   const filtersBtn = filterButton(() => openFilters());
@@ -108,7 +114,8 @@ export async function recipesView({ search = false, query, pane = false, profile
   // Nombre de recettes affichées, pour « Voir n recettes » (inconnu avec « Avec mon stock »).
   let shownCount = null;
 
-  const activeCount = () => [filters.show !== "all", filters.category, filters.tag].filter(Boolean).length;
+  const activeCount = () => [filters.show !== "all", filters.category, filters.tag, filters.canMake].filter(Boolean).length + Object.keys(filters.equipment).length;
+  const cleared = { show: "all", category: "", tag: "", equipment: {}, canMake: false };
 
   function change(next) {
     Object.assign(filters, next);
@@ -126,6 +133,12 @@ export async function recipesView({ search = false, query, pane = false, profile
       filters.show !== "all" && one(showLabel(filters.show), t(`recipes.filter.${filters.show}`), { show: "all" }, "show"),
       filters.category && one(t(`category.${filters.category}.plural`), t(`category.${filters.category}.plural`), { category: "" }, "category"),
       filters.tag && one(filters.tag, filters.tag, { tag: "" }, "tag"),
+      filters.canMake && one(t("recipes.filter.can_make"), t("recipes.filter.can_make"), { canMake: false }, "can_make"),
+      ...Object.keys(filters.equipment).map((key) => {
+        const rest = { ...filters.equipment };
+        delete rest[key];
+        return one(equipmentLabel(key), equipmentLabel(key), { equipment: rest }, `equipment:${key}`);
+      }),
     ]);
   }
 
@@ -137,12 +150,50 @@ export async function recipesView({ search = false, query, pane = false, profile
       filterSection(t("recipes.filters.show"), shows.map((show) => chip(showLabel(show), filters.show === show, () => change({ show }), `show:${show}`))),
       lists && filterSection(t("recipes.filters.category"), categories.map((c) => chip(`${t(`category.${c}.plural`)} · ${meta.category_counts[c]}`, filters.category === c, () => change({ category: filters.category === c ? "" : c }), `category:${c}`))),
       lists && filterSection(t("recipes.sort.label"), SORTS.map((sort) => chip(t(`recipes.sort.${sort}`), filters.sort === sort, () => change({ sort }), `sort:${sort}`))),
+      lists && equipmentSection(),
       lists && filterSection(t("recipes.tags"), meta.tags.map(({ tag, count: n }) => chip(`${tag} · ${n}`, filters.tag === tag, () => change({ tag: filters.tag === tag ? "" : tag }), `tag:${tag}`))),
       h("div", { class: "sheet__actions" },
-        activeCount() > 0 && h("button", { type: "button", class: "btn btn--secondary", onClick: () => change({ show: "all", category: "", tag: "" }) }, t("cellar.filters.clear")),
+        activeCount() > 0 && h("button", { type: "button", class: "btn btn--secondary", onClick: () => change(cleared) }, t("cellar.filters.clear")),
         h("button", { type: "button", class: "btn btn--primary", onClick: () => sheetBody?.closest("dialog")?.close() },
           shownCount == null ? t("recipes.filters.done") : tn("recipes.filters.see", shownCount, { n: shownCount }))),
     ];
+  }
+
+  // Équipement : 1er appui « avec », 2e « sans », 3e retiré ; et, si un de mes foyers a
+  // indiqué son équipement, « Seulement ce que je peux faire chez moi ».
+  function equipmentSection() {
+    const keys = meta.equipment.filter((key) => meta.equipment_counts[key] || filters.equipment[key]);
+    if (!keys.length && meta.my_equipment == null) return null;
+    const cycle = (key) => {
+      const next = { ...filters.equipment };
+      if (!next[key]) next[key] = "with";
+      else if (next[key] === "with") next[key] = "without";
+      else delete next[key];
+      change({ equipment: next });
+    };
+    const chips = keys.map((key) => {
+      const state = filters.equipment[key];
+      return h("button", {
+        type: "button",
+        class: `filter-chip filter-chip--tap${state === "without" ? " filter-chip--without" : ""}`,
+        "aria-pressed": String(Boolean(state)),
+        "aria-describedby": "f-equipment-help",
+        "data-focus-key": `sheet:equipment:${key}`,
+        onClick: () => cycle(key),
+      }, state === "without" ? [icon("minus", "icon--sm"), withoutName(key)] : `${equipmentName(key)} · ${meta.equipment_counts[key] ?? 0}`);
+    });
+    return h("div", { class: "stack stack--xs" },
+      h("p", { class: "label", id: "f-equipment" }, t("recipes.filters.equipment")),
+      meta.my_equipment != null && h("div", { class: "row row--plain" },
+        h("span", { class: "row__main row__main--col" },
+          h("span", { class: "row__title", id: "f-can-make" }, t("recipes.filters.can_make")),
+          h("span", { class: "muted small" }, t("recipes.filters.can_make.hint"))),
+        h("button", {
+          type: "button", role: "switch", class: "switch", "aria-checked": String(filters.canMake), "aria-labelledby": "f-can-make",
+          "data-focus-key": "sheet:can_make", onClick: () => change({ canMake: !filters.canMake }),
+        })),
+      chips.length > 0 && h("div", { class: "filter-row filter-row--wrap", role: "group", "aria-labelledby": "f-equipment" }, chips),
+      chips.length > 0 && h("p", { class: "muted small", id: "f-equipment-help" }, t("recipes.filters.equipment.help")));
   }
 
   function openFilters() {
@@ -170,6 +221,9 @@ export async function recipesView({ search = false, query, pane = false, profile
       tag: filters.tag,
       favorite: filters.show === "favorites",
       category: filters.category,
+      with: Object.keys(filters.equipment).filter((key) => filters.equipment[key] === "with").join(","),
+      without: Object.keys(filters.equipment).filter((key) => filters.equipment[key] === "without").join(","),
+      can_make: filters.canMake,
     };
     const asked = ++latest;
     let data;
