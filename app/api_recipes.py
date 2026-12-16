@@ -10,8 +10,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from . import cellar, equipment, households, photos, planning, provenance, recipes, units, users
-from .auth import current_user_id, module_user
+from . import cellar, equipment, households, photos, planning, provenance, recipes, translation, units, users, vision
+from .auth import current_user_id, module_user, refuse
 from .db import get_db
 
 # Module Recettes : refusé à un compte que l'admin n'y autorise pas.
@@ -71,6 +71,8 @@ class RecipeIn(Strict):
     ingredients: list[IngredientIn] = Field(default_factory=list, max_length=300)
     steps: list[StepIn] = Field(default_factory=list, max_length=200)
     provenance: ProvenanceIn | None = None
+    # Langue du texte ; absente : déduite du texte, sinon celle de la personne.
+    lang: Literal["fr", "en"] | None = None
 
     @field_validator("tags")
     @classmethod
@@ -98,6 +100,17 @@ class CookedIn(Strict):
         return value
 
 
+class TranslateIn(Strict):
+    lang: Literal["fr", "en"]
+
+
+class TranslationIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    lang: Literal["fr", "en"]
+    # Même forme que la traduction rendue : titre, ingrédients (groupe, nom, précision), étapes.
+    content: dict
+
+
 class ParseIn(Strict):
     text: str = Field(max_length=50_000)
 
@@ -107,6 +120,18 @@ def _found(conn, user_id: int, recipe_id: int) -> dict:
     if recipe is None:
         raise HTTPException(status_code=404, detail="Recette introuvable")
     return recipe
+
+
+def _translated(conn, recipe: dict) -> dict:
+    """Recette avec la langue de son texte et sa traduction vers l'autre langue, s'il y en a une."""
+    return translation.with_view(conn, "recipe", recipe)
+
+
+def _settle(conn, user_id: int, recipe_id: int, lang: str | None, request: Request) -> None:
+    """Langue du texte enregistrée, puis traduction automatique si un foyer la demande."""
+    translation.settle_language(conn, "recipe", recipe_id, lang, user_id)
+    state = request.app.state
+    translation.auto_translate(conn, state.settings, state.sealer, user_id, "recipe", recipe_id)
 
 
 def _require(conn, recipe_id: int) -> None:
@@ -167,7 +192,7 @@ def parse_ingredients(body: ParseIn, user_id: int = Depends(current_user_id)) ->
 
 
 @router.post("/recipes", status_code=201)
-def create_recipe(recipe: RecipeIn, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+def create_recipe(recipe: RecipeIn, request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
     try:
         recipe_id = recipes.save_recipe(conn, user_id, _data(recipe))
     except ValueError as error:
@@ -175,12 +200,39 @@ def create_recipe(recipe: RecipeIn, user_id: int = Depends(current_user_id), con
     if recipe.provenance:
         origin = recipe.provenance.model_dump()
         provenance.record(conn, recipe_id, origin["source"], origin["fields"])
-    return recipes.get_recipe(conn, user_id, recipe_id)
+    _settle(conn, user_id, recipe_id, recipe.lang, request)
+    return _translated(conn, recipes.get_recipe(conn, user_id, recipe_id))
 
 
 @router.get("/recipes/{recipe_id}")
 def get_recipe(recipe_id: int, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
-    return _found(conn, user_id, recipe_id)
+    return _translated(conn, _found(conn, user_id, recipe_id))
+
+
+@router.post("/recipes/{recipe_id}/translation")
+def translate_recipe(recipe_id: int, body: TranslateIn, request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    """Traduit la recette avec l'IA de la lecture (geste de la personne) ; remplace la traduction
+    existante (« Retraduire »)."""
+    _require(conn, recipe_id)
+    state = request.app.state
+    try:
+        translation.translate(conn, state.settings, state.sealer, user_id, "recipe", recipe_id, body.lang)
+    except translation.TranslationError as error:
+        refuse(error.code, error.status)
+    except vision.VisionError as error:
+        refuse(error.code, error.status, **error.values)
+    return _translated(conn, _found(conn, user_id, recipe_id))
+
+
+@router.put("/recipes/{recipe_id}/translation")
+def edit_recipe_translation(recipe_id: int, body: TranslationIn, request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    """Traduction modifiée à la main : gardée telle quelle, jamais remplacée d'office."""
+    _require(conn, recipe_id)
+    try:
+        translation.save_manual(conn, user_id, "recipe", recipe_id, body.lang, body.content)
+    except translation.TranslationError as error:
+        refuse(error.code, error.status)
+    return _translated(conn, _found(conn, user_id, recipe_id))
 
 
 @router.put("/recipes/{recipe_id}")
@@ -197,7 +249,8 @@ def update_recipe(recipe_id: int, recipe: RecipeIn, request: Request, user_id: i
     # Un champ modifié à la main n'est plus « importé » : sa provenance disparaît.
     provenance.forget_changed(conn, recipe_id, before, after)
     after["provenance"] = provenance.of(conn, recipe_id)
-    return after
+    _settle(conn, user_id, recipe_id, recipe.lang, request)
+    return _translated(conn, after)
 
 
 @router.delete("/recipes/{recipe_id}", status_code=204)

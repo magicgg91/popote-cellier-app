@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from . import cellar, grapeminds, importer, openfoodfacts, pairing, photos, recipe_cellar, sites, sources, users, vision
+from . import cellar, grapeminds, importer, openfoodfacts, pairing, photos, recipe_cellar, sites, sources, translation, users, vision
 from .auth import current_user_id, module_user, refuse
 from .cellar import CellarError
 from .db import get_db
@@ -49,6 +49,18 @@ class ItemIn(Strict):
     abv: float | None = None
     details: dict = Field(default_factory=dict)
     photo_id: str | None = Field(default=None, max_length=64)
+    # Langue du texte (description, notes) ; absente : déduite du texte, sinon celle de la personne.
+    lang: Literal["fr", "en"] | None = None
+
+
+class TranslateIn(Strict):
+    lang: Literal["fr", "en"]
+
+
+class TranslationIn(Strict):
+    lang: Literal["fr", "en"]
+    # Même forme que la traduction rendue : {"details": {clé: texte ou liste}}.
+    content: dict
 
 
 class OriginIn(Strict):
@@ -168,7 +180,15 @@ DAY = Query(default=None, max_length=10)
 
 
 def _item(conn, item_id: int, user_id: int, day: str | None = None) -> dict:
-    return _run(lambda: cellar.item(conn, item_id, user_id, _day(day)))
+    """Fiche vue par la personne, avec la langue de son texte et sa traduction vers l'autre langue."""
+    return translation.with_view(conn, "cellar", _run(lambda: cellar.item(conn, item_id, user_id, _day(day))))
+
+
+def _settle(conn, user_id: int, item_id: int, lang: str | None, request: Request) -> None:
+    """Langue du texte enregistrée, puis traduction automatique si le foyer la demande."""
+    translation.settle_language(conn, "cellar", item_id, lang, user_id)
+    state = request.app.state
+    translation.auto_translate(conn, state.settings, state.sealer, user_id, "cellar", item_id)
 
 
 def _item_fields(body: ItemIn) -> dict:
@@ -200,19 +220,47 @@ def get_item(item_id: int, day: str | None = DAY, user_id: int = Depends(current
 
 
 @router.post("/items", status_code=201)
-def create_item(body: NewItemIn, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+def create_item(body: NewItemIn, request: Request, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
     data = {**_item_fields(body), "type": body.type}
     origin = {field: value.model_dump() for field, value in body.origin.items()}
     tasting = body.tasting.model_dump() if body.tasting else None
     item_id = _run(lambda: cellar.create_item(
         conn, user_id, body.household_id, data, [b.model_dump() for b in body.bottles], origin, tasting, body.rebuy, _day(day),
     ))
+    _settle(conn, user_id, item_id, body.lang, request)
     return _item(conn, item_id, user_id, day)
 
 
 @router.put("/items/{item_id}")
-def update_item(item_id: int, body: ItemIn, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+def update_item(item_id: int, body: ItemIn, request: Request, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
     _run(lambda: cellar.update_item(conn, item_id, user_id, _item_fields(body)))
+    _settle(conn, user_id, item_id, body.lang, request)
+    return _item(conn, item_id, user_id, day)
+
+
+@router.post("/items/{item_id}/translation")
+def translate_item(item_id: int, body: TranslateIn, request: Request, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    """Traduit la description et les notes de la fiche avec l'IA de la lecture (geste de la
+    personne) ; remplace la traduction existante (« Retraduire »). Les noms ne sont pas traduits."""
+    _run(lambda: cellar._item_access(conn, item_id, user_id))
+    state = request.app.state
+    try:
+        translation.translate(conn, state.settings, state.sealer, user_id, "cellar", item_id, body.lang)
+    except translation.TranslationError as error:
+        refuse(error.code, error.status)
+    except VisionError as error:
+        refuse(error.code, error.status, **error.values)
+    return _item(conn, item_id, user_id, day)
+
+
+@router.put("/items/{item_id}/translation")
+def edit_item_translation(item_id: int, body: TranslationIn, day: str | None = DAY, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    """Traduction modifiée à la main (accès en écriture) : gardée, jamais remplacée d'office."""
+    _run(lambda: cellar._item_access(conn, item_id, user_id, write=True))
+    try:
+        translation.save_manual(conn, user_id, "cellar", item_id, body.lang, body.content)
+    except translation.TranslationError as error:
+        refuse(error.code, error.status)
     return _item(conn, item_id, user_id, day)
 
 

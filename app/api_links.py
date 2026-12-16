@@ -15,7 +15,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import meals, photos, public_links, public_page, users
+from . import meals, photos, public_links, public_page, translation, users
 from .api_admin import admin_id
 from .auth import client_ip, current_user_id, refuse
 from .db import get_db
@@ -145,7 +145,11 @@ def _throttled(request: Request) -> bool:
 
 
 def _texts(conn, row, request: Request) -> public_page.Texts:
-    return public_page.Texts(users.language(conn, row["created_by"], request.headers.get("accept-language", "")))
+    """Langue du visiteur (son navigateur) s'il en demande une que l'appli connaît, sinon celle
+    de la personne qui partage."""
+    header = request.headers.get("accept-language", "")
+    asked = any(part.strip().lower().split(";")[0].split("-")[0] in ("fr", "en") for part in header.split(",")[:20])
+    return public_page.Texts(users.language(conn, 0, header) if asked else users.language(conn, row["created_by"], ""))
 
 
 def _visitor_texts(request: Request, conn) -> public_page.Texts:
@@ -178,11 +182,11 @@ def public_page_view(token: str, request: Request, portions: str | None = None, 
     if portions is None and not any(bot in agent for bot in PREVIEW_BOTS):
         public_links.count_open(conn, row["id"])
     if row["kind"] == "recipe":
-        view = public_links.recipe_view(conn, row["object_id"])
+        view = translation.public_recipe(conn, row["object_id"], public_links.recipe_view(conn, row["object_id"]), t.language)
         photo = f"/p/{token}/photo" if view["photo_id"] else None
         html = public_page.recipe(t, view, public_links.portions(portions, view["servings"]), url, photo, photo and _base(request) + photo)
     else:
-        view = public_links.bottle_view(conn, row["object_id"])
+        view = translation.public_bottle(conn, row["object_id"], public_links.bottle_view(conn, row["object_id"]), t.language)
         photo = f"/p/{token}/photo" if view["photo_id"] else None
         html = public_page.bottle(t, view, url, photo, photo and _base(request) + photo)
     return HTMLResponse(html, headers={**PUBLIC_HEADERS, "Cache-Control": "no-store"})

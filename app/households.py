@@ -239,6 +239,7 @@ def detail(conn: sqlite3.Connection, household_id: int, user_id: int) -> dict:
         "can_manage": manager,
         "equipment": equipment.of_household(conn, household_id),
         "equipment_keys": list(equipment.KEYS),
+        "auto_translate": bool(conn.execute("SELECT auto_translate FROM households WHERE id = ?", (household_id,)).fetchone()["auto_translate"]),
         "members": members,
         "requests": requests,
         "cellar_types": list(CELLAR_TYPES),
@@ -275,6 +276,12 @@ def rename(conn: sqlite3.Connection, household_id: int, actor: int, name: str) -
 def set_equipment(conn: sqlite3.Connection, household_id: int, actor: int, values: list[str] | None) -> None:
     _manager(conn, household_id, actor)
     equipment.set_household(conn, household_id, values)
+
+
+def set_auto_translate(conn: sqlite3.Connection, household_id: int, actor: int, on: bool) -> None:
+    """Traduire automatiquement les nouvelles recettes et fiches du foyer (gestionnaires seulement)."""
+    _manager(conn, household_id, actor)
+    conn.execute("UPDATE households SET auto_translate = ? WHERE id = ?", (int(on), household_id))
 
 
 def delete(conn: sqlite3.Connection, household_id: int, actor: int) -> None:
@@ -406,7 +413,7 @@ def export(conn: sqlite3.Connection, user_id: int, family: bool) -> list[dict]:
             for h in overview(conn, user_id)["mine"]
         ]
     result = []
-    for row in conn.execute("SELECT id, name, created_at, equipment FROM households ORDER BY id").fetchall():
+    for row in conn.execute("SELECT id, name, created_at, equipment, auto_translate FROM households ORDER BY id").fetchall():
         members = conn.execute(
             "SELECT * FROM household_members WHERE household_id = ? ORDER BY joined_at, user_id", (row["id"],)
         ).fetchall()
@@ -415,6 +422,7 @@ def export(conn: sqlite3.Connection, user_id: int, family: bool) -> list[dict]:
             "name": row["name"],
             "created_at": row["created_at"],
             "equipment": equipment.of_household(conn, row["id"]),
+            "auto_translate": bool(row["auto_translate"]),
             "members": [
                 {"user_id": m["user_id"], "role": m["role"], "access": _row_access(conn, m), "joined_at": m["joined_at"]}
                 for m in members
