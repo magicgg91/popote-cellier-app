@@ -719,19 +719,34 @@ export async function recipeEditView({ mode, params, query, state, toast, onLeav
   });
 
   const heading = t(`edit.title.${mode}`);
+  const saveHint = h("span", { class: "muted small wide-only" }, t("edit.save.shortcut"));
+  // Ajout d'une recette (onglet « À la main ») : même en-tête que les autres onglets, flèche de retour ;
+  // sur téléphone, « Enregistrer » reste en bas du formulaire.
+  const asPage = mode === "new";
+  const saveButton = h("button", { type: "button", class: `btn btn--primary btn--compact${asPage ? " wide-only" : ""}`, onClick: () => save() }, t("common.save"));
+  view.classList.toggle("edit", !asPage);
   replaceChildren(
     view,
-    h(
-      "header",
-      { class: "edit-head" },
-      h("button", { type: "button", class: "icon-btn icon-btn--flat", "aria-label": t("common.cancel"), onClick: cancel }, icon("close")),
-      h("h1", { class: "edit-head__title" }, heading),
-      h("span", { class: "muted small wide-only" }, t("edit.save.shortcut")),
-      h("button", { type: "button", class: "btn btn--primary btn--compact", onClick: () => save() }, t("common.save")),
-    ),
+    asPage
+      ? h(
+          "header",
+          { class: "page-head" },
+          h("button", { type: "button", class: "icon-btn icon-btn--flat", "aria-label": t("import.back"), onClick: cancel }, icon("chev-l")),
+          h("div", { class: "page-head__text" }, h("p", { class: "muted small" }, t("nav.recipes")), h("h1", { class: "title" }, heading)),
+          saveHint,
+          saveButton,
+        )
+      : h(
+          "header",
+          { class: "edit-head" },
+          h("button", { type: "button", class: "icon-btn icon-btn--flat", "aria-label": t("common.cancel"), onClick: cancel }, icon("close")),
+          h("h1", { class: "edit-head__title" }, heading),
+          saveHint,
+          saveButton,
+        ),
     h(
       "form",
-      { class: "stack stack--lg edit-form", novalidate: true, onSubmit: (event) => { event.preventDefault(); save(); } },
+      { class: `stack stack--lg edit-form${asPage ? " edit-form--page" : ""}`, novalidate: true, onSubmit: (event) => { event.preventDefault(); save(); } },
       errorBox,
       reviewNotices(),
       importedNote(),

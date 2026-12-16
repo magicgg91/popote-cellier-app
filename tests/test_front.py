@@ -380,6 +380,9 @@ def test_one_add_button_leads_to_the_add_tabs(server, seeded):
     page.locator("#f-title").wait_for()
     assert page.get_by_role("heading", name=LABELS["edit.title.new"]).is_visible()
     assert page.get_by_role("tab", selected=True).inner_text().strip() == LABELS["import.tab.manual"]
+    # Même en-tête que les autres onglets : la flèche de retour, pas de croix.
+    assert page.locator("#view .page-head").get_by_role("button", name=LABELS["import.back"]).is_visible()
+    assert page.locator("#view .edit-head").count() == 0
     # Retenu : le « + » rouvre le formulaire.
     show(page, server, "/recettes")
     page.locator("#view a[href='#/recettes/ajouter']:visible").first.click()

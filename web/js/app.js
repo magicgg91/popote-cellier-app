@@ -87,7 +87,7 @@ const ROUTES = [
   { path: /^recettes\/ajouter$/, redirect: () => addRecipeHash() },
   { path: /^importer$/, view: importView, nav: "recipes", module: "recipes", title: "recipes.add" },
   { path: /^importer\/relecture$/, view: (context) => recipeEditView({ ...context, mode: "import" }), nav: "recipes", module: "recipes", layout: "bare", rail: true, wide: true, title: "edit.title.import" },
-  { path: /^recettes\/nouvelle$/, view: (context) => recipeEditView({ ...context, mode: "new" }), nav: "recipes", module: "recipes", layout: "bare", rail: true, wide: true, title: "edit.title.new" },
+  { path: /^recettes\/nouvelle$/, view: (context) => recipeEditView({ ...context, mode: "new" }), nav: "recipes", module: "recipes", wide: true, title: "edit.title.new" },
   { path: /^recettes\/(\d+)$/, view: recipeView, nav: "recipes", module: "recipes", layout: "flush", wide: true, split: "detail", title: "nav.recipes" },
   { path: /^recettes\/(\d+)\/cuisine$/, view: cookingView, module: "recipes", layout: "full", title: "cook.title" },
   { path: /^recettes\/(\d+)\/vins$/, view: (context) => import("./views/pairing.js").then(({ recipeWinesView }) => recipeWinesView(context)), nav: "recipes", module: "cellar", title: "pairing.drink" },

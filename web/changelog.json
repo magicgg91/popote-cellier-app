@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "version": 106,
+      "date": "2026-12-16",
+      "items": [
+        { "kind": "fix", "fr": "Ajouter une recette : l'onglet À la main a la même flèche de retour que les autres onglets.", "en": "Add a recipe: the By hand tab has the same back arrow as the other tabs." }
+      ]
+    },
+    {
       "version": 105,
       "date": "2026-12-15",
       "items": [
