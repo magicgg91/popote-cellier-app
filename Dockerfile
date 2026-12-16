@@ -8,7 +8,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 # Correctifs de sécurité de Debian, et fuseaux horaires pour la variable TZ.
-RUN apt-get update && apt-get upgrade -y \
+# APT_DAY (la date du jour, donnée par le workflow) invalide le cache de cette étape une fois
+# par jour : sans lui, « apt-get upgrade » restait repris du cache et les correctifs sortis
+# depuis n'étaient jamais installés.
+ARG APT_DAY=
+RUN echo "Paquets Debian du ${APT_DAY:-jour}" && apt-get update && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends tzdata \
     && rm -rf /var/lib/apt/lists/*
 

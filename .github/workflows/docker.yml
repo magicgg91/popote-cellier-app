@@ -30,15 +30,20 @@ jobs:
           tags: |
             type=raw,value=latest
             type=sha
+      # Date du jour : l'étape des paquets Debian est refaite au moins une fois par jour.
+      - id: day
+        run: echo "day=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
       # Construite une seule fois et gardée sur la machine : analysée, puis publiée.
       - uses: docker/build-push-action@v7
         with:
           context: .
           platforms: linux/amd64
           load: true
-          no-cache: ${{ github.event_name == 'schedule' }}
+          # Sans cache chaque semaine, et quand on la relance à la main.
+          no-cache: ${{ github.event_name != 'push' }}
           tags: ${{ steps.meta.outputs.tags }}
           build-args: |
+            APT_DAY=${{ steps.day.outputs.day }}
             GIT_COMMIT=${{ github.sha }}
             SOURCE_REPO=${{ github.repository }}
           labels: ${{ steps.meta.outputs.labels }}

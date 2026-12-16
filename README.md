@@ -289,7 +289,7 @@ npm install --no-save --prefix /tmp/axe axe-core@4.14.1
 POPOTE_AXE=/tmp/axe/node_modules/axe-core/axe.min.js python -m pytest tests/test_front.py
 ```
 
-Dependabot propose chaque semaine, sur `dev`, les mises à jour des dépendances Python, des actions GitHub et de l'image de base. L'image Docker est reconstruite sans cache chaque lundi et n'est publiée que si trivy n'y trouve aucune vulnérabilité haute ou critique corrigée.
+Dependabot propose chaque semaine, sur `dev`, les mises à jour des dépendances Python, des actions GitHub et de l'image de base. L'image Docker est reconstruite sans cache chaque lundi (et quand on relance le workflow à la main), ses paquets Debian sont mis à jour au moins une fois par jour, et elle n'est publiée que si trivy n'y trouve aucune vulnérabilité haute ou critique corrigée.
 
 ## Licence
 
