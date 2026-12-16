@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from typing import Annotated, Literal
+
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import accounts, audit, browser, importer, keys, mcp_auth, netguard, passwords, preparations, twofactor, users, vision
+from . import accounts, audit, browser, importer, keys, mcp_auth, netguard, passwords, preparations, translation, twofactor, users, vision
 from .accounts import AccountError
 from .auth import client_ip, current_user_id, refuse
 from .db import get_db
@@ -200,6 +202,8 @@ class HouseModelIn(BaseModel):
     # "" : plus de modèle de la maison.
     url: str | None = Field(default=None, max_length=300)
     model: str | None = Field(default=None, max_length=120)
+    # Modèle de chaque usage ("" : le modèle par défaut).
+    models: dict[Literal["label", "recipe", "translation"], Annotated[str, Field(max_length=120)]] | None = None
 
 
 @router.get("/house-model")
@@ -224,6 +228,47 @@ def check_house_model(request: Request, _: int = Depends(admin_id), conn=Depends
     except vision.VisionError as error:
         refuse(error.code, error.status, **error.values)
     return {**vision.house_status(conn, settings), **{k: v for k, v in result.items() if k != "ok"}}
+
+
+# --- Traduction du contenu : « Tout traduire ».
+
+
+class TranslateAllIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    target: Literal["all", "fr", "en"]
+
+
+def _plan_out(planned: dict) -> dict:
+    return {k: v for k, v in planned.items() if k != "items"}
+
+
+@router.get("/translation")
+def translation_status(_: int = Depends(admin_id)) -> dict:
+    return translation.job_status()
+
+
+@router.post("/translation/simulate")
+def translation_simulate(body: TranslateAllIn, _: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
+    """Ce que « Tout traduire » enverrait, compté par sorte et par langue : rien n'est envoyé."""
+    return _plan_out(translation.plan(conn, body.target))
+
+
+@router.post("/translation/start")
+def translation_start(body: TranslateAllIn, request: Request, user_id: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
+    """Après confirmation : traduit en arrière-plan avec l'IA de l'administrateur. Les traductions
+    modifiées à la main ne sont jamais remplacées."""
+    state = request.app.state
+    if not vision.available(conn, state.settings, state.sealer, user_id)["available"]:
+        refuse("vision_unavailable", 409)
+    try:
+        return translation.start(state.settings, state.sealer, user_id, body.target)
+    except translation.TranslationError as error:
+        refuse(error.code, error.status)
+
+
+@router.post("/translation/stop")
+def translation_stop(_: int = Depends(admin_id)) -> dict:
+    return translation.stop()
 
 
 # --- Journal de sécurité.
