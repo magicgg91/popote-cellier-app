@@ -676,6 +676,7 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 34px; 
 }
 .edit-head__title { flex: 1; font-size: var(--text-sheet); font-weight: 700; }
 .edit-form { padding: var(--space-2); }
+.edit-form.edit-form--page { padding: 0; }
 .form-row { display: flex; flex-direction: column; }
 .photo-drop {
   height: 140px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
@@ -1001,6 +1002,7 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 34px; 
   .edit-form { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: var(--space-3); align-items: start; padding: var(--space-3) var(--space-4); }
   .edit-form > :not(.edit-form__info, .edit-form__content) { grid-column: 1 / -1; }
   .edit-form .photo-drop { height: 180px; }
+  .edit-form.edit-form--page { padding: 0; }
   .ingredient-row { grid-template-columns: 40px 80px 140px minmax(0, 1fr) 44px; }
   .ingredient-row .reorder-handle { width: 40px; }
 }
