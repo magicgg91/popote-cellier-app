@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "version": 115,
+      "date": "2026-12-16",
+      "items": [
+        { "kind": "fix", "fr": "Modèle de la maison : « Tester la connexion » ne vide plus les modèles par usage", "en": "House model: “Test the connection” no longer empties the models per use", "admin": true }
+      ]
+    },
+    {
       "version": 114,
       "date": "2026-12-16",
       "items": [
