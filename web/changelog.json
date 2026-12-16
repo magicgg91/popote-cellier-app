@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "version": 107,
+      "date": "2026-12-16",
+      "items": [
+        { "kind": "fix", "admin": true, "fr": "Image Docker : les correctifs de sécurité de Debian sont repris à chaque nouvelle journée de construction, et une construction relancée à la main repart de zéro.", "en": "Docker image: Debian security fixes are picked up on each new day of builds, and a build started by hand starts from scratch." }
+      ]
+    },
+    {
       "version": 106,
       "date": "2026-12-16",
       "items": [
