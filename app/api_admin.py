@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import accounts, audit, keys, mcp_auth, netguard, passwords, preparations, twofactor, users, vision
+from . import accounts, audit, browser, importer, keys, mcp_auth, netguard, passwords, preparations, twofactor, users, vision
 from .accounts import AccountError
 from .auth import client_ip, current_user_id, refuse
 from .db import get_db
@@ -255,6 +255,35 @@ def put_local_hosts(body: LocalHostsIn, request: Request, me: int = Depends(admi
         refuse("local_hosts_too_many" if str(error) == "too_many" else "local_host_invalid", 422)
     _audit(request, conn, "local_hosts", me, detail=" ".join(hosts))
     return {"hosts": hosts, "max": netguard.MAX_HOSTS}
+
+
+# --- Nom de navigateur envoyé aux sites de recettes (recherche, import par lien).
+
+
+class BrowserNameIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    user_agent: str = Field(max_length=browser.MAX_LENGTH * 2)
+
+
+def _browser_name() -> dict:
+    return {"user_agent": browser.custom(), "default": importer.USER_AGENT}
+
+
+@router.get("/browser-name")
+def get_browser_name(_: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
+    browser.load(conn)
+    return _browser_name()
+
+
+@router.put("/browser-name")
+def put_browser_name(body: BrowserNameIn, request: Request, me: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
+    try:
+        chosen = browser.save(conn, body.user_agent)
+    except ValueError:
+        refuse("browser_name_invalid", 422)
+    # Le journal note seulement le choix, jamais le nom.
+    _audit(request, conn, "browser_name", me, detail="custom" if chosen else "default")
+    return _browser_name()
 
 
 class OidcSecretIn(BaseModel):

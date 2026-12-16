@@ -22,7 +22,7 @@ ACTIONS = frozenset({
     "password_changed", "password_reset", "account_created", "account_updated", "account_deleted",
     "totp_enabled", "totp_disabled", "recovery_codes", "oidc_linked", "oidc_unlinked",
     "request_accepted", "request_refused", "restore", "restore_reverted", "mcp_granted", "mcp_revoked",
-    "local_hosts", "oidc_secret",
+    "local_hosts", "oidc_secret", "browser_name",
 })
 
 

@@ -37,6 +37,7 @@ from . import (
     api_stats,
     api_stock,
     auth,
+    browser,
     changelog,
     keys,
     listo,
@@ -156,6 +157,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             photos.collect_garbage(conn, settings.data_dir)
             meals.archive_due(conn)
             netguard.load(conn)
+            browser.load(conn)
         finally:
             conn.close()
         if applied:
