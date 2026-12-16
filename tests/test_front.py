@@ -631,6 +631,33 @@ def test_recipe_equipment_form_sheet_and_filters(server, seeded, axe_source):
     page.close()
 
 
+def test_compact_chips_keep_a_44px_touch_area(server, seeded):
+    """Pastilles compactes : 36 px dessinés, une zone tactile de 44 px au moins, et les zones de
+    deux lignes ne se chevauchent pas."""
+    page = seeded["context"].new_page()
+    errors = watch(page)
+    recipe = page.request.post(server + "/api/recipes", data={"title": "Pastilles"}, headers={"Origin": server}).json()["id"]
+    show(page, server, f"/recettes/{recipe}/modifier")
+    group = page.get_by_role("group", name=LABELS["edit.equipment"], exact=True)
+    group.get_by_role("button").first.wait_for()
+    boxes = group.evaluate("""(row) => [...row.querySelectorAll(".filter-chip")].map((chip) => {
+      const box = chip.getBoundingClientRect(), zone = getComputedStyle(chip, "::before");
+      const height = parseFloat(zone.height), width = parseFloat(zone.width);
+      return { top: box.top, height: box.height, width: box.width, zoneHeight: height, zoneWidth: width,
+               zoneTop: box.top + (box.height - height) / 2 };
+    })""")
+    assert len(boxes) > 4
+    assert all(round(box["height"]) == 36 for box in boxes)
+    assert all(box["zoneHeight"] >= 44 and box["zoneWidth"] >= 44 for box in boxes)
+    lines = sorted({round(box["top"]) for box in boxes})
+    assert len(lines) > 1
+    first = [box for box in boxes if round(box["top"]) == lines[0]][0]
+    second = [box for box in boxes if round(box["top"]) == lines[1]][0]
+    assert first["zoneTop"] + first["zoneHeight"] <= second["zoneTop"] + 0.5
+    assert errors == []
+    page.close()
+
+
 def test_cellar_cards_view_on_a_computer(server, seeded):
     """Ordinateur : trois vues (table, cartes, vignettes) ; les cartes reprennent la ligne du téléphone, le choix reste."""
     page = seeded["context"].new_page()

@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "version": 112,
+      "date": "2026-12-16",
+      "items": [
+        { "kind": "better", "fr": "Pastilles plus compactes : les filtres et les équipements prennent moins de place, la zone à toucher reste aussi grande", "en": "More compact chips: filters and equipment take less room, the touch area stays as large" }
+      ]
+    },
+    {
       "version": 111,
       "date": "2026-12-16",
       "items": [
