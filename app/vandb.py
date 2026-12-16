@@ -24,7 +24,7 @@ import time
 from collections import OrderedDict
 from urllib.parse import parse_qs, quote, urlsplit
 
-from . import importer, sources
+from . import beer_styles, importer, sources
 from .lmdw import USER_AGENT, _fold, _gin_style, _number, _place, _rum_category, _type, _whisky_category, search_terms, spirit_flags
 
 SOURCE = "vandb"
@@ -376,6 +376,8 @@ def from_html(page: str, url: str) -> dict:
         style = " - ".join(head_parts[1:] if len(head_parts) > 1 and "biere" in _fold(head_parts[0]) else head_parts)
         if style:
             details["style"] = style[:100]
+            # « Blonde - Triple » : la couleur Blonde et le style Triple.
+            beer_styles.apply(details)
         ibu = _number(techniques.get("IBU"))
         if ibu is not None and ibu.is_integer() and 0 < ibu <= 300:
             details["ibu"] = int(ibu)

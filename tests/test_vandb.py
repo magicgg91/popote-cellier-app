@@ -83,7 +83,7 @@ def test_beer_page():
     fields = found["fields"]
     assert (fields["type"], fields["name"], fields["producer"], fields["country"], fields["abv"]) == ("beer", "Valfroid Triple", "Brasserie de Valfroid", "Belgique", 8.5)
     assert fields["details"] == {
-        "style": "Blonde - Triple", "ibu": 32, "pairings": ["Fromage", "Volaille"], "serving_temp": "6-8 °C",
+        "beer_color": "blond", "style": "tripel", "ibu": 32, "pairings": ["Fromage", "Volaille"], "serving_temp": "6-8 °C",
         "description": "Une triple inventée pour l'essai.", "source_url": URL,
     }
     assert found["bottle"] == {"volume_ml": 330} and found["photo_url"] == IMAGE and found["barcode"] is None

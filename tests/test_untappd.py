@@ -66,7 +66,8 @@ def test_from_html():
     fields = found["fields"]
     assert fields["type"] == "beer" and fields["name"] == "Valfroid Triple" and fields["producer"] == "Brasserie de Valfroid"
     assert fields["abv"] == 8.5 and fields["country"] == "Belgique" and fields["region"] == "Wallonie"
-    assert fields["details"]["style"] == "Belgian Tripel" and fields["details"]["ibu"] == 32
+    # « Belgian Tripel » devient le style Triple de la liste.
+    assert fields["details"]["style"] == "tripel" and fields["details"]["ibu"] == 32
     assert fields["details"]["description"] == "Une triple inventée pour l'essai.\nRonde & épicée."
     assert fields["details"]["source_url"] == URL and "vintage" not in fields
     assert found["photo_url"] == LABEL and found["bottle"] == {} and found["barcode"] is None

@@ -557,6 +557,55 @@ def test_cellar_filters_are_chosen_in_one_sheet(server, seeded, axe_source):
     page.close()
 
 
+def test_beer_color_and_style(server, seeded, axe_source):
+    """Bière : couleur en pastilles, style dans une liste (« Autre… » pour un style libre, repris sous « Vos styles »),
+    puis filtres par couleur et par style quand seul le type Bière est choisi."""
+    page = seeded["context"].new_page()
+    errors = watch(page)
+    request = lambda path, data: page.request.post(server + path, data=data, headers={"Origin": server}).json()
+    household = request("/api/households", {"name": "Cave des bières"})["id"]
+    request("/api/cellar/items", {"household_id": household, "type": "wine", "name": "Vin du foyer", "bottles": [{}]})
+    triple = request("/api/cellar/items", {"household_id": household, "type": "beer", "name": "Triple d'essai", "details": {"style": "tripel"}, "bottles": [{}]})["id"]
+    other = request("/api/cellar/items", {"household_id": household, "type": "beer", "name": "Bière d'essai", "bottles": [{}]})["id"]
+    show(page, server, f"/cave/{triple}/modifier")
+    style = page.locator("#f-beer-style")
+    style.wait_for()
+    assert style.input_value() == "tripel"
+    page.get_by_role("radiogroup", name=LABELS["cellar.field.beer_color"]).get_by_role("radio", name=LABELS["cellar.beer_color.blond"]).click()
+    assert serious_violations(page, axe_source) == []
+    page.locator(".cellar-save").press("Enter")
+    page.locator('.detail-cell[data-key="beer_color"]').wait_for()
+    assert LABELS["cellar.beer_color.blond"] in page.locator('.detail-cell[data-key="beer_color"]').text_content()
+    assert LABELS["cellar.beer_style.tripel"] in page.locator('.detail-cell[data-key="style"]').text_content()
+    # Un style libre : « Autre… » ouvre un champ, le style revient ensuite dans la liste.
+    show(page, server, f"/cave/{other}/modifier")
+    page.locator("#f-beer-style").select_option("__other__")
+    page.get_by_role("textbox", name=LABELS["cellar.beer_style.other.label"]).fill("Bière fumée")
+    page.locator(".cellar-save").press("Enter")
+    page.locator('.detail-cell[data-key="style"]').wait_for()
+    assert "Bière fumée" in page.locator('.detail-cell[data-key="style"]').text_content()
+    show(page, server, f"/cave/{triple}/modifier")
+    page.wait_for_function("() => [...document.querySelectorAll('#f-beer-style optgroup')].some((g) => g.textContent.includes('Bière fumée'))")
+    assert page.locator(f'#f-beer-style optgroup[label="{LABELS["cellar.beer_style.group.mine"]}"] option').all_text_contents() == ["Bière fumée"]
+    assert page.locator("#f-beer-style").input_value() == "tripel"
+    # Filtres : couleur et style n'apparaissent qu'avec le type Bière.
+    show(page, server, f"/cave?foyer={household}")
+    page.get_by_text("Vin du foyer").wait_for()
+    page.get_by_role("button", name=LABELS["filters.title"], exact=True).click()
+    dialog = page.get_by_role("dialog")
+    assert dialog.get_by_role("group", name=LABELS["cellar.filters.beer_style"], exact=True).count() == 0
+    dialog.get_by_role("button", name=f"{LABELS['cellar.type.beer']} · 2", exact=True).click()
+    styles = dialog.get_by_role("group", name=LABELS["cellar.filters.beer_style"], exact=True)
+    assert styles.get_by_role("button").all_text_contents() == [f"{LABELS['cellar.beer_style.tripel']} · 1", "Bière fumée · 1"]
+    styles.get_by_role("button", name="Bière fumée · 1", exact=True).click()
+    page.keyboard.press("Escape")
+    page.get_by_role("button", name=label("filters.remove", name="Bière fumée"), exact=True).wait_for()
+    assert page.get_by_text("Triple d'essai").count() == 0
+    assert page.get_by_text("Bière d'essai").first.is_visible()
+    assert not errors
+    page.close()
+
+
 def test_recipe_filters_are_chosen_in_one_sheet(server, seeded):
     """Recettes : le tri et les filtres dans la feuille « Filtres », une croix pour retirer un filtre."""
     page = seeded["context"].new_page()

@@ -4,7 +4,7 @@
 // la mise à jour, la fiche est relue, seuls les champs qui diffèrent sont proposés, et la
 // personne coche ce qu'elle reprend. Une valeur saisie à la main n'est jamais remplacée d'office.
 import { applyLookupUpdate, applySiteUpdate, checkLookupUpdate, checkSiteUpdate, lookupSites, siteThumbUrl } from "../api.js";
-import { categoryText, cellarErrorText, number, styleText, volumeText } from "../cellar-ui.js";
+import { beerColorText, categoryText, cellarErrorText, number, styleText, volumeText } from "../cellar-ui.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
 import { attachMenu } from "../menu.js";
@@ -206,6 +206,7 @@ export function valueText(item, field, value) {
     case "category": return categoryText({ type: item.type, details: { category: value } });
     case "bottler": return t(`cellar.bottler.${value}`);
     case "peat": return t(`cellar.peat.long.${value}`);
+    case "beer_color": return beerColorText(value) || String(value);
     case "style": return styleText(value);
     case "ibu": return t("cellar.ibu.value", { n: value });
     case "photo": return t("cellar.lmdw.update.photo");

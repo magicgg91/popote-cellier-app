@@ -24,7 +24,7 @@ import time
 from collections import OrderedDict
 from urllib.parse import quote, urlencode, urlsplit
 
-from . import importer, sources
+from . import beer_styles, importer, sources
 from .lmdw import COUNTRIES, USER_AGENT, _fold, _number
 
 SOURCE = "untappd"
@@ -150,6 +150,8 @@ def from_html(page: str, url: str) -> dict:
     description = _DESCRIPTION.search(head)
     if description and _description(description.group(1)):
         details["description"] = _description(description.group(1))
+    # « Belgian Tripel » devient le style Triple ; « Blonde Ale », la couleur Blonde.
+    beer_styles.apply(details)
     details["source_url"] = url
     label = _LABEL.search(page)
     try:

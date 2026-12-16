@@ -75,7 +75,22 @@ export function categoryText(item) {
 }
 
 export const GIN_STYLES = ["london_dry", "plymouth", "old_tom", "navy_strength", "contemporary", "sloe", "other"];
-export const styleText = (style) => (GIN_STYLES.includes(style) ? t(`cellar.gin_style.${style}`) : style);
+// Bière : couleur et style (codes du serveur, `beer_styles.py`) ; un style hors liste reste un texte libre.
+export const BEER_COLORS = ["blond", "white", "amber", "red", "brown", "black"];
+export const BEER_STYLE_GROUPS = {
+  lager: ["lager", "pils", "bock"],
+  ale: ["pale_ale", "ipa", "neipa", "double_ipa", "session_ipa", "scotch_ale", "barley_wine"],
+  belgian: ["dubbel", "tripel", "quadrupel", "saison", "biere_de_garde", "belgian_strong"],
+  wheat: ["witbier", "weizen"],
+  dark: ["stout", "imperial_stout", "porter"],
+  sour: ["sour", "lambic", "fruit"],
+  seasonal: ["christmas"],
+};
+export const BEER_STYLES = Object.values(BEER_STYLE_GROUPS).flat();
+export const styleText = (style) =>
+  GIN_STYLES.includes(style) ? t(`cellar.gin_style.${style}`) : BEER_STYLES.includes(style) ? t(`cellar.beer_style.${style}`) : style;
+export const beerColorText = (color) => (BEER_COLORS.includes(color) ? t(`cellar.beer_color.${color}`) : "");
+export const beerColorDot = (color) => h("span", { class: `wine-dot beer-dot--${color}`, "aria-hidden": "true" });
 
 export const levelText = (level) => t(`cellar.level.${level}`);
 
@@ -162,11 +177,11 @@ function itemMeta(item, { where = null, showType = false, slots = null } = {}) {
 const abvText = (item) => (item.abv != null ? `${number(item.abv)}\u00a0%` : null);
 
 // Troisième ligne : la région et la garde d'un vin (« Bourgogne · À boire »), le degré d'un spiritueux (« 46 % »),
-// le style et le degré d'une bière, avec sa date limite quand elle approche (« Tripel · 8,5 % · avant le 20 déc. »).
+// la couleur, le style et le degré d'une bière, avec sa date limite quand elle approche (« Blonde · Triple · 8,5 % · avant le 20 déc. »).
 function itemState(item) {
   if (item.elsewhere) return tastedState(item);
   if (item.type === "beer") {
-    const first = [item.style, abvText(item)].filter(Boolean).join(" · ") || null;
+    const first = [beerColorText(item.beer_color), styleText(item.style), abvText(item)].filter(Boolean).join(" · ") || null;
     const soon = item.count && item.window ? h("span", { class: `cellar-state--${item.window}` }, beforeText(item, { day: "numeric", month: "short" })) : null;
     if (!first && !soon) return null;
     return h("span", { class: "small cellar-state" }, first, first && soon && " · ", soon);
@@ -197,7 +212,8 @@ export const TABLE_COLUMNS = [
   { key: "appellation", width: "minmax(124px, 1.2fr)", value: (i) => text(i.appellation) },
   { key: "producer", width: "minmax(120px, 1.6fr)", value: (i) => text(i.producer) },
   { key: "category", width: "minmax(108px, 1fr)", value: (i) => categoryText(i) },
-  { key: "style", width: "minmax(108px, 1fr)", value: (i) => text(i.style) },
+  { key: "beer_color", width: "minmax(84px, 0.7fr)", value: (i) => beerColorText(i.beer_color) },
+  { key: "style", width: "minmax(108px, 1fr)", value: (i) => text(styleText(i.style)) },
   { key: "age", width: "64px", end: true, value: (i) => (i.age != null ? t("cellar.age.value", { n: i.age }) : ""), sort: (i) => i.age },
   { key: "abv", width: "68px", end: true, value: (i) => abvText(i) ?? "", sort: (i) => i.abv },
   { key: "ibu", width: "64px", end: true, value: (i) => (i.ibu != null ? String(i.ibu) : ""), sort: (i) => i.ibu },

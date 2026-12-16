@@ -4,7 +4,7 @@
 import {
   ApiError, createCellarItem, getCellar, getCellarItem, getCellarSettings, lookupCellarBarcode, readCellarLabel, readLookup, updateCellarItem, uploadPhoto,
 } from "../api.js";
-import { GIN_STYLES, attempt, cellarErrorText, fieldOriginPill, itemThumb, itemTitle, number, parseNumber, typeText } from "../cellar-ui.js";
+import { BEER_COLORS, BEER_STYLES, BEER_STYLE_GROUPS, GIN_STYLES, attempt, beerColorDot, beerColorText, cellarErrorText, fieldOriginPill, itemThumb, itemTitle, number, parseNumber, typeText } from "../cellar-ui.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { photoButton, rememberTab, savedTab, segmentedChoice, selectBox, topTabs } from "../components.js";
 import { t } from "../i18n.js";
@@ -23,7 +23,7 @@ const SPIRIT_KEYS = [
   "non_chill_filtered", "natural_color", "limited_edition", "sugar", "nose", "palate", "finish", "description", "source_url",
 ];
 // Bière : ni millésime ni garde ; la date limite est celle de chaque bouteille.
-const BEER_KEYS = ["style", "ibu", "serving_temp", "pairings", "description", "source_url"];
+const BEER_KEYS = ["beer_color", "style", "ibu", "serving_temp", "pairings", "description", "source_url"];
 const CATEGORIES = {
   whisky: ["single_malt", "blended_malt", "single_grain", "blend", "bourbon", "rye", "other"],
   rum: ["agricole", "traditional", "molasses", "spiced", "other"],
@@ -62,7 +62,7 @@ function asText(value) {
 // draft : { type, name, …, details, photo_id } ; origin : provenance des champs lus.
 // elsewhere : « Goûté ailleurs », la dégustation remplace les bouteilles.
 // alternatives : { champ: [{ value, source }] }, les autres valeurs lues sur d'autres sites.
-function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bottle = {}, barcode = null, matches = [], toast, onTypeChange, elsewhere = false, alternatives = {} }) {
+function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bottle = {}, barcode = null, matches = [], toast, onTypeChange, elsewhere = false, alternatives = {}, beerStyles = null }) {
   const isNew = mode === "new";
   const values = { type: draft.type ?? "wine", photo_id: draft.photo_id ?? null };
   const origin = { ...givenOrigin };
@@ -161,6 +161,75 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
     controls.color = { get: () => value, set: (next) => { value = next ?? ""; draw(); } };
     draw();
     return h("div", { class: "form-row" }, labelRow("color", t("cellar.field.color")), root);
+  }
+
+  // Couleur d'une bière : pastilles, comme la couleur d'un vin (codes distincts : une bière blanche n'est pas un vin blanc).
+  function beerColorField() {
+    let value = initial.beer_color ?? "";
+    const root = h("div", { class: "filter-row filter-row--wrap", role: "radiogroup", "aria-label": t("cellar.field.beer_color") });
+    const draw = () => replaceChildren(root, BEER_COLORS.map((color) =>
+      h("button", {
+        type: "button", role: "radio", class: "filter-chip filter-chip--tap", "aria-checked": String(value === color),
+        onClick: () => {
+          value = value === color ? "" : color;
+          draw();
+          refreshPill("beer_color");
+        },
+      }, beerColorDot(color), beerColorText(color))));
+    controls.beer_color = { get: () => value, set: (next) => { value = BEER_COLORS.includes(next) ? next : ""; draw(); } };
+    draw();
+    return h("div", { class: "form-row" }, labelRow("beer_color", t("cellar.field.beer_color")), root);
+  }
+
+  // Style d'une bière : liste par familles, « Vos styles » (styles libres déjà saisis dans le foyer),
+  // puis « Autre… » qui ouvre un champ de saisie.
+  function beerStyleField(own) {
+    const id = "f-beer-style";
+    const OTHER = "__other__";
+    const select = h("select", { class: "field", id });
+    const input = h("input", { class: "field", id: "f-beer-style-other", autocomplete: "off", maxlength: "120", "aria-label": t("cellar.beer_style.other.label") });
+    const otherBox = h("div", { class: "stack stack--xs beer-style-other", hidden: true }, input,
+      h("p", { class: "muted small field-hint" }, t("cellar.beer_style.other.hint")));
+    let mine = [];
+    const fill = (keep) => {
+      replaceChildren(select, h("option", { value: "" }, "—"),
+        Object.entries(BEER_STYLE_GROUPS).map(([group, codes]) =>
+          h("optgroup", { label: t(`cellar.beer_style.group.${group}`) }, codes.map((code) => h("option", { value: code }, t(`cellar.beer_style.${code}`))))),
+        mine.length ? h("optgroup", { label: t("cellar.beer_style.group.mine") }, mine.map((style) => h("option", { value: style }, style))) : null,
+        h("option", { value: OTHER }, t("cellar.beer_style.other")));
+      if (keep !== undefined) set(keep);
+    };
+    const showOther = (on) => { otherBox.hidden = !on; };
+    const set = (value) => {
+      const style = (value ?? "").trim();
+      if (style && !BEER_STYLES.includes(style) && !mine.includes(style)) {
+        mine = [...mine, style].sort((a, b) => a.localeCompare(b));
+        fill();
+      }
+      select.value = style;
+      input.value = "";
+      showOther(false);
+    };
+    const get = () => (select.value === OTHER ? input.value.trim() : select.value);
+    select.addEventListener("change", () => {
+      showOther(select.value === OTHER);
+      if (select.value === OTHER) input.focus();
+      refreshPill("style");
+    });
+    input.addEventListener("input", watch("style"));
+    const start = (initial.type === "beer" ? initial.style : "") ?? "";
+    mine = [...new Set(own.filter((style) => style && !BEER_STYLES.includes(style)))].sort((a, b) => a.localeCompare(b));
+    fill(start);
+    // Les styles libres du foyer arrivent après coup : la liste se complète sans toucher au choix en cours.
+    const addOwn = (styles) => {
+      const current = get();
+      const other = select.value === OTHER;
+      mine = [...new Set([...mine, ...styles.filter((style) => style && !BEER_STYLES.includes(style))])].sort((a, b) => a.localeCompare(b));
+      fill();
+      if (other) { select.value = OTHER; showOther(true); } else select.value = current;
+    };
+    controls.style = { get, set, addOwn };
+    return h("div", { class: "form-row" }, labelRow("style", t("cellar.field.style"), id), selectBox(select), otherBox);
   }
 
   function flavorField() {
@@ -287,8 +356,13 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
   // celui du type choisi.
   const spiritStyle = controls.style;
   const wineServing = controls.serving_temp;
-  const beerStyleRow = text("style", t("cellar.field.style"), { maxlength: "120", placeholder: t("cellar.field.beer_style.placeholder") });
+  const ownStyles = (items) => items.filter((item) => item.type === "beer").map((item) => item.style);
+  const beerStyleRow = beerStyleField(ownStyles(beerStyles ?? []));
   const beerStyle = controls.style;
+  // Modification : les styles libres du foyer se chargent à part (la liste reste utilisable sans eux).
+  if (!beerStyles && household?.id) {
+    getCellar({ household: household.id, day: todayIso() }).then((data) => beerStyle.addOwn(ownStyles(data.items ?? []))).catch(() => {});
+  }
   const beerServingRow = text("serving_temp", t("cellar.field.serving_temp"), { maxlength: "40", placeholder: t("cellar.field.beer_serving.placeholder") });
   const beerServing = controls.serving_temp;
   const byType = (beer, other) => ({ get: () => (values.type === "beer" ? beer : other).get(), set: (value) => (values.type === "beer" ? beer : other).set(value) });
@@ -298,6 +372,7 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
     "section",
     { class: "card stack", "data-for": "beer", "aria-labelledby": "f-beer-title" },
     h("h2", { class: "card-title", id: "f-beer-title" }, t("cellar.form.beer")),
+    beerColorField(),
     beerStyleRow,
     h("div", { class: "grid-2" }, text("ibu", t("cellar.field.ibu"), { inputmode: "numeric", maxlength: "3" }), beerServingRow),
   );
@@ -449,6 +524,7 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
       for (const key of keys) {
         if (key === "flavor") details.flavor = controls.flavor.value();
         else if (key === "color") details.color = controls.color.get() || null;
+        else if (key === "beer_color") details.beer_color = controls.beer_color.get() || null;
         else if (LISTS.includes(key)) details[key] = controls[key].get().split(",").map((s) => s.trim()).filter(Boolean);
         else if (INTEGERS.includes(key) || key === "sugar") details[key] = parse(key);
         else if (FLAGS.includes(key)) details[key] = controls[key].value();
@@ -637,7 +713,7 @@ export async function cellarAddView({ query, profile, toast, onLeave }) {
   function showDraft({ fields = {}, origin = {}, bottle = {}, barcode = null, matches = [], note = null, offer = false, alternatives = {} }, top = null) {
     scanner?.stop();
     const type = allowed.includes(fields.type) ? fields.type : allowed[0] ?? "wine";
-    const form = itemForm({ mode: "new", household, places: data.places, draft: { ...fields, type }, origin, bottle, barcode, matches, toast, elsewhere, alternatives });
+    const form = itemForm({ mode: "new", household, places: data.places, draft: { ...fields, type }, origin, bottle, barcode, matches, toast, elsewhere, alternatives, beerStyles: data.items });
     // Après une étiquette : sa fiche peut être cherchée en ligne (photo de l'étiquette gardée).
     const siteSlot = offer ? siteOffer(form, { photo_id: fields.photo_id ?? null, origin: origin.photo ?? null }) : null;
     const save = h("button", { type: "button", class: "btn btn--primary btn--block btn--lg cellar-save" }, t(elsewhere ? "cellar.elsewhere.confirm" : "cellar.add.confirm"));
