@@ -14,6 +14,8 @@ from __future__ import annotations
 import sqlite3
 from contextlib import contextmanager
 
+from . import equipment
+
 LEVELS = ("none", "read", "write")
 CELLAR_TYPES = ("wine", "beer", "whisky", "rum", "gin", "other_spirit")
 MANAGERS = ("owner", "coowner")
@@ -235,6 +237,7 @@ def detail(conn: sqlite3.Connection, household_id: int, user_id: int) -> dict:
         "role": me["role"],
         "access": _row_access(conn, me),
         "can_manage": manager,
+        "equipment": equipment.of_household(conn, household_id),
         "members": members,
         "requests": requests,
         "cellar_types": list(CELLAR_TYPES),
@@ -266,6 +269,11 @@ def rename(conn: sqlite3.Connection, household_id: int, actor: int, name: str) -
     name = clean_name(name)
     _manager(conn, household_id, actor)
     conn.execute("UPDATE households SET name = ? WHERE id = ?", (name, household_id))
+
+
+def set_equipment(conn: sqlite3.Connection, household_id: int, actor: int, values: list[str] | None) -> None:
+    _manager(conn, household_id, actor)
+    equipment.set_household(conn, household_id, values)
 
 
 def delete(conn: sqlite3.Connection, household_id: int, actor: int) -> None:
@@ -397,7 +405,7 @@ def export(conn: sqlite3.Connection, user_id: int, family: bool) -> list[dict]:
             for h in overview(conn, user_id)["mine"]
         ]
     result = []
-    for row in conn.execute("SELECT id, name, created_at FROM households ORDER BY id").fetchall():
+    for row in conn.execute("SELECT id, name, created_at, equipment FROM households ORDER BY id").fetchall():
         members = conn.execute(
             "SELECT * FROM household_members WHERE household_id = ? ORDER BY joined_at, user_id", (row["id"],)
         ).fetchall()
@@ -405,6 +413,7 @@ def export(conn: sqlite3.Connection, user_id: int, family: bool) -> list[dict]:
             "id": row["id"],
             "name": row["name"],
             "created_at": row["created_at"],
+            "equipment": equipment.of_household(conn, row["id"]),
             "members": [
                 {"user_id": m["user_id"], "role": m["role"], "access": _row_access(conn, m), "joined_at": m["joined_at"]}
                 for m in members

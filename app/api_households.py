@@ -7,13 +7,14 @@ from typing import Literal
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import households
+from . import equipment, households
 from .auth import current_user_id, refuse
 from .db import get_db
 from .households import HouseholdError
 
 router = APIRouter(prefix="/api/households")
 Level = Literal["none", "read", "write"]
+EquipmentKey = Literal[equipment.KEYS]  # type: ignore[valid-type]
 
 
 class NameIn(BaseModel):
@@ -40,6 +41,12 @@ class MemberChange(BaseModel):
     model_config = ConfigDict(extra="forbid")
     access: AccessIn | None = None
     coowner: bool | None = None
+
+
+class EquipmentIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    # None : rien de déclaré, le foyer est censé tout avoir.
+    equipment: list[EquipmentKey] | None = Field(max_length=len(equipment.KEYS))
 
 
 class OwnerIn(BaseModel):
@@ -73,6 +80,13 @@ def get_household(household_id: int, user_id: int = Depends(current_user_id), co
 @router.patch("/{household_id}")
 def rename_household(household_id: int, body: NameIn, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
     _run(lambda: households.rename(conn, household_id, user_id, body.name))
+    return households.detail(conn, household_id, user_id)
+
+
+@router.put("/{household_id}/equipment")
+def set_equipment(household_id: int, body: EquipmentIn, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    """Équipement de la cuisine du foyer : ceux qui gèrent le foyer seulement."""
+    _run(lambda: households.set_equipment(conn, household_id, user_id, body.equipment))
     return households.detail(conn, household_id, user_id)
 
 

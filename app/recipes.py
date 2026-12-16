@@ -8,7 +8,7 @@ import re
 import sqlite3
 from datetime import UTC, datetime
 
-from . import cooking, provenance
+from . import cooking, equipment, provenance
 from .units import fold
 
 CATEGORIES = ("starter", "main", "side", "dessert", "sauce", "drink", "other")
@@ -50,9 +50,13 @@ def list_recipes(
     tag: str | None = None,
     favorite: bool = False,
     sort: str = "title",
+    with_equipment: list[str] | None = None,
+    without_equipment: list[str] | None = None,
+    owned_equipment: list[str] | None = None,
 ) -> list[dict]:
     """Recettes filtrées. Chaque mot cherché doit apparaître dans le titre,
-    un ingrédient ou une étiquette, sans tenir compte des accents."""
+    un ingrédient ou une étiquette, sans tenir compte des accents. `owned_equipment`
+    (si donné) écarte les recettes qui demandent un équipement absent de la liste."""
     where, params = [], [user_id]
     for word in fold(q).split():
         like = _like(word)
@@ -70,6 +74,20 @@ def list_recipes(
         params.append(fold(tag))
     if favorite:
         where.append("ru.favorite = 1")
+    for key in equipment.clean(with_equipment):
+        where.append("EXISTS (SELECT 1 FROM recipe_equipment e WHERE e.recipe_id = r.id AND e.equipment = ?)")
+        params.append(key)
+    for key in equipment.clean(without_equipment):
+        where.append("NOT EXISTS (SELECT 1 FROM recipe_equipment e WHERE e.recipe_id = r.id AND e.equipment = ?)")
+        params.append(key)
+    if owned_equipment is not None:
+        owned = equipment.clean(owned_equipment)
+        where.append(
+            "NOT EXISTS (SELECT 1 FROM recipe_equipment e WHERE e.recipe_id = r.id"
+            + (f" AND e.equipment NOT IN ({','.join('?' * len(owned))})" if owned else "")
+            + ")"
+        )
+        params += owned
     order = {
         "title": "fold(r.title), r.id",
         "recent": "r.created_at DESC, r.id DESC",
@@ -83,7 +101,8 @@ def list_recipes(
         + f" ORDER BY {order}",
         params,
     ).fetchall()
-    tags = _tags_of(conn, [row["id"] for row in rows])
+    ids = [row["id"] for row in rows]
+    tags, gear = _tags_of(conn, ids), equipment.of_recipes(conn, ids)
     return [
         {
             "id": row["id"],
@@ -94,6 +113,7 @@ def list_recipes(
             "source": row["source"],
             "photo_id": row["photo_id"],
             "tags": tags[row["id"]],
+            "equipment": gear[row["id"]],
             "favorite": bool(row["favorite"]),
             "rating": _rating(row["rating"]),
         }
@@ -138,6 +158,7 @@ def get_recipe(conn: sqlite3.Connection, user_id: int, recipe_id: int) -> dict |
         "source": row["source"],
         "photo_id": row["photo_id"],
         "tags": _tags_of(conn, [recipe_id])[recipe_id],
+        "equipment": equipment.of_recipes(conn, [recipe_id])[recipe_id],
         "ingredients": [
             {
                 "group": i["group_name"],
@@ -204,6 +225,7 @@ def save_recipe(conn: sqlite3.Connection, user_id: int, data: dict, recipe_id: i
             "INSERT INTO recipe_tags (recipe_id, tag) VALUES (?, ?)",
             [(recipe_id, tag) for tag in _clean_tags(conn, data.get("tags", []))],
         )
+        equipment.write(conn, recipe_id, data.get("equipment", []))
         conn.executemany(
             "INSERT INTO recipe_ingredients (recipe_id, position, group_name, quantity, quantity_max, unit, name, note)"
             " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",

@@ -19,7 +19,7 @@ from urllib.parse import urljoin, urlsplit
 
 import httpx
 
-from . import netguard
+from . import equipment, netguard
 from .units import fold, parse_line
 
 USER_AGENT = "Mozilla/5.0 (compatible; PopoteCellier/1.0; +recettes familiales)"
@@ -320,6 +320,7 @@ def _draft(origin: dict) -> dict:
         "cook_minutes": None,
         "rest_minutes": None,
         "tags": [],
+        "equipment": [],
         "source": "",
         "ingredients": [],
         "steps": [],
@@ -335,6 +336,12 @@ def _set(draft: dict, field: str, value, method: str, confidence: str = "high") 
         return
     draft[field] = value
     draft["provenance"][field] = {"method": method, "confidence": confidence}
+
+
+def _guess_equipment(draft: dict, *extra: str) -> None:
+    """Équipement deviné d'après le titre et les étapes, toujours à vérifier."""
+    found = equipment.clean([*equipment.guess([draft["title"], *(step["text"] for step in draft["steps"])]), *extra])
+    _set(draft, "equipment", found, "derived", "low")
 
 
 def _steps(instructions) -> list[str]:
@@ -416,6 +423,7 @@ def _fill(recipe: dict, meta: dict, url: str, confidence: str) -> dict:
     image = _image(recipe.get("image")) or meta.get("og:image")
     if image:
         draft["image_url"] = urljoin(url, image)
+    _guess_equipment(draft)
     if not draft["title"] or not (draft["ingredients"] or draft["steps"]):
         raise ImportFailed("incomplete", "La recette de cette page est incomplète. Copiez son texte et utilisez le copier-coller.")
     if draft["servings"] is None:
@@ -483,6 +491,8 @@ def _cookomix(draft: dict, page: str) -> None:
         draft["steps"] = steps
     if draft["title"]:
         draft["title"] = _THERMOMIX_SUFFIX.sub("", draft["title"]) or draft["title"]
+    # Tout Cookomix se fait au robot cuiseur.
+    _guess_equipment(draft, "cooker_robot")
 
 
 _SITE_RULES = {"cookomix.com": _cookomix}
@@ -635,6 +645,7 @@ def from_text(text: str) -> dict:
     _set(draft, "steps", [{"text": s, "timer_minutes": step_timer(s)} for s in steps if s], "text", confidence)
     if not draft["ingredients"] and not draft["steps"]:
         raise ImportFailed("nothing", "Ni ingrédients ni étapes reconnus. Ajoutez les intertitres « Ingrédients » et « Préparation ».")
+    _guess_equipment(draft)
     if draft["servings"] is None:
         draft["warnings"].append("servings")
     return draft
@@ -680,6 +691,7 @@ def from_reading(answer: dict, origin: dict) -> dict:
     _set(draft, "steps", steps, "read", "low" if unsure else "high")
     if not draft["ingredients"] and not draft["steps"]:
         raise ImportFailed("nothing_read", "Ni ingrédients ni étapes lus.")
+    _guess_equipment(draft)
     if draft["servings"] is None:
         draft["warnings"].append("servings")
     return draft
