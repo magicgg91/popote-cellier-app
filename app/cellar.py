@@ -1502,6 +1502,12 @@ def delete_place(conn: sqlite3.Connection, place_id: int, user_id: int) -> int:
 # --- Export
 
 
+def translation_export(conn: sqlite3.Connection, kind: str, object_id: int) -> list[dict]:
+    from . import translation  # import tardif : translation importe vision, qui importe ce module
+
+    return translation.export(conn, kind, object_id)
+
+
 def export(conn: sqlite3.Connection, user_id: int, family: bool) -> list[dict]:
     """Cave des foyers que la personne voit (dans la limite de ses accès), ou de tous pour la famille."""
     if family:
@@ -1520,7 +1526,8 @@ def export(conn: sqlite3.Connection, user_id: int, family: bool) -> list[dict]:
             if not _type_allowed(access, row["type"]) or (access["cellar_places"] is not None and not mine):
                 continue
             items.append({
-                **{k: row[k] for k in ("id", "type", "subtype", "name", "producer", "country", "region", "vintage", "abv", "photo_id", "rebuy_at", "created_by", "created_at", "updated_at")},
+                **{k: row[k] for k in ("id", "type", "subtype", "name", "producer", "country", "region", "vintage", "abv", "photo_id", "rebuy_at", "created_by", "created_at", "updated_at", "lang")},
+                "translations": translation_export(conn, "cellar", row["id"]),
                 "details": json.loads(row["details"]),
                 "provenance": provenance(conn, row["id"]),
                 "bottles": [

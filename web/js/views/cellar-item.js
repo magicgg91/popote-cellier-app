@@ -1,4 +1,5 @@
 // Cave : fiche d'un vin ou d'un spiritueux (bouteilles, sorties, avis, dégustations).
+import { editTranslation, translatedItem, translationMenuItems, translationNote, translationState } from "../translation.js";
 import { addCellarBottles, addCellarTasting, applyWine, deleteCellarBottle, deleteCellarItem, deleteCellarTasting, getCellarItem, restoreCellarBottle, reviewCellarItem, setCellarBottleLevel, setCellarRebuy, takeOutCellarBottle, updateCellarBottle, updateCellarTasting } from "../api.js";
 import { levelChoices } from "../cellar-level.js";
 import { attempt, beerColorDot, beerColorText, beforeText, categoryText, fieldOriginPill, itemDot, itemTitle, levelGauge, levelText, number, placeText, sourceLine, styleText, typeText, volumeText, windowBadge, windowYears } from "../cellar-ui.js";
@@ -18,9 +19,14 @@ const dayText = (iso) => formatDay(iso, { day: "numeric", month: "short", year: 
 const shortDay = (iso) => formatDay(iso, { day: "numeric", month: "short" });
 const FLAGS = ["non_chill_filtered", "natural_color", "limited_edition"];
 
-export async function cellarItemView({ params, query, profile, toast }) {
+export async function cellarItemView({ params, query, profile, toast, rerender }) {
   const id = Number(params[0]);
   let item = await getCellarItem(id, todayIso());
+  // Fiche écrite dans l'autre langue : description et notes traduites, si une traduction existe
+  // (« Voir l'original » au menu). Les autres champs (et les mises à jour) gardent l'original.
+  let translation = translationState("cellar", item);
+  const shownDetails = () => translatedItem(item, translation).details;
+  const translationContext = { toast, rerender };
   const box = h("div", { class: "item-layout" });
   const back = `#/cave?foyer=${item.household.id}`;
   const titleNode = h("h1", { class: "title" });
@@ -42,6 +48,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
 
   const refresh = (next) => {
     item = next;
+    translation = translationState("cellar", item);
     draw();
   };
   const act = async (action, message) => {
@@ -266,7 +273,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
   const fieldPill = (key) => fieldOriginPill(item.provenance[key], item.type);
 
   function detailRows() {
-    const d = item.details;
+    const d = shownDetails();
     const row = (key, label, value) =>
       value != null && value !== "" && value !== false && h("div", { class: "detail-cell", "data-key": key }, h("dt", {}, label, fieldPill(key)), h("dd", {}, String(value)));
     const list = (value) => (value?.length ? value.join(", ") : "");
@@ -349,7 +356,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
   }
 
   function referenceNotes() {
-    const d = item.details;
+    const d = shownDetails();
     const keys = ["nose", "palate", "finish"].filter((key) => d[key]);
     if (!keys.length) return null;
     // Textes longs : l'étiquette au-dessus du texte.
@@ -366,7 +373,7 @@ export async function cellarItemView({ params, query, profile, toast }) {
   const hasFlavor = () => Boolean(item.details.flavor && Object.keys(item.details.flavor).length > 0);
 
   function texts(keys, { withFlavor = false } = {}) {
-    const d = item.details;
+    const d = shownDetails();
     const sections = keys.filter((key) => d[key]);
     const flavor = withFlavor && hasFlavor();
     if (!sections.length && !flavor) return null;
@@ -661,8 +668,8 @@ export async function cellarItemView({ params, query, profile, toast }) {
     const tastingsTab = { id: "tastings", label: t("cellar.tastings"), content: () => tastingsSection() };
     return [
       item.elsewhere && tastingsTab,
-      hasDescription && { id: "description", label: t("cellar.tab.description"), content: () => texts(DESCRIPTION_KEYS) },
-      hasNotes && { id: "notes", label: t("cellar.tab.notes"), content: () => [section("item-ref-notes", t("cellar.notes.title"), referenceNotes()), texts(["tasting_note"], { withFlavor: true })] },
+      hasDescription && { id: "description", label: t("cellar.tab.description"), content: () => [texts(DESCRIPTION_KEYS), translationNote(translation, id, translationContext)] },
+      hasNotes && { id: "notes", label: t("cellar.tab.notes"), content: () => [section("item-ref-notes", t("cellar.notes.title"), referenceNotes()), texts(["tasting_note"], { withFlavor: true }), !hasDescription && translationNote(translation, id, translationContext)] },
       !item.elsewhere && { id: "bottles", label: t("cellar.tab.bottles"), content: () => bottlesSection(canWrite) },
       !item.elsewhere && { id: "review", label: t("cellar.tab.review"), content: () => [section("item-review", t("cellar.review.title"), reviewsSection()), section("item-tastings", t("cellar.tastings"), tastingsSection())] },
       !item.elsewhere && cookTotal > 0 && { id: "cook", label: t("cellar.tab.cook"), content: () => cookBox },
@@ -742,7 +749,10 @@ export async function cellarItemView({ params, query, profile, toast }) {
     const canWrite = item.household.access === "write";
     const url = safeHref(item.details.source_url);
     const linked = siteOfUrl(url);
+    // Traduire : la lecture suffit ; modifier la traduction demande l'écriture.
+    const translating = translationMenuItems(translation, id, translationContext, { edit: canWrite && (() => editTranslation(translation, item, translationContext)) });
     return [
+      ...translating,
       !share.button.hidden && { icon: "send", text: t("share.button"), onSelect: () => share.button.click() },
       url && { icon: "link", text: t(linked ? linked.text.open : "cellar.source.open"), href: url, external: true },
       // Une fiche lue sur un site peut être relue pour reprendre ce qui a changé ou manque.

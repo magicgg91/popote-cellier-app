@@ -243,7 +243,7 @@ def test_house_model_set_in_the_interface(conn, tmp_path, calls, monkeypatch):
     assert vision.house_status(conn, s)["configured"] is False
     assert code(lambda: vision.read(conn, s, SEALER, ME, b"jpeg")) == "vision_unavailable"
     vision.update_house(conn, {"url": "http://nas-maison:11434/", "model": "llava"})
-    assert vision.house(conn, s) == {"url": "http://nas-maison:11434", "model": "llava"}
+    assert vision.house(conn, s) == {"url": "http://nas-maison:11434", "model": "llava", "models": {"label": "", "recipe": "", "translation": ""}}
     assert vision.read(conn, s, SEALER, ME, b"jpeg")["reader"] == "house"
     assert calls["ollama"][-1] == ("http://nas-maison:11434", "llava")
     assert vision.status(conn, s, SEALER, OTHER)["house"] == {"configured": True, "model": "llava", "trial_seconds": None}
@@ -285,7 +285,8 @@ def test_house_check_reports_trial_failure(conn, tmp_path, monkeypatch):
         200, json={"models": [{"name": "qwen2.5vl:latest"}]}, request=httpx.Request("GET", url)))
 
     def slow(url, json, timeout):
-        assert json["format"] == vision.TRIAL.schema and json["messages"][0]["images"]
+        # Essai de lecture (image) pour les étiquettes et les recettes, de traduction (texte) pour la traduction.
+        assert (json["format"] == vision.TRIAL.schema and json["messages"][0]["images"]) or json["format"] == vision.TEXTS_SCHEMA
         raise httpx.ReadTimeout("trop long")
 
     monkeypatch.setattr(vision.httpx, "post", slow)
@@ -297,6 +298,39 @@ def test_house_check_reports_trial_failure(conn, tmp_path, monkeypatch):
 
     monkeypatch.setattr(vision.httpx, "get", down)
     assert code(lambda: vision.check_house(conn, s)) == "vision_local_unreachable"
+
+
+def test_house_model_per_usage(conn, tmp_path, monkeypatch):
+    """Un modèle par usage : vide, le modèle par défaut ; le test essaie chacun sur son usage."""
+    s = settings(tmp_path)
+    vision.update_house(conn, {"url": "http://nas-maison:11434", "model": "qwen2.5vl"})
+    vision.update_house(conn, {"models": {"recipe": "qwen2.5vl:32b", "translation": " mistral-small "}})
+    home = vision.house(conn, s)
+    assert home["models"] == {"label": "", "recipe": "qwen2.5vl:32b", "translation": "mistral-small"}
+    assert [vision.house_model(home, u) for u in vision.USAGES] == ["qwen2.5vl", "qwen2.5vl:32b", "mistral-small"]
+    assert code(lambda: vision.update_house(conn, {"models": {"recipe": "deux mots"}})) == "vision_model_invalid"
+    assert code(lambda: vision.update_house(conn, {"models": {"autre": "x"}})) == "vision_model_invalid"
+    monkeypatch.setattr(vision.httpx, "get", lambda url, timeout: httpx.Response(
+        200, json={"models": [{"name": "qwen2.5vl:latest"}, {"name": "mistral-small:latest"}]}, request=httpx.Request("GET", url)))
+    asked = []
+
+    def post(url, json, timeout):
+        asked.append((json["model"], bool(json["messages"][0].get("images"))))
+        content = '{"texts": ["Lemon roast chicken"]}' if json["format"] == vision.TEXTS_SCHEMA else '{"text": "POPOTE 2019"}'
+        return httpx.Response(200, json={"message": {"content": content}}, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(vision.httpx, "post", post)
+    checked = vision.check_house(conn, s)
+    usages = {u["usage"]: u for u in checked["usages"]}
+    assert usages["label"]["model"] == "qwen2.5vl" and usages["label"]["trial"]["ok"] and not usages["label"]["own"]
+    # Modèle des recettes absent d'Ollama : signalé, sans essai.
+    assert usages["recipe"]["model_found"] is False and "trial" not in usages["recipe"]
+    assert usages["translation"]["trial"] == {"ok": True, "seconds": usages["translation"]["trial"]["seconds"], "text": "Lemon roast chicken"}
+    # Un essai d'image pour le modèle des étiquettes, un essai de texte pour celui de la traduction.
+    assert asked == [("qwen2.5vl", True), ("mistral-small", False)]
+    # Une lecture de recette passe par son modèle ; vider le champ revient au modèle par défaut.
+    vision.update_house(conn, {"models": {"recipe": ""}})
+    assert vision.house(conn, s)["models"]["recipe"] == ""
 
 
 def mock_service(monkeypatch, handler):

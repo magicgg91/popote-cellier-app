@@ -7,7 +7,7 @@ Popote & Cellier tourne sur un serveur de la famille : vos recettes, votre stock
 Rien ne part sans une action de votre part, et seulement ce qui est nécessaire :
 
 - **Open Food Facts** : le code-barres scanné ou saisi, pour remplir la fiche d'un produit du stock ou d'un spiritueux.
-- **Service d'IA de lecture** (le modèle de la maison, Claude ou le service relié dans Réglages › Connexions) : la photo de l'étiquette d'une bouteille, ou la photo et les pages d'un PDF d'une recette à importer. Selon le service choisi, cette image quitte la maison ; le modèle de la maison, lui, tourne sur votre réseau.
+- **Service d'IA de lecture** (le modèle de la maison, Claude ou le service relié dans Réglages › Connexions) : la photo de l'étiquette d'une bouteille, ou la photo et les pages d'un PDF d'une recette à importer. Selon le service choisi, cette image quitte la maison ; le modèle de la maison, lui, tourne sur votre réseau. Pour une **traduction**, le même service reçoit les textes de la recette ou de la fiche (titre, ingrédients, étapes, description, notes), sans photo ni nom de personne.
 - **GrapeMinds** : le domaine et le nom du vin, avec votre propre clé.
 - **La Maison du Whisky** : le nom cherché, pour proposer des fiches de spiritueux.
 - **Import par lien** : le serveur ouvre la page de la recette, comme un navigateur ; le site voit l'adresse du serveur, pas la vôtre.

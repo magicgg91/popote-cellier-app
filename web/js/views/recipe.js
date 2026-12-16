@@ -8,6 +8,7 @@ import { showPhoto } from "../components.js";
 import { actionMenu } from "../menu.js";
 import { shareControls } from "../share.js";
 import { shoppingActions } from "../shopping.js";
+import { editTranslation, translatedRecipe, translationMenuItems, translationNote, translationState } from "../translation.js";
 
 // Nombre de personnes choisi, gardé par recette le temps de la session.
 const chosenServings = new Map();
@@ -21,9 +22,13 @@ function addedBy(recipe) {
   return t("recipe.added.by", { name: recipe.author, date });
 }
 
-export async function recipeView({ params, profile, toast, pane = false }) {
+export async function recipeView({ params, profile, toast, rerender, pane = false }) {
   const id = Number(params[0]);
-  const [recipe] = await Promise.all([getRecipe(id), loadMeta()]);
+  const [original] = await Promise.all([getRecipe(id), loadMeta()]);
+  // Recette écrite dans l'autre langue : sa traduction, si elle existe (« Voir l'original » au menu).
+  const translation = translationState("recipe", original);
+  const recipe = translatedRecipe(original, translation);
+  const translationContext = { toast, rerender };
   let servings = chosenServings.get(id) ?? recipe.servings;
   let me = recipe.me;
 
@@ -76,6 +81,7 @@ export async function recipeView({ params, profile, toast, pane = false }) {
   const actions = actionMenu({
     label: t("recipe.actions"),
     items: () => [
+      ...translationMenuItems(translation, id, translationContext, { edit: () => editTranslation(translation, original, translationContext) }),
       !share.button.hidden && { icon: "send", text: t("share.button"), onSelect: () => share.button.click() },
       // Le site d'où vient la recette, dans un nouvel onglet.
       isUrl(recipe.source) && { icon: "link", text: t("recipe.source.open"), href: recipe.source, external: true },
@@ -309,6 +315,7 @@ export async function recipeView({ params, profile, toast, pane = false }) {
         {},
         h("h1", { class: "display" }, recipe.title),
         h("p", { class: "muted small" }, subtitle.join(" · ")),
+        translationNote(translation, id, translationContext),
       ),
       times.length > 0 && h("p", { class: "recipe-meta" }, times),
       recipe.equipment?.length > 0 &&

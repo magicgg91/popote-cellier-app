@@ -376,3 +376,14 @@ export const saveLocalHosts = (hosts) => api("/api/admin/local-hosts", { method:
 export const getBrowserName = () => api("/api/admin/browser-name");
 export const saveBrowserName = (userAgent) => api("/api/admin/browser-name", { method: "PUT", body: { user_agent: userAgent } });
 export const getAuditLog = (before = null) => api(`/api/admin/audit${before ? `?before=${before}` : ""}`);
+
+// --- Traduction du contenu (recettes et fiches de la cave, français ↔ anglais)
+export const translateRecipe = (id, lang) => api(`/api/recipes/${id}/translation`, { method: "POST", body: { lang }, timeout: 180000 });
+export const saveRecipeTranslation = (id, lang, content) => api(`/api/recipes/${id}/translation`, { method: "PUT", body: { lang, content } });
+export const translateCellarItem = (id, lang) => api(`/api/cellar/items/${id}/translation`, { method: "POST", body: { lang }, timeout: 180000 });
+export const saveCellarItemTranslation = (id, lang, content) => api(`/api/cellar/items/${id}/translation`, { method: "PUT", body: { lang, content } });
+export const setHouseholdAutoTranslate = (id, on) => api(`/api/households/${id}/auto-translate`, { method: "PUT", body: { on } });
+export const getTranslationJob = () => api("/api/admin/translation");
+export const simulateTranslation = (target) => api("/api/admin/translation/simulate", { method: "POST", body: { target } });
+export const startTranslation = (target) => api("/api/admin/translation/start", { method: "POST", body: { target } });
+export const stopTranslation = () => api("/api/admin/translation/stop", { method: "POST" });

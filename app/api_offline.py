@@ -12,7 +12,7 @@ from datetime import UTC, date, datetime
 
 from fastapi import APIRouter, Depends, Query, Request
 
-from . import cellar, home, recipes, stock, units, users
+from . import cellar, home, recipes, stock, translation, units, users
 from .api_home import _day as home_day
 from .api_home import get_tiles
 from .api_recipes import recipes_meta
@@ -49,7 +49,7 @@ def _cellar(conn, user_id: int, today: date, entries: dict, thumbs: set) -> int:
         bottles += data["bottles"]
         entries[f"/api/cellar?household={household['id']}"] = data
         for summary in data["items"]:
-            entries[f"/api/cellar/items/{summary['id']}"] = cellar.item(conn, summary["id"], user_id, today)
+            entries[f"/api/cellar/items/{summary['id']}"] = translation.with_view(conn, "cellar", cellar.item(conn, summary["id"], user_id, today))
             if summary["photo_id"]:
                 thumbs.add(summary["photo_id"])
         for place in data["places"]:
@@ -86,7 +86,7 @@ def _recipes(conn, user_id: int, entries: dict, thumbs: set, full: set) -> int:
     items = recipes.list_recipes(conn, user_id)
     created = dict(conn.execute("SELECT id, created_at FROM recipes"))
     for summary in items:
-        recipe = recipes.get_recipe(conn, user_id, summary["id"])
+        recipe = translation.with_view(conn, "recipe", recipes.get_recipe(conn, user_id, summary["id"]))
         entries[f"/api/recipes/{summary['id']}"] = recipe
         words = [summary["title"], *summary["tags"], *(i["name"] for i in recipe["ingredients"])]
         summary["created_at"] = created.get(summary["id"])

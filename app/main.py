@@ -46,6 +46,7 @@ from . import (
     netguard,
     notifications,
     photos,
+    translation,
     vision,
 )
 from .config import Settings
@@ -161,6 +162,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             browser.load(conn)
             if beer_styles.normalize(conn):
                 log.info("Cave : styles de bière rapprochés de la liste.")
+            if filled := translation.fill_languages(conn):
+                log.info("Traduction : langue du texte déduite pour %d recettes et fiches.", filled)
         finally:
             conn.close()
         if applied:

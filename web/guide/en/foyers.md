@@ -36,6 +36,12 @@ On the household page, **Kitchen equipment** lists the appliances: oven, hob, mi
 
 This equipment is used by the recipe filter "Only what I can make at home" (see [Recipes](recettes.md)). If you belong to several households, the equipment of those that have set it is combined.
 
+## Translating automatically
+
+On the household page, **Translation** part, the **Translate automatically** switch has the AI translate the household's new recipes and cellar entries as soon as they are saved, into French and English: useful when the household mixes both languages. The AI is that of the person saving (their house model or their service, with their sending limit). A translation edited by hand is never replaced. Only the owner and co-owners change this setting.
+
+![Household page, automatic translation](images/foyer-traduction.webp)
+
 ## Roles
 
 - **Owner**: manages the people and their access, and the household's name. They can “Give ownership” to another person in the household: they then stay in the household, with permission to edit the stock and the cellar.

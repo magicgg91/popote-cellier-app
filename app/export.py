@@ -23,7 +23,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import BinaryIO
 
-from . import __version__, cellar, equipment, households, photos, planning, provenance, stock, users
+from . import __version__, cellar, equipment, households, photos, planning, provenance, stock, translation, users
 from . import meals as shared_meals
 
 FORMAT = "popote-cellier-export"
@@ -111,7 +111,7 @@ def _recipes(conn: sqlite3.Connection) -> list[dict]:
                     k: row[k]
                     for k in (
                         "id", "title", "category", "servings", "prep_minutes", "cook_minutes", "rest_minutes", "source",
-                        "photo_id", "parent_id", "created_by", "author", "created_at", "updated_at",
+                        "photo_id", "parent_id", "created_by", "author", "created_at", "updated_at", "lang",
                     )
                 },
                 "tags": tags.get(rid, []),
@@ -120,6 +120,7 @@ def _recipes(conn: sqlite3.Connection) -> list[dict]:
                 "steps": steps.get(rid, []),
                 "provenance": provenance.of(conn, rid),
                 "pairing_families": families.get(rid),
+                "translations": translation.export(conn, "recipe", rid),
             }
         )
     return result

@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "version": 114,
+      "date": "2026-12-16",
+      "items": [
+        { "kind": "new", "fr": "Traduction des recettes et des fiches de la cave, du français vers l'anglais et inversement, par l'IA : menu ⋯ › Traduire, chacun lit dans sa langue", "en": "Translation of recipes and cellar entries, from French to English and back, by the AI: ⋯ menu › Translate, everyone reads in their own language" },
+        { "kind": "new", "fr": "Traduction modifiable à la main, original à un geste, et langue du texte dans les formulaires", "en": "Translation editable by hand, original one tap away, and language of the text in the forms" },
+        { "kind": "new", "fr": "Foyers : traduire automatiquement les nouvelles recettes et fiches", "en": "Households: translate new recipes and entries automatically" },
+        { "kind": "new", "fr": "Administration : tout traduire, dans les deux langues ou une seule, après une simulation", "en": "Administration: translate everything, into both languages or one, after a simulation", "admin": true },
+        { "kind": "new", "fr": "Modèle de la maison : un modèle par usage (étiquettes, recettes, traduction)", "en": "House model: a model per use (labels, recipes, translation)", "admin": true }
+      ]
+    },
+    {
       "version": 113,
       "date": "2026-12-16",
       "items": [

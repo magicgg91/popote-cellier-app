@@ -11,6 +11,7 @@ import { t } from "../i18n.js";
 import { confirmAction, sheet } from "../recipe-ui.js";
 import { fold } from "./connections.js";
 import { auditFold, browserNameFold, localHostsFold } from "./admin-security.js";
+import { translationFold } from "./admin-translation.js";
 import { preparationsRow } from "./preparations.js";
 import { adminLinksSection } from "./public-links.js";
 import { restoreRow } from "./restore.js";
@@ -148,9 +149,11 @@ export async function accountsView({ profile, query, toast }) {
       h("span", { class: "module-icon module-icon--on" }, icon("camera")),
       h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, t("house.title")), h("span", { class: "muted small" }, t("house.moved"))),
       icon("chev-r", "muted"));
-    const [secrets, preparations, links, localHosts, browserName] = await Promise.all([
+    const [secrets, preparations, links, localHosts, browserName, translating] = await Promise.all([
       getSecrets(), getPreparations().catch(() => ({ count: 0 })), adminLinksSection({ toast }).catch(() => null),
       localHostsFold({ toast }).catch(() => null), browserNameFold({ toast }).catch(() => null),
+      // Traduction du contenu : avec les recettes ou la cave.
+      reading ? translationFold({ toast }).catch(() => null) : null,
     ]);
     replaceChildren(
       box,
@@ -158,6 +161,7 @@ export async function accountsView({ profile, query, toast }) {
         h("p", { class: "notice notice--warn", role: "status" }, icon("lock"), h("span", {}, t("admin.key.file"), " ", h("a", { href: "#/aide/reglages" }, t("admin.key.how")))),
       secrets.oidc.enabled && section("acc-login", t("admin.login"), h("div", { class: "group" }, oidcFold(secrets.oidc, toast))),
       house && section("acc-shared", t("admin.shared"), h("div", { class: "group" }, house)),
+      translating && section("acc-translation", t("admin.translation.title"), h("div", { class: "group" }, translating)),
       links,
       section("acc-security", t("admin.security"), h("div", { class: "group" }, auditFold(), localHosts, browserName)),
       section(

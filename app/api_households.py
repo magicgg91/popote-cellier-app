@@ -49,6 +49,11 @@ class EquipmentIn(BaseModel):
     equipment: list[EquipmentKey] | None = Field(max_length=len(equipment.KEYS))
 
 
+class AutoTranslateIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    on: bool
+
+
 class OwnerIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     user_id: int
@@ -87,6 +92,12 @@ def rename_household(household_id: int, body: NameIn, user_id: int = Depends(cur
 def set_equipment(household_id: int, body: EquipmentIn, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
     """Équipement de la cuisine du foyer : ceux qui gèrent le foyer seulement."""
     _run(lambda: households.set_equipment(conn, household_id, user_id, body.equipment))
+    return households.detail(conn, household_id, user_id)
+
+
+@router.put("/{household_id}/auto-translate")
+def set_auto_translate(household_id: int, body: AutoTranslateIn, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    _run(lambda: households.set_auto_translate(conn, household_id, user_id, body.on))
     return households.detail(conn, household_id, user_id)
 
 

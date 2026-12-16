@@ -17,7 +17,7 @@ Ce guide suit la version installée de l'application et se lit aussi sans résea
 
 ## Recettes
 
-- [Les recettes](recettes.md) : chercher, ajuster le nombre de personnes, noter, les vins qui vont avec, l'équipement nécessaire et son filtre, ajouter (un seul bouton +, à la main ou par import), modifier, créer une variante.
+- [Les recettes](recettes.md) : chercher, ajuster le nombre de personnes, noter, les vins qui vont avec, l'équipement nécessaire et son filtre, ajouter (un seul bouton +, à la main ou par import), modifier, créer une variante, lire une recette traduite.
 - [Importer une recette](importer.md) : en cherchant sur les sites, depuis un lien, un texte copié, une photo ou un PDF.
 - [Le mode cuisine](mode-cuisine.md) : les étapes une à une, les minuteurs, l'écran qui reste allumé.
 - [Le planning des repas](planning.md) : les repas de la semaine, communs au foyer, les idées avec le stock, déplacer un repas, les courses de la semaine, la tuile « Au menu ».
@@ -25,15 +25,15 @@ Ce guide suit la version installée de l'application et se lit aussi sans résea
 
 ## Stock
 
-- [Les foyers](foyers.md) : le foyer qui possède le stock, les personnes qui y entrent et leurs accès, l'équipement de la cuisine.
+- [Les foyers](foyers.md) : le foyer qui possède le stock, les personnes qui y entrent et leurs accès, l'équipement de la cuisine, la traduction automatique.
 - [Le stock](stock.md) : produits, lots et dates, alertes, scan du code-barres, saisie rapide.
 - [Recettes et stock](recettes-et-stock.md) : les recettes faisables avec le stock, ce qui manque pour une recette, le retrait des ingrédients après la cuisson, les équivalences (« 1 tasse = 120 g ») et la cave dans les recettes (cocktails, vin d'un plat).
 - [Envoyer à Listo](listo.md) : relier votre Listo, y envoyer les produits à racheter, chacun dans sa liste, et suivre une liste depuis l'accueil.
 
 ## Cave
 
-- [La cave](cave.md) : vins, bières et spiritueux en liste ou en vignettes (en table ou en cartes sur un ordinateur), filtres, ajout en onglets (recherche en ligne, étiquette, code-barres, à la main), bouteilles entamées et niveau, bouteilles et emplacements (avec la case de chaque bouteille d'un casier), dégustations, vins goûtés ailleurs, vins à acheter, GrapeMinds.
+- [La cave](cave.md) : vins, bières et spiritueux en liste ou en vignettes (en table ou en cartes sur un ordinateur), filtres, ajout en onglets (recherche en ligne, étiquette, code-barres, à la main), bouteilles entamées et niveau, bouteilles et emplacements (avec la case de chaque bouteille d'un casier), dégustations, vins goûtés ailleurs, vins à acheter, GrapeMinds, traduction d'une fiche.
 
 ## Pour l'administrateur
 
-- [Les comptes de la famille](comptes.md) : créer les comptes, répondre aux demandes, fonctions autorisées, dépanner une personne, modèle de la maison, export et restauration, liens publics.
+- [Les comptes de la famille](comptes.md) : créer les comptes, répondre aux demandes, fonctions autorisées, dépanner une personne, modèle de la maison et modèle par usage, tout traduire, export et restauration, liens publics.

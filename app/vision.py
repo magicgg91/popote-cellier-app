@@ -74,6 +74,10 @@ PROVIDERS = {
     "custom": {"name": "", "url": "", "model": ""},
 }
 DEFAULT_OLLAMA_MODEL = "qwen2.5vl"
+# Usages du modèle de la maison : chacun peut avoir son modèle (vide : le modèle par défaut).
+# Les étiquettes et les recettes se lisent sur des images ; la traduction est du texte seul.
+USAGES = ("label", "recipe", "translation")
+IMAGE_USAGES = ("label", "recipe")
 # Anciens réglages de l'administrateur (avant la lecture par compte), repris une fois au démarrage.
 LEGACY_KEY_CONTEXT = "vision:claude-key"
 LEGACY_MODES = {"local_first": "house_first", "local": "house", "claude": "mine", "off": "off"}
@@ -206,6 +210,17 @@ TRIAL = Task("trial", "Copy the text printed in this image.", {
 }, TRIAL_TIMEOUT, TRIAL_TIMEOUT)
 
 
+# Traduction : une liste de textes, rendue dans le même ordre (voir translation.py).
+TEXTS_SCHEMA = {
+    "type": "object",
+    "properties": {"texts": {"type": "array", "items": {"type": "string"}}},
+    "required": ["texts"],
+    "additionalProperties": False,
+}
+TRANSLATION_TRIAL = Task("translation", 'Translate each text of this JSON list from French to English. Answer {"texts": [...]}.\n["Poulet rôti au citron"]',
+                         TEXTS_SCHEMA, TRIAL_TIMEOUT, TRIAL_TIMEOUT)
+
+
 def from_house(answer: dict) -> dict:
     """Réponse à plat de la lecture rapide, remise en triplets {value, printed, sure}."""
     if not isinstance(answer, dict):
@@ -290,13 +305,20 @@ def _put_setting(conn: sqlite3.Connection, key: str, value: str) -> None:
 
 def house(conn: sqlite3.Connection, settings: Settings) -> dict:
     """Adresse et modèle du serveur Ollama de la maison : ceux réglés dans l'interface, sinon
-    ceux des variables d'environnement (valeur de départ). Adresse vide : pas de modèle de la maison."""
+    ceux des variables d'environnement (valeur de départ). Adresse vide : pas de modèle de la maison.
+    models : le modèle propre à chaque usage ("" : le modèle par défaut)."""
     url = _setting(conn, "ollama_url")
     model = _setting(conn, "ollama_model")
     return {
         "url": settings.ollama_url if url is None else url,
         "model": (settings.ollama_model if model is None else model) or DEFAULT_OLLAMA_MODEL,
+        "models": {usage: _setting(conn, f"ollama_model_{usage}") or "" for usage in USAGES},
     }
+
+
+def house_model(home: dict, usage: str) -> str:
+    """Modèle de la maison pour un usage : le sien, sinon le modèle par défaut."""
+    return home["models"].get(usage) or home["model"]
 
 
 def house_status(conn: sqlite3.Connection, settings: Settings) -> dict:
@@ -317,18 +339,29 @@ def _trial_seconds(conn: sqlite3.Connection) -> float | None:
 
 
 def update_house(conn: sqlite3.Connection, changes: dict) -> None:
-    """Règle l'adresse ("" : plus de modèle de la maison) et le modèle du serveur Ollama."""
+    """Règle l'adresse ("" : plus de modèle de la maison), le modèle par défaut du serveur Ollama
+    et le modèle de chaque usage ("" : le modèle par défaut)."""
     url = changes.get("url")
     if url is not None:
         url = clean_url(url) if url.strip() else ""
     model = changes.get("model")
     if model is not None:
         model = clean_model(model)
+    models = changes.get("models")
+    if models is not None:
+        if not isinstance(models, dict) or set(models) - set(USAGES):
+            raise VisionError("vision_model_invalid", 422)
+        models = {usage: clean_model(value) if str(value or "").strip() else "" for usage, value in models.items()}
     if url is not None:
         _put_setting(conn, "ollama_url", url)
     if model is not None:
         _put_setting(conn, "ollama_model", model)
-    if url is not None or model is not None:
+    for usage, value in (models or {}).items():
+        if value:
+            _put_setting(conn, f"ollama_model_{usage}", value)
+        else:
+            conn.execute("DELETE FROM app_settings WHERE key = ?", (f"ollama_model_{usage}",))
+    if url is not None or model is not None or models:
         # Autre serveur ou autre modèle : la dernière vérification ne vaut plus.
         conn.execute("DELETE FROM app_settings WHERE key IN ('ollama_checked_at', 'ollama_trial_seconds')")
 
@@ -353,21 +386,47 @@ def check_house(conn: sqlite3.Connection, settings: Settings) -> dict:
         log.warning("Ollama %s : liste des modèles illisible (%s)", current["url"], _cause(error))
         raise VisionError("vision_local_unreadable") from error
     _put_setting(conn, "ollama_checked_at", datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"))
-    wanted = current["model"]
+    tried: dict[tuple[str, str], dict] = {}
+    usages = []
+    for usage in USAGES:
+        model = house_model(current, usage)
+        kind = "image" if usage in IMAGE_USAGES else "text"
+        if (model, kind) not in tried:
+            tried[(model, kind)] = _trial(current["url"], model, kind, names)
+        usages.append({"usage": usage, "model": model, "own": bool(current["models"].get(usage)), **tried[(model, kind)]})
+    label = usages[0]
+    if label.get("trial", {}).get("ok"):
+        _put_setting(conn, "ollama_trial_seconds", str(label["trial"]["seconds"]))
+    else:
+        conn.execute("DELETE FROM app_settings WHERE key = 'ollama_trial_seconds'")
+    # model_found et trial : ceux du modèle des étiquettes (lecture d'origine).
+    return {"ok": True, "model_found": label["model_found"], "models": names[:50], "usages": usages,
+            **({"trial": label["trial"]} if "trial" in label else {})}
+
+
+def _installed(model: str, names: list[str]) -> bool:
     # Ollama lit un nom sans étiquette comme « :latest » : « qwen3-vl » ne désigne pas « qwen3-vl:8b ».
-    found = (wanted if ":" in wanted else f"{wanted}:latest") in names
-    result = {"ok": True, "model_found": found, "models": names[:50]}
-    if found:
-        started = time.monotonic()
-        try:
-            answer = ask_ollama(current["url"], wanted, trial_image(), TRIAL)
+    return (model if ":" in model else f"{model}:latest") in names
+
+
+def _trial(url: str, model: str, kind: str, names: list[str]) -> dict:
+    """Essai d'un modèle installé : lecture d'une petite image, ou petite traduction."""
+    if not _installed(model, names):
+        return {"model_found": False}
+    started = time.monotonic()
+    try:
+        if kind == "image":
+            answer = ask_ollama(url, model, trial_image(), TRIAL)
             text = " ".join(str(answer.get("text") or "").split())[:80]
-            result["trial"] = {"ok": True, "seconds": round(time.monotonic() - started, 1), "text": text}
-            _put_setting(conn, "ollama_trial_seconds", str(result["trial"]["seconds"]))
-        except VisionError as error:
-            conn.execute("DELETE FROM app_settings WHERE key = 'ollama_trial_seconds'")
-            result["trial"] = {"ok": False, "code": error.code, "seconds": round(time.monotonic() - started, 1), **error.values}
-    return result
+        else:
+            answer = ask_ollama(url, model, [], TRANSLATION_TRIAL)
+            texts = answer.get("texts") if isinstance(answer, dict) else None
+            if not isinstance(texts, list) or len(texts) != 1:
+                raise VisionError("vision_local_unreadable")
+            text = " ".join(str(texts[0]).split())[:80]
+        return {"model_found": True, "trial": {"ok": True, "seconds": round(time.monotonic() - started, 1), "text": text}}
+    except VisionError as error:
+        return {"model_found": True, "trial": {"ok": False, "code": error.code, "seconds": round(time.monotonic() - started, 1), **error.values}}
 
 
 # --- Réglages de la personne
@@ -449,6 +508,16 @@ def _readers(conn: sqlite3.Connection, settings: Settings, sealer: Sealer, user_
     house_ = ["house"] if house(conn, settings)["url"] else []
     mine = ["mine"] if _ready(conn, sealer, user_id, row) else []
     return {"house_first": house_ + mine, "house": house_, "mine": mine, "off": []}[_mode(row)]
+
+
+def readers(conn: sqlite3.Connection, settings: Settings, sealer: Sealer, user_id: int) -> list[str]:
+    """Lecteurs de la personne, dans l'ordre (« house », « mine ») : pour dire où partira un texte."""
+    return _readers(conn, settings, sealer, user_id)
+
+
+def user_service(conn: sqlite3.Connection, user_id: int):
+    """Service d'IA relié par la personne (ligne brute, sans la clé déchiffrée)."""
+    return _row(conn, user_id)
 
 
 def status(conn: sqlite3.Connection, settings: Settings, sealer: Sealer, user_id: int) -> dict:
@@ -912,7 +981,8 @@ def _ask_each(conn: sqlite3.Connection, settings: Settings, sealer: Sealer, user
         try:
             if reader == "house":
                 home = house(conn, settings)
-                answer = ask_ollama(home["url"], home["model"], _house_images(image_arg) if task is None else image_arg, **extra)
+                model = house_model(home, "label" if task is None or task.name == "bottle_label" else task.name)
+                answer = ask_ollama(home["url"], model, _house_images(image_arg) if task is None else image_arg, **extra)
             elif row["provider"] == "anthropic":
                 answer = ask_claude(_key(conn, sealer, user_id, row), row["model"], image_arg, **extra)
             else:
@@ -938,6 +1008,11 @@ def read(conn: sqlite3.Connection, settings: Settings, sealer: Sealer, user_id: 
     found = _ask_each(conn, settings, sealer, user_id, [image_b64], None, lambda answer: bool(draft(answer, "house")["fields"].get("name")))
     result = draft(found["answer"], found["reader"])
     return {**result, **{k: found[k] for k in ("reader", "service", "seconds", "fallback")}}
+
+
+def ask_text(conn: sqlite3.Connection, settings: Settings, sealer: Sealer, user_id: int, task: Task, enough) -> dict:
+    """Demande sans image (traduction…), avec les lecteurs de la personne et les mêmes règles."""
+    return _ask_each(conn, settings, sealer, user_id, [], task, enough)
 
 
 def _recipe_enough(answer: dict) -> bool:
