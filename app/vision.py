@@ -400,7 +400,8 @@ def check_house(conn: sqlite3.Connection, settings: Settings) -> dict:
     else:
         conn.execute("DELETE FROM app_settings WHERE key = 'ollama_trial_seconds'")
     # model_found et trial : ceux du modèle des étiquettes (lecture d'origine).
-    return {"ok": True, "model_found": label["model_found"], "models": names[:50], "usages": usages,
+    # installed : les modèles présents dans Ollama (« models » est déjà le modèle de chaque usage).
+    return {"ok": True, "model_found": label["model_found"], "installed": names[:50], "usages": usages,
             **({"trial": label["trial"]} if "trial" in label else {})}
 
 

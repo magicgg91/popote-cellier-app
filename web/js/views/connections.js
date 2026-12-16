@@ -375,7 +375,7 @@ async function housePanel({ toast, onChange }) {
     const trial = result.trial;
     if (!result.model_found) {
       const base = result.model.split(":")[0];
-      const similar = (result.models ?? []).filter((name) => name.split(":")[0] === base);
+      const similar = (result.installed ?? []).filter((name) => name.split(":")[0] === base);
       return [t("house.test.no_model", { model: result.model }), similar.length && t("house.test.similar", { names: similar.join(", ") })].filter(Boolean);
     }
     if (!trial?.ok) {
