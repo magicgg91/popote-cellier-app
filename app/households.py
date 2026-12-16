@@ -238,6 +238,7 @@ def detail(conn: sqlite3.Connection, household_id: int, user_id: int) -> dict:
         "access": _row_access(conn, me),
         "can_manage": manager,
         "equipment": equipment.of_household(conn, household_id),
+        "equipment_keys": list(equipment.KEYS),
         "members": members,
         "requests": requests,
         "cellar_types": list(CELLAR_TYPES),

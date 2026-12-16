@@ -311,6 +311,10 @@ export async function recipeView({ params, profile, toast, pane = false }) {
         h("p", { class: "muted small" }, subtitle.join(" · ")),
       ),
       times.length > 0 && h("p", { class: "recipe-meta" }, times),
+      recipe.equipment?.length > 0 &&
+        h("p", { class: "recipe-meta recipe-equipment" },
+          h("span", { class: "recipe-meta__item" }, h("span", { class: "muted" }, t("recipe.equipment")), " ",
+            h("strong", {}, recipe.equipment.map((key) => t(`equipment.${key}`)).join(" · ")))),
       h("div", { class: "recipe-actions" }, (recipe.steps.length > 0 || recipe.ingredients.length > 0) && cookLink, planButton, missingLink, shoppingButton),
       h(
         "div",

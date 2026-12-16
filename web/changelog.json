@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "version": 109,
+      "date": "2026-12-16",
+      "items": [
+        { "kind": "new", "fr": "Recettes : l'équipement nécessaire (four, plaques, mixeur, robot cuiseur…) se coche dans le formulaire, s'affiche sur la fiche et est deviné à l'import d'après les étapes.", "en": "Recipes: the equipment needed (oven, hob, blender, cooking robot…) is ticked in the form, shown on the recipe and guessed from the steps on import." },
+        { "kind": "new", "fr": "Filtres des recettes : avec ou sans un appareil, et « Seulement ce que je peux faire chez moi » d'après l'équipement de la cuisine, indiqué dans Réglages › Foyers.", "en": "Recipe filters: with or without an appliance, and “Only what I can make at home” based on the kitchen equipment set in Settings › Households." }
+      ]
+    },
+    {
       "version": 108,
       "date": "2026-12-16",
       "items": [

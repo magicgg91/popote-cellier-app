@@ -152,8 +152,35 @@ export async function householdView({ params, profile, toast }) {
   const id = Number(params[0]);
   // Les emplacements du stock ne s'affichent que si le module Stock est actif pour la personne.
   const stockEnabled = profile.modules.some((module) => module.id === "stock" && module.enabled);
+  const recipesEnabled = profile.modules.some((module) => module.id === "recipes" && module.enabled);
   const box = h("div", { class: "stack stack--lg" });
   let title = h("h1", { class: "title" });
+
+  // Équipement de la cuisine : sert au filtre « Seulement ce que je peux faire chez moi ».
+  // Rien d'indiqué : tout est censé être là ; chaque appui enregistre aussitôt.
+  function equipmentSection(data) {
+    const owned = data.equipment ?? data.equipment_keys;
+    const chips = data.equipment_keys.map((key) =>
+      h("button", {
+        type: "button",
+        class: "filter-chip filter-chip--tap",
+        "aria-pressed": String(owned.includes(key)),
+        disabled: !data.can_manage,
+        "data-focus-key": `hh-equipment:${key}`,
+        onClick: async () => {
+          const next = data.equipment_keys.filter((k) => (k === key ? !owned.includes(k) : owned.includes(k)));
+          const saved = await attempt(() => api(`/api/households/${id}/equipment`, { method: "PUT", body: { equipment: next } }), toast);
+          if (!saved) return;
+          render(saved);
+          document.querySelector(`[data-focus-key="hh-equipment:${key}"]`)?.focus();
+        },
+      }, t(`equipment.${key}`)));
+    return h("section", { class: "card stack stack--sm", "aria-labelledby": "hh-equipment" },
+      h("h2", { class: "card-title", id: "hh-equipment" }, t("households.equipment")),
+      h("p", { class: "muted small" }, t(data.equipment == null ? "households.equipment.none" : "households.equipment.help")),
+      h("div", { class: "filter-row filter-row--wrap", role: "group", "aria-labelledby": "hh-equipment" }, chips),
+      !data.can_manage && h("p", { class: "muted small" }, t("households.equipment.managers")));
+  }
 
   function render(data) {
     title.textContent = data.name;
@@ -220,6 +247,7 @@ export async function householdView({ params, profile, toast }) {
         h("h2", { class: "section-title", id: "hh-people" }, t("households.people")),
         h("div", { class: "group" }, data.members.map(memberRow)),
       ),
+      recipesEnabled && equipmentSection(data),
       stockEnabled && data.access.stock === "write" && locationsSection(id, toast),
       isOwner
         ? h("button", { type: "button", class: "btn btn--danger-outline btn--block", onClick: async () => {

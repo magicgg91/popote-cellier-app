@@ -40,6 +40,7 @@ function toForm(recipe, factor = 1) {
     source: recipe.source,
     photo_id: recipe.photo_id,
     tags: [...recipe.tags],
+    equipment: [...(recipe.equipment ?? [])],
     groups: groups.length ? groups : [{ name: "", items: [emptyItem()] }],
     steps: recipe.steps.length ? recipe.steps.map((s) => ({ ...emptyStep(), text: s.text, photo_id: s.photo_id ?? null, timer_minutes: s.timer_minutes ?? null })) : [emptyStep()],
   };
@@ -57,6 +58,7 @@ function tracked(form) {
     source: form.source,
     photo: form.photo_id,
     tags: JSON.stringify(form.tags),
+    equipment: JSON.stringify([...form.equipment].sort()),
     ingredients: JSON.stringify(form.groups.map((g) => [g.name, g.items.map((i) => [i.qty, i.unit, i.text])])),
     steps: JSON.stringify(form.steps.map((s) => [s.text, s.timer_minutes])),
   };
@@ -64,7 +66,7 @@ function tracked(form) {
 
 // Brouillon d'import → forme d'une recette de l'API.
 function draftRecipe(draft) {
-  return { ...draft, servings: draft.servings ?? 4, tags: draft.tags ?? [], photo_id: draft.photo_id ?? null, source: draft.source ?? "" };
+  return { ...draft, servings: draft.servings ?? 4, tags: draft.tags ?? [], equipment: draft.equipment ?? [], photo_id: draft.photo_id ?? null, source: draft.source ?? "" };
 }
 
 function blankForm() {
@@ -78,6 +80,7 @@ function blankForm() {
     source: "",
     photo_id: null,
     tags: [],
+    equipment: [],
     groups: [{ name: "", items: [emptyItem()] }],
     steps: [emptyStep()],
   };
@@ -110,6 +113,7 @@ function toPayload(form) {
     source: form.source.trim(),
     photo_id: form.photo_id,
     tags: form.tags,
+    equipment: form.equipment,
     ingredients: [],
     steps: [],
   };
@@ -318,6 +322,31 @@ export async function recipeEditView({ mode, params, query, state, toast, onLeav
     if (focusInput) input.focus();
   }
   drawTags();
+
+  // --- Équipement : une pastille par appareil ; ce qui a été deviné à l'import est en pointillé
+  // tant que la personne n'y a pas touché.
+  const guessed = origin.equipment?.method === "derived";
+  const equipmentHint = guessed ? h("p", { class: "muted small" }, t("edit.equipment.derived")) : null;
+  const equipmentBox = h(
+    "div",
+    { class: "filter-row filter-row--wrap", role: "group", "aria-labelledby": "e-equipment" },
+    meta.equipment.map((key) => {
+      const chip = h("button", {
+        type: "button",
+        class: `filter-chip filter-chip--tap${guessed ? " filter-chip--derived" : ""}`,
+        "aria-pressed": String(form.equipment.includes(key)),
+        "data-focus-key": `equipment:${key}`,
+        onClick: () => {
+          const on = !form.equipment.includes(key);
+          form.equipment = meta.equipment.filter((k) => (k === key ? on : form.equipment.includes(k)));
+          chip.setAttribute("aria-pressed", String(on));
+          equipmentBox.querySelectorAll(".filter-chip--derived").forEach((c) => c.classList.remove("filter-chip--derived"));
+          equipmentHint?.remove();
+        },
+      }, t(`equipment.${key}`));
+      return chip;
+    }),
+  );
 
   // --- Ingrédients, par groupes.
   const ingredientsBox = h("div", { class: "stack stack--sm" });
@@ -785,6 +814,13 @@ export async function recipeEditView({ mode, params, query, state, toast, onLeav
           ),
         ),
         h("div", { class: "form-row" }, h("p", { class: "label" }, t("edit.tags")), tagsBox, tagList),
+        h(
+          "div",
+          { class: "form-row stack stack--xs" },
+          h("div", { class: "label-row" }, h("span", { class: "label", id: "e-equipment" }, t("edit.equipment")), badge("equipment")),
+          equipmentBox,
+          equipmentHint,
+        ),
         labelled("source", t("edit.source"), field("source", { value: form.source, maxlength: "500", placeholder: t("edit.source.placeholder"), autocomplete: "off" }, (v) => (form.source = v)), "source"),
       ),
       h(
