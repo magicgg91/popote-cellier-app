@@ -55,6 +55,7 @@ Dans l'onglet **À la main** :
 - **Étapes** : une photo et un minuteur par étape si besoin. Le minuteur se lance ensuite d'un geste en cuisine.
 - **Photo** : prise avec le téléphone, glissée ou collée.
 - **Source** : recette maison, livre ou lien d'origine.
+- **Langue du texte** : français ou anglais. Elle est choisie d'office (la langue du site importé, sinon celle du texte) ; corrigez-la si Popote s'est trompé : c'est elle qui décide quand la traduction est proposée.
 
 > Sur un ordinateur, Ctrl + Entrée enregistre.
 
@@ -62,7 +63,26 @@ Dans l'onglet **À la main** :
 
 Le crayon, en haut de la fiche, ouvre la recette en modification (pour toute la famille). Le menu ⋯, juste à côté, déroule :
 
+- **Traduire en français** (ou en anglais), et pour une recette déjà traduite **Voir l'original**, **Modifier la traduction** et **Retraduire** : voir la partie suivante.
 - **Partager** : voir [Partager une recette ou une bouteille](partage.md). Absent si l'administrateur a coupé les liens publics.
 - **Voir la recette d'origine** : si elle vient d'un site, l'ouvre dans un nouvel onglet.
 - **Créer une variante** : une nouvelle recette reliée à l'originale (sans gluten, pour 2, version de mamie…). L'originale ne change pas, et chacune affiche le lien vers l'autre.
 - **Supprimer la recette** : pour toute la famille, avec les notes et commentaires de chacun. Une confirmation est demandée.
+
+## Lire une recette dans votre langue
+
+Une recette écrite dans une autre langue que la vôtre (Réglages › Mon compte › Langue) peut être traduite par l'IA : menu ⋯ › **Traduire en français**. L'IA est celle de la lecture des photos (Réglages › Connexions › Lecture par IA) : le modèle de la maison, ou votre propre service. Rien ne part vers l'IA sans ce geste, sauf si votre foyer a choisi de tout traduire automatiquement (voir [Les foyers](foyers.md)).
+
+La traduction est gardée à part : l'original ne change pas, et chaque personne voit la recette dans sa langue. Sous le titre, une ligne discrète le rappelle, avec **Voir l'original** pour basculer d'un texte à l'autre. Le mode cuisine et les liens publics suivent la même traduction ; les noms propres et les quantités ne sont pas traduits, et le rapprochement avec le stock se fait toujours sur l'original.
+
+![Une recette traduite de l'anglais](images/recette-traduite.webp)
+
+Le menu ⋯ d'une recette traduite propose :
+
+- **Voir l'original** (ou **Voir la traduction**) : la même bascule que la ligne sous le titre.
+- **Modifier la traduction** : chaque texte traduit sous son original, pour corriger un mot. Une traduction modifiée à la main n'est jamais remplacée d'office.
+- **Retraduire** : demande une nouvelle traduction à l'IA ; si la traduction avait été modifiée à la main, une confirmation est demandée.
+
+![Le menu ⋯ d'une recette traduite](images/recette-traduite-menu.webp)
+
+Si l'original change après la traduction, la ligne devient « Traduction à refaire » avec un bouton **Retraduire** : la traduction reste affichée jusque-là. Si la recette a gagné ou perdu des ingrédients ou des étapes, l'original s'affiche jusqu'à la nouvelle traduction.

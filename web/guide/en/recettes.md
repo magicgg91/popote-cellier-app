@@ -55,6 +55,7 @@ In the **By hand** tab:
 - **Steps**: a photo and a timer per step if needed. The timer can then be started with one tap while cooking.
 - **Photo**: taken with your phone, dragged or pasted.
 - **Source**: home recipe, book or original link.
+- **Language of the text**: French or English. It is chosen for you (the language of the imported site, otherwise that of the text); correct it if Popote got it wrong: it decides when a translation is offered.
 
 > On a computer, Ctrl + Enter saves.
 
@@ -62,7 +63,26 @@ In the **By hand** tab:
 
 The pencil at the top of the recipe page opens the recipe for editing (for the whole family). The ⋯ menu right next to it drops down:
 
+- **Translate into English** (or into French), and for a recipe already translated **See the original**, **Edit the translation** and **Translate again**: see the next part.
 - **Share**: see [Share a recipe or a bottle](partage.md). Missing if the administrator has turned public links off.
 - **See the original recipe**: if it comes from a website, opens it in a new tab.
 - **Create a variant**: a new recipe linked to the original (gluten-free, for 2, Grandma's version…). The original doesn't change, and each one shows the link to the other.
 - **Delete the recipe**: for the whole family, along with everyone's ratings and comments. You're asked to confirm.
+
+## Reading a recipe in your language
+
+A recipe written in a language other than yours (Settings › My account › Language) can be translated by the AI: ⋯ menu › **Translate into English**. The AI is the one that reads photos (Settings › Connections › AI reading): the house model, or your own service. Nothing goes to the AI without this action, unless your household chose to translate everything automatically (see [Households](foyers.md)).
+
+The translation is kept separately: the original doesn't change, and each person sees the recipe in their own language. Under the title, a discreet line says so, with **See the original** to switch from one text to the other. Cooking mode and public links follow the same translation; proper names and quantities are not translated, and matching with the stock always uses the original.
+
+![A recipe translated from French](images/recette-traduite.webp)
+
+The ⋯ menu of a translated recipe offers:
+
+- **See the original** (or **See the translation**): the same switch as the line under the title.
+- **Edit the translation**: each translated text under its original, to fix a word. A translation edited by hand is never replaced automatically.
+- **Translate again**: asks the AI for a new translation; if the translation was edited by hand, you're asked to confirm.
+
+![The ⋯ menu of a translated recipe](images/recette-traduite-menu.webp)
+
+If the original changes after the translation, the line becomes “Translation out of date” with a **Translate again** button: the translation stays shown until then. If the recipe gained or lost ingredients or steps, the original is shown until the new translation.

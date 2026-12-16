@@ -834,3 +834,90 @@ def test_back_returns_to_the_same_place_in_lists(server, seeded):
     assert page.evaluate("window.scrollY") == 0
     assert not errors
     page.close()
+
+
+def test_translated_recipe_shows_a_discreet_line_and_menu(server, seeded, axe_source):
+    """Recette en anglais traduite : titre traduit, une ligne discrète, « Voir l'original »
+    au menu ⋯ ; l'original change, la ligne passe à « Traduction à refaire ». Sans
+    traduction, « Traduire en français » au menu, et rien d'autre à l'écran."""
+    page = seeded["context"].new_page()
+    errors = watch(page)
+    headers = {"Origin": server}
+    english = {"title": "Lemon roast chicken", "lang": "en", "ingredients": [{"quantity": 1, "name": "whole chicken"}],
+               "steps": [{"text": "Roast the chicken for an hour."}]}
+    recipe = page.request.post(server + "/api/recipes", data=english, headers=headers).json()["id"]
+    content = {"title": "Poulet rôti au citron", "ingredients": [{"group": "", "name": "poulet entier", "note": ""}],
+               "steps": ["Faites rôtir le poulet une heure."]}
+    assert page.request.put(server + f"/api/recipes/{recipe}/translation", data={"lang": "fr", "content": content}, headers=headers).ok
+    show(page, server, f"/recettes/{recipe}")
+    assert page.locator("h1.display").inner_text() == "Poulet rôti au citron"
+    note = page.locator(".translation-note")
+    assert LABELS["translation.from.recipe.en"] in note.inner_text()
+    assert page.get_by_text("poulet entier").first.is_visible()
+    assert serious_violations(page, axe_source) == []
+    page.get_by_role("button", name=LABELS["recipe.actions"], exact=True).click()
+    entries = page.get_by_role("menuitem").all_inner_texts()
+    assert entries[:3] == [LABELS["translation.show.original"], LABELS["translation.edit"], LABELS["translation.redo"]]
+    page.keyboard.press("Escape")
+    # « Voir l'original » de la ligne : le texte anglais revient.
+    note.get_by_role("button", name=LABELS["translation.show.original"]).click()
+    page.get_by_role("heading", name="Lemon roast chicken").wait_for()
+    page.locator(".translation-note").get_by_role("button", name=LABELS["translation.show.translation"]).click()
+    page.get_by_role("heading", name="Poulet rôti au citron").wait_for()
+    # Modifier la traduction à la main.
+    page.get_by_role("button", name=LABELS["recipe.actions"], exact=True).click()
+    page.get_by_role("menuitem", name=LABELS["translation.edit"]).click()
+    sheet = page.get_by_role("dialog")
+    sheet.get_by_role("textbox", name="Lemon roast chicken").fill("Poulet au citron")
+    assert serious_violations(page, axe_source) == []
+    sheet.get_by_role("button", name=LABELS["common.save"]).click()
+    page.get_by_role("heading", name="Poulet au citron").wait_for()
+    # L'original change : la traduction est à refaire.
+    assert page.request.put(server + f"/api/recipes/{recipe}", data={**english, "title": "Lemon and thyme roast chicken"}, headers=headers).ok
+    page.reload()
+    page.locator(".translation-note--stale").wait_for()
+    assert LABELS["translation.redo"] in page.locator(".translation-note--stale").inner_text()
+
+    # Une recette anglaise sans traduction : rien à l'écran, l'action est au menu.
+    other = page.request.post(server + "/api/recipes", data={**english, "title": "Pancakes"}, headers=headers).json()["id"]
+    show(page, server, f"/recettes/{other}")
+    assert page.locator(".translation-note").count() == 0
+    page.get_by_role("button", name=LABELS["recipe.actions"], exact=True).click()
+    assert page.get_by_role("menuitem").first.inner_text() == LABELS["translation.translate.fr"]
+    page.keyboard.press("Escape")
+    # Le formulaire montre la langue du texte.
+    show(page, server, f"/recettes/{other}/modifier")
+    language = page.get_by_role("radiogroup", name=LABELS["translation.lang.label"])
+    assert language.get_by_role("radio", name=LABELS["translation.lang.en"]).get_attribute("aria-checked") == "true"
+    assert not errors
+    page.close()
+
+
+def test_household_auto_translation_and_translate_all(server, seeded, axe_source):
+    """Foyer : « Traduire automatiquement », désactivé d'office. Administration : « Tout
+    traduire » simule d'abord, avec de simples comptes."""
+    page = seeded["context"].new_page()
+    errors = watch(page)
+    show(page, server, f"/reglages/foyers/{seeded['ids']['household']}")
+    switch = page.get_by_role("switch", name=LABELS["households.translation.auto"])
+    assert switch.get_attribute("aria-checked") == "false"
+    switch.click()
+    page.locator('[data-focus-key="hh-auto-translate"][aria-checked="true"]').wait_for()
+    page.locator('[data-focus-key="hh-auto-translate"]').click()
+    page.locator('[data-focus-key="hh-auto-translate"][aria-checked="false"]').wait_for()
+
+    show(page, server, "/reglages/comptes?onglet=reglages")
+    page.locator("#a-translation summary").click()
+    page.get_by_role("radio", name=LABELS["admin.translation.target.en"], exact=True).click()
+    page.get_by_role("button", name=LABELS["admin.translation.simulate"], exact=True).click()
+    page.locator("#a-translation .count-list").wait_for()
+    rows = page.locator("#a-translation .count-row").all_inner_texts()
+    assert any(row.startswith(LABELS["admin.translation.recipes"]) for row in rows)
+    assert page.locator("#a-translation .count-head").count() == 0
+    page.get_by_role("radio", name=LABELS["admin.translation.target.all"], exact=True).click()
+    page.get_by_role("button", name=LABELS["admin.translation.simulate"], exact=True).click()
+    page.locator("#a-translation .count-head").first.wait_for()
+    assert page.locator("#a-translation .count-head").all_inner_texts() == [LABELS["admin.translation.to.en"], LABELS["admin.translation.to.fr"]]
+    assert serious_violations(page, axe_source) == []
+    assert not errors
+    page.close()

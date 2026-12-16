@@ -7,7 +7,7 @@ Popote & Cellier runs on a server belonging to the family: your recipes, stock, 
 Nothing leaves without an action of yours, and only what is needed:
 
 - **Open Food Facts**: the barcode scanned or typed, to fill in a stock product or a spirit.
-- **AI reading service** (the house model, Claude or the service linked in Settings › Connections): the photo of a bottle label, or the photo and pages of a recipe PDF to import. Depending on the service chosen, this image leaves the house; the house model runs on your own network.
+- **AI reading service** (the house model, Claude or the service linked in Settings › Connections): the photo of a bottle label, or the photo and pages of a recipe PDF to import. Depending on the service chosen, this image leaves the house; the house model runs on your own network. For a **translation**, the same service gets the texts of the recipe or entry (title, ingredients, steps, description, notes), with no photo or person's name.
 - **GrapeMinds**: the estate and the name of the wine, with your own key.
 - **La Maison du Whisky**: the name searched, to suggest spirit entries.
 - **Import from a link**: the server opens the recipe page, like a browser; the site sees the server's address, not yours.
