@@ -460,7 +460,7 @@ def test_import_sites_added_later_are_checked(server, seeded):
     page.add_init_script("localStorage.removeItem('popote.import.sites.off'); localStorage.setItem('popote.import.sites', '[\"750g\"]')")
     show(page, server, "/importer?chercher=gratin")
     page.get_by_text(LABELS["import.online.nothing"].replace("{query}", "gratin")).wait_for()
-    assert re.findall(r"sites=([a-z0-9]+)", asked[-1]) == ["750g", "ptitchef", "cookomix", "papilles"]
+    assert re.findall(r"sites=([a-z0-9]+)", asked[-1]) == ["750g", "ptitchef", "cookomix"]
     assert not errors
     page.close()
 

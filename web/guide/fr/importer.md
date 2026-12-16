@@ -6,7 +6,7 @@ L'import se fait depuis le bouton « Ajouter une recette » (+) de la liste des 
 
 ## Chercher sur les sites
 
-Onglet « Chercher », le premier : tapez un plat ou un ingrédient, puis « Chercher ». Popote interroge Marmiton, 750g, CuisineAZ, Ptitchef, Cookomix (recettes Thermomix) et Papilles et Pupilles en même temps et mêle leurs résultats, avec la note, le nombre d'avis et la durée quand le site les donne. Le bouton à gauche de « Chercher » choisit les sites ; votre choix est gardé, et un site ajouté plus tard à Popote est coché d'office.
+Onglet « Chercher », le premier : tapez un plat ou un ingrédient, puis « Chercher ». Popote interroge Marmiton, 750g, CuisineAZ, Ptitchef et Cookomix (recettes Thermomix) en même temps et mêle leurs résultats, avec la note, le nombre d'avis et la durée quand le site les donne. Le bouton à gauche de « Chercher » choisit les sites ; votre choix est gardé, et un site ajouté plus tard à Popote est coché d'office.
 
 ![L'onglet « Chercher » avec des résultats de trois sites](images/import-search.webp)
 

@@ -1,5 +1,5 @@
-"""Chercher une recette sur les sites sources (Marmiton, 750g, Cuisine AZ, Ptitchef, Cookomix,
-Papilles et Pupilles) sans quitter Popote.
+"""Chercher une recette sur les sites sources (Marmiton, 750g, Cuisine AZ, Ptitchef, Cookomix)
+sans quitter Popote.
 
 Chaque recherche part d'un geste de la personne : une seule page de résultats par site, lue
 comme le ferait son navigateur, jamais de parcours automatique. Les résultats ne sont que des
@@ -252,34 +252,6 @@ def _cookomix(page: str) -> list[dict]:
     return results
 
 
-# --- Papilles et Pupilles : recherche WordPress (« ?s= »), un <article> par billet. Lecture
-# volontairement souple (le site n'a pas pu être consulté depuis le dév) : lien du billet, titre,
-# photo du site s'il y en a une.
-
-PAPILLES_POST = re.compile(r"^https://www\.papillesetpupilles\.fr/(?!(?:category|tag|author|page|wp-[a-z]+)/)[a-z0-9/._-]+$")
-
-
-def _papilles_search_url(query: str) -> str:
-    return f"https://www.papillesetpupilles.fr/?s={quote_plus(query)}"
-
-
-def _papilles(page: str) -> list[dict]:
-    results = []
-    for block in _blocks(page, "<article"):
-        block = block.split("</article>")[0]
-        heading = re.search(r"<h[1-4][^>]*>(.*?)</h[1-4]>", block, re.S)
-        link = re.search(r'<a[^>]+href="([^"]+)"', heading.group(1) if heading else block)
-        if not link:
-            continue
-        url = html.unescape(link.group(1))
-        if not PAPILLES_POST.match(url):
-            continue
-        title = _text(heading.group(1)) if heading else ""
-        image = re.search(r'<img[^>]+?(?:data-lazy-src|data-src|src)="(https://www\.papillesetpupilles\.fr/[^"]+)"', block)
-        results.append(_result("papilles", url, title, html.unescape(image.group(1)) if image else ""))
-    return results
-
-
 # Sites, dans l'ordre de présentation : adresse de recherche, lecture de la page, hôtes des photos.
 SITES = {
     "marmiton": {"label": "Marmiton", "search": _marmiton_search_url, "parse": _marmiton, "images": ("assets.afcdn.com",)},
@@ -287,7 +259,6 @@ SITES = {
     "cuisineaz": {"label": "Cuisine AZ", "search": _cuisineaz_search_url, "parse": _cuisineaz, "images": ("img.cuisineaz.com",)},
     "ptitchef": {"label": "Ptitchef", "search": _ptitchef_search_url, "parse": _ptitchef, "images": ("www.ptitchef.com",)},
     "cookomix": {"label": "Cookomix", "search": _cookomix_search_url, "parse": _cookomix, "images": ("www.cookomix.com",)},
-    "papilles": {"label": "Papilles et Pupilles", "search": _papilles_search_url, "parse": _papilles, "images": ("www.papillesetpupilles.fr",)},
 }
 
 

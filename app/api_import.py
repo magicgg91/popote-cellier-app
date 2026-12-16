@@ -86,7 +86,7 @@ def import_url(body: UrlIn, request: Request, user_id: int = Depends(current_use
 @router.get("/search")
 def search(
     q: str = Query(min_length=1, max_length=200),
-    sites: list[str] | None = Query(default=None, max_length=len(recipe_search.SITES)),
+    sites: list[str] | None = Query(default=None, max_length=10),
     conn=Depends(get_db),
 ) -> dict:
     """Recettes trouvées sur les sites sources ; rien n'est lu au-delà de la page de résultats.
