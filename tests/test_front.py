@@ -430,7 +430,8 @@ def test_import_opens_on_the_search_tab(server, seeded):
         route.fulfill(json={"query": "gratin", "results": [], "errors": {}})
 
     page.route("**/api/import/search?*", answer)
-    page.add_init_script("localStorage.removeItem('popote.import.tab'); localStorage.removeItem('popote.import.sites')")
+    page.add_init_script("localStorage.removeItem('popote.import.tab'); localStorage.removeItem('popote.import.sites');"
+                         " localStorage.removeItem('popote.import.sites.off')")
     show(page, server, "/importer")
     assert page.get_by_role("tab", name=LABELS["import.tab.search"]).get_attribute("aria-selected") == "true"
     page.get_by_role("button", name=re.compile(LABELS["import.online.sites"])).click()
@@ -441,6 +442,25 @@ def test_import_opens_on_the_search_tab(server, seeded):
     page.locator("#import-online-q").press("Enter")
     page.get_by_text(LABELS["import.online.nothing"].replace("{query}", "gratin")).wait_for()
     assert len(asked) == 1 and "sites=750g" in asked[0] and "marmiton" not in asked[0]
+    assert not errors
+    page.close()
+
+
+def test_import_sites_added_later_are_checked(server, seeded):
+    """Ancienne préférence (750g seul parmi les trois premiers sites) : les sites ajoutés depuis sont cochés."""
+    page = seeded["context"].new_page()
+    errors = watch(page)
+    asked = []
+
+    def answer(route):
+        asked.append(route.request.url)
+        route.fulfill(json={"query": "gratin", "results": [], "errors": {}})
+
+    page.route("**/api/import/search?*", answer)
+    page.add_init_script("localStorage.removeItem('popote.import.sites.off'); localStorage.setItem('popote.import.sites', '[\"750g\"]')")
+    show(page, server, "/importer?chercher=gratin")
+    page.get_by_text(LABELS["import.online.nothing"].replace("{query}", "gratin")).wait_for()
+    assert re.findall(r"sites=([a-z0-9]+)", asked[-1]) == ["750g", "ptitchef", "cookomix", "papilles"]
     assert not errors
     page.close()
 
