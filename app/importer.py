@@ -19,7 +19,7 @@ from urllib.parse import urljoin, urlsplit
 
 import httpx
 
-from . import equipment, netguard
+from . import browser, equipment, netguard
 from .units import fold, parse_line
 
 USER_AGENT = "Mozilla/5.0 (compatible; PopoteCellier/1.0; +recettes familiales)"
@@ -78,7 +78,12 @@ def check_url(url: str) -> str:
 def fetch(url: str, max_bytes: int, accept: str = "text/html,*/*;q=0.8", user_agent: str = USER_AGENT, extra_headers: dict | None = None) -> tuple[str, str, bytes]:
     """Télécharge `url` (redirections vérifiées une à une). Renvoie (adresse finale, type, contenu).
     La connexion part vers l'adresse vérifiée (netguard) : pas de « DNS rebinding »."""
-    headers = {"User-Agent": user_agent, "Accept": accept, "Accept-Language": "fr-FR,fr;q=0.9", **(extra_headers or {})}
+    chosen = browser.custom() if user_agent == USER_AGENT else None
+    if chosen:
+        # Nom de navigateur choisi par l'administrateur : les en-têtes de ce navigateur, cohérents.
+        headers = {**browser.headers(chosen, accept), **(extra_headers or {})}
+    else:
+        headers = {"User-Agent": user_agent, "Accept": accept, "Accept-Language": "fr-FR,fr;q=0.9", **(extra_headers or {})}
     deadline = time.monotonic() + TOTAL_TIMEOUT
     guard = netguard.GuardedTransport(transport, frozenset(), resolve=lambda host, port: _resolve(host, port))
     try:

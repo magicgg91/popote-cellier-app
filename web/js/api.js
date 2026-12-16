@@ -373,4 +373,6 @@ export const getLinksSetting = () => api("/api/admin/public-links");
 export const saveLinksSetting = (enabled) => api("/api/admin/public-links", { method: "PUT", body: { enabled } });
 export const getLocalHosts = () => api("/api/admin/local-hosts");
 export const saveLocalHosts = (hosts) => api("/api/admin/local-hosts", { method: "PUT", body: { hosts } });
+export const getBrowserName = () => api("/api/admin/browser-name");
+export const saveBrowserName = (userAgent) => api("/api/admin/browser-name", { method: "PUT", body: { user_agent: userAgent } });
 export const getAuditLog = (before = null) => api(`/api/admin/audit${before ? `?before=${before}` : ""}`);

@@ -20,7 +20,7 @@ Dans le même champ de l'onglet « Chercher », collez l'adresse de la page (les
 
 ## Par copier-coller
 
-Onglet « Texte », pour un site qui refuse la lecture automatique, un message ou une recette tapée : collez le texte, puis « Lire le texte ». Les intertitres « Ingrédients » et « Préparation » aident la lecture.
+Onglet « Texte », pour un site qui refuse la lecture automatique, un message ou une recette tapée : collez le texte, puis « Lire le texte ». Si un site refuse souvent, l'administrateur peut aussi changer le [nom de navigateur](reglages.md) sous lequel Popote demande les pages. Les intertitres « Ingrédients » et « Préparation » aident la lecture.
 
 Une recette en anglais se lit aussi : « 2 cups flour », « 1 pinch of salt », « Serves 6 », les intertitres « Ingredients » et « Method ». Les onces (oz), livres (lb) et fl oz comptent comme des grammes et des millilitres pour le stock.
 

@@ -10,7 +10,7 @@ import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
 import { confirmAction, sheet } from "../recipe-ui.js";
 import { fold } from "./connections.js";
-import { auditFold, localHostsFold } from "./admin-security.js";
+import { auditFold, browserNameFold, localHostsFold } from "./admin-security.js";
 import { preparationsRow } from "./preparations.js";
 import { adminLinksSection } from "./public-links.js";
 import { restoreRow } from "./restore.js";
@@ -148,9 +148,9 @@ export async function accountsView({ profile, query, toast }) {
       h("span", { class: "module-icon module-icon--on" }, icon("camera")),
       h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, t("house.title")), h("span", { class: "muted small" }, t("house.moved"))),
       icon("chev-r", "muted"));
-    const [secrets, preparations, links, localHosts] = await Promise.all([
+    const [secrets, preparations, links, localHosts, browserName] = await Promise.all([
       getSecrets(), getPreparations().catch(() => ({ count: 0 })), adminLinksSection({ toast }).catch(() => null),
-      localHostsFold({ toast }).catch(() => null),
+      localHostsFold({ toast }).catch(() => null), browserNameFold({ toast }).catch(() => null),
     ]);
     replaceChildren(
       box,
@@ -159,7 +159,7 @@ export async function accountsView({ profile, query, toast }) {
       secrets.oidc.enabled && section("acc-login", t("admin.login"), h("div", { class: "group" }, oidcFold(secrets.oidc, toast))),
       house && section("acc-shared", t("admin.shared"), h("div", { class: "group" }, house)),
       links,
-      section("acc-security", t("admin.security"), h("div", { class: "group" }, auditFold(), localHosts)),
+      section("acc-security", t("admin.security"), h("div", { class: "group" }, auditFold(), localHosts, browserName)),
       section(
         "acc-data",
         t("admin.data"),

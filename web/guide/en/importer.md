@@ -20,7 +20,7 @@ In the same field of the “Search” tab, paste the page's address (the six web
 
 ## By copy and paste
 
-“Text” tab, for a website that refuses automatic reading, a message or a typed recipe: paste the text, then “Read the text”. The headings “Ingredients” and “Instructions” help with reading.
+“Text” tab, for a website that refuses automatic reading, a message or a typed recipe: paste the text, then “Read the text”. If a site often refuses, the administrator can also change the [browser name](reglages.md) under which Popote requests pages. The headings “Ingredients” and “Instructions” help with reading.
 
 Recipes in English or French are both read: “2 cups flour”, “1 pinch of salt”, “Serves 6”, the headings “Ingredients” and “Method”. Ounces (oz), pounds (lb) and fl oz count as grams and millilitres for the stock.
 

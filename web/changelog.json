@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "version": 110,
+      "date": "2026-12-16",
+      "items": [
+        { "kind": "new", "fr": "Administration : nom de navigateur sous lequel Popote lit les sites de recettes, pour ceux qui refusent son nom", "en": "Administration: browser name under which Popote reads recipe websites, for those that refuse its name", "admin": true }
+      ]
+    },
+    {
       "version": 109,
       "date": "2026-12-16",
       "items": [

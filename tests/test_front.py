@@ -669,6 +669,32 @@ def test_admin_deletes_an_account_after_typing_its_username(server, seeded):
     page.close()
 
 
+def test_admin_sets_the_browser_name_from_its_own_browser(server, seeded):
+    """Réglages › Sécurité : « Utiliser ce navigateur » recopie son nom, « Nom par défaut » le retire."""
+    page = seeded["context"].new_page()
+    errors = watch(page)
+    show(page, server, "/reglages/comptes?onglet=reglages")
+    block = page.locator("#a-browser")
+    block.locator("summary").click()
+    field = page.get_by_label(LABELS["admin.browser.label"], exact=True)
+    assert field.input_value() == "" and field.get_attribute("placeholder").startswith("Mozilla/5.0 (compatible; PopoteCellier")
+    field.fill("Nom\u00e9 abîmé")
+    block.get_by_role("button", name=LABELS["common.save"], exact=True).click()
+    assert block.get_by_role("alert").inner_text().strip() == LABELS["admin.browser.error.browser_name_invalid"]
+    block.get_by_role("button", name=LABELS["admin.browser.use"], exact=True).click()
+    agent = page.evaluate("navigator.userAgent")
+    assert field.input_value() == agent
+    block.get_by_role("button", name=LABELS["common.save"], exact=True).click()
+    page.wait_for_function("(s) => document.querySelector('#a-browser .fold__state').textContent === s", arg=LABELS["admin.browser.state.custom"])
+    assert page.request.get(f"{server}/api/admin/browser-name").json()["user_agent"] == agent
+    block.get_by_role("button", name=LABELS["admin.browser.reset"], exact=True).click()
+    block.get_by_role("button", name=LABELS["common.save"], exact=True).click()
+    page.wait_for_function("(s) => document.querySelector('#a-browser .fold__state').textContent === s", arg=LABELS["admin.browser.state.default"])
+    assert page.request.get(f"{server}/api/admin/browser-name").json()["user_agent"] is None
+    assert not errors
+    page.close()
+
+
 def test_back_returns_to_the_same_place_in_lists(server, seeded):
     """Retour arrière depuis une fiche : même position dans la liste, même recherche ; un lien neuf part du haut."""
     page = seeded["context"].new_page()
