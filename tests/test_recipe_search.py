@@ -56,7 +56,6 @@ def cuisineaz_page(*items):
 
 PTITCHEF = "https://www.ptitchef.com/index.php?obj=feed&action=list&q=tarte+aux+pommes"
 COOKOMIX = "https://www.cookomix.com/recherche/?q=tarte+aux+pommes"
-PAPILLES = "https://www.papillesetpupilles.fr/?s=tarte+aux+pommes"
 
 
 def ptitchef_page(*items):
@@ -78,16 +77,6 @@ def cookomix_page(*items):
         for slug, n, title, rating, votes, total in items
     )
     return f'<html><body><a href="/recettes/categories/patisseries/">Pâtisseries</a>{cards}</body></html>'
-
-
-def papilles_page(*items):
-    cards = "".join(
-        f'<article class="post-{n} post type-post"><a href="https://www.papillesetpupilles.fr/2026/01/{slug}.html/">'
-        f'<img src="https://www.papillesetpupilles.fr/wp-content/uploads/{n}.jpg" alt=""></a>'
-        f'<h2 class="entry-title"><a href="https://www.papillesetpupilles.fr/2026/01/{slug}.html/" rel="bookmark">{title}</a></h2></article>'
-        for slug, n, title in items
-    )
-    return f'<html><body><article><h2><a href="https://www.papillesetpupilles.fr/category/desserts/">Desserts</a></h2></article>{cards}</body></html>'
 
 
 def html(text):
@@ -124,21 +113,20 @@ def all_sites(web):
     web[CUISINEAZ] = html(cuisineaz_page(("tarte-tatin-d-essai", 301, "Tarte Tatin d'essai", "4,9", 183, "20 min", "1 h 15")))
     web[PTITCHEF] = html(ptitchef_page(("dessert", "tarte-d-essai", 401, "Tarte Ptitchef d'essai", "4.4", "52")))
     web[COOKOMIX] = html(cookomix_page(("tarte-cookomix-d-essai", 501, "Tarte Cookomix d'essai", "4,5", "20", "45m")))
-    web[PAPILLES] = html(papilles_page(("tarte-papilles-d-essai", 601, "Tarte Papilles d'essai")))
 
 
 # --- Lecture des pages de résultats.
 
 
-def test_reads_ptitchef_cookomix_and_papilles(web):
+def test_reads_ptitchef_and_cookomix(web):
     web[PTITCHEF] = html(ptitchef_page(("dessert", "tarte-d-essai", 401, "Tarte d&#39;essai", "4.4", "52"),
                                        ("plat", "ailleurs", 402, "Pas une recette", "4", "1")).replace(
         "https://www.ptitchef.com/recettes/plat/ailleurs-fid-402\"", "https://www.ptitchef.com/forum/ailleurs\""))
     web[COOKOMIX] = html(cookomix_page(("tarte-pommes-d-essai", 501, "Tarte aux pommes d'essai", "4,46", "2 207", "1h 40m")))
-    web[PAPILLES] = html(papilles_page(("tarte-normande-d-essai", 601, "Tarte normande d&rsquo;essai")))
     found = recipe_search.search("tarte aux pommes", ["ptitchef", "cookomix", "papilles"])
+    # Papilles et Pupilles est retiré : un ancien écran qui le demande encore est ignoré.
     assert found["errors"] == {}
-    ptitchef, cookomix, papilles = found["results"]
+    ptitchef, cookomix = found["results"]
     assert ptitchef == {
         "site": "ptitchef", "url": "https://www.ptitchef.com/recettes/dessert/tarte-d-essai-fid-401", "title": "Tarte d'essai",
         "image": "https://www.ptitchef.com/imgupl/feed-data/401.webp", "rating": 4.4, "votes": 52, "minutes": None,
@@ -147,11 +135,8 @@ def test_reads_ptitchef_cookomix_and_papilles(web):
         "site": "cookomix", "url": "https://www.cookomix.com/recettes/tarte-pommes-d-essai-thermomix/", "title": "Tarte aux pommes d'essai",
         "image": "https://www.cookomix.com/wp-content/uploads/501.jpg", "rating": 4.46, "votes": 2207, "minutes": 100,
     }
-    assert papilles == {
-        "site": "papilles", "url": "https://www.papillesetpupilles.fr/2026/01/tarte-normande-d-essai.html/", "title": "Tarte normande d\u2019essai",
-        "image": "https://www.papillesetpupilles.fr/wp-content/uploads/601.jpg", "rating": None, "votes": None, "minutes": None,
-    }
-    assert len(found["results"]) == 3
+    assert len(found["results"]) == 2
+    assert "papilles" not in recipe_search.SITES
     assert recipe_search._short_minutes("43m") == 43
     assert recipe_search._short_minutes("2h") == 120
     assert recipe_search._short_minutes("Facile") is None
@@ -165,7 +150,7 @@ def test_reads_each_site(web):
     # Les sites alternent, chacun dans son ordre.
     assert [(r["site"], r["title"]) for r in found["results"]] == [
         ("marmiton", "Tarte aux pommes d'essai"), ("750g", "Tarte normande d'essai"), ("cuisineaz", "Tarte Tatin d'essai"),
-        ("ptitchef", "Tarte Ptitchef d'essai"), ("cookomix", "Tarte Cookomix d'essai"), ("papilles", "Tarte Papilles d'essai"),
+        ("ptitchef", "Tarte Ptitchef d'essai"), ("cookomix", "Tarte Cookomix d'essai"),
         ("marmiton", "Tarte fine d'essai"),
     ]
     marmiton, g750, cuisineaz = found["results"][:3]
@@ -181,7 +166,7 @@ def test_reads_each_site(web):
         "site": "cuisineaz", "url": "https://www.cuisineaz.com/recettes/tarte-tatin-d-essai-301.aspx", "title": "Tarte Tatin d'essai",
         "image": "https://img.cuisineaz.com/301.jpg", "rating": 4.9, "votes": 183, "minutes": 95,
     }
-    assert found["results"][6]["rating"] == 4.5
+    assert found["results"][5]["rating"] == 4.5
 
 
 def test_only_chosen_sites_and_recipe_links(web):
@@ -197,7 +182,7 @@ def test_one_site_down(web):
     web[G750] = httpx.Response(403)
     found = recipe_search.search("tarte aux pommes")
     assert found["errors"] == {"750g": "750g_unavailable"}
-    assert {r["site"] for r in found["results"]} == {"marmiton", "cuisineaz", "ptitchef", "cookomix", "papilles"}
+    assert {r["site"] for r in found["results"]} == {"marmiton", "cuisineaz", "ptitchef", "cookomix"}
 
 
 def test_search_errors(web):
@@ -235,8 +220,7 @@ def test_thumbnail(web):
     with pytest.raises(recipe_search.SearchError):
         recipe_search.thumbnail("https://img.cuisineaz.com/absente.jpg")
     # Les photos des nouveaux sites viennent de leur propre domaine.
-    for url in ("https://www.ptitchef.com/imgupl/feed-data/1.webp", "https://www.cookomix.com/wp-content/uploads/1.jpg",
-                "https://www.papillesetpupilles.fr/wp-content/uploads/1.jpg"):
+    for url in ("https://www.ptitchef.com/imgupl/feed-data/1.webp", "https://www.cookomix.com/wp-content/uploads/1.jpg"):
         assert recipe_search._image_url(url) == url
 
 
@@ -256,6 +240,9 @@ def test_search_api(logged_client, web):
 
     only = logged_client.get("/api/import/search", params=[("q", "tarte aux pommes"), ("sites", "cuisineaz")]).json()
     assert [r["site"] for r in only["results"]] == ["cuisineaz"]
+    # Un ancien écran en cache demande encore les six sites d'avant, Papilles et Pupilles compris.
+    old = [("q", "tarte aux pommes")] + [("sites", n) for n in ("marmiton", "750g", "cuisineaz", "ptitchef", "cookomix", "papilles")]
+    assert {r["site"] for r in logged_client.get("/api/import/search", params=old).json()["results"]} == {"marmiton", "750g", "cuisineaz", "ptitchef", "cookomix"}
 
     assert logged_client.get("/api/import/search", params={"q": "t"}).json()["detail"]["code"] == "search_short"
     web.clear()

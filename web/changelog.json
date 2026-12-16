@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "version": 111,
+      "date": "2026-12-16",
+      "items": [
+        { "kind": "better", "fr": "Recettes : Papilles et Pupilles est retiré de la recherche sur les sites, il refuse toute lecture par Popote", "en": "Recipes: Papilles et Pupilles is removed from the website search, it refuses any reading by Popote" }
+      ]
+    },
+    {
       "version": 110,
       "date": "2026-12-16",
       "items": [

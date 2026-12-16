@@ -1,5 +1,5 @@
-// Chercher une recette sur les sites sources (Marmiton, 750g, Cuisine AZ, Ptitchef, Cookomix,
-// Papilles et Pupilles) sans quitter Popote.
+// Chercher une recette sur les sites sources (Marmiton, 750g, Cuisine AZ, Ptitchef, Cookomix)
+// sans quitter Popote.
 // Le serveur lit une page de résultats par site coché. Toucher un résultat lit la recette (import
 // par lien) et l'affiche en aperçu ; « Importer cette recette » ouvre la relecture habituelle,
 // rien n'est enregistré avant. Une recette déjà importée depuis la même page s'ouvre directement.
@@ -10,7 +10,7 @@ import { attachMenu } from "../menu.js";
 import { formatMinutes } from "../quantities.js";
 import { sheet } from "../recipe-ui.js";
 
-export const ONLINE_SITES = ["marmiton", "750g", "cuisineaz", "ptitchef", "cookomix", "papilles"];
+export const ONLINE_SITES = ["marmiton", "750g", "cuisineaz", "ptitchef", "cookomix"];
 // On retient les sites décochés : un site ajouté plus tard est coché d'office.
 const OFF_KEY = "popote.import.sites.off";
 // Ancienne préférence (sites cochés, parmi les trois premiers), reprise une fois.

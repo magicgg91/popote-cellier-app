@@ -6,7 +6,7 @@ Importing starts from the “Add a recipe” button (+) of the recipe list: its 
 
 ## Search the websites
 
-“Search” tab, the first one: type a dish or an ingredient, then “Search”. Popote asks Marmiton, 750g, CuisineAZ, Ptitchef, Cookomix (Thermomix recipes) and Papilles et Pupilles at the same time and mixes their results, with the rating, the number of ratings and the time when the site gives them. The button left of “Search” picks the websites; your choice is kept, and a website added to Popote later is ticked by default.
+“Search” tab, the first one: type a dish or an ingredient, then “Search”. Popote asks Marmiton, 750g, CuisineAZ, Ptitchef and Cookomix (Thermomix recipes) at the same time and mixes their results, with the rating, the number of ratings and the time when the site gives them. The button left of “Search” picks the websites; your choice is kept, and a website added to Popote later is ticked by default.
 
 ![The “Search” tab with results from three websites](images/import-search.webp)
 
