@@ -480,6 +480,7 @@ a:not([class]), .tile__more { color: var(--color-accent-ink); }
   background: var(--color-surface); color: var(--color-text); font-size: var(--text-base);
 }
 textarea.field { padding: 10px 12px; resize: vertical; line-height: var(--lh-base); }
+.field--mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.875rem; word-break: break-all; }
 /* Listes déroulantes (selectBox) : Safari iOS ignore la hauteur d'une liste native, elle serait
    plus basse que les autres champs. Sans apparence native, la liste prend la hauteur des champs,
    et le chevron est celui des champs date et heure (pickerField). */

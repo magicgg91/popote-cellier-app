@@ -63,7 +63,8 @@ For the administrator only: the family's accounts, a link to the **house model**
 In the Settings tab, the **Security** section holds:
 
 - the **security log**: sign-ins and failures, password and two-factor changes, accounts created, changed or deleted, links to the provider, restores, permissions given to AI assistants… with the date, the person, the account concerned and the IP address. It is kept for one year;
-- the **local network**: the names of machines on your network (for example an Ollama or a Listo at home) that everyone's AI service and Listo servers may reach. Without them, only public sites can be reached.
+- the **local network**: the names of machines on your network (for example an Ollama or a Listo at home) that everyone's AI service and Listo servers may reach. Without them, only public sites can be reached;
+- the **browser name**: the name under which Popote requests pages from recipe websites (Search, import by link, photos). By default it is Popote's name; some sites refuse it. “Use this browser” copies the name of the open browser, “Default name” goes back to Popote's, then “Save”. The page is then requested with the same headers as that browser. A site behind an anti-bot firewall may still refuse: use the “Text” tab instead. The log only notes “Custom” or “Popote's name”, never the name itself.
 
 If the server is linked to an identity provider, the **Sign-in** section of the Settings tab keeps the **client secret** given by the provider: paste it, then “Save”. It is encrypted on the server and never shown again, only its last four characters. While it is missing, the “Sign in with …” button stays hidden.
 

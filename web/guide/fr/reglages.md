@@ -63,7 +63,8 @@ Pour l'administrateur seulement : les comptes de la famille, un lien vers le **m
 Dans l'onglet Réglages, la section **Sécurité** regroupe :
 
 - le **journal de sécurité** : connexions et échecs, changements de mot de passe et de double authentification, comptes créés, modifiés ou supprimés, liaisons au fournisseur, restaurations, accords donnés aux assistants IA… avec la date, la personne, le compte visé et l'adresse IP. Il est gardé un an ;
-- le **réseau local** : les noms de machines de votre réseau (par exemple un Ollama ou un Listo à la maison) que le service d'IA de chacun et les serveurs Listo ont le droit de joindre. Sans eux, seuls les sites publics sont accessibles.
+- le **réseau local** : les noms de machines de votre réseau (par exemple un Ollama ou un Listo à la maison) que le service d'IA de chacun et les serveurs Listo ont le droit de joindre. Sans eux, seuls les sites publics sont accessibles ;
+- le **nom de navigateur** : le nom sous lequel Popote demande les pages des sites de recettes (Chercher, import par lien, photos). Par défaut, c'est le nom de Popote ; certains sites le refusent. « Utiliser ce navigateur » recopie le nom du navigateur ouvert, « Nom par défaut » revient à celui de Popote, puis « Enregistrer ». La page est alors demandée avec les mêmes en-têtes que ce navigateur. Un site protégé par un pare-feu anti-robots peut refuser quand même : passez alors par l'onglet « Texte ». Le journal note seulement « Personnalisé » ou « Nom de Popote », jamais le nom.
 
 Si le serveur est relié à un fournisseur d'identité, la section **Connexion** de l'onglet Réglages garde le **secret du client** donné par le fournisseur : collez-le, puis « Enregistrer ». Il est chiffré sur le serveur et n'est plus jamais affiché, seulement ses quatre derniers caractères. Tant qu'il manque, le bouton « Se connecter avec … » reste caché.
 
