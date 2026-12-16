@@ -290,10 +290,15 @@ _TO_TASTE = {
 }
 
 
+# « Chou-fleur - 700 grammes » (Cookomix) : le nom d'abord, la quantité après un tiret.
+_NAME_FIRST = re.compile(r"^(?P<name>[^\d]+?)\s+[-–]\s+(?P<amount>\d.*)$")
+
+
 def ingredient(line: str, group: str = "") -> dict:
     """Ligne d'ingrédient lue, avec le texte d'origine et un drapeau « à vérifier »."""
     raw = clean_text(line).replace("\n", " ")
-    item = parse_line(raw)
+    match = _NAME_FIRST.match(raw)
+    item = parse_line(f"{match['amount']} {match['name']}" if match else raw)
     name = item["name"]
     if re.match(r"^[A-ZÀ-Ý][a-zà-ÿ]", name):
         # « Carotte » → « carotte » : même écriture d'un site à l'autre.
@@ -457,6 +462,32 @@ def _scraped(page: str, url: str) -> dict | None:
     }
 
 
+# --- Particularités de certains sites, appliquées après la lecture du JSON-LD.
+
+_COOKOMIX_STEP = re.compile(r'<li[^>]*class="cx-fiche__etape"[^>]*>(.*?)</li>', re.S)
+_THERMOMIX_SUFFIX = re.compile(r"\s+(?:au|avec le)\s+thermomix\s*$", re.IGNORECASE)
+
+
+def _cookomix(draft: dict, page: str) -> None:
+    """Cookomix : son JSON-LD découpe la recette en micro-étapes (« Ajout du couvercle »,
+    « Programmation du Thermomix »…) ; la page montre les mêmes, regroupées, qu'on reprend.
+    Le titre perd son « au thermomix »."""
+    steps = []
+    for block in _COOKOMIX_STEP.findall(page):
+        block = re.sub(r'<span[^>]*class="cx-fiche__numero"[^>]*>.*?</span>|<svg.*?</svg>', "", block, flags=re.S)
+        # « 5 sec / [icône] / vitesse 5 . » → « 5 sec/vitesse 5. »
+        text = re.sub(r"\s+([.,;:])", r"\1", re.sub(r"\s*/(?:\s*/)*\s*", "/", clean_text(block)))
+        if text:
+            steps.append({"text": text, "timer_minutes": step_timer(text)})
+    if steps:
+        draft["steps"] = steps
+    if draft["title"]:
+        draft["title"] = _THERMOMIX_SUFFIX.sub("", draft["title"]) or draft["title"]
+
+
+_SITE_RULES = {"cookomix.com": _cookomix}
+
+
 def from_html(page: str, url: str) -> dict:
     """Brouillon tiré des données schema.org Recipe d'une page (JSON-LD). Si elles
     manquent ou sont incomplètes, recipe-scrapers prend le relais."""
@@ -469,9 +500,13 @@ def from_html(page: str, url: str) -> dict:
     failure = ImportFailed("no_recipe", "Aucune recette lisible sur cette page. Copiez son texte et utilisez le copier-coller.")
     if recipe is not None:
         try:
-            return _fill(recipe, reader.meta, url, "high")
+            draft = _fill(recipe, reader.meta, url, "high")
         except ImportFailed as error:
             failure = error
+        else:
+            if rule := _SITE_RULES.get(site_name(url)):
+                rule(draft, page)
+            return draft
     if (fallback := _scraped(page, url)) is not None:
         try:
             draft = _fill(fallback, reader.meta, url, "medium")

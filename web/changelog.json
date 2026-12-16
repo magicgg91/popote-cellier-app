@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "version": 108,
+      "date": "2026-12-16",
+      "items": [
+        { "kind": "new", "fr": "Ajouter une recette : Chercher interroge aussi Ptitchef, Cookomix (recettes Thermomix) et Papilles et Pupilles, et lit leurs recettes par lien. Un site ajouté plus tard est coché d'office.", "en": "Add a recipe: Search also asks Ptitchef, Cookomix (Thermomix recipes) and Papilles et Pupilles, and reads their recipes from a link. A website added later is ticked by default." },
+        { "kind": "better", "fr": "Import par lien : une quantité écrite après le nom (« Chou-fleur - 700 grammes ») est bien lue.", "en": "Import from a link: a quantity written after the name (“Chou-fleur - 700 grammes”) is read properly." }
+      ]
+    },
+    {
       "version": 107,
       "date": "2026-12-16",
       "items": [

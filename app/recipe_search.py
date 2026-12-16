@@ -1,4 +1,5 @@
-"""Chercher une recette sur les sites sources (Marmiton, 750g, Cuisine AZ) sans quitter Popote.
+"""Chercher une recette sur les sites sources (Marmiton, 750g, Cuisine AZ, Ptitchef, Cookomix,
+Papilles et Pupilles) sans quitter Popote.
 
 Chaque recherche part d'un geste de la personne : une seule page de résultats par site, lue
 comme le ferait son navigateur, jamais de parcours automatique. Les résultats ne sont que des
@@ -172,11 +173,121 @@ def _cuisineaz(page: str) -> list[dict]:
     return results
 
 
+def _ld_items(page: str) -> list[dict]:
+    """Recettes d'une liste schema.org ItemList dans le JSON-LD de la page (élément ou `item`)."""
+    found = []
+    for block in re.findall(r'<script[^>]+application/ld\+json[^>]*>(.*?)</script>', page, re.S):
+        try:
+            data = json.loads(block)
+        except ValueError:
+            continue
+        nodes = data.get("@graph", [data]) if isinstance(data, dict) else data if isinstance(data, list) else []
+        for node in nodes:
+            types = node.get("@type") if isinstance(node, dict) else None
+            if "ItemList" not in (types if isinstance(types, list) else [types]):
+                continue
+            for entry in node.get("itemListElement") or []:
+                item = entry.get("item") if isinstance(entry, dict) and isinstance(entry.get("item"), dict) else entry
+                if isinstance(item, dict) and isinstance(item.get("url"), str):
+                    found.append(item)
+    return found
+
+
+# --- Ptitchef : liste schema.org ItemList (adresse, titre, photo, note) ; quand les mots forment
+# un thème du site, la recherche mène à la page du thème, qui porte la même liste.
+
+PTITCHEF_RECIPE = re.compile(r"^https://www\.ptitchef\.com/recettes/[a-z0-9-]+/[a-z0-9-]+-fid-\d+$")
+
+
+def _ptitchef_search_url(query: str) -> str:
+    return f"https://www.ptitchef.com/index.php?obj=feed&action=list&q={quote_plus(query)}"
+
+
+def _ptitchef(page: str) -> list[dict]:
+    results = []
+    for item in _ld_items(page):
+        url = item["url"].split("#")[0]
+        if not PTITCHEF_RECIPE.match(url):
+            continue
+        rating = item.get("aggregateRating") if isinstance(item.get("aggregateRating"), dict) else {}
+        image = item.get("image") if isinstance(item.get("image"), str) else ""
+        results.append(_result("ptitchef", url, _text(str(item.get("name") or "")), image,
+                               _number(str(rating.get("ratingValue") or "")), _count(str(rating.get("ratingCount") or ""))))
+    return results
+
+
+# --- Cookomix (recettes Thermomix) : une fiche par <div class="cx-recette …">, avec note, notes et temps total.
+
+COOKOMIX_RECIPE = re.compile(r"^https://www\.cookomix\.com/recettes/[a-z0-9-]+/$")
+
+
+def _cookomix_search_url(query: str) -> str:
+    return f"https://www.cookomix.com/recherche/?q={quote_plus(query)}"
+
+
+def _short_minutes(text: str) -> int | None:
+    """« 1h 40m », « 43m », « 2h » → minutes."""
+    match = re.fullmatch(r"(?:(\d+)\s*h)?\s*(?:(\d+)\s*m(?:in)?)?", text.strip(), re.IGNORECASE)
+    if not match or not any(match.groups()):
+        return None
+    return int(match.group(1) or 0) * 60 + int(match.group(2) or 0)
+
+
+def _cookomix(page: str) -> list[dict]:
+    results = []
+    for block in _blocks(page, '<div class="cx-recette '):
+        link = re.search(r'class="cx-recette__lien"[^>]*href="([^"]+)"', block)
+        title = re.search(r'class="cx-recette__titre"[^>]*>(.*?)</h\d>', block, re.S)
+        if not link or not title:
+            continue
+        url = urljoin("https://www.cookomix.com/", html.unescape(link.group(1)))
+        if not COOKOMIX_RECIPE.match(url):
+            continue
+        image = re.search(r'<img[^>]+class="cx-recette__photo"[^>]*?(?:data-lazy-src|src)="(https://www\.cookomix\.com/[^"]+)"', block)
+        rating = re.search(r'aria-label="([\d.,]+) sur 5"', block)
+        votes = re.search(r"</span>\s*([\d\s \xa0]+)\s*notes?\s*</span>", block)
+        total = re.search(r'class="cx-recette__duree"[^>]*>(.*?)</span>', block, re.S)
+        results.append(_result("cookomix", url, _text(title.group(1)), html.unescape(image.group(1)) if image else "",
+                               _number(rating and rating.group(1)), _count(votes and votes.group(1)), total and _short_minutes(_text(total.group(1)))))
+    return results
+
+
+# --- Papilles et Pupilles : recherche WordPress (« ?s= »), un <article> par billet. Lecture
+# volontairement souple (le site n'a pas pu être consulté depuis le dév) : lien du billet, titre,
+# photo du site s'il y en a une.
+
+PAPILLES_POST = re.compile(r"^https://www\.papillesetpupilles\.fr/(?!(?:category|tag|author|page|wp-[a-z]+)/)[a-z0-9/._-]+$")
+
+
+def _papilles_search_url(query: str) -> str:
+    return f"https://www.papillesetpupilles.fr/?s={quote_plus(query)}"
+
+
+def _papilles(page: str) -> list[dict]:
+    results = []
+    for block in _blocks(page, "<article"):
+        block = block.split("</article>")[0]
+        heading = re.search(r"<h[1-4][^>]*>(.*?)</h[1-4]>", block, re.S)
+        link = re.search(r'<a[^>]+href="([^"]+)"', heading.group(1) if heading else block)
+        if not link:
+            continue
+        url = html.unescape(link.group(1))
+        if not PAPILLES_POST.match(url):
+            continue
+        title = _text(heading.group(1)) if heading else ""
+        image = re.search(r'<img[^>]+?(?:data-lazy-src|data-src|src)="(https://www\.papillesetpupilles\.fr/[^"]+)"', block)
+        results.append(_result("papilles", url, title, html.unescape(image.group(1)) if image else ""))
+    return results
+
+
 # Sites, dans l'ordre de présentation : adresse de recherche, lecture de la page, hôtes des photos.
 SITES = {
     "marmiton": {"label": "Marmiton", "search": _marmiton_search_url, "parse": _marmiton, "images": ("assets.afcdn.com",)},
     "750g": {"label": "750g", "search": _750g_search_url, "parse": _750g, "images": ("static.750g.com",)},
     "cuisineaz": {"label": "Cuisine AZ", "search": _cuisineaz_search_url, "parse": _cuisineaz, "images": ("img.cuisineaz.com",)},
+    "ptitchef": {"label": "Ptitchef", "search": _ptitchef_search_url, "parse": _ptitchef, "images": ("www.ptitchef.com",)},
+    "cookomix": {"label": "Cookomix", "search": _cookomix_search_url, "parse": _cookomix, "images": ("www.cookomix.com",)},
+    "papilles": {"label": "Papilles et Pupilles", "search": _papilles_search_url, "parse": _papilles, "images": ("www.papillesetpupilles.fr",)},
 }
 
 

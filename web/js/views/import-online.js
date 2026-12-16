@@ -1,4 +1,5 @@
-// Chercher une recette sur les sites sources (Marmiton, 750g, Cuisine AZ) sans quitter Popote.
+// Chercher une recette sur les sites sources (Marmiton, 750g, Cuisine AZ, Ptitchef, Cookomix,
+// Papilles et Pupilles) sans quitter Popote.
 // Le serveur lit une page de résultats par site coché. Toucher un résultat lit la recette (import
 // par lien) et l'affiche en aperçu ; « Importer cette recette » ouvre la relecture habituelle,
 // rien n'est enregistré avant. Une recette déjà importée depuis la même page s'ouvre directement.
@@ -9,8 +10,12 @@ import { attachMenu } from "../menu.js";
 import { formatMinutes } from "../quantities.js";
 import { sheet } from "../recipe-ui.js";
 
-export const ONLINE_SITES = ["marmiton", "750g", "cuisineaz"];
-const SITES_KEY = "popote.import.sites";
+export const ONLINE_SITES = ["marmiton", "750g", "cuisineaz", "ptitchef", "cookomix", "papilles"];
+// On retient les sites décochés : un site ajouté plus tard est coché d'office.
+const OFF_KEY = "popote.import.sites.off";
+// Ancienne préférence (sites cochés, parmi les trois premiers), reprise une fois.
+const OLD_KEY = "popote.import.sites";
+const OLD_SITES = ["marmiton", "750g", "cuisineaz"];
 const PREVIEW_INGREDIENTS = 12;
 
 const siteName = (id) => t(`import.online.site.${id}`);
@@ -20,8 +25,10 @@ export const isLink = (text) => /^https?:\/\/\S+$/i.test(text) || /^(www\.)?[a-z
 
 function savedSites() {
   try {
-    const saved = JSON.parse(localStorage.getItem(SITES_KEY) ?? "null");
-    if (Array.isArray(saved)) return new Set(saved.filter((id) => ONLINE_SITES.includes(id)));
+    let off = JSON.parse(localStorage.getItem(OFF_KEY) ?? "null");
+    const old = JSON.parse(localStorage.getItem(OLD_KEY) ?? "null");
+    if (!Array.isArray(off) && Array.isArray(old)) off = OLD_SITES.filter((id) => !old.includes(id));
+    if (Array.isArray(off)) return new Set(ONLINE_SITES.filter((id) => !off.includes(id)));
   } catch {
     // Tous les sites par défaut.
   }
@@ -30,7 +37,8 @@ function savedSites() {
 
 function saveSites(chosen) {
   try {
-    localStorage.setItem(SITES_KEY, JSON.stringify([...chosen]));
+    localStorage.setItem(OFF_KEY, JSON.stringify(ONLINE_SITES.filter((id) => !chosen.has(id))));
+    localStorage.removeItem(OLD_KEY);
   } catch {
     // Préférence seulement.
   }

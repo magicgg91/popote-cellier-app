@@ -189,6 +189,41 @@ def test_complete_json_ld_does_not_use_fallback(monkeypatch):
     assert draft["provenance"]["title"]["confidence"] == "high"
 
 
+def test_name_first_ingredient_lines():
+    # « Nom - quantité unité » (Cookomix) : la quantité est lue après le tiret.
+    item = importer.ingredient("Farine d'essai - 250 grammes")
+    assert (item["quantity"], item["unit"], item["name"], item["doubt"]) == (250.0, "g", "farine d'essai", False)
+    assert item["raw"] == "Farine d'essai - 250 grammes"
+    assert importer.ingredient("Oeufs - 3 ")["quantity"] == 3.0
+    # Un tiret sans quantité derrière ne change rien.
+    assert importer.ingredient("Sel - poivre")["name"] == "sel - poivre"
+
+
+def test_cookomix_grouped_steps_and_title():
+    recipe = {**RECIPE, "name": "Velouté d'essai au thermomix", "recipeInstructions": [
+        {"@type": "HowToStep", "name": "Ajout d'ingrédient", "text": "Mettre les légumes."},
+        {"@type": "HowToStep", "name": "Ajout du couvercle", "text": "Ajoutez le couvercle"},
+        {"@type": "HowToStep", "name": "Programmation du Thermomix", "text": "Mixer 10 sec/vitesse 5."},
+    ]}
+    steps = (
+        '<section class="cx-fiche__etapes"><ol>'
+        '<li class="cx-fiche__etape"><span class="cx-fiche__numero" aria-hidden="true">1</span><div>Mettre les légumes et mixer '
+        '<span><b>10 sec</b>/<b><svg aria-hidden="true" viewBox="0 0 1 1"><path d="M0 0"/></svg></b>/<b>vitesse 5</b></span>.</div></li>'
+        '<li class="cx-fiche__etape"><span class="cx-fiche__numero" aria-hidden="true">2</span><div>Cuire <span><b>20 min</b>/<b>100°C</b>/<b>vitesse 1</b></span>.</div></li>'
+        "</ol></section>"
+    )
+    draft = importer.from_html(page(recipe, extra="").replace("<body></body>", f"<body>{steps}</body>"), "https://www.cookomix.com/recettes/veloute-d-essai-thermomix/")
+    assert draft["title"] == "Velouté d'essai"
+    assert [s["text"] for s in draft["steps"]] == ["Mettre les légumes et mixer 10 sec/vitesse 5.", "Cuire 20 min/100°C/vitesse 1."]
+    assert draft["steps"][1]["timer_minutes"] == 20
+    # Sans les étapes de la page, celles du JSON-LD restent.
+    draft = importer.from_html(page(recipe), "https://www.cookomix.com/recettes/veloute-d-essai-thermomix/")
+    assert len(draft["steps"]) == 3
+    # Ailleurs, la même page ne change pas.
+    other = importer.from_html(page(recipe).replace("<body></body>", f"<body>{steps}</body>"), SITE)
+    assert other["title"] == "Velouté d'essai au thermomix" and len(other["steps"]) == 3
+
+
 def test_fallback_keeps_first_error():
     # Repli sans résultat : l'erreur expliquée reste celle de la lecture d'origine.
     with pytest.raises(importer.ImportFailed) as error:
