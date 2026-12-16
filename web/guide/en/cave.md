@@ -144,7 +144,13 @@ With access limited to some places, “Tasted elsewhere” isn't offered: an ent
 
 ## Beers
 
-A beer has no vintage: one entry per beer, with the **brewery**, country, strength, **style** (IPA, tripel, stout…), **bitterness** (IBU), serving temperature, description and pairings.
+A beer has no vintage: one entry per beer, with the **brewery**, country, strength, **colour**, **style**, **bitterness** (IBU), serving temperature, description and pairings.
+
+The colour is picked with one tap (blond, white, amber, red, brown, black). The style comes from a list sorted by family (lagers, ales, Belgian and French, wheat, dark, sour and fruit, seasonal): IPA, dubbel, tripel, quadrupel, stout, saison… If yours is missing, choose “Other…” and type it: it then comes back in the list, under “Your styles”, for the household's other beers. Styles read on Untappd or V and B are matched to the list (“Belgian Tripel” becomes “Tripel”), and a style that is only a colour (“Blonde”) goes into the colour.
+
+![A beer's colour and style in the form](images/cave-biere-style.webp)
+
+In **Filters**, when only the “Beer” type is chosen, the colour and style of the cellar's beers are added to the filters. The table can show a “Colour” column.
 
 ![A beer's entry](images/cave-biere.webp)
 

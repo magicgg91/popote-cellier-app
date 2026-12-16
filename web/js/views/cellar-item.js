@@ -1,7 +1,7 @@
 // Cave : fiche d'un vin ou d'un spiritueux (bouteilles, sorties, avis, dégustations).
 import { addCellarBottles, addCellarTasting, applyWine, deleteCellarBottle, deleteCellarItem, deleteCellarTasting, getCellarItem, restoreCellarBottle, reviewCellarItem, setCellarBottleLevel, setCellarRebuy, takeOutCellarBottle, updateCellarBottle, updateCellarTasting } from "../api.js";
 import { levelChoices } from "../cellar-level.js";
-import { attempt, beforeText, categoryText, fieldOriginPill, itemDot, itemTitle, levelGauge, levelText, number, placeText, sourceLine, styleText, typeText, volumeText, windowBadge, windowYears } from "../cellar-ui.js";
+import { attempt, beerColorDot, beerColorText, beforeText, categoryText, fieldOriginPill, itemDot, itemTitle, levelGauge, levelText, number, placeText, sourceLine, styleText, typeText, volumeText, windowBadge, windowYears } from "../cellar-ui.js";
 import { photoButton, segmentedChoice } from "../components.js";
 import { h, icon, replaceChildren, safeHref } from "../dom.js";
 import { t, tn } from "../i18n.js";
@@ -284,6 +284,8 @@ export async function cellarItemView({ params, query, profile, toast }) {
       row("age", t("cellar.field.age"), d.age != null && t("cellar.age.value", { n: d.age })),
       row("cask", t("cellar.field.cask"), d.cask),
       row("peat", t("cellar.field.peat"), d.peat && t(`cellar.peat.long.${d.peat}`)),
+      item.type === "beer" && beerColorText(d.beer_color) && h("div", { class: "detail-cell", "data-key": "beer_color" },
+        h("dt", {}, t("cellar.field.beer_color"), fieldPill("beer_color")), h("dd", {}, beerColorDot(d.beer_color), beerColorText(d.beer_color))),
       row("style", t("cellar.field.style"), d.style && styleText(d.style)),
       row("sugar", t("cellar.field.sugar"), d.sugar != null && t("cellar.sugar.value", { n: number(d.sugar) })),
       row("botanicals", t("cellar.field.botanicals"), list(d.botanicals)),

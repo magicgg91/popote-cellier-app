@@ -1247,7 +1247,15 @@ h3.guide__title { font-size: var(--text-item); }
 .wine-dot--orange, .cell--orange { --wine: var(--wine-orange); }
 .wine-dot--spirit, .cell--spirit { --wine: var(--wine-spirit); }
 .wine-dot--beer, .cell--beer { --wine: var(--wine-beer); }
-.filter-chip .wine-dot { display: inline-block; margin-right: 6px; vertical-align: middle; }
+/* Couleur d'une bière : teinte du verre, cernée pour rester visible sur fond clair comme sombre. */
+[class*="beer-dot--"] { box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.25); }
+.beer-dot--blond { --wine: #e6b93f; }
+.beer-dot--white { --wine: #f2e4b0; }
+.beer-dot--amber { --wine: #c97a2b; }
+.beer-dot--red { --wine: #a2462a; }
+.beer-dot--brown { --wine: #5b3420; }
+.beer-dot--black { --wine: #1d130d; }
+.filter-chip .wine-dot, .detail-cell dd .wine-dot { display: inline-block; margin-right: 6px; vertical-align: middle; }
 .pill {
   display: inline-flex; align-items: center; padding: 1px 8px; border-radius: var(--radius-pill);
   font-size: 13px; font-weight: 600; white-space: nowrap; line-height: 1.5;

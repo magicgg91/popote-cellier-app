@@ -37,6 +37,7 @@ from . import (
     api_stats,
     api_stock,
     auth,
+    beer_styles,
     browser,
     changelog,
     keys,
@@ -158,6 +159,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             meals.archive_due(conn)
             netguard.load(conn)
             browser.load(conn)
+            if beer_styles.normalize(conn):
+                log.info("Cave : styles de bière rapprochés de la liste.")
         finally:
             conn.close()
         if applied:

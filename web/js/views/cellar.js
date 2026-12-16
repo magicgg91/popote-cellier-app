@@ -1,7 +1,7 @@
 // Cave du foyer : liste filtrée (lignes, vignettes, cartes ou table), À racheter.
 import { getCellar, saveCellarSettings } from "../api.js";
 import { listLevelSheet } from "../cellar-level.js";
-import { cellarErrorText, columnLabel, itemRow, itemTable, itemTile, itemTitle, TABLE_COLUMNS } from "../cellar-ui.js";
+import { BEER_COLORS, BEER_STYLES, beerColorDot, beerColorText, cellarErrorText, columnLabel, styleText, itemRow, itemTable, itemTile, itemTitle, TABLE_COLUMNS } from "../cellar-ui.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t, tn } from "../i18n.js";
 import { sheet, todayIso } from "../recipe-ui.js";
@@ -49,6 +49,8 @@ export async function cellarView({ query, profile, toast, rerender, onLeave, rem
   const state = {
     type: presentTypes.includes(askedType) ? askedType : "all",
     color: null,
+    beerColor: null,
+    beerStyle: null,
     window: LINK_WINDOWS.includes(askedWindow) ? askedWindow : null,
     place: null,
     q: (query.get("q") ?? "").trim(),
@@ -59,7 +61,7 @@ export async function cellarView({ query, profile, toast, rerender, onLeave, rem
     view: savedView(),
   };
   // Retour arrière : filtres et recherche tels qu'on les avait laissés.
-  const FILTER_KEYS = ["type", "color", "window", "place", "q", "out", "opened", "rebuy", "elsewhere"];
+  const FILTER_KEYS = ["type", "color", "beerColor", "beerStyle", "window", "place", "q", "out", "opened", "rebuy", "elsewhere"];
   if (remembered) {
     for (const key of FILTER_KEYS) if (Object.hasOwn(remembered, key)) state[key] = remembered[key];
     if (state.type !== "all" && !presentTypes.includes(state.type)) state.type = "all";
@@ -83,6 +85,8 @@ export async function cellarView({ query, profile, toast, rerender, onLeave, rem
     } else if (item.elsewhere || (state.out ? item.count > 0 : item.count === 0)) return false;
     if (ignore !== "type" && state.type !== "all" && item.type !== state.type) return false;
     if (ignore !== "color" && state.color && item.color !== state.color) return false;
+    if (ignore !== "beerColor" && state.beerColor && item.beer_color !== state.beerColor) return false;
+    if (ignore !== "beerStyle" && state.beerStyle && item.style !== state.beerStyle) return false;
     if (ignore !== "window" && state.window && !windowOf(item, state.window)) return false;
     if (ignore !== "place" && state.place && !item.places.includes(state.place)) return false;
     if (ignore !== "opened" && state.opened && !item.opened) return false;
@@ -95,8 +99,19 @@ export async function cellarView({ query, profile, toast, rerender, onLeave, rem
     const colors = ["all", "wine"].includes(state.type)
       ? data.colors.map((color) => ({ color, n: items.filter((item) => item.color === color && matches(item, { ignore: "color" })).length })).filter((o) => o.n > 0)
       : [];
+    // Bière : couleur et style seulement quand on ne regarde que les bières, et parmi les valeurs présentes.
+    const beers = state.type === "beer" ? items.filter((item) => item.type === "beer") : [];
+    const present = (key, ignore, order) => {
+      const values = [...new Set(beers.map((item) => item[key]).filter(Boolean))]
+        .sort((a, b) => (order.includes(a) ? order.indexOf(a) : order.length) - (order.includes(b) ? order.indexOf(b) : order.length) || a.localeCompare(b));
+      return values.map((value) => ({ value, n: beers.filter((item) => item[key] === value && matches(item, { ignore })).length })).filter((o) => o.n > 0 || state[ignore] === o.value);
+    };
+    const beerColors = present("beer_color", "beerColor", BEER_COLORS);
+    const beerStyles = present("style", "beerStyle", BEER_STYLES);
     return {
       colors: colors.length > 1 || state.color ? colors : [],
+      beerColors: beerColors.length > 1 || state.beerColor ? beerColors : [],
+      beerStyles: beerStyles.length > 1 || state.beerStyle ? beerStyles : [],
       windows: LINK_WINDOWS
         .filter((filter) => filter !== "ready" || state.window === "ready")
         .map((filter) => ({ filter, n: items.filter((item) => windowOf(item, filter) && matches(item, { ignore: "window" })).length }))
@@ -110,7 +125,12 @@ export async function cellarView({ query, profile, toast, rerender, onLeave, rem
   }
 
   const toggle = {
-    type: (type) => ({ type, color: type === "wine" || type === "all" ? state.color : null }),
+    type: (type) => ({
+      type, color: type === "wine" || type === "all" ? state.color : null,
+      beerColor: type === "beer" ? state.beerColor : null, beerStyle: type === "beer" ? state.beerStyle : null,
+    }),
+    beerColor: (color) => ({ beerColor: state.beerColor === color ? null : color }),
+    beerStyle: (style) => ({ beerStyle: state.beerStyle === style ? null : style }),
     color: (color) => ({ color: state.color === color ? null : color }),
     window: (filter) => ({ window: state.window === filter ? null : filter }),
     place: (id) => ({ place: state.place === id ? null : id }),
@@ -120,7 +140,8 @@ export async function cellarView({ query, profile, toast, rerender, onLeave, rem
     opened: () => ({ opened: !state.opened }),
   };
   // Filtres en cours, type compris : leur nombre est porté par le bouton « Filtres ».
-  const activeCount = () => [state.type !== "all", state.opened, state.elsewhere, state.rebuy, state.window, state.color, state.place, state.out].filter(Boolean).length;
+  const activeCount = () => [state.type !== "all", state.opened, state.elsewhere, state.rebuy, state.window, state.color, state.beerColor, state.beerStyle, state.place, state.out].filter(Boolean).length;
+  const beerColorLabel = (color) => [beerColorDot(color), beerColorText(color) || color];
   const colorLabel = (color) => [h("span", { class: `wine-dot wine-dot--${color}`, "aria-hidden": "true" }), t(`cellar.color.short.${color}`)];
   const placeName = (id) => places.find((place) => place.id === id)?.name ?? "";
 
@@ -137,6 +158,8 @@ export async function cellarView({ query, profile, toast, rerender, onLeave, rem
       state.rebuy && one(t("cellar.filters.rebuy"), { rebuy: false }, "rebuy"),
       state.window && one(t(`cellar.filter.window.${state.window}`), { window: null }, "window"),
       state.color && one(t(`cellar.color.short.${state.color}`), { color: null }, "color", colorLabel(state.color)),
+      state.beerColor && one(beerColorText(state.beerColor) || state.beerColor, { beerColor: null }, "beerColor", beerColorLabel(state.beerColor)),
+      state.beerStyle && one(styleText(state.beerStyle), { beerStyle: null }, "beerStyle"),
       state.place && one(placeName(state.place), { place: null }, "place"),
       state.out && one(t("cellar.filters.out"), { out: false }, "out"),
     ]);
@@ -150,6 +173,8 @@ export async function cellarView({ query, profile, toast, rerender, onLeave, rem
         chip(t("cellar.filter.all"), state.type === "all", () => change(toggle.type("all")), "type:all"),
         ...presentTypes.map((type) => chip(`${t(`cellar.type.${type}`)} · ${data.counts[type]}`, state.type === type, () => change(toggle.type(type)), `type:${type}`)),
       ]),
+      filterSection(t("cellar.filters.beer_color"), o.beerColors.map(({ value, n }) => chip([...beerColorLabel(value), ` · ${n}`], state.beerColor === value, () => change(toggle.beerColor(value)), `beerColor:${value}`))),
+      filterSection(t("cellar.filters.beer_style"), o.beerStyles.map(({ value, n }) => chip(`${styleText(value)} · ${n}`, state.beerStyle === value, () => change(toggle.beerStyle(value)), `beerStyle:${value}`))),
       filterSection(t("cellar.filters.state"), [
         (o.opened > 0 || state.opened) && chip(t("cellar.filter.opened", { n: o.opened }), state.opened, () => change(toggle.opened()), "opened"),
         (o.elsewhere > 0 || state.elsewhere) && chip(t("cellar.filter.elsewhere", { n: o.elsewhere }), state.elsewhere, () => change(toggle.elsewhere()), "elsewhere"),
@@ -168,7 +193,7 @@ export async function cellarView({ query, profile, toast, rerender, onLeave, rem
     return [
       list.length ? list : h("p", { class: "muted" }, t("cellar.filters.none")),
       h("div", { class: "sheet__actions" },
-        activeCount() > 0 && h("button", { type: "button", class: "btn btn--secondary", onClick: () => change({ type: "all", window: null, color: null, place: null, out: false, opened: false, rebuy: false, elsewhere: false }) }, t("cellar.filters.clear")),
+        activeCount() > 0 && h("button", { type: "button", class: "btn btn--secondary", onClick: () => change({ type: "all", window: null, color: null, beerColor: null, beerStyle: null, place: null, out: false, opened: false, rebuy: false, elsewhere: false }) }, t("cellar.filters.clear")),
         h("button", { type: "button", class: "btn btn--primary", onClick: () => sheetBody?.closest("dialog")?.close() }, tn("cellar.filters.show", shown, { n: shown }))),
     ];
   }

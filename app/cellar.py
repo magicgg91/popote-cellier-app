@@ -21,7 +21,7 @@ import sqlite3
 from contextlib import contextmanager
 from datetime import UTC, date, datetime
 
-from . import households, photos
+from . import beer_styles, households, photos
 from .units import fold
 
 TYPES = households.CELLAR_TYPES
@@ -43,9 +43,9 @@ WINE_DETAILS = (
     "appellation", "color", "grapes", "drink_from", "drink_until", "peak", "serving_temp", "decanting", "pairings",
     "description", "tasting_note", "pairing_note", "window_note", "flavor", "source_url",
 )
-# Bière : style libre (tel que la brasserie ou Untappd le nomme), amertume en IBU ; pas de
-# millésime ni de garde, mais une date limite par bouteille (`best_before`).
-BEER_DETAILS = ("style", "ibu", "serving_temp", "pairings", "description", "source_url")
+# Bière : couleur et style (codes de `beer_styles`, le style peut aussi être un texte libre),
+# amertume en IBU ; pas de millésime ni de garde, mais une date limite par bouteille (`best_before`).
+BEER_DETAILS = ("beer_color", "style", "ibu", "serving_temp", "pairings", "description", "source_url")
 SPIRIT_DETAILS = (
     "category", "age", "cask", "style", "botanicals", "pairings", "bottler", "peat",
     "non_chill_filtered", "natural_color", "limited_edition", "sugar", "nose", "palate", "finish", "description", "source_url",
@@ -214,12 +214,12 @@ def current_household(conn: sqlite3.Connection, user_id: int, requested: int | N
 # le nom et le nombre de bouteilles sont toujours affichés.
 TABLE_COLUMNS = {
     "vintage": ("wine",), "color": ("wine",), "country": TYPES, "region": TYPES, "appellation": ("wine",),
-    "producer": TYPES, "category": ("whisky", "rum", "gin"), "style": ("beer",), "age": ("whisky", "rum", "other_spirit"), "abv": TYPES,
+    "producer": TYPES, "category": ("whisky", "rum", "gin"), "beer_color": ("beer",), "style": ("beer",), "age": ("whisky", "rum", "other_spirit"), "abv": TYPES,
     "ibu": ("beer",), "volumes": TYPES, "rating": TYPES, "my_rating": TYPES, "bought_at": TYPES, "places": TYPES, "window": ("wine",),
     "best_before": ("beer",),
 }
 DEFAULT_COLUMNS = {
-    t: ["country", "producer", "style", "abv", "best_before"] if t == "beer" else ["country", "region", "producer", "abv", *(["window"] if t == "wine" else [])]
+    t: ["country", "producer", "beer_color", "style", "abv", "best_before"] if t == "beer" else ["country", "region", "producer", "abv", *(["window"] if t == "wine" else [])]
     for t in TYPES
 }
 
@@ -378,6 +378,10 @@ def clean_details(item_type: str, details: dict | None) -> dict:
         elif key == "color":
             value = value or None
             if value is not None and value not in COLORS:
+                raise CellarError("color_invalid")
+        elif key == "beer_color":
+            value = value or None
+            if value is not None and value not in beer_styles.COLORS:
                 raise CellarError("color_invalid")
         elif key == "age":
             value = _int(value, 0, 100, "age_invalid")
@@ -640,6 +644,7 @@ def _summary(row, bottles: list, access: dict, today: date, alert_months: int, r
         "appellation": details.get("appellation", ""),
         "age": details.get("age"),
         "category": details.get("category"),
+        "beer_color": details.get("beer_color"),
         "style": details.get("style", ""),
         "ibu": details.get("ibu"),
         "best_before": best_before,

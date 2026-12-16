@@ -21,7 +21,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from . import cellar, grapeminds, importer, pairing, photos, planning, planning_shopping, provenance, recipes, sites, sources, stock, stock_recipe
+from . import beer_styles, cellar, grapeminds, importer, pairing, photos, planning, planning_shopping, provenance, recipes, sites, sources, stock, stock_recipe
 from .api_recipes import RecipeIn
 from .cellar import CellarError
 from .planning import PlanningError
@@ -464,6 +464,9 @@ def add_cellar_item(conn, ctx: Context, args: dict) -> dict:
         data["details"].pop("category", None)
     if kind in ("wine", "beer"):
         data["details"].pop("age", None)
+    if kind == "beer":
+        # Style écrit par l'assistant (« Belgian Tripel », « blonde ») : couleur et style de la liste.
+        beer_styles.apply(data["details"])
     if kind != "beer":
         data["details"].pop("ibu", None)
         if kind != "gin" and kind != "other_spirit":

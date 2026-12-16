@@ -1,6 +1,15 @@
 {
   "entries": [
     {
+      "version": 113,
+      "date": "2026-12-16",
+      "items": [
+        { "kind": "new", "fr": "Bières : couleur d'une touche (blonde, blanche, ambrée…) et style choisi dans une liste, avec « Autre… » pour le vôtre", "en": "Beers: colour in one tap (blond, white, amber…) and style picked from a list, with “Other…” for your own" },
+        { "kind": "better", "fr": "Cave : filtres par couleur et par style quand seul le type Bière est choisi", "en": "Cellar: filters by colour and style when only the Beer type is chosen" },
+        { "kind": "better", "fr": "Bières : les styles lus sur Untappd et V and B sont rapprochés de la liste, ceux déjà enregistrés aussi", "en": "Beers: styles read on Untappd and V and B are matched to the list, as are those already saved" }
+      ]
+    },
+    {
       "version": 112,
       "date": "2026-12-16",
       "items": [

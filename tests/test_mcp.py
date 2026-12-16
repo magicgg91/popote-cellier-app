@@ -504,7 +504,8 @@ def test_add_beer(client, home):
                  style="Blonde", ibu=20, age=3, count=2, volume_ml=330, best_before="2027-05-01")
     assert not added["isError"], added
     item = cellar.item(conn, added["structuredContent"]["item_id"], home["me"], __import__("datetime").date.today())
-    assert (item["vintage"], item["details"]) == (None, {"style": "Blonde", "ibu": 20})
+    # « Blonde » est une couleur : rangée dans la couleur, pas dans le style.
+    assert (item["vintage"], item["details"]) == (None, {"beer_color": "blond", "ibu": 20})
     assert [b["best_before"] for b in item["bottles"]] == ["2027-05-01", "2027-05-01"]
     assert call(client, token, "add_cellar_item", type="beer", name="Ambrée d'essai", opened=True)["isError"]
     assert call(client, token, "bottle_opened", bottle_id=item["bottles"][0]["id"])["isError"]
@@ -530,8 +531,8 @@ def test_beer_from_untappd(client, home, monkeypatch):
     added = call(client, token, "add_cellar_item", type="beer", name="Valfroid Triple", style="Tripel", source_url=URL, count=1)
     assert not added["isError"], added
     item = cellar.item(conn, added["structuredContent"]["item_id"], home["me"], __import__("datetime").date.today())
-    # Le style donné reste ; l'amertume, la brasserie et le lien viennent d'Untappd.
-    assert item["details"]["style"] == "Tripel" and item["details"]["ibu"] == 32 and item["producer"] == "Brasserie de Valfroid"
+    # Le style donné reste (rapproché de la liste) ; l'amertume, la brasserie et le lien viennent d'Untappd.
+    assert item["details"]["style"] == "tripel" and item["details"]["ibu"] == 32 and item["producer"] == "Brasserie de Valfroid"
     assert item["details"]["source_url"] == URL and item["provenance"]["ibu"]["source"] == "untappd"
 
 

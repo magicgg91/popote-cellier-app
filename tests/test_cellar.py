@@ -537,7 +537,7 @@ def test_beer(conn, home):
     assert code(lambda: cellar.create_item(conn, p["Alix"], hid, {"type": "beer", "name": "X", "details": {"ibu": 900}}, [])) == "ibu_invalid"
     assert code(lambda: cellar.add_bottles(conn, item, p["Alix"], [{"best_before": "bientôt"}])) == "best_before_invalid"
     # Colonnes propres à la bière.
-    assert cellar.DEFAULT_COLUMNS["beer"] == ["country", "producer", "style", "abv", "best_before"]
+    assert cellar.DEFAULT_COLUMNS["beer"] == ["country", "producer", "beer_color", "style", "abv", "best_before"]
     assert code(lambda: cellar.update_settings(conn, p["Alix"], columns={"wine": ["ibu"]})) == "column_invalid"
     # Export : la date limite suit la bouteille.
     exported = next(i for i in cellar.export(conn, p["Alix"], family=False)[0]["items"] if i["id"] == item)

@@ -144,7 +144,13 @@ Avec un accès limité à certains emplacements, « Goûté ailleurs » n'est pa
 
 ## Les bières
 
-Une bière n'a pas de millésime : une fiche par bière, avec la **brasserie**, le pays, le degré, le **style** (IPA, triple, stout…), l'**amertume** (IBU), la température de service, la description et les accords.
+Une bière n'a pas de millésime : une fiche par bière, avec la **brasserie**, le pays, le degré, la **couleur**, le **style**, l'**amertume** (IBU), la température de service, la description et les accords.
+
+La couleur se choisit d'une touche (blonde, blanche, ambrée, rousse, brune, noire). Le style se prend dans une liste rangée par familles (lagers, ales, belges et françaises, blé, noires, acides et fruits, saisonnières) : IPA, double, triple, quadruple, stout, saison… Si le vôtre n'y est pas, choisissez « Autre… » et tapez-le : il revient ensuite dans la liste, sous « Vos styles », pour les autres bières du foyer. Les styles lus sur Untappd ou V and B sont rapprochés de la liste (« Belgian Tripel » devient « Triple »), et un style qui n'est qu'une couleur (« Blonde ») va dans la couleur.
+
+![Couleur et style d'une bière dans le formulaire](images/cave-biere-style.webp)
+
+Dans **Filtres**, quand seul le type « Bière » est choisi, la couleur et le style des bières de la cave s'ajoutent aux filtres. La table peut montrer une colonne « Couleur ».
 
 ![La fiche d'une bière](images/cave-biere.webp)
 

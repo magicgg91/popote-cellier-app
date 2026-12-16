@@ -13,6 +13,7 @@ from functools import lru_cache
 from html import escape
 from pathlib import Path
 
+from . import beer_styles
 from .units import UNITS
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
@@ -254,6 +255,10 @@ def _detail_value(t: Texts, item_type: str, key: str, value) -> str:
         return t(f"cellar.category.{item_type}.{value}")
     if key == "color":
         return t(f"cellar.color.{value}")
+    if key == "beer_color":
+        return t(f"cellar.beer_color.{value}")
+    if key == "style" and item_type == "beer" and value in beer_styles.STYLES:
+        return t(f"cellar.beer_style.{value}")
     if key == "peat":
         return t(f"cellar.peat.long.{value}")
     if key == "age":
