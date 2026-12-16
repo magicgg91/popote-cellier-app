@@ -1,6 +1,7 @@
 // Mode cuisine : grand format, étapes une par une, ingrédients cochables,
 // minuteurs, écran maintenu allumé. L'avancement est gardé sur l'appareil.
 import { addCooked, deleteCooked, getRecipe } from "../api.js";
+import { translatedRecipe, translationState } from "../translation.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
 import { scaleIngredient } from "../quantities.js";
@@ -67,7 +68,9 @@ function keepScreenAwake(onChange) {
 
 export async function cookingView({ params, query, profile, toast, onLeave }) {
   const id = Number(params[0]);
-  const [recipe] = await Promise.all([getRecipe(id), loadMeta()]);
+  const [original] = await Promise.all([getRecipe(id), loadMeta()]);
+  // Même texte que la fiche : la traduction si la recette est montrée traduite.
+  const recipe = translatedRecipe(original, translationState("recipe", original));
   const saved = loadProgress(recipe);
   const asked = Number(query.get("personnes"));
   const servings = Number.isInteger(asked) && asked >= 1 && asked <= 100 ? asked : saved?.servings ?? recipe.servings;

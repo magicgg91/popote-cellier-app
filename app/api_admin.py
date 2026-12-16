@@ -247,10 +247,25 @@ def translation_status(_: int = Depends(admin_id)) -> dict:
     return translation.job_status()
 
 
+# Durée d'un envoi, pour l'estimation affichée : le modèle de la maison est plus lent.
+SECONDS_EACH = {"house": 20, "mine": 8}
+
+
 @router.post("/translation/simulate")
-def translation_simulate(body: TranslateAllIn, _: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
-    """Ce que « Tout traduire » enverrait, compté par sorte et par langue : rien n'est envoyé."""
-    return _plan_out(translation.plan(conn, body.target))
+def translation_simulate(body: TranslateAllIn, request: Request, user_id: int = Depends(admin_id), conn=Depends(get_db)) -> dict:
+    """Ce que « Tout traduire » enverrait, compté par sorte et par langue : rien n'est envoyé.
+    Dit aussi à quelle IA partiraient les textes (celle de l'administrateur) et le temps estimé."""
+    state = request.app.state
+    planned = _plan_out(translation.plan(conn, body.target))
+    readers = vision.readers(conn, state.settings, state.sealer, user_id)
+    first = readers[0] if readers else None
+    planned["reader"] = {
+        "available": bool(readers),
+        "house": first == "house",
+        "service": vision.service_short(vision.user_service(conn, user_id)) if first == "mine" else "",
+    }
+    planned["minutes"] = -(-planned["total"] * SECONDS_EACH.get(first, 8) // 60) if planned["total"] else 0
+    return planned
 
 
 @router.post("/translation/start")

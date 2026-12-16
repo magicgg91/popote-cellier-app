@@ -181,6 +181,8 @@ def test_translate_all(logged_client, settings, ollama):
     assert planned["recipes"] == {"en": 1, "fr": 1} and planned["cellar"] == {"en": 1, "fr": 0}
     assert planned["total"] == 3 and planned["redo"] == 0 and planned["done"] == 0 and "items" not in planned
     assert len(ollama) == sent_before
+    # Les textes partiraient au modèle de la maison : environ 20 s par envoi.
+    assert planned["reader"] == {"available": True, "house": True, "service": ""} and planned["minutes"] == 1
     only_en = c.post("/api/admin/translation/simulate", json={"target": "en"}).json()
     assert only_en["recipes"] == {"en": 1, "fr": 0} and only_en["total"] == 2
     assert c.post("/api/admin/translation/simulate", json={"target": "de"}).status_code == 422

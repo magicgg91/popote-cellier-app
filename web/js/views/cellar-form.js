@@ -13,6 +13,7 @@ import { cameraAvailable, startScanner, validBarcode } from "../scanner.js";
 import { bottlesEditor, tastingFields } from "./cellar-common.js";
 import { grapeMindsSheet } from "./cellar-grapeminds.js";
 import { lookupSearch, siteName, sitesForType, valueText } from "./cellar-sites.js";
+import { languageField } from "../translation.js";
 
 const TYPES = ["wine", "beer", "whisky", "rum", "gin", "other_spirit"];
 const COLORS = ["red", "white", "rose", "sparkling", "sweet", "orange"];
@@ -64,7 +65,7 @@ function asText(value) {
 // alternatives : { champ: [{ value, source }] }, les autres valeurs lues sur d'autres sites.
 function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bottle = {}, barcode = null, matches = [], toast, onTypeChange, elsewhere = false, alternatives = {}, beerStyles = null }) {
   const isNew = mode === "new";
-  const values = { type: draft.type ?? "wine", photo_id: draft.photo_id ?? null };
+  const values = { type: draft.type ?? "wine", photo_id: draft.photo_id ?? null, lang: draft.lang ?? "" };
   const origin = { ...givenOrigin };
   const imported = {};
   const controls = {};
@@ -403,7 +404,10 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
     spiritNotesBox,
   );
   if (["nose", "palate", "finish", "description"].some((key) => initial[key])) spiritNotes.open = true;
-  const shared = h("section", { class: "card stack cellar-form__shared", "aria-label": t("cellar.field.pairings") }, text("pairings", t("cellar.field.pairings"), { maxlength: "600" }, t("cellar.field.list.hint")));
+  const shared = h("section", { class: "card stack cellar-form__shared", "aria-label": t("cellar.field.pairings") },
+    text("pairings", t("cellar.field.pairings"), { maxlength: "600" }, t("cellar.field.list.hint")),
+    // Langue des textes (description, notes) : sert à proposer la traduction.
+    languageField(values.lang, (code) => (values.lang = code)));
   const notes = h(
     "details",
     { class: "card stack cellar-form__notes", "data-for": "wine" },
@@ -538,6 +542,8 @@ function itemForm({ mode, household, places, draft, origin: givenOrigin = {}, bo
     }
     if (!out.name) return { error: "name_invalid" };
     out.photo_id = values.photo_id;
+    // Pas encore choisie : le serveur la déduit du texte.
+    out.lang = values.lang || null;
     return { body: out };
   }
 

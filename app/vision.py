@@ -510,6 +510,16 @@ def _readers(conn: sqlite3.Connection, settings: Settings, sealer: Sealer, user_
     return {"house_first": house_ + mine, "house": house_, "mine": mine, "off": []}[_mode(row)]
 
 
+def readers(conn: sqlite3.Connection, settings: Settings, sealer: Sealer, user_id: int) -> list[str]:
+    """Lecteurs de la personne, dans l'ordre (« house », « mine ») : pour dire où partira un texte."""
+    return _readers(conn, settings, sealer, user_id)
+
+
+def user_service(conn: sqlite3.Connection, user_id: int):
+    """Service d'IA relié par la personne (ligne brute, sans la clé déchiffrée)."""
+    return _row(conn, user_id)
+
+
 def status(conn: sqlite3.Connection, settings: Settings, sealer: Sealer, user_id: int) -> dict:
     """Réglages de la personne (jamais la clé elle-même)."""
     row = _row(conn, user_id)

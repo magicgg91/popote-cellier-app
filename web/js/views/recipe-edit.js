@@ -2,6 +2,7 @@
 import { ApiError, createRecipe, getRecipe, parseIngredients, updateRecipe, uploadPhoto } from "../api.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { selectBox } from "../components.js";
+import { languageField } from "../translation.js";
 import { getLocale, t } from "../i18n.js";
 import { clearDraft, loadDraft, sourceLabel } from "./import.js";
 import { addTabs, rememberAddTab } from "./recipe-add.js";
@@ -41,6 +42,7 @@ function toForm(recipe, factor = 1) {
     photo_id: recipe.photo_id,
     tags: [...recipe.tags],
     equipment: [...(recipe.equipment ?? [])],
+    lang: recipe.lang ?? "",
     groups: groups.length ? groups : [{ name: "", items: [emptyItem()] }],
     steps: recipe.steps.length ? recipe.steps.map((s) => ({ ...emptyStep(), text: s.text, photo_id: s.photo_id ?? null, timer_minutes: s.timer_minutes ?? null })) : [emptyStep()],
   };
@@ -81,6 +83,7 @@ function blankForm() {
     photo_id: null,
     tags: [],
     equipment: [],
+    lang: "",
     groups: [{ name: "", items: [emptyItem()] }],
     steps: [emptyStep()],
   };
@@ -114,6 +117,8 @@ function toPayload(form) {
     photo_id: form.photo_id,
     tags: form.tags,
     equipment: form.equipment,
+    // Pas encore choisie : le serveur la déduit du texte.
+    lang: form.lang || null,
     ingredients: [],
     steps: [],
   };
@@ -822,6 +827,7 @@ export async function recipeEditView({ mode, params, query, state, toast, onLeav
           equipmentHint,
         ),
         labelled("source", t("edit.source"), field("source", { value: form.source, maxlength: "500", placeholder: t("edit.source.placeholder"), autocomplete: "off" }, (v) => (form.source = v)), "source"),
+        languageField(form.lang, (code) => (form.lang = code)),
       ),
       h(
         "div",

@@ -340,6 +340,8 @@ async function readingFold({ toast, isAdmin, query }) {
 // une valeur posée par l'environnement sert tant que rien n'est enregistré ici.
 // Au-delà, l'essai sur une petite image annonce une lecture d'étiquette pénible.
 const SLOW_TRIAL = 30;
+// Usages du modèle de la maison qui peuvent avoir leur propre modèle.
+const HOUSE_USAGES = ["label", "recipe", "translation"];
 
 async function housePanel({ toast, onChange }) {
   let home = await getHouseModel();
@@ -350,7 +352,26 @@ async function housePanel({ toast, onChange }) {
   const tested = h("div", { class: "stack stack--xs", role: "status" });
   let lastTest = [];
 
+  // Un usage (étiquettes, recettes, traduction) : son modèle et l'essai fait avec.
+  function usageLine(entry) {
+    const params = { usage: t(`house.usage.short.${entry.usage}`), model: entry.model };
+    if (!entry.model_found) return t("house.test.usage.no_model", params);
+    const trial = entry.trial;
+    if (!trial?.ok) {
+      const reason = t(`vision.cause.${trial?.code}`, trial ?? {});
+      return t("house.test.usage.failed", { ...params, reason: reason.startsWith("vision.cause.") ? t("vision.cause.vision_local_failed") : reason });
+    }
+    return t(entry.usage === "translation" ? "house.test.usage.translated" : "house.test.usage.read", { ...params, seconds: number(trial.seconds) });
+  }
+
   function testText(result) {
+    // Des modèles propres à certains usages : une ligne par usage.
+    if (result.usages?.some((entry) => entry.own)) {
+      const lines = [t("house.test.ok"), ...result.usages.map(usageLine)];
+      const slow = result.usages.find((entry) => entry.usage === "label" && entry.trial?.ok && entry.trial.seconds > SLOW_TRIAL);
+      if (slow) lines.push(t("house.test.slow"));
+      return lines;
+    }
     const trial = result.trial;
     if (!result.model_found) {
       const base = result.model.split(":")[0];
@@ -362,6 +383,9 @@ async function housePanel({ toast, onChange }) {
       return [t("house.test.trial_failed", { model: result.model, reason: reason.startsWith("vision.cause.") ? t("vision.cause.vision_local_failed") : reason })];
     }
     const lines = [t("house.test.read", { model: result.model, seconds: number(trial.seconds), text: trial.text })];
+    // La traduction essayée à part (même modèle, sans image) : son échec se dit aussi.
+    const translating = result.usages?.find((entry) => entry.usage === "translation");
+    if (translating && !translating.trial?.ok) lines.push(usageLine(translating));
     if (trial.seconds > SLOW_TRIAL) lines.push(t("house.test.slow"));
     return lines;
   }
@@ -383,15 +407,30 @@ async function housePanel({ toast, onChange }) {
     tested.replaceChildren(...lastTest.map((line) => h("p", { class: "small" }, line)));
     const url = h("input", { class: "field", id: "h-url", type: "url", inputmode: "url", autocomplete: "off", spellcheck: "false", maxlength: "300", value: home.url, placeholder: "http://ollama:11434" });
     const model = h("input", { class: "field", id: "h-model", autocomplete: "off", spellcheck: "false", maxlength: "120", value: home.model });
+    // Un modèle par usage, facultatif : vide, l'usage prend le modèle par défaut.
+    const usageInputs = HOUSE_USAGES.map((usage) => ({
+      usage,
+      input: h("input", {
+        class: "field", id: `h-model-${usage}`, autocomplete: "off", spellcheck: "false", maxlength: "120",
+        value: home.models?.[usage] ?? "", placeholder: t("house.usage.placeholder"), "aria-describedby": `h-model-${usage}-hint`,
+      }),
+    }));
     const save = h("button", { type: "submit", class: "btn btn--primary btn--fit" }, t("common.save"));
     const form = h("form", { class: "stack stack--sm", novalidate: true },
       h("div", { class: "stack stack--xs" }, h("label", { class: "label", for: "h-url" }, t("house.url")), url, h("p", { class: "muted small" }, t("house.url.hint"))),
       h("div", { class: "stack stack--xs" }, h("label", { class: "label", for: "h-model" }, t("house.model")), model, h("p", { class: "muted small" }, t("house.model.hint"))),
+      h("fieldset", { class: "fieldset stack stack--sm" },
+        h("legend", { class: "label" }, t("house.usages")),
+        h("p", { class: "muted small" }, t("house.usages.hint")),
+        usageInputs.map(({ usage, input }) => h("div", { class: "stack stack--xs" },
+          h("label", { class: "label label--sub", for: input.id }, t(`house.usage.${usage}`)), input,
+          h("p", { class: "muted small", id: `h-model-${usage}-hint` }, t(`house.usage.${usage}.hint`))))),
       h("div", {}, save));
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       save.disabled = true;
-      const result = await run(() => saveHouseModel({ url: url.value, model: model.value.trim() || home.model }), t("common.saved"));
+      const models = Object.fromEntries(usageInputs.map(({ usage, input }) => [usage, input.value.trim()]));
+      const result = await run(() => saveHouseModel({ url: url.value, model: model.value.trim() || home.model, models }), t("common.saved"));
       if (result) { home = result; draw(); onChange(); } else save.disabled = false;
     });
     replaceChildren(

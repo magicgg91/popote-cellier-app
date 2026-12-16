@@ -1,5 +1,5 @@
 // Réglages › Foyers : mes foyers et les autres, un foyer, accès d'une personne.
-import { ApiError, addStockLocation, api, deleteStockLocation, getStockLocations, renameStockLocation } from "../api.js";
+import { ApiError, addStockLocation, api, deleteStockLocation, getStockLocations, renameStockLocation, setHouseholdAutoTranslate } from "../api.js";
 import { field, submitter } from "../auth-ui.js";
 import { segmentedChoice } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
@@ -153,8 +153,37 @@ export async function householdView({ params, profile, toast }) {
   // Les emplacements du stock ne s'affichent que si le module Stock est actif pour la personne.
   const stockEnabled = profile.modules.some((module) => module.id === "stock" && module.enabled);
   const recipesEnabled = profile.modules.some((module) => module.id === "recipes" && module.enabled);
+  const cellarEnabled = profile.modules.some((module) => module.id === "cellar" && module.enabled);
   const box = h("div", { class: "stack stack--lg" });
   let title = h("h1", { class: "title" });
+
+  // Traduction : les nouvelles recettes et fiches du foyer traduites dans l'autre langue dès leur
+  // enregistrement, avec l'IA de la personne qui enregistre (désactivé d'office).
+  function translationSection(data) {
+    return h("section", { class: "stack stack--sm", "aria-labelledby": "hh-translation" },
+      h("h2", { class: "section-title", id: "hh-translation" }, t("households.translation")),
+      h("div", { class: "group" },
+        h("div", { class: "row" },
+          h("span", { class: "row__main row__main--col" },
+            h("span", { class: "row__title" }, t("households.translation.auto")),
+            h("span", { class: "muted small" }, t("households.translation.hint"))),
+          h("button", {
+            type: "button",
+            role: "switch",
+            class: "switch",
+            "aria-checked": String(Boolean(data.auto_translate)),
+            "aria-label": t("households.translation.auto"),
+            disabled: !data.can_manage,
+            "data-focus-key": "hh-auto-translate",
+            onClick: async () => {
+              const saved = await attempt(() => setHouseholdAutoTranslate(id, !data.auto_translate), toast);
+              if (!saved) return;
+              render(saved);
+              box.querySelector('[data-focus-key="hh-auto-translate"]')?.focus();
+            },
+          }))),
+      !data.can_manage && h("p", { class: "muted small" }, t("households.translation.managers")));
+  }
 
   // Équipement de la cuisine : sert au filtre « Seulement ce que je peux faire chez moi ».
   // Rien d'indiqué : tout est censé être là ; chaque appui enregistre aussitôt.
@@ -248,6 +277,7 @@ export async function householdView({ params, profile, toast }) {
         h("div", { class: "group" }, data.members.map(memberRow)),
       ),
       recipesEnabled && equipmentSection(data),
+      (recipesEnabled || cellarEnabled) && translationSection(data),
       stockEnabled && data.access.stock === "write" && locationsSection(id, toast),
       isOwner
         ? h("button", { type: "button", class: "btn btn--danger-outline btn--block", onClick: async () => {
