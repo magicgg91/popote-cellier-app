@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "version": 119,
+      "date": "2026-12-17",
+      "items": [
+        { "kind": "new", "fr": "Recettes : avec la nutrition affichée, les calories par personne dans la liste et un tri « Plus léger d'abord »", "en": "Recipes: with nutrition shown, the calories per person in the list and a “Lightest first” sort" }
+      ]
+    },
+    {
       "version": 118,
       "date": "2026-12-17",
       "items": [

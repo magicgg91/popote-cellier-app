@@ -1,7 +1,7 @@
 // Liste des recettes : recherche, filtres et tri dans la feuille « Filtres ».
 import { listRecipes, searchCellar, searchStock } from "../api.js";
 import { h, icon, replaceChildren } from "../dom.js";
-import { t, tn } from "../i18n.js";
+import { getLocale, t, tn } from "../i18n.js";
 import { formatMinutes } from "../quantities.js";
 import { chip, loadMeta, recipePhoto, setSplitWanted, sheet, sourceLabel, servingsText, splitWanted, todayIso } from "../recipe-ui.js";
 import { recipeTabs } from "../recipe-tabs.js";
@@ -12,6 +12,24 @@ import { activeChip, activeRow, filterButton, filterChip, filterSection } from "
 // equipment : « with » ou « without » par appareil ; canMake : seulement ce que je peux faire chez moi.
 const filters = { q: "", show: "all", category: "", sort: "title", tag: "", equipment: {}, canMake: false };
 const SORTS = ["title", "recent", "rating"];
+
+const kcalFormat = new Map();
+// « ≈ 190 kcal » en gras, puis « /pers. » : seulement si la nutrition est affichée et comptée.
+function kcalText(kcal) {
+  if (kcal?.per_person == null) return null;
+  const locale = getLocale();
+  if (!kcalFormat.has(locale)) kcalFormat.set(locale, new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }));
+  const [before, after] = t("recipes.kcal", { n: "\u0000" }).split("\u0000");
+  return [" · ", h("span", { class: "recipe-card__kcal" }, before, kcalFormat.get(locale).format(kcal.per_person)), after];
+}
+
+// Tri « Plus léger d'abord » : les recettes sans calories comptées, à la fin, sous un intertitre.
+function cards(items, lightSort) {
+  const first = lightSort ? items.findIndex((recipe) => recipe.kcal?.per_person == null) : -1;
+  if (first < 0) return items.map(card);
+  const rest = items.length - first;
+  return [...items.slice(0, first).map(card), h("h2", { class: "group-name" }, tn("recipes.kcal.none", rest, { n: rest })), ...items.slice(first).map(card)];
+}
 
 function card(recipe) {
   const details = [formatMinutes(recipe.total_minutes), servingsText("recipe.servings.count", recipe.servings, recipe.category)].filter(Boolean);
@@ -26,7 +44,7 @@ function card(recipe) {
       "span",
       { class: "recipe-card__main" },
       h("span", { class: "recipe-card__title" }, recipe.title),
-      h("span", { class: "muted small" }, details.join(" · "), source && [" · ", h("span", { class: "source" }, source)]),
+      h("span", { class: "muted small" }, details.join(" · "), kcalText(recipe.kcal), source && [" · ", h("span", { class: "source" }, source)]),
       h(
         "span",
         { class: "chips" },
@@ -103,6 +121,10 @@ export async function recipesView({ search = false, query, pane = false, profile
   if (filters.category && !categories.includes(filters.category)) filters.category = "";
   if (filters.tag && !meta.tags.some(({ tag }) => tag === filters.tag)) filters.tag = "";
   if (meta.my_equipment == null) filters.canMake = false;
+  // Tri « Plus léger d'abord » : seulement quand la nutrition est affichée.
+  const nutrition = Boolean(profile.settings.show_nutrition);
+  const sorts = nutrition ? [...SORTS, "light"] : SORTS;
+  if (!sorts.includes(filters.sort)) filters.sort = "title";
   const equipmentName = (key) => t(`equipment.${key}`);
   // « Sans four », « Without oven » : le nom en minuscule initiale après « Sans ».
   const withoutName = (key) => t("recipes.filter.without", { name: equipmentName(key).charAt(0).toLowerCase() + equipmentName(key).slice(1) });
@@ -114,8 +136,10 @@ export async function recipesView({ search = false, query, pane = false, profile
   // Nombre de recettes affichées, pour « Voir n recettes » (inconnu avec « Avec mon stock »).
   let shownCount = null;
 
-  const activeCount = () => [filters.show !== "all", filters.category, filters.tag, filters.canMake].filter(Boolean).length + Object.keys(filters.equipment).length;
-  const cleared = { show: "all", category: "", tag: "", equipment: {}, canMake: false };
+  // Le tri « Plus léger d'abord » se montre comme un filtre : on voit pourquoi l'ordre change.
+  const light = () => filters.sort === "light" && filters.show !== "stock";
+  const activeCount = () => [filters.show !== "all", filters.category, filters.tag, filters.canMake, light()].filter(Boolean).length + Object.keys(filters.equipment).length;
+  const cleared = () => ({ show: "all", category: "", tag: "", equipment: {}, canMake: false, sort: filters.sort === "light" ? "title" : filters.sort });
 
   function change(next) {
     Object.assign(filters, next);
@@ -134,6 +158,7 @@ export async function recipesView({ search = false, query, pane = false, profile
       filters.category && one(t(`category.${filters.category}.plural`), t(`category.${filters.category}.plural`), { category: "" }, "category"),
       filters.tag && one(filters.tag, filters.tag, { tag: "" }, "tag"),
       filters.canMake && one(t("recipes.filter.can_make"), t("recipes.filter.can_make"), { canMake: false }, "can_make"),
+      light() && one(t("recipes.sort.light"), t("recipes.sort.light"), { sort: "title" }, "sort"),
       ...Object.keys(filters.equipment).map((key) => {
         const rest = { ...filters.equipment };
         delete rest[key];
@@ -149,11 +174,11 @@ export async function recipesView({ search = false, query, pane = false, profile
     return [
       filterSection(t("recipes.filters.show"), shows.map((show) => chip(showLabel(show), filters.show === show, () => change({ show }), `show:${show}`))),
       lists && filterSection(t("recipes.filters.category"), categories.map((c) => chip(`${t(`category.${c}.plural`)} · ${meta.category_counts[c]}`, filters.category === c, () => change({ category: filters.category === c ? "" : c }), `category:${c}`))),
-      lists && filterSection(t("recipes.sort.label"), SORTS.map((sort) => chip(t(`recipes.sort.${sort}`), filters.sort === sort, () => change({ sort }), `sort:${sort}`))),
+      lists && filterSection(t("recipes.sort.label"), sorts.map((sort) => chip(t(`recipes.sort.${sort}`), filters.sort === sort, () => change({ sort }), `sort:${sort}`))),
       lists && equipmentSection(),
       lists && filterSection(t("recipes.tags"), meta.tags.map(({ tag, count: n }) => chip(`${tag} · ${n}`, filters.tag === tag, () => change({ tag: filters.tag === tag ? "" : tag }), `tag:${tag}`))),
       h("div", { class: "sheet__actions" },
-        activeCount() > 0 && h("button", { type: "button", class: "btn btn--secondary", onClick: () => change(cleared) }, t("cellar.filters.clear")),
+        activeCount() > 0 && h("button", { type: "button", class: "btn btn--secondary", onClick: () => change(cleared()) }, t("cellar.filters.clear")),
         h("button", { type: "button", class: "btn btn--primary", onClick: () => sheetBody?.closest("dialog")?.close() },
           shownCount == null ? t("recipes.filters.done") : tn("recipes.filters.see", shownCount, { n: shownCount }))),
     ];
@@ -269,7 +294,7 @@ export async function recipesView({ search = false, query, pane = false, profile
       bottles,
       (products || bottles) && h("h2", { class: "group-name" }, t("search.recipes")),
       summary,
-      data.items.length ? data.items.map(card) : h("p", { class: "card empty" }, t(filtered ? "recipes.nomatch" : "recipes.empty")),
+      data.items.length ? cards(data.items, data.nutrition && filters.sort === "light") : h("p", { class: "card empty" }, t(filtered ? "recipes.nomatch" : "recipes.empty")),
       filters.q && onlineLink(filters.q, !data.items.length),
     );
   }

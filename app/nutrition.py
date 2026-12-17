@@ -344,6 +344,33 @@ def of_recipe(conn: sqlite3.Connection, recipe_id: int, lang: str) -> dict:
     }
 
 
+def recipe_kcal(conn: sqlite3.Connection, recipe_id: int) -> dict:
+    """Calories par personne d'une recette, comme sa fiche les montre : les valeurs du
+    site d'origine si elles sont retenues, sinon le calcul (partiel si des ingrédients
+    ne sont pas comptés) ; rien si aucun ingrédient n'est compté."""
+    data = of_recipe(conn, recipe_id, "fr")
+    if data["use"] == "site" and data["site"]["per_serving"]["kcal"] is not None:
+        return {"per_person": data["site"]["per_serving"]["kcal"], "partial": False}
+    if data["counted"] == 0:
+        return {"per_person": None, "partial": False}
+    return {"per_person": data["per_serving"]["kcal"], "partial": data["counted"] < data["countable"]}
+
+
+def add_list_kcal(conn: sqlite3.Connection, items: list[dict]) -> None:
+    """Liste des recettes : ajoute à chacune ses calories par personne, au dixième
+    (None : rien de compté)."""
+    for item in items:
+        found = recipe_kcal(conn, item["id"])
+        per_person = found["per_person"]
+        item["kcal"] = {"per_person": round(per_person, 1) if per_person is not None else None, "partial": found["partial"]}
+
+
+def lightest_first(items: list[dict]) -> list[dict]:
+    """Tri « plus léger d'abord » : calories par personne croissantes, les recettes
+    sans calories comptées à la fin, dans l'ordre reçu (titre)."""
+    return sorted(items, key=lambda item: (item["kcal"]["per_person"] is None, item["kcal"]["per_person"] or 0))
+
+
 def link(conn: sqlite3.Connection, user_id: int, ingredient: str, food_code: str | None, piece_grams: float | None) -> None:
     """Retient l'aliment d'un ingrédient pour toute la maison ; sans aliment : « ne pas compter »."""
     name_key = key(ingredient)

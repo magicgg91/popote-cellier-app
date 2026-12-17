@@ -64,6 +64,12 @@ Touchez un ingrédient pour choisir un autre aliment : cherchez dans la table, c
 
 Une recette importée d'un site qui donne ses valeurs nutritionnelles les garde : la carte dit « selon » le site. Dans le détail, **Utiliser le calcul de Popote** passe au calcul ; **Revenir aux valeurs du site** fait l'inverse.
 
+### Les recettes les plus légères
+
+Avec la nutrition affichée, la liste des recettes montre aussi les calories par personne de chacune. Dans **Filtres › Trier par**, **Plus léger d'abord** classe les recettes de la plus légère à la plus riche ; celles dont aucune calorie n'est comptée viennent à la fin, sous « Calories non comptées ». Le tri choisi s'affiche sous la recherche : sa croix revient au tri par titre.
+
+![La liste triée de la plus légère à la plus riche](images/recettes-plus-leger.webp)
+
 ## Ajouter une recette
 
 Un seul bouton, « Ajouter une recette » (+), ouvre des onglets en haut de page : **Chercher**, **Texte**, **Photo** et **À la main**. Les trois premiers importent une recette (voir [Importer une recette](importer.md)) ; **À la main** est le formulaire vide, décrit ici. L'appareil retient le dernier onglet choisi : le + y revient directement. Passer à un autre onglet après avoir commencé à saisir demande confirmation.

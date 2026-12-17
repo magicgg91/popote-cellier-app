@@ -273,3 +273,35 @@ def test_export_and_restore(tmp_path):
     assert (row["kcal"], row["use_computed"]) == (120, 1)
     assert conn.execute("SELECT piece_grams FROM nutrition_links WHERE ingredient_key = 'x'").fetchone()["piece_grams"] is None
     assert restore.REPLACED.index("recipe_nutrition") < restore.REPLACED.index("recipe_ingredients")
+
+
+def test_list_lightest_first(logged_client):
+    """Liste des recettes : sans le réglage, ni calories ni tri « plus léger » ; avec, chaque
+    recette porte ses calories par personne et `light` met les plus légères d'abord, les
+    recettes sans calories comptées à la fin, par titre."""
+    client = logged_client
+
+    def add(title, **extra):
+        return client.post("/api/recipes", json={"title": title, "servings": 4, **extra}).json()["id"]
+
+    def site(kcal):
+        return {"nutrition": {"kcal": kcal}, "provenance": {"source": "https://recettes.example/r", "fields": {"nutrition": {"method": "page", "confidence": "high"}}}}
+
+    rich = add("Aligot d'essai", **site(780))
+    light = add("Velouté d'essai", **site(190))
+    add("Bouillon d'essai")
+    add("Accras d'essai")
+    middle = add("Zeste d'essai", **site(400))
+    listed = client.get("/api/recipes", params={"sort": "light"}).json()
+    assert listed["nutrition"] is False and "kcal" not in listed["items"][0]
+    assert [r["title"] for r in listed["items"]][0] == "Accras d'essai"
+    client.patch("/api/me/settings", json={"show_nutrition": True})
+    listed = client.get("/api/recipes", params={"sort": "light"}).json()
+    assert listed["nutrition"] is True
+    assert [r["id"] for r in listed["items"][:3]] == [light, middle, rich]
+    assert [r["title"] for r in listed["items"][3:]] == ["Accras d'essai", "Bouillon d'essai"]
+    assert listed["items"][0]["kcal"] == {"per_person": 190, "partial": False}
+    assert listed["items"][3]["kcal"] == {"per_person": None, "partial": False}
+    by_title = client.get("/api/recipes").json()["items"]
+    assert by_title[0]["title"] == "Accras d'essai" and by_title[-1]["kcal"]["per_person"] == 400
+    assert client.get("/api/recipes", params={"sort": "bad"}).status_code == 422

@@ -1019,3 +1019,48 @@ def test_planning_kcal(server, seeded, axe_source):
             page.request.delete(f"{server}/api/planning/meals/{meal}", headers={"Origin": server})
         page.request.patch(f"{server}/api/me/settings", headers={"Origin": server}, data={"show_nutrition": False})
         page.close()
+
+
+def test_recipes_lightest_first(server, seeded, axe_source):
+    """Liste des recettes : calories par personne sur chaque recette et tri « Plus léger
+    d'abord » seulement avec le réglage ; les recettes non comptées viennent à la fin."""
+    page = seeded["context"].new_page()
+    errors = watch(page)
+    made = []
+
+    def add(title, kcal=None):
+        values = {"nutrition": {"kcal": kcal}, "provenance": {
+            "source": "https://recettes.example/r", "fields": {"nutrition": {"method": "page", "confidence": "high"}},
+        }} if kcal else {}
+        response = page.request.post(f"{server}/api/recipes", headers={"Origin": server}, data={"title": title, "servings": 4, **values})
+        made.append(response.json()["id"])
+
+    try:
+        add("Velouté léger", 150)
+        add("Gratin copieux", 2900)
+        add("Abricots nature")
+        show(page, server, "/recettes")
+        page.reload()
+        page.get_by_text("Gratin copieux").wait_for()
+        assert page.locator(".recipe-card__kcal").count() == 0
+        page.locator(".filter-btn").click()
+        assert page.locator("dialog.sheet").get_by_role("button", name="Plus léger d'abord").count() == 0
+        page.keyboard.press("Escape")
+        page.request.patch(f"{server}/api/me/settings", headers={"Origin": server}, data={"show_nutrition": True})
+        show(page, server, "/recettes")
+        page.reload()
+        page.get_by_text("≈ 2 900 kcal/pers.").wait_for()
+        page.locator(".filter-btn").click()
+        page.locator("dialog.sheet").get_by_role("button", name="Plus léger d'abord").click()
+        page.keyboard.press("Escape")
+        page.get_by_text("Calories non comptées", exact=False).wait_for()
+        titles = page.locator(".recipe-card__title").all_text_contents()
+        assert titles.index("Velouté léger") < titles.index("Gratin copieux") < titles.index("Abricots nature")
+        assert page.get_by_role("button", name="Plus léger d'abord", exact=False).count() >= 1
+        assert not serious_violations(page, axe_source)
+        assert not errors
+    finally:
+        for recipe in made:
+            page.request.delete(f"{server}/api/recipes/{recipe}", headers={"Origin": server})
+        page.request.patch(f"{server}/api/me/settings", headers={"Origin": server}, data={"show_nutrition": False})
+        page.close()
