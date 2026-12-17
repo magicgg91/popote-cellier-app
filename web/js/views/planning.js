@@ -11,6 +11,7 @@ import { formatDay, recipePhoto, sheet, todayIso } from "../recipe-ui.js";
 import { recipeTabs } from "../recipe-tabs.js";
 import { settingsHead } from "./settings.js";
 import { shoppingHref, shoppingParams, shoppingSummary } from "./planning-shopping.js";
+import { dayKcalButton, dayKcalCell, mealKcalText } from "./planning-kcal.js";
 import { apiErrorText, attempt as attemptWith } from "../errors.js";
 
 const errorText = (error) => apiErrorText(error, "planning");
@@ -587,6 +588,14 @@ function dayHeading(day, today) {
   return capital(formatDay(day, { weekday: "long", day: "numeric" }));
 }
 
+// « Demain, vendredi 18 » : le jour en entier, pour le titre de la feuille des calories.
+function dayTitle(day, today) {
+  const date = formatDay(day, { weekday: "long", day: "numeric" });
+  if (day === today) return `${t("planning.today.title")}, ${date}`;
+  if (day === addDays(today, 1)) return `${t("planning.tomorrow.title")}, ${date}`;
+  return capital(date);
+}
+
 export async function planningView({ profile, query, toast, onLeave }) {
   const today = todayIso();
   const start = mondayOf(/^\d{4}-\d{2}-\d{2}$/.test(query.get("debut") ?? "") ? query.get("debut") : today);
@@ -659,11 +668,12 @@ export async function planningView({ profile, query, toast, onLeave }) {
     const label = h("span", { class: "plan-slot__when" }, t(`planning.moment.${moment}`));
     if (meal) {
       return h("button", {
+        // Nom lu = texte visible (moment, titre, détails, « Cuisiné ») : WCAG 2.5.3.
         type: "button", class: "plan-slot", "data-focus-key": `slot:${day}:${moment}`,
-        "aria-label": `${capital(whenText(day, moment, today))} : ${mealTitle(meal)}${meal.cooked_on ? `, ${t("planning.cooked")}` : ""}`,
         onClick: () => mealSheet(meal, ctx()),
       }, label, mealThumb(meal),
-      h("span", { class: "plan-slot__main" }, h("span", { class: "plan-slot__title" }, mealTitle(meal)), h("span", { class: "muted small" }, mealDetails(meal, profile))),
+      h("span", { class: "plan-slot__main" }, h("span", { class: "plan-slot__title" }, mealTitle(meal)),
+        h("span", { class: "muted small" }, [mealDetails(meal, profile), data.nutrition && mealKcalText(meal)].filter(Boolean).join(" · "))),
       meal.cooked_on && doneBadge());
     }
     if (taken) return null;
@@ -676,9 +686,14 @@ export async function planningView({ profile, query, toast, onLeave }) {
     h("span", { class: "visually-hidden" }, t("planning.add.slot", { when: whenText(day, moment, today) })));
   }
 
+  // Calories prévues du jour : ses repas, les repas partagés (pas comptés) et son nom.
+  const dayMeals = (day) => data.meals.filter((meal) => meal.day === day);
+  const dayShared = (day) => (data.shared ?? []).filter((meal) => meal.day === day);
+  const kcalButton = (day) => data.nutrition && dayKcalButton(dayMeals(day), dayShared(day), dayTitle(day, today));
+
   function daySection(day) {
     return h("section", { class: "plan-day", "aria-labelledby": `plan-${day}` },
-      h("h2", { class: "plan-day__head", id: `plan-${day}` }, dayHeading(day, today)),
+      h("div", { class: "plan-day__top" }, h("h2", { class: "plan-day__head", id: `plan-${day}` }, dayHeading(day, today)), kcalButton(day)),
       h("div", { class: "group" }, momentsOf(day, data.moments, [...data.meals, ...(data.shared ?? [])]).map((moment) => slot(day, moment))));
   }
 
@@ -717,12 +732,14 @@ export async function planningView({ profile, query, toast, onLeave }) {
       const node = meal
         ? h("button", {
             type: "button", class: `week-cell${past ? " week-cell--past" : ""}`, draggable: "true", "data-focus-key": `cell:${day}:${moment}`,
-            "aria-label": `${capital(whenText(day, moment, today))} : ${mealTitle(meal)}${meal.cooked_on ? `, ${t("planning.cooked")}` : ""}`,
             onClick: () => mealSheet(meal, ctx()),
           }, meal.recipe ? recipePhoto(meal.recipe.photo_id, { className: "week-cell__photo" }) : h("span", { class: "week-cell__photo plan-slot__free", "aria-hidden": "true" }, icon("meal")),
           h("span", { class: "week-cell__title" }, mealTitle(meal)),
           h("span", { class: "muted small" }, mealDetails(meal, profile)),
-          meal.cooked_on && doneBadge())
+          data.nutrition && h("span", { class: "small week-cell__kcal" }, mealKcalText(meal)),
+          meal.cooked_on && doneBadge(),
+          // Le texte visible d'abord, puis le jour et le moment (WCAG 2.5.3).
+          h("span", { class: "visually-hidden" }, `, ${whenText(day, moment, today)}`))
         : past
           ? h("div", { class: "week-cell week-cell--blank" })
           : h("button", {
@@ -773,7 +790,12 @@ export async function planningView({ profile, query, toast, onLeave }) {
           capital(formatDay(day, { weekday: "short" })), " ", formatDay(day, { day: "numeric" })))),
       moments.map((moment) => h("div", { role: "row", class: "week-grid__row" },
         h("span", { role: "rowheader", class: "week-grid__when" }, t(`planning.moment.${moment}`)),
-        data.days.map((day) => h("div", { role: "gridcell", class: "week-grid__cell" }, sharedCells(day, moment))))));
+        data.days.map((day) => h("div", { role: "gridcell", class: "week-grid__cell" }, sharedCells(day, moment))))),
+      // Calories prévues : le total de chaque jour sous la grille.
+      data.nutrition && data.meals.some((meal) => meal.kcal?.per_person != null) && h("div", { role: "row", class: "week-grid__row" },
+        h("span", { role: "rowheader", class: "week-grid__when" }, t("planning.kcal.grid")),
+        data.days.map((day) => h("div", { role: "gridcell", class: "week-grid__cell week-grid__cell--kcal" },
+          dayKcalCell(dayMeals(day), dayShared(day), dayTitle(day, today))))));
   }
 
   function householdButton() {

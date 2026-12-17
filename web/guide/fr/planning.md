@@ -62,9 +62,21 @@ Touchez un ingrédient pour voir ce que chaque repas en prend et ce qu'il reste 
 
 Sans le module Stock, ou si vous ne voyez pas le stock du foyer, l'écran donne la liste brute des ingrédients, avec les recettes qui les demandent : décochez ce qui est déjà à la maison.
 
+## Les calories prévues
+
+Si vous affichez la nutrition des recettes (**Réglages › Modules › Afficher la nutrition**), la semaine montre aussi les calories prévues. Chaque repas avec une recette indique ses calories par personne (« ≈ 190 kcal/pers. »), celles de la fiche de la recette : les valeurs du site d'origine si vous les avez gardées, sinon le calcul de Popote. À droite de chaque jour, le total du jour par personne.
+
+![Les calories prévues dans la semaine](images/planning-calories.webp)
+
+Touchez ce total pour le détail du jour : chaque repas, **par personne** et **en tout**, puis le total du jour. Par personne, c'est ce que mange quelqu'un qui prend chacun de ces repas ; en tout, c'est selon le nombre de personnes prévu à chaque repas.
+
+![Le détail des calories d'un jour](images/planning-calories-jour.webp)
+
+Un repas libre (« Restes », « Resto »), un repas partagé ou une recette dont aucun ingrédient n'est relié à la table ne sont pas comptés : la feuille les nomme. Comme pour les recettes, c'est un ordre de grandeur, pas un avis médical.
+
 ## Sur ordinateur
 
-Sur un grand écran, la semaine s'affiche en grille : une colonne par jour, une ligne par repas. Glissez un repas vers une autre case pour le déplacer ; si elle est prise, les deux repas échangent leur place.
+Sur un grand écran, la semaine s'affiche en grille : une colonne par jour, une ligne par repas. Glissez un repas vers une autre case pour le déplacer ; si elle est prise, les deux repas échangent leur place. Avec la nutrition affichée, chaque case donne ses calories par personne, et une ligne **Total** sous la grille donne celles de chaque jour : touchez-en une pour son détail.
 
 ## La tuile « Au menu »
 

@@ -219,3 +219,38 @@ def test_api_home_tile(logged_client):
     assert "planning_menu" in [t["id"] for t in home["tiles"]]
     slots = home["data"]["planning_menu"]["slots"]
     assert any(s["meal"] and s["meal"]["label"] == "Raclette" for s in slots)
+
+
+def test_week_kcal_follows_nutrition_setting(logged_client):
+    """Calories prévues : seulement avec « Afficher la nutrition » ; par personne comme la
+    fiche de la recette, en tout selon les personnes du repas ; rien pour un repas libre."""
+    client = logged_client
+    hid = make_household(client)
+    site = client.post("/api/recipes", json={
+        "title": "Velouté d'essai", "servings": 4, "nutrition": {"kcal": 190},
+        "provenance": {"source": "https://recettes.example/veloute", "fields": {"nutrition": {"method": "page", "confidence": "high"}}},
+    }).json()["id"]
+    computed = client.post("/api/recipes", json={"title": "Beurre d'essai", "servings": 2, "ingredients": [
+        {"quantity": 100, "unit": "g", "name": "beurre"}, {"quantity": 1, "unit": "", "name": "épice introuvable xyz"},
+    ]}).json()["id"]
+    empty = client.post("/api/recipes", json={"title": "Sans ingrédient", "servings": 4}).json()["id"]
+    plan = [("2026-12-10", "lunch", {"recipe_id": site, "servings": 3}), ("2026-12-10", "dinner", {"recipe_id": computed}),
+            ("2026-12-11", "lunch", {"label": "Restes"}), ("2026-12-11", "dinner", {"recipe_id": empty})]
+    for day, moment, what in plan:
+        assert client.post("/api/planning/meals", json={"household_id": hid, "day": day, "moment": moment, **what}).status_code == 201
+    week = client.get("/api/planning", params={"day": "2026-12-10"}).json()
+    assert week["nutrition"] is False and all("kcal" not in meal for meal in week["meals"])
+    client.patch("/api/me/settings", json={"show_nutrition": True})
+    week = client.get("/api/planning", params={"day": "2026-12-10"}).json()
+    assert week["nutrition"] is True
+    kcal = {(m["day"], m["moment"]): m["kcal"] for m in week["meals"]}
+    assert kcal[("2026-12-10", "lunch")] == {"per_person": 190, "total": 570, "partial": False}
+    butter = client.get(f"/api/recipes/{computed}/nutrition").json()
+    assert kcal[("2026-12-10", "dinner")] == {
+        "per_person": round(butter["per_serving"]["kcal"], 1), "total": round(butter["per_serving"]["kcal"] * 2, 1), "partial": True,
+    }
+    assert kcal[("2026-12-11", "lunch")] is None
+    assert kcal[("2026-12-11", "dinner")] == {"per_person": None, "total": None, "partial": False}
+    # Sans le module Recettes, pas de calories.
+    client.put("/api/me/modules/recipes", json={"enabled": False})
+    assert client.get("/api/planning", params={"day": "2026-12-10"}).json()["nutrition"] is False

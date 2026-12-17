@@ -62,9 +62,21 @@ Tap an ingredient to see what each meal uses and what's left after it, then what
 
 Without the Stock module, or if you can't see the household's stock, the screen gives the raw list of ingredients, with the recipes that need them: untick what is already at home.
 
+## Planned calories
+
+If you show recipe nutrition (**Settings › Modules › Show nutrition**), the week also shows planned calories. Each meal with a recipe gives its calories per person (“≈ 190 kcal/person”), as shown on the recipe: the original website's values if you kept them, otherwise Popote's calculation. On the right of each day, the day total per person.
+
+![Planned calories in the week](images/planning-calories.webp)
+
+Tap that total for the day's breakdown: each meal, **per person** and **in all**, then the day total. Per person is what someone eats if they have each of these meals; in all is based on the number of people planned for each meal.
+
+![A day's calorie breakdown](images/planning-calories-jour.webp)
+
+A free meal (“Leftovers”, “Restaurant”), a shared meal or a recipe with none of its ingredients linked to the table is not counted: the sheet names them. As for recipes, this is a rough guide, not medical advice.
+
 ## On a computer
 
-On a large screen, the week is shown as a grid: one column per day, one row per meal. Drag a meal to another slot to move it; if the slot is taken, the two meals swap places.
+On a large screen, the week is shown as a grid: one column per day, one row per meal. Drag a meal to another slot to move it; if the slot is taken, the two meals swap places. With nutrition shown, each slot gives its calories per person, and a **Total** row under the grid gives each day's: tap one for its breakdown.
 
 ## The “On the menu” tile
 
