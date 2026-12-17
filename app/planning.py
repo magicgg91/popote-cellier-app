@@ -16,7 +16,7 @@ import sqlite3
 from contextlib import contextmanager
 from datetime import date, timedelta
 
-from . import households, recipes, stock_recipe, users
+from . import households, nutrition, recipes, stock_recipe, users
 from . import meals as shared_meals
 
 MOMENTS = ("breakfast", "lunch", "snack", "dinner")
@@ -158,12 +158,56 @@ def meals(conn: sqlite3.Connection, household_id: int, first: date, last: date) 
     return sorted((_meal(r) for r in rows), key=lambda m: (m["day"], order[m["moment"]]))
 
 
+def show_nutrition(conn: sqlite3.Connection, user_id: int) -> bool:
+    """Calories prévues : la personne affiche la nutrition et a les recettes."""
+    row = conn.execute("SELECT show_nutrition FROM user_settings WHERE user_id = ?", (user_id,)).fetchone()
+    return bool(row and row["show_nutrition"]) and enabled(conn, user_id, "recipes")
+
+
+def _recipe_kcal(conn: sqlite3.Connection, recipe_id: int) -> dict:
+    """Calories par personne d'une recette, comme sa fiche les montre : les valeurs du
+    site d'origine si elles sont retenues, sinon le calcul (partiel si des ingrédients
+    ne sont pas comptés) ; rien si aucun ingrédient n'est compté."""
+    data = nutrition.of_recipe(conn, recipe_id, "fr")
+    if data["use"] == "site" and data["site"]["per_serving"]["kcal"] is not None:
+        return {"per_person": data["site"]["per_serving"]["kcal"], "partial": False}
+    if data["counted"] == 0:
+        return {"per_person": None, "partial": False}
+    return {"per_person": data["per_serving"]["kcal"], "partial": data["counted"] < data["countable"]}
+
+
+def add_kcal(conn: sqlite3.Connection, meals_list: list[dict]) -> None:
+    """Ajoute à chaque repas ses calories prévues : par personne et en tout (selon le
+    nombre de personnes du repas, à défaut celui de la recette). Repas libre : aucune."""
+    known: dict[int, dict] = {}
+    for item in meals_list:
+        recipe = item["recipe"]
+        if recipe is None:
+            item["kcal"] = None
+            continue
+        if recipe["id"] not in known:
+            known[recipe["id"]] = _recipe_kcal(conn, recipe["id"])
+        found = known[recipe["id"]]
+        per_person = found["per_person"]
+        people = item["servings"] or recipe["servings"]
+        item["kcal"] = {
+            # Au dixième : l'écran arrondit après avoir fait les totaux du jour.
+            "per_person": round(per_person, 1) if per_person is not None else None,
+            "total": round(per_person * people, 1) if per_person is not None else None,
+            "partial": found["partial"],
+        }
+
+
 def week(conn: sqlite3.Connection, user_id: int, requested: int | None, start: date, today: date) -> dict:
     """La semaine (lundi à dimanche) qui contient `start`, dans le foyer affiché."""
     mine = my_households(conn, user_id)
     household_id = current_household(conn, user_id, requested)
     first = monday(start)
     last = first + timedelta(days=6)
+    found = meals(conn, household_id, first, last) if household_id else []
+    kcal = show_nutrition(conn, user_id)
+    if kcal:
+        add_kcal(conn, found)
     return {
         "households": mine,
         "household": next((h for h in mine if h["id"] == household_id), None),
@@ -172,7 +216,9 @@ def week(conn: sqlite3.Connection, user_id: int, requested: int | None, start: d
         "days": [(first + timedelta(days=n)).isoformat() for n in range(7)],
         "moments": moments(conn, user_id),
         "recipes": recipes_allowed(conn, user_id),
-        "meals": meals(conn, household_id, first, last) if household_id else [],
+        "meals": found,
+        # Calories prévues (réglage « Afficher la nutrition ») : chaque repas porte `kcal`.
+        "nutrition": kcal,
         # Repas partagés de la semaine (module actif) : au soir à partir de 17 h, sinon au midi.
         "shared": shared_meals.in_week(conn, user_id, household_id, first, last) if household_id and enabled(conn, user_id, "meals") else [],
     }

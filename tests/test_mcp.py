@@ -383,6 +383,14 @@ def test_read_tools(client, home):
     assert listed["total"] == 1 and listed["has_more"] is False
     stock_list = call(client, token, "list_stock", filter="below")["structuredContent"]
     assert [p["name"] for p in stock_list["items"]] == ["Farine"]
+    # L'emplacement de chaque produit, et le filtre par emplacement (sans tenir compte des accents).
+    shelf = stock.add_location(home["conn"], home["hid"], home["me"], "Étagère")
+    home["conn"].execute("UPDATE stock_products SET location_id = ? WHERE id = ?", (shelf, home["flour"]))
+    stock_list = call(client, token, "list_stock", location="etagere")["structuredContent"]
+    assert [(p["name"], p["location"]) for p in stock_list["items"]] == [("Farine", "Étagère")] and "Étagère" in stock_list["locations"]
+    assert call(client, token, "list_stock", q="farine")["structuredContent"]["items"][0]["location"] == "Étagère"
+    unknown = call(client, token, "list_stock", location="Cellier")
+    assert unknown["isError"] and "Étagère" in unknown["content"][0]["text"]
     bottles = call(client, token, "list_bottles")["structuredContent"]
     assert bottles["items"][0]["count"] == 2
     bottle = call(client, token, "read_bottle", item_id=home["wine"])["structuredContent"]
@@ -433,7 +441,11 @@ def test_write_tools(client, home):
     bottle_id = cellar.item(home["conn"], home["wine"], home["me"], __import__("datetime").date.today())["bottles"][0]["id"]
     assert call(client, token, "bottle_opened", bottle_id=bottle_id)["structuredContent"]["status"] == "opened"
     assert call(client, token, "bottle_taken_out", bottle_id=bottle_id, status="drunk")["structuredContent"]["status"] == "drunk"
-    assert call(client, token, "stock_used", product_id=home["flour"], quantity=100)["structuredContent"]["removed"] == 100
+    used = call(client, token, "stock_used", product_id=home["flour"], quantity=100)["structuredContent"]
+    assert used["removed"] == 100 and used["left"] == 200
+    # Plus que le stock : refusé, avec ce qu'il reste ; rien n'est retiré.
+    refused = call(client, token, "stock_used", product_id=home["flour"], quantity=250)
+    assert refused["isError"] and "il reste 200 g de Farine" in refused["content"][0]["text"]
     assert call(client, token, "stock_added", product_id=home["flour"], quantity=1000, best_before="2027-06-01")["structuredContent"]["added"] == 1000
     left = home["conn"].execute("SELECT SUM(quantity) FROM stock_lots WHERE product_id = ?", (home["flour"],)).fetchone()[0]
     assert left == 1200

@@ -1,6 +1,16 @@
 {
   "entries": [
     {
+      "version": 117,
+      "date": "2026-12-17",
+      "items": [
+        { "kind": "new", "fr": "Planning : avec la nutrition affichée, les calories prévues de chaque repas et le total du jour, par personne et en tout", "en": "Meal planning: with nutrition shown, the planned calories of each meal and the day total, per person and in all" },
+        { "kind": "better", "fr": "Assistants IA : la liste du stock donne l'emplacement de chaque produit et se filtre par emplacement", "en": "AI assistants: the stock list gives each product's location and can be filtered by location" },
+        { "kind": "fix", "fr": "Assistants IA : retirer plus que le stock est refusé, avec ce qu'il reste, au lieu de vider le produit", "en": "AI assistants: removing more than the stock is refused, with what is left, instead of emptying the product" },
+        { "kind": "fix", "fr": "Planning : les lecteurs d'écran annoncent le texte affiché de chaque repas", "en": "Meal planning: screen readers announce the text shown for each meal" }
+      ]
+    },
+    {
       "version": 116,
       "date": "2026-12-17",
       "items": [

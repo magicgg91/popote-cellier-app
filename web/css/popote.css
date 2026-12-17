@@ -2063,3 +2063,26 @@ a.stepper__btn[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
 .nutrition-piece .field { max-width: 9em; }
 .nutrition-error { margin: 0; color: var(--color-danger-ink); }
 .nutrition-error:empty { display: none; }
+
+/* Calories prévues dans le planning */
+.plan-day__top { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; }
+.plan-day__top .plan-day__head { margin: 0; flex: 1; min-width: 0; }
+.plan-kcal {
+  display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 4px 0 8px; border: 0; border-radius: var(--radius-sm);
+  background: none; color: var(--color-text-2); font: inherit; font-size: var(--text-sm); font-weight: 600; white-space: nowrap; cursor: pointer;
+}
+.plan-kcal:hover { color: var(--color-text); }
+.plan-kcal:focus-visible, .week-kcal:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.plan-kcal-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.plan-kcal-table th, .plan-kcal-table td { padding: 10px 0; border-top: 1px solid var(--color-border); text-align: left; vertical-align: top; font-weight: 400; }
+.plan-kcal-table thead th { border-top: 0; padding-top: 0; font-size: var(--text-sm); color: var(--color-text-2); }
+.plan-kcal-table .num { text-align: right; padding-left: 14px; white-space: nowrap; }
+.plan-kcal-table tfoot th, .plan-kcal-table tfoot td { font-weight: 700; }
+.plan-kcal-table__sub { display: block; }
+.week-cell__kcal { color: var(--color-text-2); }
+.week-grid__cell--kcal { justify-content: center; }
+.week-kcal {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; min-height: 44px; padding: 8px 4px; border: 0;
+  border-radius: var(--radius-sm); background: none; color: var(--color-text); font: inherit; cursor: pointer;
+}
+.week-kcal:hover { background: var(--color-neutral-soft); }

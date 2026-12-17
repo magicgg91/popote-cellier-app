@@ -216,16 +216,25 @@ def list_stock(conn, ctx: Context, args: dict) -> dict:
         raise ToolError("« filter » : all, soon, below ou usual.")
     q = _text(args, "q", 200)
     if q:
-        products = stock.search(conn, ctx.user_id, q, ctx.today, 10_000)["items"]
-        household = None
+        found = stock.search(conn, ctx.user_id, q, ctx.today, 10_000)
+        products, household = found["items"], found["household"]
     else:
         overview = stock.overview(conn, ctx.user_id, None, ctx.today)
         products, household = overview["products"], overview["household"]
+    # Emplacement de chaque produit (Frigo, Placard…), et filtre par son nom.
+    places = {place["id"]: place["name"] for place in stock.locations(conn, household["id"])} if household else {}
+    place = _text(args, "location", 40)
+    if place:
+        wanted = [pid for pid, name in places.items() if fold(name) == fold(place)]
+        if not wanted:
+            raise ToolError(f"Emplacement inconnu. Emplacements du foyer : {', '.join(places.values()) or 'aucun'}.")
+        products = [p for p in products if p["location_id"] in wanted]
     if which != "all":
         products = [p for p in products if p[which]]
     return {
-        **_page(args, [_pick(p, PRODUCT_KEYS) for p in products]),
+        **_page(args, [{**_pick(p, PRODUCT_KEYS), "location": places.get(p["location_id"])} for p in products]),
         "household": household and {"id": household["id"], "name": household["name"]},
+        "locations": list(places.values()),
     }
 
 
@@ -682,13 +691,22 @@ def _product(conn, product_id: int) -> sqlite3.Row:
     return row
 
 
+def _amount(value: float) -> str:
+    return f"{value:g}".replace(".", ",")
+
+
 def stock_used(conn, ctx: Context, args: dict) -> dict:
     product = _product(conn, _int(args, "product_id"))
     quantity = args.get("quantity")
-    stock_recipe.deduct(conn, ctx.user_id, product["household_id"], [{"product_id": product["id"], "quantity": quantity}])
     unit = f" {product['unit']}" if product["unit"] else ""
+    stock.require(conn, product["household_id"], ctx.user_id, write=True)
+    available = conn.execute("SELECT COALESCE(SUM(quantity), 0) FROM stock_lots WHERE product_id = ?", (product["id"],)).fetchone()[0]
+    # Plus que le stock : refusé plutôt que vider le produit sans le dire.
+    if isinstance(quantity, (int, float)) and quantity > available + stock_recipe.EPSILON:
+        raise ToolError(f"Stock insuffisant : il reste {_amount(available)}{unit} de {product['name']}. Rien n'a été retiré.")
+    stock_recipe.deduct(conn, ctx.user_id, product["household_id"], [{"product_id": product["id"], "quantity": quantity}])
     return {
-        "product_id": product["id"], "name": product["name"], "removed": quantity,
+        "product_id": product["id"], "name": product["name"], "removed": quantity, "left": round(max(available - quantity, 0), 6),
         "_log": (f"{product['name']} ({quantity}{unit})", "product", product["id"]),
     }
 
@@ -740,9 +758,11 @@ TOOLS: list[Tool] = [
          "Compare les ingrédients d'une recette au stock du foyer (et à sa cave pour le vin et les spiritueux, si la cave est autorisée) : ok, partial, missing, untracked ou cellar (bouteille de la cave dans bottle)." + DATA_NOTE,
          ("recipes", "stock"), False, _schema({"recipe_id": ID, "servings": SERVINGS}, ("recipe_id",)), missing_for_recipe),
     Tool("list_stock", "Lister le stock",
-         "Produits du stock du foyer affiché, avec quantité et prochaine date. filter : soon (bientôt périmés), below (sous le seuil), usual (habituels)." + DATA_NOTE,
+         "Produits du stock du foyer affiché, avec quantité, prochaine date et emplacement (location). filter : soon (bientôt périmés),"
+         " below (sous le seuil), usual (habituels). location : seulement les produits de cet emplacement (un nom de locations)." + DATA_NOTE,
          ("stock",), False,
-         _schema({"q": {"type": "string"}, "filter": {"type": "string", "enum": ["all", "soon", "below", "usual"]}, **PAGING}),
+         _schema({"q": {"type": "string"}, "filter": {"type": "string", "enum": ["all", "soon", "below", "usual"]},
+                  "location": {"type": "string", "maxLength": 40, "description": "Nom d'un emplacement du foyer (Frigo, Placard…)."}, **PAGING}),
          list_stock),
     Tool("list_bottles", "Lister la cave",
          "Fiches de la cave du foyer affiché (vins, spiritueux…) avec le nombre de bouteilles et la fenêtre de dégustation (window)." + DATA_NOTE,
@@ -865,7 +885,7 @@ TOOLS: list[Tool] = [
          _schema({"item_id": ID, **BOTTLES, "count": {"type": "integer", "minimum": 1, "maximum": MAX_ADDED, "description": "Nombre de bouteilles (1 par défaut)."}}, ("item_id",)),
          bottles_added),
     Tool("stock_used", "Retirer du stock", "Retire une quantité d'un produit (dans son unité), le lot qui périme le plus tôt d'abord."
-         " Confirmez avec la personne avant d'écrire.",
+         " Refusé si la quantité dépasse le stock (le message dit ce qu'il reste). Confirmez avec la personne avant d'écrire.",
          ("stock",), True, _schema({"product_id": ID, "quantity": {"type": "number", "exclusiveMinimum": 0}}, ("product_id", "quantity")), stock_used),
     Tool("stock_added", "Ajouter au stock", "Ajoute un lot à un produit existant (dans son unité), avec ses dates facultatives."
          " Confirmez avec la personne avant d'écrire.",

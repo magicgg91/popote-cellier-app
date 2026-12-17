@@ -962,3 +962,60 @@ def test_recipe_nutrition_card(server, seeded, axe_source):
     finally:
         page.request.patch(f"{server}/api/me/settings", headers={"Origin": server}, data={"show_nutrition": False})
         page.close()
+
+
+def test_planning_kcal(server, seeded, axe_source):
+    """Calories prévues : rien sans le réglage ; avec, la valeur de chaque repas, le total du
+    jour et sa feuille (repas libre non compté), sur téléphone puis sur ordinateur."""
+    page = seeded["context"].new_page()
+    errors = watch(page)
+
+    def call(method, path, data=None):
+        response = page.request.fetch(server + path, method=method, data=data, headers={"Origin": server})
+        assert response.ok, (path, response.status, response.text())
+        return response.json() if response.status != 204 else None
+
+    show(page, server, "/semaine")
+    today = page.evaluate("new Date().toLocaleDateString('sv-SE')")
+    recipe = call("POST", "/api/recipes", {
+        "title": "Velouté chiffré", "servings": 4, "nutrition": {"kcal": 200},
+        "provenance": {"source": "https://recettes.example/veloute", "fields": {"nutrition": {"method": "page", "confidence": "high"}}},
+    })["id"]
+    household = seeded["ids"]["household"]
+    meals = [
+        call("POST", "/api/planning/meals", {"household_id": household, "day": today, "moment": "lunch", "recipe_id": recipe, "servings": 3})["id"],
+        call("POST", "/api/planning/meals", {"household_id": household, "day": today, "moment": "dinner", "label": "Pique-nique"})["id"],
+    ]
+    def week():
+        # Rechargée : la semaine lue avant les ajouts reste sinon en mémoire.
+        show(page, server, "/semaine")
+        page.reload()
+        page.locator(".plan-day").first.wait_for()
+
+    try:
+        week()
+        page.get_by_text("Pique-nique").first.wait_for()
+        assert page.locator(".plan-kcal").count() == 0
+        assert not serious_violations(page, axe_source)
+        call("PATCH", "/api/me/settings", {"show_nutrition": True})
+        week()
+        page.get_by_text("≈ 200 kcal/pers.").first.wait_for()
+        assert not serious_violations(page, axe_source)
+        page.locator(".plan-kcal").first.click()
+        sheet = page.locator("dialog.sheet")
+        sheet.get_by_text("Pique-nique", exact=False).first.wait_for()
+        assert "600" in sheet.locator("tfoot").text_content()
+        assert not serious_violations(page, axe_source)
+        page.keyboard.press("Escape")
+        page.set_viewport_size({"width": 1280, "height": 900})
+        page.locator(".week-kcal").first.click()
+        sheet.locator("tfoot").wait_for()
+        page.keyboard.press("Escape")
+        assert not serious_violations(page, axe_source)
+        assert not errors
+    finally:
+        page.set_viewport_size({"width": 393, "height": 852})
+        for meal in meals:
+            page.request.delete(f"{server}/api/planning/meals/{meal}", headers={"Origin": server})
+        page.request.patch(f"{server}/api/me/settings", headers={"Origin": server}, data={"show_nutrition": False})
+        page.close()
