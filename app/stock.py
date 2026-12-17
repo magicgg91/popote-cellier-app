@@ -396,7 +396,7 @@ def search(conn: sqlite3.Connection, user_id: int, q: str, today: date, limit: i
         params,
     ).fetchall()
     lots = _lots(conn, [row["id"] for row in rows[:limit]])
-    keys = ("id", "name", "brand", "unit", "location_id", "quantity", "lots_count", "threshold", "usual", "next_date", "next_kind", "expired", "soon", "below")
+    keys = ("id", "name", "brand", "category", "unit", "location_id", "quantity", "lots_count", "threshold", "usual", "next_date", "next_kind", "expired", "soon", "below")
     household = next(h for h in readable if h["id"] == household_id)
     return {
         "household": {"id": household["id"], "name": household["name"]},

@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "version": 118,
+      "date": "2026-12-17",
+      "items": [
+        { "kind": "fix", "fr": "Assistants IA : la recherche dans le stock donne aussi la catégorie de chaque produit", "en": "AI assistants: searching the stock also gives each product's category" }
+      ]
+    },
+    {
       "version": 117,
       "date": "2026-12-17",
       "items": [
