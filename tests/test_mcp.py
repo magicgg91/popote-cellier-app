@@ -388,7 +388,11 @@ def test_read_tools(client, home):
     home["conn"].execute("UPDATE stock_products SET location_id = ? WHERE id = ?", (shelf, home["flour"]))
     stock_list = call(client, token, "list_stock", location="etagere")["structuredContent"]
     assert [(p["name"], p["location"]) for p in stock_list["items"]] == [("Farine", "Étagère")] and "Étagère" in stock_list["locations"]
-    assert call(client, token, "list_stock", q="farine")["structuredContent"]["items"][0]["location"] == "Étagère"
+    # Avec q, chaque produit porte les mêmes champs que dans la liste complète (catégorie comprise).
+    home["conn"].execute("UPDATE stock_products SET category = 'dry' WHERE id = ?", (home["flour"],))
+    searched = call(client, token, "list_stock", q="farine")["structuredContent"]["items"][0]
+    listed = next(p for p in call(client, token, "list_stock")["structuredContent"]["items"] if p["id"] == home["flour"])
+    assert searched == listed and searched["category"] == "dry" and searched["location"] == "Étagère"
     unknown = call(client, token, "list_stock", location="Cellier")
     assert unknown["isError"] and "Étagère" in unknown["content"][0]["text"]
     bottles = call(client, token, "list_bottles")["structuredContent"]
