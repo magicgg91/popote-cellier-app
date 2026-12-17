@@ -5,6 +5,7 @@ import { t, tn } from "../i18n.js";
 import { formatMinutes, scaleIngredient } from "../quantities.js";
 import { confirmAction, formatDay, isUrl, loadMeta, recipePhoto, sheet, servingsText as portions, sourceLabel, starRating, todayIso } from "../recipe-ui.js";
 import { showPhoto } from "../components.js";
+import { nutritionCard } from "./recipe-nutrition.js";
 import { actionMenu } from "../menu.js";
 import { shareControls } from "../share.js";
 import { shoppingActions } from "../shopping.js";
@@ -326,9 +327,13 @@ export async function recipeView({ params, profile, toast, rerender, pane = fals
       h(
         "div",
         { class: "recipe-columns" },
-        h("section", { class: "card", "aria-labelledby": "r-ingredients" },
-          h("div", { class: "card-head" }, h("h2", { class: "card-title", id: "r-ingredients" }, t("recipe.ingredients")), h("div", { class: "stepper stepper--sm" }, minus, servingsText, plus)),
-          ingredientsBox, scaledNote, variantLink),
+        h("div", { class: "stack recipe-columns__side" },
+          h("section", { class: "card", "aria-labelledby": "r-ingredients" },
+            h("div", { class: "card-head" }, h("h2", { class: "card-title", id: "r-ingredients" }, t("recipe.ingredients")), h("div", { class: "stepper stepper--sm" }, minus, servingsText, plus)),
+            ingredientsBox, scaledNote, variantLink),
+          // Nutrition (réglage personnel, désactivé par défaut) : ordre de grandeur sous les ingrédients.
+          profile.settings.show_nutrition && recipe.ingredients.length > 0 &&
+            nutritionCard(recipe, { getServings: () => servings, toast, names: recipe.ingredients.map((item) => item.name) })),
         h(
           "section",
           { class: "card", "aria-labelledby": "r-steps" },

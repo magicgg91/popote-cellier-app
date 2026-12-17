@@ -42,6 +42,28 @@ Avec le module Cave, la fiche propose, sous les étapes, jusqu'à trois bouteill
 
 Le crayon ouvre **Familles de plat** : touchez une famille pour l'ajouter ou la retirer, puis « Enregistrer ». Le choix vaut pour toute la famille. Revenir exactement aux familles proposées (« Déduit ») les laisse suivre la recette quand elle change.
 
+## Nutrition et calories
+
+Pour voir les calories d'une recette, activez **Réglages › Modules › Afficher la nutrition** (désactivé au départ ; ce choix ne vaut que pour vous). Une carte apparaît alors sous les ingrédients : les calories par personne, les protéines, les glucides et les lipides, et sur combien d'ingrédients le calcul porte.
+
+![La carte Nutrition sous les ingrédients](images/recette-nutrition.webp)
+
+C'est un **ordre de grandeur**, pas un avis médical. Popote relie chaque ingrédient à un aliment de la table Ciqual de l'Anses, compte la partie mangée (sans les os du poulet ni la peau du citron) et divise par le nombre de personnes de la recette. Le sel, le poivre et l'eau sans quantité ne comptent pas.
+
+**Détails et calcul** ouvre le tableau complet : énergie, protéines, glucides dont sucres, lipides dont acides gras saturés, fibres et sel, **par personne** ou pour **toute la recette**. Si des ingrédients n'ont pas pu être comptés, un encadré les nomme et propose de les relier.
+
+![Le détail des valeurs nutritionnelles](images/recette-nutrition-details.webp)
+
+**Voir le calcul détaillé** montre, ingrédient par ingrédient, l'aliment retenu, le poids compté et ses calories. Ceux marqués « à relier » n'ont pas d'aliment ou pas de poids.
+
+![Le calcul ingrédient par ingrédient](images/recette-nutrition-calcul.webp)
+
+Touchez un ingrédient pour choisir un autre aliment : cherchez dans la table, cochez le bon aliment, indiquez au besoin le poids d'une pièce (une tomate, un œuf…), puis « Enregistrer ». Le choix vaut pour cet ingrédient dans **toutes les recettes de la maison**. **Ne pas compter** l'écarte du calcul ; **Revenir au choix automatique** efface votre choix.
+
+![Choisir l'aliment d'un ingrédient](images/recette-nutrition-relier.webp)
+
+Une recette importée d'un site qui donne ses valeurs nutritionnelles les garde : la carte dit « selon » le site. Dans le détail, **Utiliser le calcul de Popote** passe au calcul ; **Revenir aux valeurs du site** fait l'inverse.
+
 ## Ajouter une recette
 
 Un seul bouton, « Ajouter une recette » (+), ouvre des onglets en haut de page : **Chercher**, **Texte**, **Photo** et **À la main**. Les trois premiers importent une recette (voir [Importer une recette](importer.md)) ; **À la main** est le formulaire vide, décrit ici. L'appareil retient le dernier onglet choisi : le + y revient directement. Passer à un autre onglet après avoir commencé à saisir demande confirmation.

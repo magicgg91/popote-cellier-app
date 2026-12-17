@@ -46,7 +46,7 @@ Show or hide Recipes, Meal plan, Shared meals, Stock and Cellar. A hidden module
 
 Only the modules the administrator allows you appear here (see [Family accounts](comptes.md)).
 
-Under “Module settings”, **Cellar** opens the cellar settings: types shown, “Drink soon” alert, and a link to AI reading (see [The cellar](cave.md)). **Meal plan** chooses the meals shown in the week: breakfast, lunch, afternoon snack, dinner (see [Meal planning](planning.md)).
+Under “Module settings”, **Show nutrition** adds calories and nutrients under a recipe's ingredients (see [Recipes](recettes.md)). **Cellar** opens the cellar settings: types shown, “Drink soon” alert, and a link to AI reading (see [The cellar](cave.md)). **Meal plan** chooses the meals shown in the week: breakfast, lunch, afternoon snack, dinner (see [Meal planning](planning.md)).
 
 ## Households
 

@@ -213,10 +213,19 @@ export function appearanceView({ profile, changeSettings }) {
 }
 
 // Modules : ceux que l'admin autorise ; chacun les affiche ou les masque pour lui.
-export function modulesView({ profile, changeModule }) {
+export function modulesView({ profile, changeModule, changeSettings }) {
   const shown = profile.modules.filter((module) => module.allowed || !module.available);
   const cellar = profile.modules.find((module) => module.id === "cellar" && module.allowed && module.available);
   const planning = profile.modules.find((module) => module.id === "planning" && module.allowed && module.available);
+  const recipes = profile.modules.find((module) => module.id === "recipes" && module.allowed && module.available);
+  // Recettes : la nutrition s'affiche sous les ingrédients, pour cette personne seulement.
+  const nutritionRow = () => h("div", { class: "row" },
+    h("span", { class: "module-icon module-icon--on" }, icon(MODULE_ICONS.recipes)),
+    h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title", id: "mod-nutrition" }, t("settings.modules.nutrition")), h("span", { class: "muted small" }, t("settings.modules.nutrition.hint"))),
+    h("button", {
+      type: "button", role: "switch", class: "switch", "aria-checked": String(Boolean(profile.settings.show_nutrition)), "aria-labelledby": "mod-nutrition", "data-focus-key": "mod-nutrition",
+      onClick: () => changeSettings({ show_nutrition: !profile.settings.show_nutrition }),
+    }));
   const settingsRow = (id, href) => h("a", { class: "row row--link", href },
     h("span", { class: "module-icon module-icon--on" }, icon(MODULE_ICONS[id])),
     h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, t(`module.${id}`)), h("span", { class: "muted small" }, t(`settings.modules.${id}.hint`))),
@@ -241,11 +250,12 @@ export function modulesView({ profile, changeModule }) {
       ),
       profile.modules.some((module) => module.available && !module.allowed) && h("p", { class: "muted small section-help" }, t("settings.modules.withdrawn")),
       // Les réglages propres à un module, quand il est actif.
-      (cellar?.enabled || planning?.enabled) && h(
+      (recipes?.enabled || cellar?.enabled || planning?.enabled) && h(
         "section",
         { class: "stack stack--sm", "aria-labelledby": "mod-settings" },
         h("h2", { class: "section-title", id: "mod-settings" }, t("settings.modules.settings")),
         h("div", { class: "group" },
+          recipes?.enabled && nutritionRow(),
           cellar?.enabled && settingsRow("cellar", "#/reglages/modules/cave"),
           planning?.enabled && settingsRow("planning", "#/reglages/modules/planning")),
       ),
@@ -339,6 +349,11 @@ export async function aboutView({ profile }) {
           "div",
           { class: "row" },
           h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, t("about.scan")), h("span", { class: "muted small" }, t("about.scan.data"))),
+        ),
+        h(
+          "div",
+          { class: "row" },
+          h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, t("about.nutrition")), h("span", { class: "muted small" }, t("about.nutrition.data"))),
         ),
       ),
       h(

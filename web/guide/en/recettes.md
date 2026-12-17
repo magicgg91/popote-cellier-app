@@ -42,6 +42,28 @@ With the Cellar module, the page suggests, below the steps, up to three bottles 
 
 The pencil opens **Dish families**: tap a family to add or remove it, then "Save". The choice applies to the whole family. Going back to exactly the suggested families ("Deduced") lets them follow the recipe when it changes.
 
+## Nutrition and calories
+
+To see a recipe's calories, turn on **Settings › Modules › Show nutrition** (off at first; the choice applies to you only). A card then appears under the ingredients: calories per person, protein, carbohydrates and fat, and how many ingredients the calculation covers.
+
+![The Nutrition card under the ingredients](images/recette-nutrition.webp)
+
+It is a **rough guide**, not medical advice. Popote matches each ingredient with a food from the Anses Ciqual table, counts the part that is eaten (without the chicken bones or the lemon peel) and divides by the recipe's number of people. Salt, pepper and water without a quantity are not counted.
+
+**Details and calculation** opens the full table: energy, protein, carbohydrates of which sugars, fat of which saturates, fibre and salt, **per person** or for the **whole recipe**. If some ingredients could not be counted, a box names them and offers to match them.
+
+![The nutrition values in detail](images/recette-nutrition-details.webp)
+
+**See the detailed calculation** shows, ingredient by ingredient, the food used, the weight counted and its calories. Those marked “to match” have no food or no weight.
+
+![The calculation ingredient by ingredient](images/recette-nutrition-calcul.webp)
+
+Tap an ingredient to choose another food: search the table, tick the right food, enter the weight of one piece if needed (a tomato, an egg…), then “Save”. The choice applies to that ingredient in **every recipe of the household**. **Don't count** leaves it out of the calculation; **Go back to the automatic choice** clears your choice.
+
+![Choosing the food for an ingredient](images/recette-nutrition-relier.webp)
+
+A recipe imported from a site that gives its nutrition values keeps them: the card says “from” the site. In the details, **Use Popote's calculation** switches to the calculation; **Go back to the values from the site** does the opposite.
+
 ## Adding a recipe
 
 A single button, “Add a recipe” (+), opens tabs at the top of the page: **Search**, **Text**, **Photo** and **By hand**. The first three import a recipe (see [Import a recipe](importer.md)); **By hand** is the empty form, described here. The device remembers the last tab chosen: + goes straight back to it. Switching to another tab after you've started typing asks for confirmation.
