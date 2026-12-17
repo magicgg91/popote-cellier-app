@@ -289,7 +289,7 @@ def test_update_connection(client):
     changed = client.put(f"/api/mcp/connections/{connection_id}", json={"access": "write", "modules": ["recipes"]})
     assert changed.status_code == 200, changed.text
     assert changed.json()["connections"][0]["access"] == "write" and changed.json()["connections"][0]["modules"] == ["recipes"]
-    assert tool_names() == {"search", "list_recipes", "read_recipe", "add_recipe"}
+    assert tool_names() == {"search", "list_recipes", "read_recipe", "add_recipe", "read_recipe_url", "import_recipe_url", "set_recipe_photo"}
     # Retour en lecture seule.
     client.put(f"/api/mcp/connections/{connection_id}", json={"access": "read", "modules": ["recipes", "stock"]})
     assert "add_recipe" not in tool_names() and "list_stock" in tool_names()
@@ -368,7 +368,7 @@ def test_initialize_and_list(client, home):
 def test_modules_limit_tools(client, home):
     tokens = connect_assistant(client, access="write", modules=("recipes",))
     names = {t["name"] for t in rpc(client, tokens["access_token"], "tools/list").json()["result"]["tools"]}
-    assert names == {"search", "list_recipes", "read_recipe", "add_recipe"}
+    assert names == {"search", "list_recipes", "read_recipe", "add_recipe", "read_recipe_url", "import_recipe_url", "set_recipe_photo"}
     refused = call(client, tokens["access_token"], "list_stock")
     assert refused["isError"]
     found = call(client, tokens["access_token"], "search", q="poireaux")["structuredContent"]
@@ -675,6 +675,148 @@ def test_wine_from_vandb_without_grapeminds(client, home, sources, monkeypatch):
     assert wine["details"]["source_url"] == WINE_URL and wine["provenance"]["pairings"]["source"] == "vandb"
 
 
+# --- Pages et photos : recette ou fiche lue depuis son adresse, photo ajoutée. Pages inventées.
+
+PAGE_URL = "https://cuisine.example/gratin-de-courge"
+IMAGE_URL = "https://cuisine.example/gratin.png"
+RECIPE_PAGE = """<!doctype html><html><head><title>Gratin</title>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Recipe", "name": "Gratin de courge inventé",
+ "recipeYield": "4 personnes", "prepTime": "PT15M", "cookTime": "PT40M", "image": "/gratin.png", "recipeCategory": "Plat",
+ "recipeIngredient": ["600 g de courge", "20 cl de crème", "50 g de comté râpé"],
+ "recipeInstructions": [{"@type": "HowToStep", "text": "Couper la courge en dés."}, {"@type": "HowToStep", "text": "Cuire 40 minutes au four."}],
+ "nutrition": {"@type": "NutritionInformation", "calories": "410 kcal"}}</script></head><body></body></html>"""
+
+
+def _png(color=(200, 120, 40)) -> bytes:
+    import io
+
+    from PIL import Image
+
+    picture = io.BytesIO()
+    Image.new("RGB", (40, 30), color).save(picture, "PNG")
+    return picture.getvalue()
+
+
+@pytest.fixture
+def pages(monkeypatch):
+    """Faux internet : une page de recette, une image ; le reste est injoignable."""
+    from app import importer
+
+    served = {PAGE_URL: ("text/html; charset=utf-8", RECIPE_PAGE.encode()), IMAGE_URL: ("image/png", _png())}
+
+    def fetch(url, *args, **kwargs):
+        url = url.rstrip("/")
+        if url not in served:
+            raise importer.ImportFailed("unreachable", "Page injoignable.")
+        return (url, *served[url])
+
+    monkeypatch.setattr(importer, "_resolve", lambda host, port: ["93.184.215.14"])
+    monkeypatch.setattr(importer, "fetch", fetch)
+    return served
+
+
+def test_recipe_from_url(client, home, pages):
+    conn = home["conn"]
+    token = connect_assistant(client, access="write")["access_token"]
+    read = call(client, token, "read_recipe_url", url=PAGE_URL)["structuredContent"]
+    assert read["title"] == "Gratin de courge inventé" and read["servings"] == 4 and read["prep_minutes"] == 15
+    assert read["ingredients"] == ["600 g de courge", "20 cl de crème", "50 g de comté râpé"] and len(read["steps"]) == 2
+    assert read["kcal_per_person"] == 410 and read["photo"] and read["duplicate"] is None
+    # Lire n'écrit rien.
+    assert conn.execute("SELECT count(*) FROM recipes WHERE source = ?", (PAGE_URL,)).fetchone()[0] == 0
+    imported = call(client, token, "import_recipe_url", url=PAGE_URL)
+    assert not imported["isError"], imported
+    result = imported["structuredContent"]
+    assert result["ingredients"] == 3 and result["steps"] == 2 and result["photo"] and result["warnings"] == []
+    recipe = recipes.get_recipe(conn, home["me"], result["recipe_id"])
+    assert recipe["source"] == PAGE_URL and recipe["photo_id"] and recipe["cook_minutes"] == 40
+    assert [(i["quantity"], i["unit"], i["name"]) for i in recipe["ingredients"]][0] == (600, "g", "courge")
+    origin = {row["field"]: dict(row) for row in conn.execute("SELECT * FROM recipe_provenance WHERE recipe_id = ?", (result["recipe_id"],))}
+    assert origin["title"]["source"] == PAGE_URL and origin["photo"]["method"] == "page"
+    assert conn.execute("SELECT kcal FROM recipe_nutrition WHERE recipe_id = ?", (result["recipe_id"],)).fetchone()[0] == 410
+    # Une seconde fois (à la barre finale près), refusé sauf demande expresse.
+    again = call(client, token, "import_recipe_url", url=PAGE_URL + "/")
+    assert again["isError"] and "Déjà importée" in again["content"][0]["text"]
+    assert call(client, token, "read_recipe_url", url=PAGE_URL)["structuredContent"]["duplicate"]["id"] == result["recipe_id"]
+    copy = call(client, token, "import_recipe_url", url=PAGE_URL, allow_duplicate=True)["structuredContent"]
+    assert copy["recipe_id"] != result["recipe_id"]
+    # Image absente : la recette est importée sans photo, avec un avertissement.
+    del pages[IMAGE_URL]
+    bare = call(client, token, "import_recipe_url", url=PAGE_URL, allow_duplicate=True)["structuredContent"]
+    assert not bare["photo"] and bare["warnings"] == ["photo"]
+    # Page injoignable ou adresse locale : refusé, rien d'écrit.
+    assert call(client, token, "read_recipe_url", url="https://cuisine.example/absente")["isError"]
+    assert call(client, token, "import_recipe_url", url="http://localhost:8080/x")["isError"]
+
+
+def test_recipe_url_needs_write_access(client, home, pages):
+    token = connect_assistant(client)["access_token"]
+    assert not call(client, token, "read_recipe_url", url=PAGE_URL)["isError"]
+    assert call(client, token, "import_recipe_url", url=PAGE_URL)["isError"]
+    assert call(client, token, "set_recipe_photo", recipe_id=home["tart"], image_url=IMAGE_URL)["isError"]
+
+
+def test_recipe_photo(client, home, pages):
+    conn = home["conn"]
+    token = connect_assistant(client, access="write")["access_token"]
+    # Une source et une seule.
+    assert call(client, token, "set_recipe_photo", recipe_id=home["tart"])["isError"]
+    assert call(client, token, "set_recipe_photo", recipe_id=home["tart"], image_url=IMAGE_URL, image_base64="eA==")["isError"]
+    added = call(client, token, "set_recipe_photo", recipe_id=home["tart"], image_url=IMAGE_URL)["structuredContent"]
+    assert added == {"recipe_id": home["tart"], "title": "Tarte aux poireaux", "replaced": False}
+    first = recipes.get_recipe(conn, home["me"], home["tart"])["photo_id"]
+    assert first
+    origin = conn.execute("SELECT source, method FROM recipe_provenance WHERE recipe_id = ? AND field = 'photo'", (home["tart"],)).fetchone()
+    assert tuple(origin) == (IMAGE_URL, "page")
+    # Déjà une photo : refusé sans replace ; en base64 (préfixe data: accepté) avec replace.
+    refused = call(client, token, "set_recipe_photo", recipe_id=home["tart"], image_url=IMAGE_URL)
+    assert refused["isError"] and "replace" in refused["content"][0]["text"]
+    encoded = "data:image/png;base64," + base64.b64encode(_png((10, 90, 30))).decode()
+    replaced = call(client, token, "set_recipe_photo", recipe_id=home["tart"], image_base64=encoded, replace=True)["structuredContent"]
+    assert replaced["replaced"]
+    second = recipes.get_recipe(conn, home["me"], home["tart"])["photo_id"]
+    assert second and second != first
+    origin = conn.execute("SELECT source, method FROM recipe_provenance WHERE recipe_id = ? AND field = 'photo'", (home["tart"],)).fetchone()
+    assert origin["source"].startswith("assistant:") and origin["method"] == "text"
+    # Ce qui n'est pas une image, ou pas du base64, est refusé ; recette inconnue aussi.
+    assert "base64" in call(client, token, "set_recipe_photo", recipe_id=home["tart"], image_base64="pas du base64 !", replace=True)["content"][0]["text"]
+    assert call(client, token, "set_recipe_photo", recipe_id=home["tart"], image_base64=base64.b64encode(b"texte").decode(), replace=True)["isError"]
+    assert call(client, token, "set_recipe_photo", recipe_id=999999, image_url=IMAGE_URL)["isError"]
+    assert recipes.get_recipe(conn, home["me"], home["tart"])["photo_id"] == second
+
+
+def test_bottle_photo(client, home, pages):
+    conn = home["conn"]
+    token = connect_assistant(client, access="write")["access_token"]
+    added = call(client, token, "set_bottle_photo", item_id=home["wine"], image_base64=base64.b64encode(_png()).decode())
+    assert not added["isError"], added
+    assert added["structuredContent"]["name"] == "Clos des Ardoises" and not added["structuredContent"]["replaced"]
+    item = cellar.item(conn, home["wine"], home["me"], __import__("datetime").date.today())
+    # Le reste de la fiche ne bouge pas ; la photo est marquée comme venant de l'assistant.
+    assert item["photo_id"] and item["details"]["color"] == "white" and item["details"]["pairing_note"].startswith("Quiches")
+    assert cellar.provenance(conn, home["wine"])["photo"]["source"] == "assistant"
+    assert call(client, token, "set_bottle_photo", item_id=home["wine"], image_url=IMAGE_URL)["isError"]
+    assert call(client, token, "set_bottle_photo", item_id=home["wine"], image_url=IMAGE_URL, replace=True)["structuredContent"]["replaced"]
+    assert call(client, token, "set_bottle_photo", item_id=999999, image_url=IMAGE_URL)["isError"]
+
+
+def test_bottle_from_url(client, home, sources):
+    conn = home["conn"]
+    token = connect_assistant(client, access="write")["access_token"]
+    read = call(client, token, "read_bottle_url", url=LMDW_URL)["structuredContent"]
+    assert read["site"] == "La Maison du Whisky" and read["fields"]["name"] == "Kilnaver 10 ans" and read["bottle"] == {"volume_ml": 700}
+    assert read["photo"] and read["known_item_id"] is None and read["matches"] == []
+    assert conn.execute("SELECT count(*) FROM cellar_items WHERE name = 'Kilnaver 10 ans'").fetchone()[0] == 0
+    # Une adresse d'un site non pris en charge est refusée, avec la liste des sites.
+    refused = call(client, token, "read_bottle_url", url="https://cave.example/kilnaver")
+    assert refused["isError"] and "Untappd" in refused["content"][0]["text"]
+    # Créée ensuite comme le dit l'outil : add_cellar_item avec source_url ; une seconde lecture la trouve proche.
+    created = call(client, token, "add_cellar_item", type="whisky", name=read["fields"]["name"], producer=read["fields"]["producer"], source_url=read["url"])
+    assert not created["isError"], created
+    again = call(client, token, "read_bottle_url", url=LMDW_URL)["structuredContent"]
+    assert [m["id"] for m in again["matches"]] == [created["structuredContent"]["item_id"]]
+
+
 def test_household_access_applies(client, home):
     """Un compte sans accès à la cave du foyer ne la voit pas par l'assistant non plus."""
     conn = home["conn"]
@@ -702,3 +844,15 @@ def test_origin_checked(client, home):
     token = connect_assistant(client)["access_token"]
     assert client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "ping"}, headers={"Authorization": f"Bearer {token}", "Origin": "https://exemple.fr"}).status_code == 403
     assert client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "ping"}, headers={"Authorization": f"Bearer {token}", "Origin": "http://localhost:6274"}).status_code == 200
+
+
+def test_write_tools_have_log_text():
+    """Chaque outil qui écrit a sa phrase dans le journal « Ce qu'il a fait », en français et en anglais."""
+    from pathlib import Path
+
+    from app import mcp_tools
+
+    for lang in ("fr", "en"):
+        texts = json.loads((Path(__file__).parent.parent / "web" / "i18n" / f"{lang}.json").read_text(encoding="utf-8"))
+        missing = [tool.name for tool in mcp_tools.TOOLS if tool.write and f"assistants.log.{tool.name}" not in texts]
+        assert missing == [], (lang, missing)

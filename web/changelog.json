@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "version": 120,
+      "date": "2026-12-17",
+      "items": [
+        { "kind": "new", "fr": "Assistants IA : importer une recette depuis l'adresse d'une page, lire un produit depuis l'adresse de sa fiche", "en": "AI assistants: import a recipe from a page's address, read a product from its page's address" },
+        { "kind": "new", "fr": "Assistants IA : ajouter une photo à une recette ou à une fiche de la cave", "en": "AI assistants: add a photo to a recipe or a cellar entry" }
+      ]
+    },
+    {
       "version": 119,
       "date": "2026-12-17",
       "items": [

@@ -3398,5 +3398,8 @@
   "recipes.sort.light": "Plus léger d'abord",
   "recipes.kcal": "≈ {n} kcal/pers.",
   "recipes.kcal.none.one": "Calories non comptées · 1",
-  "recipes.kcal.none.other": "Calories non comptées · {n}"
+  "recipes.kcal.none.other": "Calories non comptées · {n}",
+  "assistants.log.import_recipe_url": "A importé la recette « {what} ».",
+  "assistants.log.set_recipe_photo": "A ajouté une photo à la recette « {what} ».",
+  "assistants.log.set_bottle_photo": "A ajouté une photo à la fiche\u00a0: {what}."
 }

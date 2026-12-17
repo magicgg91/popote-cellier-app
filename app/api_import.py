@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from pydantic import Field
 
-from . import importer, pdf_reader, photos, provenance, recipe_search, vision
+from . import importer, pdf_reader, photos, provenance, recipe_search, recipes, vision
 from .api_recipes import Strict
 from .auth import current_user_id, module_user
 from .db import get_db
@@ -34,15 +34,6 @@ class PhotosIn(Strict):
     # Photos déjà envoyées (POST /api/photos), dans l'ordre des pages. Elles ne deviennent pas la
     # photo de la recette : non rattachées, elles disparaissent avec les photos orphelines.
     photo_ids: list[str] = Field(min_length=1, max_length=pdf_reader.MAX_PAGES)
-
-
-def _same_source(conn, source: str) -> dict | None:
-    """Recette déjà importée depuis la même page (à la barre finale près)."""
-    bare = source.rstrip("/")
-    row = conn.execute(
-        "SELECT id, title FROM recipes WHERE source IN (?, ?) ORDER BY id LIMIT 1", (bare, bare + "/")
-    ).fetchone()
-    return dict(row) if row else None
 
 
 def _same_title(conn, title: str) -> dict | None:
@@ -79,7 +70,7 @@ def import_url(body: UrlIn, request: Request, user_id: int = Depends(current_use
         raise _failed(error) from error
     _attach_photo(conn, request, draft, user_id)
     draft["provenance_source"] = draft["source"]
-    draft["duplicate"] = _same_source(conn, draft["source"])
+    draft["duplicate"] = recipes.same_source(conn, draft["source"])
     return draft
 
 
@@ -96,7 +87,7 @@ def search(
     except recipe_search.SearchError as error:
         raise HTTPException(status_code=error.status, detail={"code": error.code}) from error
     for result in found["results"]:
-        same = _same_source(conn, result["url"])
+        same = recipes.same_source(conn, result["url"])
         result["recipe_id"] = same["id"] if same else None
     return found
 
