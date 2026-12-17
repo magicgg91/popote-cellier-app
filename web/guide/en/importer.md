@@ -6,7 +6,7 @@ Importing starts from the “Add a recipe” button (+) of the recipe list: its 
 
 ## Search the websites
 
-“Search” tab, the first one: type a dish or an ingredient, then “Search”. Popote asks Marmiton, 750g, CuisineAZ, Ptitchef and Cookomix (Thermomix recipes) at the same time and mixes their results, with the rating, the number of ratings and the time when the site gives them. The button left of “Search” picks the websites; your choice is kept, and a website added to Popote later is ticked by default.
+“Search” tab, the first one: type a dish or an ingredient, then “Search”. Popote asks Marmiton, 750g, CuisineAZ, Ptitchef, Cookomix (Thermomix recipes), cocktail.fr and 1001 Cocktails (cocktails) at the same time and mixes their results, with the rating, the number of ratings and the time when the site gives them. The button left of “Search” picks the websites; your choice is kept, and a website added to Popote later is ticked by default.
 
 ![The “Search” tab with results from three websites](images/import-search.webp)
 
@@ -16,7 +16,7 @@ A website that doesn't answer is flagged under the list; the other results stay.
 
 ## From a link
 
-In the same field of the “Search” tab, paste the page's address (the six websites above and most recipe websites), then “Search”: an address isn't searched, the recipe on that page is read straight away. A link shared from another app lands in the same place and is read at once. The title, servings, times, ingredients, steps and photo are picked up. If the page doesn't publish its recipe in the usual format, a second reader that knows the layout of several hundred websites takes over. For Cookomix, the steps are the page's grouped ones rather than the Thermomix micro-steps, and quantities written after the name (“Chou-fleur - 700 grammes”) are read properly.
+In the same field of the “Search” tab, paste the page's address (the websites above and most recipe websites), then “Search”: an address isn't searched, the recipe on that page is read straight away. A link shared from another app lands in the same place and is read at once. The title, servings, times, ingredients, steps and photo are picked up. If the page doesn't publish its recipe in the usual format, a second reader that knows the layout of several hundred websites takes over. For Cookomix, the steps are the page's grouped ones rather than the Thermomix micro-steps, and quantities written after the name (“Chou-fleur - 700 grammes”) are read properly.
 
 ## By copy and paste
 

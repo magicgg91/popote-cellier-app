@@ -3401,5 +3401,7 @@
   "recipes.kcal.none.other": "Calories non comptées · {n}",
   "assistants.log.import_recipe_url": "A importé la recette « {what} ».",
   "assistants.log.set_recipe_photo": "A ajouté une photo à la recette « {what} ».",
-  "assistants.log.set_bottle_photo": "A ajouté une photo à la fiche\u00a0: {what}."
+  "assistants.log.set_bottle_photo": "A ajouté une photo à la fiche\u00a0: {what}.",
+  "import.online.site.cocktailfr": "cocktail.fr",
+  "import.online.site.1001cocktails": "1001 Cocktails"
 }

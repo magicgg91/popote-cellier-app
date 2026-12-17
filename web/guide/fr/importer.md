@@ -6,7 +6,7 @@ L'import se fait depuis le bouton « Ajouter une recette » (+) de la liste des 
 
 ## Chercher sur les sites
 
-Onglet « Chercher », le premier : tapez un plat ou un ingrédient, puis « Chercher ». Popote interroge Marmiton, 750g, CuisineAZ, Ptitchef et Cookomix (recettes Thermomix) en même temps et mêle leurs résultats, avec la note, le nombre d'avis et la durée quand le site les donne. Le bouton à gauche de « Chercher » choisit les sites ; votre choix est gardé, et un site ajouté plus tard à Popote est coché d'office.
+Onglet « Chercher », le premier : tapez un plat ou un ingrédient, puis « Chercher ». Popote interroge Marmiton, 750g, CuisineAZ, Ptitchef, Cookomix (recettes Thermomix), cocktail.fr et 1001 Cocktails (cocktails) en même temps et mêle leurs résultats, avec la note, le nombre d'avis et la durée quand le site les donne. Le bouton à gauche de « Chercher » choisit les sites ; votre choix est gardé, et un site ajouté plus tard à Popote est coché d'office.
 
 ![L'onglet « Chercher » avec des résultats de trois sites](images/import-search.webp)
 
@@ -16,7 +16,7 @@ Un site qui ne répond pas est signalé sous la liste, les autres résultats res
 
 ## Depuis un lien
 
-Dans le même champ de l'onglet « Chercher », collez l'adresse de la page (les six sites ci-dessus et la plupart des sites de recettes), puis « Chercher » : une adresse n'est pas cherchée, la recette de la page est lue directement. Un lien partagé depuis une autre appli arrive au même endroit et se lit tout de suite. Le titre, les personnes, les temps, les ingrédients, les étapes et la photo sont repris. Si la page ne publie pas sa recette dans le format habituel, un second lecteur, qui connaît la mise en page de plusieurs centaines de sites, prend le relais. Pour Cookomix, les étapes sont celles de la page, regroupées, plutôt que les micro-étapes du Thermomix, et les quantités écrites après le nom (« Chou-fleur - 700 grammes ») sont bien lues.
+Dans le même champ de l'onglet « Chercher », collez l'adresse de la page (les sites ci-dessus et la plupart des sites de recettes), puis « Chercher » : une adresse n'est pas cherchée, la recette de la page est lue directement. Un lien partagé depuis une autre appli arrive au même endroit et se lit tout de suite. Le titre, les personnes, les temps, les ingrédients, les étapes et la photo sont repris. Si la page ne publie pas sa recette dans le format habituel, un second lecteur, qui connaît la mise en page de plusieurs centaines de sites, prend le relais. Pour Cookomix, les étapes sont celles de la page, regroupées, plutôt que les micro-étapes du Thermomix, et les quantités écrites après le nom (« Chou-fleur - 700 grammes ») sont bien lues.
 
 ## Par copier-coller
 

@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "version": 121,
+      "date": "2026-12-17",
+      "items": [
+        { "kind": "new", "fr": "Recettes : cocktail.fr et 1001 Cocktails parmi les sites de recherche et d'import", "en": "Recipes: cocktail.fr and 1001 Cocktails among the websites to search and import from" },
+        { "kind": "better", "fr": "Import : ingrédients sans quantité (« des glaçons ») et fourchettes « entre 5 et 7 cl » mieux lus", "en": "Import: ingredients without a quantity (“des glaçons”) and “entre 5 et 7 cl” ranges read better" }
+      ]
+    },
+    {
       "version": 120,
       "date": "2026-12-17",
       "items": [

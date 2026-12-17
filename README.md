@@ -249,7 +249,7 @@ Derrière un pare-feu sortant, le serveur n'a besoin que de ce que vous utilisez
 | Pour | Hôtes |
 | --- | --- |
 | Importer une recette par lien | les sites des recettes et de leurs images |
-| Chercher une recette sur les sites | `www.marmiton.org`, `www.750g.com`, `www.cuisineaz.com`, `www.ptitchef.com`, `www.cookomix.com` et leurs images (`assets.afcdn.com`, `static.750g.com`, `img.cuisineaz.com` ; les deux derniers servent leurs images eux-mêmes) |
+| Chercher une recette sur les sites | `www.marmiton.org`, `www.750g.com`, `www.cuisineaz.com`, `www.ptitchef.com`, `www.cookomix.com`, `www.cocktail.fr`, `www.1001cocktails.com` et leurs images (`assets.afcdn.com`, `static.750g.com`, `img.cuisineaz.com` ; les quatre derniers servent leurs images eux-mêmes) |
 | Fiches produit et code-barres | `world.openfoodfacts.org`, `images.openfoodfacts.org` |
 | Spiritueux de La Maison du Whisky | `www.whisky.fr` et l'hôte de ses photos |
 | Bières d'Untappd | `untappd.com`, `assets.untappd.com` et son service de recherche (`*-dsn.algolia.net`) |
