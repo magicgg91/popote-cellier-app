@@ -921,3 +921,44 @@ def test_household_auto_translation_and_translate_all(server, seeded, axe_source
     assert serious_violations(page, axe_source) == []
     assert not errors
     page.close()
+
+
+def test_recipe_nutrition_card(server, seeded, axe_source):
+    """Nutrition : masquée par défaut ; une fois affichée, la carte, les détails, le calcul et le choix d'un aliment."""
+    page = seeded["context"].new_page()
+    errors = watch(page)
+    recipe = page.request.post(f"{server}/api/recipes", headers={"Origin": server}, data={
+        "title": "Gratin d'essai",
+        "ingredients": [{"quantity": 500, "unit": "g", "name": "potiron"}, {"quantity": 2, "unit": "", "name": "zorglub"}],
+        "steps": [{"text": "Cuire."}],
+    }).json()["id"]
+    show(page, server, f"/recettes/{recipe}")
+    assert page.locator(".nutrition-card").count() == 0
+    show(page, server, "/reglages/modules")
+    page.get_by_role("switch", name=LABELS["settings.modules.nutrition"]).click()
+    page.wait_for_load_state("networkidle")
+    try:
+        show(page, server, f"/recettes/{recipe}")
+        card = page.locator(".nutrition-card")
+        card.get_by_text("≈", exact=False).wait_for()
+        assert not serious_violations(page, axe_source)
+        card.get_by_role("button", name=LABELS["nutrition.details"]).click()
+        page.get_by_role("radio", name=LABELS["nutrition.mode.all"]).click()
+        assert page.get_by_role("radio", name=LABELS["nutrition.mode.all"]).get_attribute("aria-checked") == "true"
+        assert not serious_violations(page, axe_source)
+        page.get_by_role("button", name=LABELS["nutrition.calc.open"]).click()
+        page.get_by_role("button", name=LABELS["nutrition.calc.change"].replace("{name}", "zorglub")).click()
+        page.locator("#n-search").fill("potiron")
+        page.get_by_role("radio").first.wait_for()
+        assert not serious_violations(page, axe_source)
+        page.get_by_role("radio").first.click()
+        # « 2 zorglub », sans unité : il faut le poids d'une pièce.
+        page.locator("#n-piece").fill("300")
+        with page.expect_response(lambda r: r.request.method == "PUT" and r.url.endswith("/nutrition/link")):
+            page.get_by_role("button", name=LABELS["common.save"]).click()
+        data = page.request.get(f"{server}/api/recipes/{recipe}/nutrition").json()
+        assert data["counted"] == 2
+        assert not errors
+    finally:
+        page.request.patch(f"{server}/api/me/settings", headers={"Origin": server}, data={"show_nutrition": False})
+        page.close()

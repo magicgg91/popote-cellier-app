@@ -21,6 +21,7 @@ class SettingsChange(BaseModel):
     accent: str | None = None
     language: str | None = None
     onboarded: bool | None = None
+    show_nutrition: bool | None = None
 
 
 class ModuleChange(BaseModel):

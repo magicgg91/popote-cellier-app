@@ -1,6 +1,16 @@
 {
   "entries": [
     {
+      "version": 116,
+      "date": "2026-12-17",
+      "items": [
+        { "kind": "new", "fr": "Recettes : calories et nutriments par personne sous les ingrédients, à activer dans Réglages › Modules", "en": "Recipes: calories and nutrients per person under the ingredients, to turn on in Settings › Modules" },
+        { "kind": "new", "fr": "Détail par personne ou pour toute la recette, et calcul ingrédient par ingrédient avec la table Ciqual", "en": "Details per person or for the whole recipe, and the calculation ingredient by ingredient with the Ciqual table" },
+        { "kind": "new", "fr": "Choisir l'aliment d'un ingrédient, retenu pour toutes les recettes de la maison", "en": "Choose the food for an ingredient, kept for every recipe of the household" },
+        { "kind": "new", "fr": "Import : les valeurs nutritionnelles données par le site sont gardées", "en": "Import: the nutrition values given by the site are kept" }
+      ]
+    },
+    {
       "version": 115,
       "date": "2026-12-16",
       "items": [

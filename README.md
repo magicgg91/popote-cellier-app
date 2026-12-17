@@ -2,7 +2,7 @@
 
 Application web auto-hébergée pour la cuisine et la maison : recettes, stock du garde-manger et cave à vins et spiritueux. Pensée pour le téléphone, installable comme application (PWA), en français et en anglais (au choix de chaque compte). Un seul conteneur Docker, une base SQLite.
 
-- **Recettes** : saisie, import par lien ou copier-coller, mode cuisine pas à pas avec minuteurs, vins de la cave qui vont avec.
+- **Recettes** : saisie, import par lien ou copier-coller, mode cuisine pas à pas avec minuteurs, vins de la cave qui vont avec, calories et nutriments par personne (table Ciqual, à activer par compte).
 - **Planning** : les repas de la semaine, communs au foyer, avec des idées tirées du stock et des favorites oubliées, et les courses de la semaine comparées au stock repas par repas.
 - **Repas partagés** : un repas, un seul lien d'invitation envoyé par message, des réponses sans compte (prénom, oui / peut-être / non, combien de personnes), les comptes d'autres foyers invités par leur nom, et qui apporte quoi, compté par type (une recette du livre compte dans les courses, une bouteille de la cave est repérée sur sa fiche).
 - **Stock** : produits, lots et dates par foyer, scan du code-barres (Open Food Facts), saisie rapide, recettes faisables avec ce qu'il y a, ingrédients retirés après la cuisson.
@@ -153,6 +153,10 @@ Rien n'est enregistré avant la relecture : chaque champ y porte une pastille (�
 Une fois l'application installée sur Android, elle apparaît dans le menu « Partager » du navigateur : partager une page de recette ouvre directement la relecture.
 
 Le serveur ne lit que des sites publics (http ou https, ports standard) : les adresses du réseau local sont refusées. Il doit pouvoir joindre ces sites ; derrière un pare-feu sortant, autorisez les domaines des sites et de leurs images.
+
+## Nutrition
+
+Les calories et nutriments d'une recette (Réglages › Modules › Afficher la nutrition, désactivé par défaut) sont calculés hors ligne avec la [table de composition nutritionnelle Ciqual](https://ciqual.anses.fr) de l'Anses, livrée avec l'application (`app/data/ciqual.csv`, Licence Ouverte). Source : « Anses. 2025. Table de composition nutritionnelle des aliments Ciqual ». Les valeurs sont reprises telles quelles ; `scripts/ciqual.py` régénère le fichier depuis les classeurs publiés (français et anglais). Les correspondances usuelles (noms courants, poids d'une pièce, part mangée, densité) sont dans `app/data/nutrition_common.csv`. Aucun appel réseau.
 
 ## Foyers
 

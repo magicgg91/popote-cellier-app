@@ -3,7 +3,7 @@
 *.env.local
 
 # Données de l'application (base SQLite, photos, exports)
-data/
+/data/
 *.sqlite3
 *.db
 

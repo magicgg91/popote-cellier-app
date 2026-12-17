@@ -11,7 +11,7 @@ import sqlite3
 
 FIELDS = (
     "title", "servings", "category", "prep_minutes", "cook_minutes", "rest_minutes",
-    "tags", "equipment", "source", "photo", "ingredients", "steps",
+    "tags", "equipment", "source", "photo", "ingredients", "steps", "nutrition",
 )
 # read : recopié par un modèle de lecture (photos des pages ou PDF).
 METHODS = ("page", "text", "derived", "read")
@@ -53,6 +53,8 @@ def snapshot(recipe: dict) -> dict:
             (i["group"], i["quantity"], i["quantity_max"], i["unit"], i["name"], i["note"]) for i in recipe["ingredients"]
         ],
         "steps": [(s["text"], s["timer_minutes"]) for s in recipe["steps"]],
+        # Valeurs du site : jamais modifiées par le formulaire de la recette.
+        "nutrition": None,
     }
 
 

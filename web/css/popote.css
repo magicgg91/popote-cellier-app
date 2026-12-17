@@ -2028,3 +2028,38 @@ a.stepper__btn[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
   }
 }
 /* ---------- Fin du repli light-dark() ---------- */
+
+/* Nutrition d'une recette : carte sous les ingrédients, détails, calcul, choix d'un aliment. */
+.recipe-columns__side { min-width: 0; }
+.nutrition-kcal { display: flex; align-items: baseline; gap: 6px; margin: 0; }
+.nutrition-kcal strong { font-size: 28px; line-height: 1.1; }
+.nutrition-macros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-1); }
+.nutrition-macro { display: flex; flex-direction: column; padding: 8px 10px; border-radius: 12px; background: var(--color-neutral-soft); }
+.nutrition-macro span { color: var(--color-text-2); font-size: var(--text-sm); }
+.nutrition-tag { display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: var(--radius-pill); background: var(--color-accent-soft); color: var(--color-accent-ink); font-weight: 600; }
+.nutrition-more { align-self: flex-start; padding: 0 4px; }
+.nutrition-table { display: grid; grid-template-columns: 1fr auto; margin: 0; }
+.nutrition-table dt, .nutrition-table dd { margin: 0; padding: 10px 0; border-top: 1px solid var(--color-border); }
+.nutrition-table dt:first-of-type, .nutrition-table dd:first-of-type { border-top: 0; }
+.nutrition-table dd { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.nutrition-table .sub { padding-left: 16px; color: var(--color-text-2); font-weight: 400; }
+.nutrition-table dd.sub { padding-left: 0; }
+.nutrition-notice { flex-wrap: wrap; align-items: center; }
+.nutrition-notice span { flex: 1 1 200px; }
+.nutrition-rows { display: flex; flex-direction: column; }
+.nutrition-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--space-1); width: 100%; min-height: var(--tap-min);
+  padding: 10px 4px; border: 0; border-top: 1px solid var(--color-border); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.nutrition-row:first-child { border-top: 0; }
+.nutrition-row:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: var(--radius-sm); }
+.nutrition-row > span { font-size: var(--text-sm); }
+.nutrition-row__name { font-size: var(--text-base) !important; }
+.nutrition-row__kcal { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.nutrition-row__grams { text-align: right; }
+.nutrition-warn { color: var(--color-warn-ink) !important; }
+.nutrition-result { display: flex; flex-direction: column; min-width: 0; }
+.nutrition-piece { display: flex; align-items: center; gap: var(--space-1); }
+.nutrition-piece .field { max-width: 9em; }
+.nutrition-error { margin: 0; color: var(--color-danger-ink); }
+.nutrition-error:empty { display: none; }

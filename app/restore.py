@@ -26,7 +26,7 @@ import zipfile
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from . import accounts, db, equipment, photos, translation
+from . import accounts, db, equipment, nutrition, photos, translation
 from .export import FORMAT
 
 VERSIONS = (1, 2)
@@ -40,7 +40,7 @@ PHOTO_FILE = re.compile(r"^photos/([0-9a-f]{32})\.jpg$")
 
 # Tables vidées, enfants d'abord (les clés étrangères sont actives).
 REPLACED = (
-    "translations", "public_links", "shared_meal_seen", "shared_meal_contributions", "shared_meal_needs", "shared_meal_responses", "shared_meal_guests", "shared_meals", "meal_plan", "planning_user", "notifications", "daily_recipe", "recipe_cooked", "recipe_user", "recipe_families", "recipe_provenance",
+    "translations", "public_links", "shared_meal_seen", "shared_meal_contributions", "shared_meal_needs", "shared_meal_responses", "shared_meal_guests", "shared_meals", "meal_plan", "planning_user", "notifications", "daily_recipe", "recipe_cooked", "recipe_user", "recipe_families", "recipe_provenance", "recipe_nutrition", "nutrition_links",
     "recipe_equipment", "recipe_tags", "recipe_steps", "recipe_ingredients",
     "stock_equivalences", "stock_ingredient_links", "stock_provenance", "stock_lots", "stock_products", "stock_locations", "stock_user",
     "cellar_ingredient_links", "cellar_tastings", "cellar_reviews", "cellar_provenance", "cellar_bottles", "cellar_items",
@@ -349,6 +349,7 @@ def restore(conn: sqlite3.Connection, data_dir: Path, path: Path, user_id: int, 
         users = _users(conn, data, me, created)
         _insert_photos(conn, data)
         _recipes(conn, data, users)
+        nutrition.restore_links(conn, data.get("nutrition_links"))
         _people(conn, data, users, version)
         _households(conn, data, users)
         _stock(conn, data)
@@ -443,6 +444,7 @@ def _recipes(conn: sqlite3.Connection, data: dict, users: dict) -> None:
                 "INSERT INTO recipe_provenance (recipe_id, field, source, method, confidence, imported_at) VALUES (?, ?, ?, ?, ?, ?)",
                 (rid, field, origin["source"], origin["method"], origin["confidence"], _when(origin.get("imported_at"))),
             )
+        nutrition.restore_recipe(conn, rid, recipe.get("nutrition"))
         if isinstance(recipe.get("pairing_families"), list):
             conn.execute("INSERT INTO recipe_families (recipe_id, families) VALUES (?, ?)", (rid, json.dumps(recipe["pairing_families"])))
     for parent, child in parents:
@@ -459,8 +461,11 @@ def _people(conn: sqlite3.Connection, data: dict, users: dict, version: int) -> 
         settings = user.get("settings")
         if isinstance(settings, dict):
             conn.execute(
-                "INSERT OR REPLACE INTO user_settings (user_id, theme, accent, language, onboarded) VALUES (?, ?, ?, ?, ?)",
-                (uid, settings.get("theme") or "auto", settings.get("accent") or "terracotta", settings.get("language") or "auto", int(bool(settings.get("onboarded")))),
+                "INSERT OR REPLACE INTO user_settings (user_id, theme, accent, language, onboarded, show_nutrition) VALUES (?, ?, ?, ?, ?, ?)",
+                (
+                    uid, settings.get("theme") or "auto", settings.get("accent") or "terracotta", settings.get("language") or "auto",
+                    int(bool(settings.get("onboarded"))), int(bool(settings.get("show_nutrition"))),
+                ),
             )
         for module, enabled in (user.get("modules") or {}).items():
             conn.execute("INSERT INTO user_modules (user_id, module, enabled) VALUES (?, ?, ?)", (uid, module, int(bool(enabled))))

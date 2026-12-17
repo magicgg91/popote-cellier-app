@@ -93,7 +93,7 @@ def modules(conn: sqlite3.Connection, user_id: int) -> list[dict]:
 def profile(conn: sqlite3.Connection, user_id: int) -> dict:
     user = conn.execute(
         "SELECT u.id, u.username, u.display_name, u.email, u.is_admin,"
-        " s.theme, s.accent, s.language, s.onboarded"
+        " s.theme, s.accent, s.language, s.onboarded, s.show_nutrition"
         " FROM users u JOIN user_settings s ON s.user_id = u.id WHERE u.id = ?",
         (user_id,),
     ).fetchone()
@@ -110,6 +110,8 @@ def profile(conn: sqlite3.Connection, user_id: int) -> dict:
             "accent": user["accent"],
             "language": user["language"],
             "onboarded": bool(user["onboarded"]),
+            # Calories et apports sur chaque recette : choix de la personne, désactivé par défaut.
+            "show_nutrition": bool(user["show_nutrition"]),
         },
         "modules": modules(conn, user_id),
         # « Quoi de neuf » : numéro le plus récent pour ce compte, vu et bandeau fermé.
@@ -129,9 +131,9 @@ def update_settings(conn: sqlite3.Connection, user_id: int, changes: dict) -> No
     allowed = {"theme": THEMES, "accent": ACCENTS, "language": LANGUAGES}
     values = {}
     for key, value in changes.items():
-        if key == "onboarded":
+        if key in ("onboarded", "show_nutrition"):
             if not isinstance(value, bool):
-                raise ValueError("onboarded doit être vrai ou faux")
+                raise ValueError(f"{key} doit être vrai ou faux")
             values[key] = int(value)
         elif key in allowed:
             if value not in allowed[key]:

@@ -661,7 +661,8 @@ export async function recipeEditView({ mode, params, query, state, toast, onLeav
         // Seuls les champs laissés tels qu'ils ont été lus gardent leur provenance.
         const now = tracked(form);
         const fields = Object.fromEntries(Object.entries(draft.provenance).filter(([field]) => now[field] === initialTracked[field]));
-        saved = await createRecipe({ ...payload, parent_id: null, provenance: { source: draft.provenance_source, fields } });
+        // Valeurs nutritionnelles lues sur la page : gardées telles quelles (leur provenance suit).
+        saved = await createRecipe({ ...payload, parent_id: null, nutrition: draft.nutrition ?? undefined, provenance: { source: draft.provenance_source, fields } });
         clearDraft();
       } else if (mode === "edit" && !asVersion) saved = await updateRecipe(id, payload);
       else saved = await createRecipe({ ...payload, parent_id: mode === "new" ? null : id });
