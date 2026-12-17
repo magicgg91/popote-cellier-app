@@ -23,7 +23,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import BinaryIO
 
-from . import __version__, cellar, equipment, households, photos, planning, provenance, stock, translation, users
+from . import __version__, cellar, equipment, households, nutrition, photos, planning, provenance, stock, translation, users
 from . import meals as shared_meals
 
 FORMAT = "popote-cellier-export"
@@ -45,7 +45,7 @@ def _users(conn: sqlite3.Connection, user_ids: list[int]) -> list[dict]:
     result = []
     for user in conn.execute(f"SELECT * FROM users WHERE id IN ({marks}) ORDER BY id", user_ids):
         uid = user["id"]
-        settings = conn.execute("SELECT theme, accent, language, onboarded FROM user_settings WHERE user_id = ?", (uid,)).fetchone()
+        settings = conn.execute("SELECT theme, accent, language, onboarded, show_nutrition FROM user_settings WHERE user_id = ?", (uid,)).fetchone()
         home = conn.execute("SELECT customized FROM user_home WHERE user_id = ?", (uid,)).fetchone()
         result.append(
             {
@@ -55,7 +55,9 @@ def _users(conn: sqlite3.Connection, user_ids: list[int]) -> list[dict]:
                 "email": user["email"],
                 "is_admin": bool(user["is_admin"]),
                 "created_at": user["created_at"],
-                "settings": {**dict(settings), "onboarded": bool(settings["onboarded"])} if settings else None,
+                "settings": {**dict(settings), "onboarded": bool(settings["onboarded"]), "show_nutrition": bool(settings["show_nutrition"])}
+                if settings
+                else None,
                 "modules": {
                     row["module"]: bool(row["enabled"])
                     for row in conn.execute("SELECT module, enabled FROM user_modules WHERE user_id = ? ORDER BY module", (uid,))
@@ -121,6 +123,8 @@ def _recipes(conn: sqlite3.Connection) -> list[dict]:
                 "provenance": provenance.of(conn, rid),
                 "pairing_families": families.get(rid),
                 "translations": translation.export(conn, "recipe", rid),
+                # Valeurs nutritionnelles données par le site, s'il y en a.
+                "nutrition": nutrition.export_recipe(conn, rid),
             }
         )
     return result
@@ -168,6 +172,9 @@ def snapshot(conn: sqlite3.Connection, data_dir: Path, user_id: int, family: boo
             "users": _users(conn, user_ids),
             "recipes": _recipes(conn) if allowed("recipes") else [],
         }
+        if allowed("recipes"):
+            # Aliments retenus pour les ingrédients (nutrition), communs à toute la maison.
+            data["nutrition_links"] = nutrition.export_links(conn)
         homes = households.export(conn, user_id, family)
         if homes:
             data["households"] = homes

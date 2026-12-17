@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from . import cellar, equipment, households, photos, planning, provenance, recipes, translation, units, users, vision
+from . import cellar, equipment, households, nutrition, photos, planning, provenance, recipes, translation, units, users, vision
 from .auth import current_user_id, module_user, refuse
 from .db import get_db
 
@@ -56,6 +56,19 @@ class ProvenanceIn(Strict):
     fields: dict[Literal[provenance.FIELDS], FieldOriginIn] = Field(default_factory=dict)  # type: ignore[valid-type]
 
 
+class NutritionValuesIn(Strict):
+    """Valeurs par personne données par le site d'une recette importée."""
+
+    kcal: float = Field(ge=0, le=100_000)
+    protein: float | None = Field(None, ge=0, le=100_000)
+    carbs: float | None = Field(None, ge=0, le=100_000)
+    sugars: float | None = Field(None, ge=0, le=100_000)
+    fat: float | None = Field(None, ge=0, le=100_000)
+    sat_fat: float | None = Field(None, ge=0, le=100_000)
+    fibre: float | None = Field(None, ge=0, le=100_000)
+    salt: float | None = Field(None, ge=0, le=100_000)
+
+
 class RecipeIn(Strict):
     title: str = Field(min_length=1, max_length=200)
     category: Category | None = None
@@ -71,6 +84,8 @@ class RecipeIn(Strict):
     ingredients: list[IngredientIn] = Field(default_factory=list, max_length=300)
     steps: list[StepIn] = Field(default_factory=list, max_length=200)
     provenance: ProvenanceIn | None = None
+    # Valeurs nutritionnelles du site, envoyées à la création d'une recette importée seulement.
+    nutrition: NutritionValuesIn | None = None
     # Langue du texte ; absente : déduite du texte, sinon celle de la personne.
     lang: Literal["fr", "en"] | None = None
 
@@ -140,7 +155,7 @@ def _require(conn, recipe_id: int) -> None:
 
 
 def _data(recipe: RecipeIn) -> dict:
-    data = recipe.model_dump(exclude={"provenance"})
+    data = recipe.model_dump(exclude={"provenance", "nutrition"})
     data["ingredients"] = [
         {**i, "unit": units.normalize_unit(i["unit"]), "quantity_max": i["quantity_max"] if i["quantity"] is not None else None}
         for i in data["ingredients"]
@@ -200,6 +215,8 @@ def create_recipe(recipe: RecipeIn, request: Request, user_id: int = Depends(cur
     if recipe.provenance:
         origin = recipe.provenance.model_dump()
         provenance.record(conn, recipe_id, origin["source"], origin["fields"])
+    if recipe.nutrition:
+        nutrition.save_site(conn, recipe_id, recipe.nutrition.model_dump())
     _settle(conn, user_id, recipe_id, recipe.lang, request)
     return _translated(conn, recipes.get_recipe(conn, user_id, recipe_id))
 

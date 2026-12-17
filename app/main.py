@@ -30,6 +30,7 @@ from . import (
     api_mcp,
     api_meals,
     api_notifications,
+    api_nutrition,
     api_offline,
     api_planning,
     api_recipes,
@@ -307,6 +308,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(api_admin.router)
     app.include_router(api_recipes.router)
     app.include_router(api_recipes.photo_router)
+    app.include_router(api_nutrition.router)
     app.include_router(api_import.router)
     app.include_router(api_home.router)
     app.include_router(api_export.router)

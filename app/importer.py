@@ -19,7 +19,7 @@ from urllib.parse import urljoin, urlsplit
 
 import httpx
 
-from . import browser, equipment, netguard
+from . import browser, equipment, netguard, nutrition
 from .units import fold, parse_line
 
 USER_AGENT = "Mozilla/5.0 (compatible; PopoteCellier/1.0; +recettes familiales)"
@@ -329,6 +329,8 @@ def _draft(origin: dict) -> dict:
         "source": "",
         "ingredients": [],
         "steps": [],
+        # Valeurs nutritionnelles par personne données par la page (schema.org), s'il y en a.
+        "nutrition": None,
         "image_url": None,
         "provenance": {},
         "warnings": [],
@@ -425,6 +427,8 @@ def _fill(recipe: dict, meta: dict, url: str, confidence: str) -> dict:
     steps = [{"text": text, "timer_minutes": step_timer(text)} for text in _steps(recipe.get("recipeInstructions"))]
     _set(draft, "steps", steps, "page", confidence)
 
+    _set(draft, "nutrition", nutrition.from_schema(recipe.get("nutrition"), draft["servings"]), "page", confidence)
+
     image = _image(recipe.get("image")) or meta.get("og:image")
     if image:
         draft["image_url"] = urljoin(url, image)
@@ -472,6 +476,7 @@ def _scraped(page: str, url: str) -> dict | None:
         "recipeIngredient": [line for line in field("ingredients") or [] if isinstance(line, str)],
         "recipeInstructions": [step for step in steps if isinstance(step, str)],
         "image": field("image"),
+        "nutrition": field("nutrients"),
     }
 
 

@@ -1,7 +1,7 @@
 def test_change_settings(logged_client):
     response = logged_client.patch("/api/me/settings", json={"theme": "dark", "accent": "plum", "language": "en", "onboarded": True})
     assert response.status_code == 200
-    assert response.json()["settings"] == {"theme": "dark", "accent": "plum", "language": "en", "onboarded": True}
+    assert response.json()["settings"] == {"theme": "dark", "accent": "plum", "language": "en", "onboarded": True, "show_nutrition": False}
 
 
 def test_graphite_accent(logged_client):

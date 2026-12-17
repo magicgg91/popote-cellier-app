@@ -1,0 +1,169 @@
+names;code;piece_grams;edible;density
+oeuf|oeufs|œuf|œufs|egg|eggs;22000;50;;
+jaune d'oeuf|jaune d'œuf|egg yolk;22002;18;;
+blanc d'oeuf|blanc d'œuf|egg white;22001;32;;
+farine|farine de blé|farine T45|farine T55|farine T65|flour|plain flour|all-purpose flour;9436;;;0.55
+sucre|sucre en poudre|sucre blanc|sucre semoule|sugar|caster sugar|white sugar|granulated sugar;31016;;;0.85
+sucre roux|cassonade|sucre de canne|brown sugar;31017;;;0.85
+sucre vanillé|vanilla sugar;31044;7.5;;0.85
+sucre glace|icing sugar|powdered sugar;31016;;;0.5
+beurre|beurre doux|butter|unsalted butter;16400;;;0.95
+beurre demi-sel|beurre salé|salted butter;16402;;;0.95
+lait|lait demi-écrémé|milk|semi-skimmed milk;19041;;;1.03
+lait entier|whole milk;19023;;;1.03
+crème|crème fraîche|crème fraîche épaisse|crème épaisse|sour cream;19410;;;1
+crème liquide|crème fleurette|crème entière|crème fraîche liquide|cream|heavy cream|double cream|single cream|whipping cream;19417;;;1
+huile|huile neutre|huile végétale|vegetable oil|oil;17001;;;0.92
+huile d'olive|olive oil|extra virgin olive oil;17270;;;0.92
+huile de tournesol|sunflower oil;17440;;;0.92
+huile de colza|rapeseed oil|canola oil;17130;;;0.92
+huile de sésame|sesame oil;17400;;;0.92
+sel|sel fin|gros sel|fleur de sel|salt|sea salt;11017;;;1.2
+poivre|poivre noir|poivre du moulin|pepper|black pepper;11015;;;0.5
+oignon|oignon jaune|onion|yellow onion;20034;100;0.9;
+oignon rouge|red onion;20238;100;0.9;
+oignon nouveau|cébette|spring onion|scallion;11003;20;0.9;
+échalote|shallot;20097;30;0.9;
+ail|gousse d'ail|garlic|garlic clove;11000;5;0.9;
+citron|lemon;13009;120;0.65;1
+citron vert|lime;13067;70;0.65;1
+jus de citron|lemon juice;13009;;;1
+orange|orange;13034;200;0.7;
+tomate|tomato;20385;120;0.95;
+tomates pelées|tomate pelée|tomates concassées|chopped tomatoes|canned tomatoes;20137;;;1
+concentré de tomate|tomato paste|tomato purée;20068;;;1.1
+carotte|carrot;20009;100;0.9;
+pomme de terre|potato;4008;150;0.85;
+patate douce|sweet potato;4101;250;0.85;
+courgette|zucchini|courgette;20020;200;0.95;
+aubergine|eggplant|aubergine;20053;300;0.95;
+poivron|bell pepper|sweet pepper|pepper bell;20041;150;0.85;
+poireau|leek;20039;200;0.7;
+champignon|champignons de Paris|champignon de Paris|mushroom|button mushroom;20056;20;0.95;
+épinard|épinards|spinach;20059;;;
+haricot vert|green bean;20061;;0.95;
+petit pois|petits pois|peas|garden peas;20072;;;
+brocoli|broccoli;20057;300;0.7;
+chou-fleur|cauliflower;20016;800;0.6;
+concombre|cucumber;20019;300;0.95;
+céleri|céleri branche|celery;20023;40;0.9;
+céleri-rave|celeriac;20055;700;0.8;
+potiron|citrouille|pumpkin;20044;;0.7;
+courge butternut|butternut|butternut squash;20138;1000;0.8;
+chou vert|chou|cabbage;20069;1000;0.8;
+chou rouge|red cabbage;20014;1000;0.8;
+salade|laitue|lettuce;20012;300;0.8;
+avocat|avocado;13004;200;0.7;
+pomme|apple;13039;150;0.9;
+poire|pear;13037;170;0.9;
+banane|banana;13005;120;0.65;
+fraise|strawberry;13014;15;0.95;
+framboise|raspberry;13015;4;;
+myrtille|blueberry;13028;1;;
+abricot|apricot;13000;45;0.93;
+mangue|mango;13025;400;0.7;
+ananas|pineapple;13002;1200;0.55;
+raisin sec|raisin|raisins;13046;;;0.6
+persil|parsley;11014;;;
+basilic|basil;11033;;;
+coriandre|coriandre fraîche|coriander|cilantro;11094;;;
+ciboulette|chive|chives;11003;;;
+menthe|mint;11027;;;
+aneth|dill;11093;;;
+thym|thyme;11070;;;
+romarin|rosemary;11068;;;
+laurier|feuille de laurier|bay leaf;11053;0.2;;
+herbes de Provence;11060;;;0.3
+cannelle|cinnamon;11025;3;;0.55
+cumin|cumin;11042;;;0.5
+paprika|paprika;11049;;;0.45
+curry|curry powder;11005;;;0.45
+gingembre|gingembre frais|ginger|fresh ginger;11074;;0.9;
+muscade|noix de muscade|nutmeg;11048;;;0.5
+piment|chili|chili pepper;20151;10;0.9;
+piment de Cayenne|cayenne pepper|cayenne;11088;;;0.5
+moutarde|moutarde de Dijon|mustard|dijon mustard;11013;;;1.05
+moutarde à l'ancienne|wholegrain mustard;11021;;;1.05
+vinaigre|vinaigre de vin|vinegar|wine vinegar;11220;;;1
+vinaigre balsamique|balsamic vinegar;11091;;;1.05
+sauce soja|soy sauce;11104;;;1.1
+miel|honey;31008;;;1.4
+levure chimique|baking powder;11046;11;;0.9
+levure de boulanger|levure boulangère|yeast|dry yeast;11045;7;;0.6
+levure fraîche|fresh yeast;11010;;;
+maïzena|fécule de maïs|amidon de maïs|cornstarch|cornflour;9510;;;0.55
+fécule de pomme de terre|potato starch;4090;;;0.6
+chocolat|chocolat noir|chocolat pâtissier|dark chocolate|chocolate;31005;;;
+cacao|cacao en poudre|cocoa|cocoa powder;18100;;;0.45
+gélatine|feuille de gélatine|gelatin|gelatine;11007;2;;
+vanille|gousse de vanille|vanilla|vanilla pod;11057;3;;
+extrait de vanille|vanilla extract;11065;;;1
+lait de coco|coconut milk;18041;;;1
+noix de coco râpée|coco râpé|desiccated coconut;15007;;;0.35
+amande|amandes|poudre d'amande|amande en poudre|almond|ground almonds;15041;1.2;;0.45
+noisette|hazelnut;15004;1.5;;0.55
+noix|cerneaux de noix|walnut|walnuts;15005;5;;0.45
+pignon de pin|pignons|pine nut;15025;;;0.6
+graine de sésame|sésame|sesame seed;15010;;;0.6
+riz|riz blanc|riz long|riz rond|rice|white rice;9100;;;0.85
+riz basmati|riz thaï|basmati rice|jasmine rice;9119;;;0.85
+pâtes|pâte|spaghetti|penne|tagliatelle|macaroni|fusilli|pasta;9810;;;
+semoule|couscous;9610;;;0.75
+quinoa;9340;;;0.75
+lentille|lentilles|lentil|lentils;20359;;;0.8
+pois chiche|pois chiches|chickpea|chickpeas;20532;;;
+haricot blanc|haricots blancs|white beans;20511;;;
+haricot rouge|haricots rouges|kidney beans;20503;;;
+pain|baguette|bread;7001;250;;
+pain de mie|sandwich bread;7111;25;;
+chapelure|breadcrumbs;7500;;;0.45
+pâte feuilletée|puff pastry;23424;230;;
+pâte brisée|shortcrust pastry;23414;230;;
+pâte à pizza|pizza dough;23402;260;;
+bouillon|cube de bouillon|bouillon de volaille|chicken stock cube|stock cube;11174;10;;
+bouillon de légumes|vegetable stock cube;11041;10;;
+bouillon de boeuf|beef stock cube;11001;10;;
+vin blanc|white wine;5215;;;1
+vin rouge|red wine;5214;;;1
+bière|beer;5001;;;1
+rhum|rum;1004;;;0.95
+parmesan|parmigiano;12120;;;0.4
+gruyère|gruyère râpé|gruyere;12114;;;0.4
+emmental|emmental râpé|fromage râpé|grated cheese;12118;;;0.4
+comté;12110;;;
+mozzarella;19590;125;;
+feta|féta;12066;200;;
+fromage de chèvre|chèvre|goat cheese;12805;;;
+mascarpone;19584;;;1
+fromage blanc|quark;19501;;;1.05
+yaourt|yaourt nature|yogurt|plain yogurt;19593;125;;1.05
+yaourt grec|greek yogurt;19550;;;1.05
+jambon|jambon blanc|ham;28700;45;;
+jambon cru|cured ham|prosciutto;28800;20;;
+lardon|lardons|bacon;28501;;;
+chorizo;30315;;;
+saucisse|saucisses|sausage|sausages;30110;100;;
+poulet|chicken;36016;1500;0.6;
+blanc de poulet|filet de poulet|escalope de poulet|chicken breast;36017;150;;
+cuisse de poulet|chicken thigh|chicken leg;36002;250;0.7;
+dinde|escalope de dinde|turkey;36301;150;;
+boeuf|bœuf|beef;6002;;;
+boeuf haché|bœuf haché|viande hachée|steak haché|minced beef|ground beef;6254;100;;
+porc|échine de porc|épaule de porc|pork|pork shoulder;28001;;;
+filet mignon|filet mignon de porc|pork tenderloin;28204;;;
+veau|escalope de veau|veal;6521;;;
+agneau|gigot d'agneau|lamb|leg of lamb;21502;;0.8;
+saumon|pavé de saumon|filet de saumon|salmon|salmon fillet;26036;150;;
+saumon fumé|smoked salmon;26037;20;;
+cabillaud|dos de cabillaud|cod|cod fillet;26043;150;;
+colin|merlu|lieu|hake|pollock;26044;150;;
+thon|thon au naturel|tuna|canned tuna;26039;;;
+crevette|crevettes|shrimp|prawn|prawns;10007;10;;
+tofu;20904;;;
+olive|olives|olive noire|black olive;13032;4;0.8;
+olive verte|green olive;13033;4;0.8;
+câpre|câpres|caper|capers;11040;;;
+cornichon|gherkin;11004;10;;
+mayonnaise;11054;;;0.95
+ketchup;11008;;;1.1
+eau|water;18066;;;1
