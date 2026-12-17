@@ -106,6 +106,10 @@ _QUANTITY = re.compile(rf"^(?P<min>{_NUMBER})(?:\s*(?:-|–|à|a|ou|to|or)\s*(?P
 _BULLET = re.compile(r"^\s*(?:[-–•*·▪◦]|\d+[.)]\s)\s*")
 _ABOUT = re.compile(r"^(?:env\.?|environ|~|about|approx\.?|approximately|around)\s*", re.IGNORECASE)
 _OF = re.compile(r"^(?:de\s+|d['’]\s*|of\s+)", re.IGNORECASE)
+# « entre 5 et 7 cl » : une fourchette, lue comme « 5 à 7 cl ».
+_BETWEEN = re.compile(r"^(?:entre|between)\s+(\d[\d,./]*)\s+(?:et|and)\s+(?=\d)", re.IGNORECASE)
+# Article sans quantité : « des glaçons », « de l'eau gazeuse », « du sel ».
+_ARTICLE = re.compile(r"^(?:(?:des|du|de\s+la|some)\s+|de\s+l['’]\s*)(?=[^\W\d_])", re.IGNORECASE)
 _QUALIFIER = re.compile(
     r"^((?:bien\s+)?(?:rases?|bomb[ée]es?|pleines?|g[ée]n[ée]reuses?|grosses?|petites?)|heaped|heaping|level|scant|rounded|generous|large|small)\s+",
     re.IGNORECASE,
@@ -217,7 +221,7 @@ def parse_line(line: str) -> dict:
     text = _PLURAL_MARK.sub("", _BULLET.sub("", line)).strip()
     for symbol, fraction in _UNICODE_FRACTIONS.items():
         text = re.sub(rf"(\d)\s*{symbol}", rf"\1 {fraction}", text).replace(symbol, fraction)
-    text = _ABOUT.sub("", text)
+    text = _BETWEEN.sub(r"\1 à ", _ABOUT.sub("", text))
     quantity = quantity_max = None
     unit = ""
     match = _QUANTITY.match(text)
@@ -238,6 +242,8 @@ def parse_line(line: str) -> dict:
             if unit:
                 qualifier, text = before, after
         text = _OF.sub("", text)
+    else:
+        text = _ARTICLE.sub("", text)
     name, note = _split_note(text)
     name, preparation = split_preparation(name)
     note = ", ".join(n for n in (preparation, note) if n)

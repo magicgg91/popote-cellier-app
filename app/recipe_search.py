@@ -1,5 +1,5 @@
-"""Chercher une recette sur les sites sources (Marmiton, 750g, Cuisine AZ, Ptitchef, Cookomix)
-sans quitter Popote.
+"""Chercher une recette sur les sites sources (Marmiton, 750g, Cuisine AZ, Ptitchef, Cookomix,
+cocktail.fr, 1001 Cocktails) sans quitter Popote.
 
 Chaque recherche part d'un geste de la personne : une seule page de résultats par site, lue
 comme le ferait son navigateur, jamais de parcours automatique. Les résultats ne sont que des
@@ -252,6 +252,66 @@ def _cookomix(page: str) -> list[dict]:
     return results
 
 
+# --- cocktail.fr (cocktails) : une fiche par <article class="cf-card cf-card--cocktail …">, note et avis lus
+# dans le texte pour lecteur d'écran (« Note : 4,6 sur 5, 87 avis »). Le filtre type=recettes écarte le magazine.
+
+COCKTAILFR_RECIPE = re.compile(r"^https://www\.cocktail\.fr/recettes/[a-z0-9-]+/$")
+
+
+def _cocktailfr_search_url(query: str) -> str:
+    return f"https://www.cocktail.fr/?s={quote_plus(query)}&type=recettes"
+
+
+def _cocktailfr(page: str) -> list[dict]:
+    results = []
+    for block in _blocks(page, '<article class="cf-card cf-card--cocktail'):
+        block = block.split("</article>")[0]
+        link = re.search(r'class="cf-card__link"[^>]*href="([^"]+)"', block)
+        title = re.search(r'class="cf-card__title"[^>]*>(.*?)</h\d>', block, re.S)
+        if not link or not title:
+            continue
+        url = html.unescape(link.group(1))
+        if not COCKTAILFR_RECIPE.match(url):
+            continue
+        image = re.search(r'<img[^>]+src="(https://www\.cocktail\.fr/wp-content/uploads/[^"]+)"', block)
+        rating = re.search(r"Note\s*:\s*([\d.,]+)\s*sur\s*5(?:,\s*([\d\s\xa0]+)\s*avis)?", block)
+        results.append(_result("cocktailfr", url, _text(title.group(1)), html.unescape(image.group(1)) if image else "",
+                               _number(rating and rating.group(1)), _count(rating and rating.group(2))))
+    return results
+
+
+# --- 1001cocktails : une fiche par <article class="recipe-card">, après le compte des résultats. Un bloc
+# « recettes les plus populaires » suit, avec les mêmes fiches : on coupe avant. Une recette sans photo a
+# une vignette floue générique, écartée.
+
+COCKTAILS1001_RECIPE = re.compile(r"^https://www\.1001cocktails\.com/recettes/recette_[a-z0-9-]+_\d+\.aspx$")
+
+
+def _1001cocktails_search_url(query: str) -> str:
+    return f"https://www.1001cocktails.com/recettes/recherche.aspx?aqt={quote_plus(query)}"
+
+
+def _1001cocktails(page: str) -> list[dict]:
+    start = page.find("cocktails-search__count")
+    page = page[max(start, 0):]
+    page = re.split(r"post-most-popular|les plus populaires", page, maxsplit=1, flags=re.IGNORECASE)[0]
+    results = []
+    for block in _blocks(page, '<article class="recipe-card'):
+        block = block.split("</article>")[0]
+        link = re.search(r'<a[^>]+href="([^"]*recette_[^"]+\.aspx)"', block)
+        title = re.search(r'class="recipe-card__title"[^>]*>(.*?)</h\d>', block, re.S)
+        if not link or not title:
+            continue
+        url = urljoin("https://www.1001cocktails.com/", html.unescape(link.group(1)))
+        if not COCKTAILS1001_RECIPE.match(url):
+            continue
+        image = re.search(r'<img[^>]+?(?:data-src|src)="(https://www\.1001cocktails\.com/wp-content/uploads/[^"]+)"', block)
+        votes = re.search(r'class="number-reviews"[^>]*>\s*([\d\s\xa0]+)\s*avis', block)
+        results.append(_result("1001cocktails", url, _text(title.group(1)), html.unescape(image.group(1)) if image else "",
+                               votes=_count(votes and votes.group(1))))
+    return results
+
+
 # Sites, dans l'ordre de présentation : adresse de recherche, lecture de la page, hôtes des photos.
 SITES = {
     "marmiton": {"label": "Marmiton", "search": _marmiton_search_url, "parse": _marmiton, "images": ("assets.afcdn.com",)},
@@ -259,6 +319,9 @@ SITES = {
     "cuisineaz": {"label": "Cuisine AZ", "search": _cuisineaz_search_url, "parse": _cuisineaz, "images": ("img.cuisineaz.com",)},
     "ptitchef": {"label": "Ptitchef", "search": _ptitchef_search_url, "parse": _ptitchef, "images": ("www.ptitchef.com",)},
     "cookomix": {"label": "Cookomix", "search": _cookomix_search_url, "parse": _cookomix, "images": ("www.cookomix.com",)},
+    "cocktailfr": {"label": "cocktail.fr", "search": _cocktailfr_search_url, "parse": _cocktailfr, "images": ("www.cocktail.fr",)},
+    "1001cocktails": {"label": "1001 Cocktails", "search": _1001cocktails_search_url, "parse": _1001cocktails,
+                      "images": ("www.1001cocktails.com",)},
 }
 
 

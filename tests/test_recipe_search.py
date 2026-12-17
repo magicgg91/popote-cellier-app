@@ -56,6 +56,8 @@ def cuisineaz_page(*items):
 
 PTITCHEF = "https://www.ptitchef.com/index.php?obj=feed&action=list&q=tarte+aux+pommes"
 COOKOMIX = "https://www.cookomix.com/recherche/?q=tarte+aux+pommes"
+COCKTAILFR = "https://www.cocktail.fr/?s=tarte+aux+pommes&type=recettes"
+COCKTAILS1001 = "https://www.1001cocktails.com/recettes/recherche.aspx?aqt=tarte+aux+pommes"
 
 
 def ptitchef_page(*items):
@@ -65,6 +67,33 @@ def ptitchef_page(*items):
          "aggregateRating": {"@type": "AggregateRating", "ratingValue": rating, "bestRating": "5", "ratingCount": votes}}}
         for i, (kind, slug, n, title, rating, votes) in enumerate(items, 1)]}
     return f'<html><head><script type="application/ld+json">{json.dumps(listed)}</script></head><body></body></html>'
+
+
+def cocktailfr_page(*items):
+    cards = "".join(
+        f'<li><article class="cf-card cf-card--cocktail cf-card--cf-card"> <a class="cf-card__link" href="https://www.cocktail.fr/recettes/{slug}/">'
+        f'<span class="cf-card__media"><picture><img width="600" height="750" src="https://www.cocktail.fr/wp-content/uploads/2026/{slug}-600x750.jpg" alt=""></picture></span>'
+        f'<h3 class="cf-card__title">{title}</h3> </a>'
+        + (f'<span class="cf-rating"><span class="screen-reader-text">Note : {rating} sur 5, {votes} avis</span></span>' if rating else "")
+        + "</article></li>"
+        for slug, title, rating, votes in items
+    )
+    return f'<html><body><ul class="cf-grid">{cards}</ul></body></html>'
+
+
+def cocktails1001_card(slug, n, title, votes, photo=True):
+    image = (f"https://www.1001cocktails.com/wp-content/uploads/2026/{slug}_origin.jpg" if photo
+             else "https://www.1001cocktails.com/wp-content/themes/1001cocktails/static/recipe_default_img_blurred_2.png")
+    return (f'<article class="recipe-card"><a href="https://www.1001cocktails.com/recettes/recette_{slug}_{n}.aspx" class="recipe-card__link">'
+            f'<img class="recipe-card__img" src="{image}" alt=""><h3 class="recipe-card__title">{title}</h3></a>'
+            f'<div class="recipe-card__rating"><span class="number-reviews">{votes} avis</span></div></article>')
+
+
+def cocktails1001_page(*items):
+    cards = "".join(cocktails1001_card(*item) for item in items)
+    popular = cocktails1001_card("mojito-populaire", 9, "Mojito populaire", "1 301")
+    return (f'<html><body><h3 class="cocktails-search__count">{len(items)} recettes trouvées</h3>{cards}'
+            f'<section class="post-most-popular"><h2>Nos recettes les plus populaires</h2>{popular}</section></body></html>')
 
 
 def cookomix_page(*items):
@@ -113,6 +142,8 @@ def all_sites(web):
     web[CUISINEAZ] = html(cuisineaz_page(("tarte-tatin-d-essai", 301, "Tarte Tatin d'essai", "4,9", 183, "20 min", "1 h 15")))
     web[PTITCHEF] = html(ptitchef_page(("dessert", "tarte-d-essai", 401, "Tarte Ptitchef d'essai", "4.4", "52")))
     web[COOKOMIX] = html(cookomix_page(("tarte-cookomix-d-essai", 501, "Tarte Cookomix d'essai", "4,5", "20", "45m")))
+    web[COCKTAILFR] = html(cocktailfr_page(("pommes-d-essai", "Cocktail pommes d'essai", "4,2", "9")))
+    web[COCKTAILS1001] = html(cocktails1001_page(("pomme-d-essai", 601, "Pomme d'essai", "3")))
 
 
 # --- Lecture des pages de résultats.
@@ -142,6 +173,40 @@ def test_reads_ptitchef_and_cookomix(web):
     assert recipe_search._short_minutes("Facile") is None
 
 
+def test_reads_cocktailfr(web):
+    page = cocktailfr_page(("mojito-d-essai", "Mojito d&#039;essai", "4,6", "87"), ("spritz-d-essai", "Spritz d'essai", None, None))
+    # Un article du magazine glissé dans la liste n'est pas une recette.
+    page = page.replace("</ul>", '<li><article class="cf-card cf-card--cocktail"><a class="cf-card__link" href="https://www.cocktail.fr/magazine/un-article/">'
+                        '<h3 class="cf-card__title">Un article</h3></a></article></li></ul>')
+    web[COCKTAILFR.replace("tarte+aux+pommes", "mojito")] = html(page)
+    found = recipe_search.search("mojito", ["cocktailfr"])
+    assert found["errors"] == {}
+    assert found["results"] == [
+        {"site": "cocktailfr", "url": "https://www.cocktail.fr/recettes/mojito-d-essai/", "title": "Mojito d'essai",
+         "image": "https://www.cocktail.fr/wp-content/uploads/2026/mojito-d-essai-600x750.jpg", "rating": 4.6, "votes": 87, "minutes": None},
+        {"site": "cocktailfr", "url": "https://www.cocktail.fr/recettes/spritz-d-essai/", "title": "Spritz d'essai",
+         "image": "https://www.cocktail.fr/wp-content/uploads/2026/spritz-d-essai-600x750.jpg", "rating": None, "votes": None, "minutes": None},
+    ]
+    assert recipe_search._image_url("https://www.cocktail.fr/wp-content/uploads/2026/x.jpg")
+
+
+def test_reads_1001cocktails(web):
+    page = cocktails1001_page(("gin-fizz-d-essai", 701, "Gin fizz d&#039;essai", "1 240"), ("sans-photo", 702, "Sans photo", "2", False))
+    web[COCKTAILS1001.replace("tarte+aux+pommes", "gin")] = html(page)
+    found = recipe_search.search("gin", ["1001cocktails"])
+    assert found["errors"] == {}
+    # Le bloc « plus populaires » qui suit les résultats est écarté, comme la vignette floue générique.
+    assert found["results"] == [
+        {"site": "1001cocktails", "url": "https://www.1001cocktails.com/recettes/recette_gin-fizz-d-essai_701.aspx", "title": "Gin fizz d'essai",
+         "image": "https://www.1001cocktails.com/wp-content/uploads/2026/gin-fizz-d-essai_origin.jpg", "rating": None, "votes": 1240, "minutes": None},
+        {"site": "1001cocktails", "url": "https://www.1001cocktails.com/recettes/recette_sans-photo_702.aspx", "title": "Sans photo",
+         "image": "", "rating": None, "votes": 2, "minutes": None},
+    ]
+    # Aucun résultat : seul le bloc des populaires reste, rien n'est proposé.
+    web[COCKTAILS1001.replace("tarte+aux+pommes", "introuvable")] = html(cocktails1001_page())
+    assert recipe_search.search("introuvable", ["1001cocktails"])["results"] == []
+
+
 def test_reads_each_site(web):
     all_sites(web)
     found = recipe_search.search(" tarte  aux pommes ")
@@ -150,8 +215,8 @@ def test_reads_each_site(web):
     # Les sites alternent, chacun dans son ordre.
     assert [(r["site"], r["title"]) for r in found["results"]] == [
         ("marmiton", "Tarte aux pommes d'essai"), ("750g", "Tarte normande d'essai"), ("cuisineaz", "Tarte Tatin d'essai"),
-        ("ptitchef", "Tarte Ptitchef d'essai"), ("cookomix", "Tarte Cookomix d'essai"),
-        ("marmiton", "Tarte fine d'essai"),
+        ("ptitchef", "Tarte Ptitchef d'essai"), ("cookomix", "Tarte Cookomix d'essai"), ("cocktailfr", "Cocktail pommes d'essai"),
+        ("1001cocktails", "Pomme d'essai"), ("marmiton", "Tarte fine d'essai"),
     ]
     marmiton, g750, cuisineaz = found["results"][:3]
     assert marmiton == {
@@ -166,7 +231,7 @@ def test_reads_each_site(web):
         "site": "cuisineaz", "url": "https://www.cuisineaz.com/recettes/tarte-tatin-d-essai-301.aspx", "title": "Tarte Tatin d'essai",
         "image": "https://img.cuisineaz.com/301.jpg", "rating": 4.9, "votes": 183, "minutes": 95,
     }
-    assert found["results"][5]["rating"] == 4.5
+    assert found["results"][7]["rating"] == 4.5
 
 
 def test_only_chosen_sites_and_recipe_links(web):
@@ -182,7 +247,7 @@ def test_one_site_down(web):
     web[G750] = httpx.Response(403)
     found = recipe_search.search("tarte aux pommes")
     assert found["errors"] == {"750g": "750g_unavailable"}
-    assert {r["site"] for r in found["results"]} == {"marmiton", "cuisineaz", "ptitchef", "cookomix"}
+    assert {r["site"] for r in found["results"]} == {"marmiton", "cuisineaz", "ptitchef", "cookomix", "cocktailfr", "1001cocktails"}
 
 
 def test_search_errors(web):

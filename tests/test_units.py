@@ -167,3 +167,23 @@ def test_english_unit_labels_round_trip():
 def test_parse_english_list_groups():
     items = parse_list("Ingredients\nFor the dough:\n200 g flour\nFor the topping\n1 tbsp brown sugar\n")
     assert [(i["group"], i["name"]) for i in items] == [("For the dough", "flour"), ("For the topping", "brown sugar")]
+
+
+@pytest.mark.parametrize(
+    ("line", "expected"),
+    [
+        # Lignes de cocktails inventées : fourchette « entre … et … », article sans quantité.
+        ("entre 5 et 7 cl de rhum blanc (marque au choix)", (5, 7, "cl", "rhum blanc", "marque au choix")),
+        ("between 2 and 3 cups flour", (2, 3, "cup", "flour", "")),
+        ("des glaçons", (None, None, "", "glaçons", "")),
+        ("de l’eau gazeuse", (None, None, "", "eau gazeuse", "")),
+        ("Du sel", (None, None, "", "sel", "")),
+        ("De la crème fraîche", (None, None, "", "crème fraîche", "")),
+        # Un nom qui commence comme un article reste entier.
+        ("Desserts variés", (None, None, "", "Desserts variés", "")),
+        ("Duo de fromages", (None, None, "", "Duo de fromages", "")),
+    ],
+)
+def test_cocktail_lines(line, expected):
+    item = parse_line(line)
+    assert (item["quantity"], item["quantity_max"], item["unit"], item["name"], item["note"]) == expected

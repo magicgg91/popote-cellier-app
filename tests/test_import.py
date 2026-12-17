@@ -505,3 +505,42 @@ def test_provenance_is_validated(logged_client):
 def test_import_requires_login(client):
     assert client.post("/api/import/text", json={"text": PASTED}).status_code == 401
     assert client.get("/api/import/recent").status_code == 401
+
+
+def test_cocktail_page():
+    """Fiche de cocktail inventée, comme celles de cocktail.fr : un verre, des centilitres, une fourchette,
+    des ingrédients sans quantité qu'il est normal de laisser ainsi."""
+    recipe = {
+        "@context": "https://schema.org", "@type": "Recipe", "name": "Mojito d'essai", "recipeYield": "1",
+        "recipeCategory": "Cocktail Classique", "prepTime": "PT4M",
+        "recipeIngredient": ["entre 5 et 7 cl de rhum blanc (marque au choix)", "6 à 7 feuilles de menthe fraîche", "1/2 citron vert",
+                             "de l’eau gazeuse", "2 cuillères à café de sucre roux", "des glaçons", "3 traits d’angostura"],
+        "recipeInstructions": [{"@type": "HowToStep", "text": "Écraser le citron et le sucre."}, {"@type": "HowToStep", "text": "Ajouter le reste."}],
+    }
+    draft = importer.from_html(page(recipe), "https://www.cocktail.fr/recettes/mojito-d-essai/")
+    assert draft["servings"] == 1 and draft["category"] == "drink" and draft["prep_minutes"] == 4
+    lines = [(i["quantity"], i["quantity_max"], i["unit"], i["name"], i["doubt"]) for i in draft["ingredients"]]
+    assert lines[0] == (5, 7, "cl", "rhum blanc", False)
+    assert lines[3] == (None, None, "", "eau gazeuse", False)
+    assert lines[5] == (None, None, "", "glaçons", False)
+    assert lines[6][:3] == (3, None, "dash")
+    assert draft["provenance"]["ingredients"]["confidence"] == "high"
+
+
+def test_1001cocktails_page():
+    """Fiche inventée au format de 1001cocktails : temps à zéro et image du site écartés, boisson d'office."""
+    recipe = {
+        "@context": "https://schema.org", "@type": "Recipe", "name": "Cocktail d'essai", "recipeYield": "1 personne", "recipeCategory": "",
+        "prepTime": "PT0M", "cookTime": "PT0M", "totalTime": "PT0M",
+        "image": ["https://www.1001cocktails.com/wp-content/themes/1001cocktails/static/1001-cocktails-richcard.jpg"],
+        "recipeIngredient": ["4 cl de gin", "eau gazeuse"],
+        "recipeInstructions": [{"@type": "HowToStep", "text": "Réaliser la recette directement dans le verre."}],
+    }
+    url = "https://www.1001cocktails.com/recettes/recette_cocktail-d-essai_1.aspx"
+    draft = importer.from_html(page(recipe).replace(f'<meta property="og:image" content="{SITE}/og.png">', ""), url)
+    assert draft["servings"] == 1 and draft["category"] == "drink"
+    assert (draft["prep_minutes"], draft["cook_minutes"], draft["rest_minutes"]) == (None, None, None)
+    assert "prep_minutes" not in draft["provenance"] and draft["image_url"] is None
+    # Une vraie photo est gardée.
+    recipe["image"] = ["https://www.1001cocktails.com/wp-content/uploads/2018/06/essai.jpg"]
+    assert importer.from_html(page(recipe), url)["image_url"].endswith("/essai.jpg")

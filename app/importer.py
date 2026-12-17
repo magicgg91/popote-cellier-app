@@ -291,7 +291,7 @@ def step_timer(text: str) -> int | None:
 _TO_TASTE = {
     "sel", "poivre", "fleur", "muscade", "noix", "piment", "paprika", "cumin", "curry", "cannelle", "eau", "huile",
     "beurre", "laurier", "thym", "persil", "ciboulette", "coriandre", "basilic", "aneth", "estragon", "romarin",
-    "herbes", "bouquet", "colorant",
+    "herbes", "bouquet", "colorant", "glacons", "glace", "zeste", "zestes",
 }
 
 
@@ -505,7 +505,24 @@ def _cookomix(draft: dict, page: str) -> None:
     _guess_equipment(draft, "cooker_robot")
 
 
-_SITE_RULES = {"cookomix.com": _cookomix}
+# 1001cocktails : image du site (logo, vignette floue) quand la recette n'a pas de photo.
+_GENERIC_IMAGE = re.compile(r"1001-cocktails-richcard|recipe_default_img", re.IGNORECASE)
+
+
+def _1001cocktails(draft: dict, page: str) -> None:
+    """1001cocktails : les temps valent toujours zéro, et une recette sans photo porte l'image du
+    site ; on les laisse vides. Tout y est une boisson."""
+    if draft["image_url"] and _GENERIC_IMAGE.search(draft["image_url"]):
+        draft["image_url"] = None
+    for field in ("prep_minutes", "cook_minutes", "rest_minutes"):
+        if draft[field] == 0:
+            draft[field] = None
+            draft["provenance"].pop(field, None)
+    if draft["category"] is None:
+        _set(draft, "category", "drink", "derived", "medium")
+
+
+_SITE_RULES = {"cookomix.com": _cookomix, "1001cocktails.com": _1001cocktails}
 
 
 def from_html(page: str, url: str) -> dict:
