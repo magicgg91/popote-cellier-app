@@ -12,6 +12,8 @@ et des emplacements de la cave s'appliquent pareil.
 
 from __future__ import annotations
 
+import base64
+import binascii
 import sqlite3
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -21,12 +23,29 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from . import beer_styles, cellar, grapeminds, importer, pairing, photos, planning, planning_shopping, provenance, recipes, sites, sources, stock, stock_recipe
-from .api_recipes import RecipeIn
+from . import (
+    beer_styles,
+    cellar,
+    grapeminds,
+    importer,
+    nutrition,
+    pairing,
+    photos,
+    planning,
+    planning_shopping,
+    provenance,
+    recipes,
+    sites,
+    sources,
+    stock,
+    stock_recipe,
+    translation,
+)
+from .api_recipes import IngredientIn, NutritionValuesIn, RecipeIn
 from .cellar import CellarError
 from .planning import PlanningError
 from .stock import StockError
-from .units import fold
+from .units import fold, normalize_unit
 
 PER_PAGE = 50
 MAX_PER_PAGE = 200
@@ -684,6 +703,186 @@ def enrich_bottle(conn, ctx: Context, args: dict) -> dict:
     return {"item_id": item_id, "name": name, **result, "_log": (f"{name} ← {result['source']}", "bottle", item_id)}
 
 
+# --- Pages et photos : une recette ou une fiche lue depuis son adresse, une photo ajoutée.
+
+IMAGE_ACCEPT = "image/avif,image/webp,image/*;q=0.8"
+# Image en base64 : 4 caractères pour 3 octets.
+MAX_BASE64 = (photos.MAX_BYTES + 2) // 3 * 4
+
+
+def _recipe_page(args: dict) -> dict:
+    url = _text(args, "url", 1000, required=True)
+    try:
+        return importer.from_url(url)
+    except importer.ImportFailed as error:
+        raise ToolError(f"Page refusée : {error}") from None
+
+
+def _line(item: dict) -> str:
+    return item.get("raw") or " ".join(str(v) for v in (item.get("quantity"), item.get("unit"), item.get("name")) if v not in (None, ""))
+
+
+def _site_kcal(draft: dict) -> dict | None:
+    """Valeurs par personne données par la page, si elles sont valables."""
+    if not draft.get("nutrition"):
+        return None
+    try:
+        return NutritionValuesIn.model_validate(draft["nutrition"]).model_dump()
+    except ValidationError:
+        return None
+
+
+def read_recipe_url(conn, ctx: Context, args: dict) -> dict:
+    draft = _recipe_page(args)
+    same = recipes.same_source(conn, draft["source"])
+    values = _site_kcal(draft)
+    return {
+        "url": draft["source"],
+        **{k: draft[k] for k in ("title", "servings", "category", "prep_minutes", "cook_minutes", "rest_minutes", "tags", "equipment")},
+        "ingredients": [_line(i) for i in draft["ingredients"]],
+        "steps": [s["text"] for s in draft["steps"]],
+        "kcal_per_person": values["kcal"] if values else None,
+        "photo": bool(draft["image_url"]),
+        "duplicate": same,
+        "warnings": draft["warnings"],
+    }
+
+
+def _page_photo(conn, ctx: Context, image_url: str | None) -> str | None:
+    """Photo de la page gardée ; sans elle (absente, illisible), la recette reste sans photo."""
+    if not image_url or ctx.data_dir is None:
+        return None
+    try:
+        _, _, content = importer.fetch(importer.check_url(image_url), photos.MAX_BYTES, accept=IMAGE_ACCEPT)
+        return photos.store(conn, ctx.data_dir, content, ctx.user_id)["id"]
+    except (importer.ImportFailed, photos.InvalidImage):
+        return None
+
+
+def import_recipe_url(conn, ctx: Context, args: dict) -> dict:
+    draft = _recipe_page(args)
+    same = recipes.same_source(conn, draft["source"])
+    if same and args.get("allow_duplicate") is not True:
+        raise ToolError(
+            f"Déjà importée : recette {same['id']} « {same['title']} ». Passez « allow_duplicate » à true si la personne veut une seconde copie."
+        )
+    data = {
+        **{k: draft[k] for k in ("title", "servings", "category", "prep_minutes", "cook_minutes", "rest_minutes") if draft[k] is not None},
+        "source": draft["source"],
+        "tags": [tag for tag in draft["tags"] if len(tag) <= 40][:30],
+        "equipment": draft["equipment"],
+        "ingredients": [{k: i[k] for k in IngredientIn.model_fields if k in i} for i in draft["ingredients"] if i.get("name")],
+        "steps": [{"text": s["text"], "timer_minutes": s.get("timer_minutes")} for s in draft["steps"] if s.get("text")],
+    }
+    try:
+        recipe = RecipeIn.model_validate(data)
+    except ValidationError as error:
+        problems = "; ".join(f"{'.'.join(str(p) for p in e['loc'])} : {e['msg']}" for e in error.errors()[:5])
+        raise ToolError(f"Recette refusée : {problems}") from None
+    clean = recipe.model_dump(exclude={"provenance", "nutrition", "lang", "parent_id"})
+    clean["ingredients"] = [
+        {**i, "unit": normalize_unit(i["unit"]), "quantity_max": i["quantity_max"] if i["quantity"] is not None else None} for i in clean["ingredients"]
+    ]
+    origin = dict(draft["provenance"])
+    warnings = list(draft["warnings"])
+    clean["photo_id"] = _page_photo(conn, ctx, draft["image_url"])
+    if clean["photo_id"]:
+        origin["photo"] = {"method": "page", "confidence": "high"}
+    elif draft["image_url"]:
+        warnings.append("photo")
+    recipe_id = recipes.save_recipe(conn, ctx.user_id, clean)
+    provenance.record(conn, recipe_id, draft["source"], origin)
+    values = _site_kcal(draft)
+    if values:
+        nutrition.save_site(conn, recipe_id, values)
+    translation.settle_language(conn, "recipe", recipe_id, None, ctx.user_id)
+    return {
+        "recipe_id": recipe_id, "title": recipe.title, "ingredients": len(clean["ingredients"]), "steps": len(clean["steps"]),
+        "photo": clean["photo_id"] is not None, "warnings": warnings, "_log": (recipe.title, "recipe", recipe_id),
+    }
+
+
+def read_bottle_url(conn, ctx: Context, args: dict) -> dict:
+    url = _text(args, "url", 1000, required=True)
+    name = sites.of_url(url)
+    if name is None:
+        raise ToolError(f"« url » : adresse d'une fiche produit {', '.join(sites.LABELS.values())} attendue.")
+    site = sites.SITES[name]
+    try:
+        found = site.read(site.check_url(url))
+    except sources.SourceError as error:
+        raise _source_error(error) from None
+    fields = found["fields"]
+    household_id = cellar.current_household(conn, ctx.user_id)
+    known, matches = None, []
+    if household_id is not None:
+        if found["barcode"]:
+            known = cellar.find_by_barcode(conn, household_id, ctx.user_id, found["barcode"])
+        matches = cellar.matches(conn, household_id, ctx.user_id, fields["type"], fields.get("name", ""), fields.get("producer", ""), fields.get("vintage"))
+    return {
+        "site": sites.LABELS[name], "url": found["url"], "fields": fields, "bottle": found["bottle"],
+        "photo": bool(found["photo_url"]), "known_item_id": known, "matches": matches,
+    }
+
+
+def _image(conn, ctx: Context, args: dict) -> tuple[str, str]:
+    """Photo donnée par son adresse ou en base64, vérifiée et enregistrée : (photo_id, adresse)."""
+    url = _text(args, "image_url", 1000)
+    encoded = args.get("image_base64")
+    if bool(url) == bool(encoded):
+        raise ToolError("Donnez « image_url » ou « image_base64 », l'un des deux.")
+    if ctx.data_dir is None:
+        raise ToolError("Photos indisponibles sur ce serveur.")
+    try:
+        if url:
+            _, _, content = importer.fetch(importer.check_url(url), photos.MAX_BYTES, accept=IMAGE_ACCEPT)
+        else:
+            if not isinstance(encoded, str) or len(encoded) > MAX_BASE64 + 200:
+                raise ToolError(f"« image_base64 » : image de {photos.MAX_BYTES // 2**20} Mo au plus attendue.")
+            if encoded.startswith("data:"):
+                encoded = encoded.partition(",")[2]
+            content = base64.b64decode("".join(encoded.split()), validate=True)
+        return photos.store(conn, ctx.data_dir, content, ctx.user_id)["id"], url
+    except importer.ImportFailed as error:
+        raise ToolError(f"Image refusée : {error}") from None
+    except binascii.Error:
+        raise ToolError("« image_base64 » : base64 illisible.") from None
+    except photos.InvalidImage as error:
+        raise ToolError(f"Image refusée : {error}.") from None
+
+
+def _replace_refused(kind: str) -> ToolError:
+    return ToolError(f"{kind} a déjà une photo : passez « replace » à true si la personne veut la remplacer.")
+
+
+def set_recipe_photo(conn, ctx: Context, args: dict) -> dict:
+    recipe_id = _int(args, "recipe_id")
+    row = conn.execute("SELECT title, photo_id FROM recipes WHERE id = ?", (recipe_id,)).fetchone()
+    if row is None:
+        raise ToolError("Recette introuvable.")
+    if row["photo_id"] and args.get("replace") is not True:
+        raise _replace_refused("La recette")
+    photo_id, url = _image(conn, ctx, args)
+    conn.execute("UPDATE recipes SET photo_id = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ?", (photo_id, recipe_id))
+    origin = {"method": "page", "confidence": "high"} if url else {"method": "text", "confidence": "high"}
+    provenance.record(conn, recipe_id, url or _assistant_source(ctx), {"photo": origin})
+    return {"recipe_id": recipe_id, "title": row["title"], "replaced": bool(row["photo_id"]), "_log": (row["title"], "recipe", recipe_id)}
+
+
+def set_bottle_photo(conn, ctx: Context, args: dict) -> dict:
+    item_id = _int(args, "item_id")
+    item = cellar.item(conn, item_id, ctx.user_id, ctx.today)
+    if item["photo_id"] and args.get("replace") is not True:
+        raise _replace_refused("La fiche")
+    photo_id, _ = _image(conn, ctx, args)
+    data = {key: item.get(key) for key in sources.COLUMNS}
+    data.update(type=item["type"], details=dict(item["details"]), photo_id=photo_id)
+    origin = {"photo": {"source": "assistant", "method": "read", "confidence": "high", "reader": ctx.client_name[:60]}}
+    cellar.apply_import(conn, item_id, ctx.user_id, data, origin)
+    name = _bottle_name(conn, item_id)
+    return {"item_id": item_id, "name": name, "replaced": bool(item["photo_id"]), "_log": (name, "bottle", item_id)}
+
+
 def _product(conn, product_id: int) -> sqlite3.Row:
     row = conn.execute("SELECT id, household_id, name, unit FROM stock_products WHERE id = ?", (product_id,)).fetchone()
     if row is None:
@@ -742,6 +941,13 @@ SOURCE = {
     "grapeminds_id": {"type": "integer", "minimum": 1, "description": "Vin : grapeminds_id du vin choisi dans find_bottle_source."},
 }
 SERVINGS = {"type": "integer", "minimum": 1, "maximum": 100, "description": "Nombre de personnes (celui de la recette par défaut)."}
+
+URL = {"type": "string", "maxLength": 1000, "description": "Adresse de la page (https://…)."}
+IMAGE = {
+    "image_url": {"type": "string", "maxLength": 1000, "description": "Adresse publique de l'image (JPEG, PNG, WebP…)."},
+    "image_base64": {"type": "string", "maxLength": MAX_BASE64 + 200, "description": f"L'image en base64, {photos.MAX_BYTES // 2**20} Mo au plus."},
+    "replace": {"type": "boolean", "description": "Remplacer la photo existante (si la personne le demande)."},
+}
 
 TOOLS: list[Tool] = [
     Tool("search", "Chercher partout", "Cherche un mot dans les recettes, le stock et la cave (selon ce que la connexion voit)." + DATA_NOTE,
@@ -884,6 +1090,33 @@ TOOLS: list[Tool] = [
          ("cellar",), True,
          _schema({"item_id": ID, **BOTTLES, "count": {"type": "integer", "minimum": 1, "maximum": MAX_ADDED, "description": "Nombre de bouteilles (1 par défaut)."}}, ("item_id",)),
          bottles_added),
+    Tool("read_recipe_url", "Lire une recette depuis une adresse",
+         "Lit la recette d'une page web (schema.org, comme l'import par lien de l'application) et la rend telle qu'elle serait importée :"
+         " titre, portions, temps, ingrédients, étapes, calories par personne données par la page, photo présente ou non."
+         " « duplicate » : recette déjà importée depuis la même page. Rien n'est écrit : montrez-la à la personne avant import_recipe_url." + DATA_NOTE,
+         ("recipes",), False, _schema({"url": URL}, ("url",)), read_recipe_url, external=True),
+    Tool("import_recipe_url", "Importer une recette depuis une adresse",
+         "Importe la recette d'une page web, avec sa photo et ses valeurs nutritionnelles s'il y en a ; chaque champ garde la page pour provenance."
+         " Refusé si la recette a déjà été importée depuis la même page, sauf allow_duplicate. Lisez-la d'abord avec read_recipe_url"
+         " et confirmez avec la personne avant d'écrire.",
+         ("recipes",), True,
+         _schema({"url": URL, "allow_duplicate": {"type": "boolean", "description": "Importer même si la page l'a déjà été (seconde copie)."}}, ("url",)),
+         import_recipe_url, external=True),
+    Tool("set_recipe_photo", "Ajouter la photo d'une recette",
+         "Ajoute une photo à une recette (recipe_id vient de list_recipes ou search), depuis l'adresse publique d'une image ou en base64."
+         " Une recette qui a déjà une photo : refusé, sauf replace (à demander à la personne). Confirmez avec la personne avant d'écrire.",
+         ("recipes",), True, _schema({"recipe_id": ID, **IMAGE}, ("recipe_id",)), set_recipe_photo, external=True),
+    Tool("read_bottle_url", "Lire une fiche produit depuis une adresse",
+         "Lit la page d'un produit (La Maison du Whisky, Whiskies du Monde, Untappd ou V and B) : champs de la fiche (type, nom, producteur,"
+         " degré, région, notes…), contenance. « known_item_id » : la cave du foyer a déjà ce produit (même code-barres), utilisez bottles_added ;"
+         " « matches » : fiches proches. Rien n'est écrit. Pour créer la fiche : add_cellar_item avec type, name et source_url = cette adresse"
+         " (le reste, photo comprise, est complété depuis la page). Confirmez avec la personne avant d'écrire." + DATA_NOTE,
+         ("cellar",), False, _schema({"url": URL}, ("url",)), read_bottle_url, external=True),
+    Tool("set_bottle_photo", "Ajouter la photo d'une fiche de la cave",
+         "Ajoute une photo à une fiche de la cave (item_id vient de list_bottles ou search), depuis l'adresse publique d'une image ou en base64"
+         " (photo de l'étiquette, par exemple). Une fiche qui a déjà une photo : refusé, sauf replace (à demander à la personne)."
+         " Confirmez avec la personne avant d'écrire.",
+         ("cellar",), True, _schema({"item_id": ID, **IMAGE}, ("item_id",)), set_bottle_photo, external=True),
     Tool("stock_used", "Retirer du stock", "Retire une quantité d'un produit (dans son unité), le lot qui périme le plus tôt d'abord."
          " Refusé si la quantité dépasse le stock (le message dit ce qu'il reste). Confirmez avec la personne avant d'écrire.",
          ("stock",), True, _schema({"product_id": ID, "quantity": {"type": "number", "exclusiveMinimum": 0}}, ("product_id", "quantity")), stock_used),

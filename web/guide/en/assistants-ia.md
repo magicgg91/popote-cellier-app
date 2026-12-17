@@ -11,7 +11,7 @@ This door only exists if the administrator has opened it on your installation, a
 3. The assistant opens Popote on the **Allow an AI assistant** screen. Check the app and the site that will receive the answer (claude.ai for Claude). If it is not your assistant, or if you did not start anything, tap “Refuse”.
 4. Choose the **access**:
    - **Read only**: it reads, searches and suggests; you make the changes;
-   - **Read and write**: it can also add a recipe, plan a meal, add a bottle to the cellar, complete an entry, mark a bottle opened or taken out, remove from or add to stock.
+   - **Read and write**: it can also add a recipe, import the recipe of a web page (with its photo), add a photo to a recipe or a cellar entry (an image online, or the photo you send it), plan a meal, add a bottle to the cellar, complete an entry, mark a bottle opened or taken out, remove from or add to stock.
 5. Choose **what it sees**: Recipes, Plan, Cellar, Stock, among the modules you have. Stock and cellar follow your access in each household: it sees no more than you.
 6. If you signed in with a password, enter it (and your two-factor code if it is on), then “Allow”. If you signed in through the identity provider, no password is asked: a sign-in from the last few minutes is enough, otherwise sign in again through it first: your access and feature choices are kept while you do.
 
@@ -19,7 +19,7 @@ This door only exists if the administrator has opened it on your installation, a
 
 ## What it can do
 
-Reading: search everywhere, read a recipe for the number of people you want, see what the stock lacks for a recipe, list the stock (expiring soon, below threshold), list the cellar and its places, read an entry, look a product up on GrapeMinds (wine, with your key: one request of your quota, none if the household already knows that wine), on La Maison du Whisky and Whiskies du Monde (spirits), on Untappd (beer) and on V and B (wine, beer, spirits), find wines for a recipe or recipes for a wine, read the week and its shopping.
+Reading: search everywhere, read a recipe for the number of people you want, see what the stock lacks for a recipe, list the stock (expiring soon, below threshold), list the cellar and its places, read an entry, look a product up on GrapeMinds (wine, with your key: one request of your quota, none if the household already knows that wine), on La Maison du Whisky and Whiskies du Monde (spirits), on Untappd (beer) and on V and B (wine, beer, spirits), find wines for a recipe or recipes for a wine, read the week and its shopping. It can also read a recipe or a product from its address: a recipe page (like import by link) or a product page of La Maison du Whisky, Whiskies du Monde, Untappd or V and B.
 
 Writing, with “Read and write” only: add a recipe, plan a meal in a free slot of the plan, add a bottle to the cellar (a new entry, or more bottles on an existing one, put in the first free slots of a rack), fill the empty fields of an entry from the product you chose (photo, region, grapes, notes, pairings, drinking window: never a field already filled), mark a bottle opened with its level (¼, ½, ¾, full), change that level, mark a bottle taken out (drunk, given, broken), remove a quantity of a product or add a batch. The assistant must tell you what it is about to do and wait for your consent before each write, and ask you before adding more than 5 items at once.
 
@@ -28,6 +28,8 @@ Never, whatever the access: delete anything; touch accounts, households, shares,
 A recipe added by the assistant says “Added by Claude for Camille” at the bottom of its page, and its fields carry the “Added by Claude” badge until you change them. Likewise, the fields of a wine entry created by the assistant carry the “AI assistant” badge.
 
 For a new bottle (“add a bottle of Kilnaver 10 years, half full”), the assistant first looks the product up, shows you the candidates and lets you pick the right one, then shows you the proposed entry before creating it. Fields it fills itself carry the “AI assistant” badge; those taken from the source carry “Source: GrapeMinds” or “Source: La Maison du Whisky”, as in the app. If the source does not answer, the entry is created anyway: you can complete it later.
+
+For a recipe found online (“import this recipe: https://…”), the assistant first reads the page and shows you what it read, then imports it with your consent. Each field keeps the page as its origin, as with the app's import by link. A page already imported is not imported again unless you ask. For a photo, a recipe or an entry that already has one is only replaced if you ask.
 
 ## Follow up, edit and disconnect
 

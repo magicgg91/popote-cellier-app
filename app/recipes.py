@@ -125,6 +125,15 @@ def count(conn: sqlite3.Connection) -> int:
     return conn.execute("SELECT count(*) FROM recipes").fetchone()[0]
 
 
+def same_source(conn: sqlite3.Connection, source: str) -> dict | None:
+    """Recette déjà importée depuis la même page (à la barre finale près)."""
+    bare = source.rstrip("/")
+    row = conn.execute(
+        "SELECT id, title FROM recipes WHERE source IN (?, ?) ORDER BY id LIMIT 1", (bare, bare + "/")
+    ).fetchone()
+    return dict(row) if row else None
+
+
 def get_recipe(conn: sqlite3.Connection, user_id: int, recipe_id: int) -> dict | None:
     row = conn.execute(
         "SELECT r.*, u.display_name AS author FROM recipes r LEFT JOIN users u ON u.id = r.created_by WHERE r.id = ?",
