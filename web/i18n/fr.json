@@ -3394,5 +3394,9 @@
   "planning.kcal.skip.recipe": "« {title} » n'est pas compté : aucun ingrédient de la recette n'est relié à la table.",
   "planning.kcal.skip.shared": "« {title} » n'est pas compté : repas partagé.",
   "planning.kcal.partial": "Calcul partiel pour {titles} : des ingrédients ne sont pas comptés.",
-  "planning.kcal.source": "Valeurs de chaque recette (table Ciqual ou site d'origine). Un ordre de grandeur, pas un avis médical."
+  "planning.kcal.source": "Valeurs de chaque recette (table Ciqual ou site d'origine). Un ordre de grandeur, pas un avis médical.",
+  "recipes.sort.light": "Plus léger d'abord",
+  "recipes.kcal": "≈ {n} kcal/pers.",
+  "recipes.kcal.none.one": "Calories non comptées · 1",
+  "recipes.kcal.none.other": "Calories non comptées · {n}"
 }

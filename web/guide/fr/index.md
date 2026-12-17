@@ -17,7 +17,7 @@ Ce guide suit la version installée de l'application et se lit aussi sans résea
 
 ## Recettes
 
-- [Les recettes](recettes.md) : chercher, ajuster le nombre de personnes, noter, les vins qui vont avec, l'équipement nécessaire et son filtre, ajouter (un seul bouton +, à la main ou par import), modifier, créer une variante, lire une recette traduite, les calories et la nutrition.
+- [Les recettes](recettes.md) : chercher, ajuster le nombre de personnes, noter, les vins qui vont avec, l'équipement nécessaire et son filtre, ajouter (un seul bouton +, à la main ou par import), modifier, créer une variante, lire une recette traduite, les calories et la nutrition, les recettes les plus légères.
 - [Importer une recette](importer.md) : en cherchant sur les sites, depuis un lien, un texte copié, une photo ou un PDF.
 - [Le mode cuisine](mode-cuisine.md) : les étapes une à une, les minuteurs, l'écran qui reste allumé.
 - [Le planning des repas](planning.md) : les repas de la semaine, communs au foyer, les idées avec le stock, déplacer un repas, les courses de la semaine, les calories prévues, la tuile « Au menu ».

@@ -3394,5 +3394,9 @@
   "planning.kcal.skip.recipe": "“{title}” is not counted: none of the recipe's ingredients is linked to the table.",
   "planning.kcal.skip.shared": "“{title}” is not counted: shared meal.",
   "planning.kcal.partial": "Partial calculation for {titles}: some ingredients are not counted.",
-  "planning.kcal.source": "Values from each recipe (Ciqual table or original website). A rough guide, not medical advice."
+  "planning.kcal.source": "Values from each recipe (Ciqual table or original website). A rough guide, not medical advice.",
+  "recipes.sort.light": "Lightest first",
+  "recipes.kcal": "≈ {n} kcal/person",
+  "recipes.kcal.none.one": "Calories not counted · 1",
+  "recipes.kcal.none.other": "Calories not counted · {n}"
 }

@@ -2086,3 +2086,6 @@ a.stepper__btn[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
   border-radius: var(--radius-sm); background: none; color: var(--color-text); font: inherit; cursor: pointer;
 }
 .week-kcal:hover { background: var(--color-neutral-soft); }
+
+/* Liste des recettes : calories par personne (nutrition affichée). */
+.recipe-card__kcal { font-weight: 600; color: var(--color-text); }

@@ -64,6 +64,12 @@ Tap an ingredient to choose another food: search the table, tick the right food,
 
 A recipe imported from a site that gives its nutrition values keeps them: the card says “from” the site. In the details, **Use Popote's calculation** switches to the calculation; **Go back to the values from the site** does the opposite.
 
+### The lightest recipes
+
+With nutrition shown, the recipe list also shows the calories per person of each recipe. In **Filters › Sort by**, **Lightest first** lists the recipes from the lightest to the richest; those with no calories counted come last, under “Calories not counted”. The chosen sort shows under the search box: its cross goes back to sorting by title.
+
+![The list sorted from the lightest to the richest](images/recettes-plus-leger.webp)
+
 ## Adding a recipe
 
 A single button, “Add a recipe” (+), opens tabs at the top of the page: **Search**, **Text**, **Photo** and **By hand**. The first three import a recipe (see [Import a recipe](importer.md)); **By hand** is the empty form, described here. The device remembers the last tab chosen: + goes straight back to it. Switching to another tab after you've started typing asks for confirmation.

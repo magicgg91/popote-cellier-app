@@ -164,18 +164,6 @@ def show_nutrition(conn: sqlite3.Connection, user_id: int) -> bool:
     return bool(row and row["show_nutrition"]) and enabled(conn, user_id, "recipes")
 
 
-def _recipe_kcal(conn: sqlite3.Connection, recipe_id: int) -> dict:
-    """Calories par personne d'une recette, comme sa fiche les montre : les valeurs du
-    site d'origine si elles sont retenues, sinon le calcul (partiel si des ingrédients
-    ne sont pas comptés) ; rien si aucun ingrédient n'est compté."""
-    data = nutrition.of_recipe(conn, recipe_id, "fr")
-    if data["use"] == "site" and data["site"]["per_serving"]["kcal"] is not None:
-        return {"per_person": data["site"]["per_serving"]["kcal"], "partial": False}
-    if data["counted"] == 0:
-        return {"per_person": None, "partial": False}
-    return {"per_person": data["per_serving"]["kcal"], "partial": data["counted"] < data["countable"]}
-
-
 def add_kcal(conn: sqlite3.Connection, meals_list: list[dict]) -> None:
     """Ajoute à chaque repas ses calories prévues : par personne et en tout (selon le
     nombre de personnes du repas, à défaut celui de la recette). Repas libre : aucune."""
@@ -186,7 +174,7 @@ def add_kcal(conn: sqlite3.Connection, meals_list: list[dict]) -> None:
             item["kcal"] = None
             continue
         if recipe["id"] not in known:
-            known[recipe["id"]] = _recipe_kcal(conn, recipe["id"])
+            known[recipe["id"]] = nutrition.recipe_kcal(conn, recipe["id"])
         found = known[recipe["id"]]
         per_person = found["per_person"]
         people = item["servings"] or recipe["servings"]

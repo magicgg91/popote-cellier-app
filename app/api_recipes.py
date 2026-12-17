@@ -169,7 +169,7 @@ def list_recipes(
     category: Category | None = None,
     tag: str | None = Query(None, max_length=40),
     favorite: bool = False,
-    sort: Literal["title", "recent", "rating"] = "title",
+    sort: Literal["title", "recent", "rating", "light"] = "title",
     equipment_with: str = Query("", alias="with", max_length=200),
     equipment_without: str = Query("", alias="without", max_length=200),
     can_make: bool = False,
@@ -177,13 +177,20 @@ def list_recipes(
     conn=Depends(get_db),
 ) -> dict:
     """`with` et `without` : clés d'équipement séparées par des virgules ; `can_make` :
-    seulement les recettes faisables avec l'équipement déclaré de mes foyers."""
+    seulement les recettes faisables avec l'équipement déclaré de mes foyers. Nutrition
+    affichée : chaque recette porte `kcal` (par personne), et `light` trie de la plus
+    légère à la plus riche ; sinon `light` revient au tri par titre."""
+    shown = planning.show_nutrition(conn, user_id)
     items = recipes.list_recipes(
-        conn, user_id, q=q, category=category, tag=tag, favorite=favorite, sort=sort,
+        conn, user_id, q=q, category=category, tag=tag, favorite=favorite, sort="title" if sort == "light" else sort,
         with_equipment=equipment_with.split(","), without_equipment=equipment_without.split(","),
         owned_equipment=equipment.mine(conn, user_id) if can_make else None,
     )
-    return {"items": items, "total": recipes.count(conn)}
+    if shown:
+        nutrition.add_list_kcal(conn, items)
+        if sort == "light":
+            items = nutrition.lightest_first(items)
+    return {"items": items, "total": recipes.count(conn), "nutrition": shown}
 
 
 @router.get("/recipes/meta")
