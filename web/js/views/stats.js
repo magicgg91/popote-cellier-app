@@ -82,14 +82,27 @@ function card(id, title, ...content) {
 const note = (text) => text && h("p", { class: "stats-note" }, text);
 
 // Barres horizontales : le nom et le nombre sont du texte, la barre est décorative.
-function hbars(rows) {
+function hbars(rows, format = (value) => number(value, 0)) {
   const max = Math.max(1, ...rows.map((row) => row.count));
   return h("div", { class: "stats-hbars" }, rows.map((row) =>
     h("div", { class: "stats-hbar" },
       h("span", { class: "stats-hbar__name" }, row.name),
       h("span", { class: "stats-hbar__track", "aria-hidden": "true" },
         row.count > 0 && h("span", { class: "stats-hbar__fill", style: `width: ${(row.count / max) * 100}%` })),
-      h("b", {}, number(row.count, 0)))));
+      h("b", {}, format(row.count)))));
+}
+
+// Choix local à une carte (sans changer l'adresse) : marque le choix, puis redessine ce qui en dépend.
+function localChoice(label, items, current, onChange) {
+  const group = segmentedChoice(label, items, current, (id) => {
+    for (const button of group.querySelectorAll('[role="radio"]')) {
+      const on = button.dataset.value === id;
+      button.setAttribute("aria-checked", String(on));
+      button.tabIndex = on ? 0 : -1;
+    }
+    onChange(id);
+  });
+  return group;
 }
 
 // Liste dépliable : les premiers, puis « Voir les N ».
@@ -112,12 +125,12 @@ function moreList(rows, render, moreText) {
 
 // Colonnes (une ou deux séries) avec détail au toucher ou au survol, et le tableau des chiffres.
 // columns : [{ label, axis, values: [n, …] }] ; series : [{ name, color }].
-function columnsChart(columns, series, tipText, tableHead) {
+function columnsChart(columns, series, tipText, tableHead, format = (value) => number(value, 0)) {
   const max = Math.max(1, ...columns.flatMap((column) => column.values));
   const step = niceStep(max);
   const tip = h("div", { class: "stats-tip", hidden: true });
   const cols = h("div", { class: "stats-cols" },
-    step <= max && h("span", { class: "stats-grid", style: `bottom: ${(step / max) * 100}%` }, h("em", {}, number(step, 0))),
+    step <= max && h("span", { class: "stats-grid", style: `bottom: ${(step / max) * 100}%` }, h("em", {}, format(step))),
     columns.map((column) => h("div", { class: "stats-col" },
       column.values.map((value, index) => h("i", { style: `height: ${(value / max) * 100}%; background: ${series[index].color}` })))));
   // Étiquettes de l'axe : toutes s'il y en a peu, sinon une sur deux ou trois.
@@ -140,7 +153,7 @@ function columnsChart(columns, series, tipText, tableHead) {
     tip.hidden = true;
     for (const col of cols.querySelectorAll(".stats-col--on")) col.classList.remove("stats-col--on");
   });
-  return [plot, numbersTable(tableHead, columns.map((column) => [column.label, ...column.values.map((v) => number(v, 0))]))];
+  return [plot, numbersTable(tableHead, columns.map((column) => [column.label, ...column.values.map(format)]))];
 }
 
 function niceStep(max) {
@@ -245,13 +258,34 @@ async function cellarTab(query, period, periodChoice, go) {
 
   const buy = { name: t("stats.series.bought"), color: "var(--stats-buy)" };
   const out = { name: t("stats.series.out"), color: "var(--stats-out)" };
+  const spend = { name: t("stats.series.spent"), color: "var(--stats-buy)" };
+  const flow = h("div", { class: "stack stack--sm" });
+  const flowParts = {
+    euros: () => [
+      columnsChart(timeColumns(data.timeline, ["spent"]), [spend],
+        (c) => t("stats.cellar.tip.spent", { when: c.label, amount: euros(c.values[0], 0) }),
+        [t("stats.table.when"), spend.name], (amount) => euros(amount, 0)),
+      h("p", { class: "stats-sum" },
+        h("b", {}, euros(data.timeline.spent, 0)), " ", t("stats.cellar.spent", { period: during }), " · ",
+        t(`stats.cellar.spent.mean.${data.timeline.unit}`, { amount: euros(data.timeline.spent / data.timeline.columns.length, 0) })),
+      note(t("stats.cellar.spent.note")),
+    ],
+    bottles: () => [
+      columnsChart(timeColumns(data.timeline, ["bought", "out"]), [buy, out],
+        (c) => t("stats.cellar.tip", { when: c.label, bought: number(c.values[0], 0), out: number(c.values[1], 0) }),
+        [t("stats.table.when"), buy.name, out.name]),
+      legend([{ ...buy, count: data.timeline.bought }, { ...out, count: data.timeline.out }]),
+      data.timeline.gifts > 0 && note(tn("stats.cellar.timeline.gifts", data.timeline.gifts, { n: number(data.timeline.gifts, 0) })),
+      note(t("stats.cellar.timeline.note")),
+    ],
+  };
+  const drawFlow = (measure) => flow.replaceChildren(...flowParts[measure]().flat().filter(Boolean));
+  drawFlow("bottles");
+  // En euros : les achats seuls, d'où le choix seulement si un prix est connu sur la période.
   const timeline = card("timeline", t(`stats.cellar.timeline.${data.timeline.unit}`),
-    columnsChart(timeColumns(data.timeline, ["bought", "out"]), [buy, out],
-      (c) => t("stats.cellar.tip", { when: c.label, bought: number(c.values[0], 0), out: number(c.values[1], 0) }),
-      [t("stats.table.when"), buy.name, out.name]),
-    legend([{ ...buy, count: data.timeline.bought }, { ...out, count: data.timeline.out }]),
-    data.timeline.gifts > 0 && note(tn("stats.cellar.timeline.gifts", data.timeline.gifts, { n: number(data.timeline.gifts, 0) })),
-    note(t("stats.cellar.timeline.note")));
+    data.timeline.spent_bottles > 0 && localChoice(t("stats.cellar.measure"),
+      ["bottles", "euros"].map((id) => ({ id, content: t(`stats.cellar.measure.${id}`) })), "bottles", drawFlow),
+    flow);
 
   const countries = (data.countries.length > 0 || data.no_country > 0) && card("countries", t("stats.cellar.countries"),
     data.countries.length > 0 && moreList(data.countries, (rows) => hbars(rows), t("stats.cellar.countries.more", { n: data.countries.length })),
@@ -279,6 +313,8 @@ async function cellarTab(query, period, periodChoice, go) {
       note(t("stats.price.note")),
     ]);
 
+  const value = data.priced > 0 && valueCard(data);
+
   const best = data.best.length > 0 && card("best", t("stats.cellar.best"),
     topList(data.best.map((item) => ({ ...item, title: itemTitle(item), sub: itemSub(item), href: `#/cave/${item.id}` })), (row) => stars(row.rating)),
     note(t("stats.cellar.best.note")));
@@ -297,8 +333,29 @@ async function cellarTab(query, period, periodChoice, go) {
           data.gifts > 0 && tn("stats.cellar.gifts", data.gifts, { n: number(data.gifts, 0) })].filter(Boolean).join(" · ")),
       tile(number(data.out.total, 0), tn("stats.cellar.out", data.out.total, { period: during }), outParts.join(" · ")),
       tile(ratingValue(data.rating), t("stats.rating.label"), data.ratings ? tn("stats.cellar.ratings", data.ratings, { n: data.ratings }) : t("stats.rating.none"))),
-    contents, keeping, timeline, countries, vintages, prices, best, most,
+    contents, keeping, timeline, countries, vintages, prices, value, best, most,
   ];
+}
+
+// Valeur de la cave : le total payé pour les bouteilles en cave, par type ou par emplacement.
+function valueCard(data) {
+  const placeName = (row) => (row.place_id == null ? t("stats.value.no_place") : `${row.room} › ${row.name}`);
+  const rows = {
+    groups: data.value.groups.filter((row) => row.value > 0).map((row) => ({ name: t(`stats.group.${row.group}`), count: row.value })),
+    places: data.value.places.filter((row) => row.value > 0).map((row) => ({ name: placeName(row), count: row.value })),
+  };
+  const bars = h("div", { class: "stats-value" });
+  const draw = (by) => bars.replaceChildren(
+    moreList(rows[by], (shown) => hbars(shown, (amount) => euros(amount, 0)), t("stats.value.more", { n: rows[by].length })));
+  draw("groups");
+  // Par emplacement : seulement si au moins une bouteille est rangée quelque part.
+  const placed = data.value.places.some((row) => row.place_id != null);
+  const unpriced = data.bottles - data.priced;
+  return card("value", t("stats.value.title"),
+    h("p", { class: "stats-sum" }, h("b", {}, euros(data.paid, 0)), " ", tn("stats.value.total", data.priced, { n: number(data.priced, 0) })),
+    placed && localChoice(t("stats.value.by"), ["groups", "places"].map((id) => ({ id, content: t(`stats.value.by.${id}`) })), "groups", draw),
+    bars,
+    note([t("stats.value.note"), unpriced > 0 && tn("stats.value.unpriced", unpriced, { n: number(unpriced, 0) })].filter(Boolean).join(" ")));
 }
 
 // --- Recettes

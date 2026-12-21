@@ -179,6 +179,32 @@ def cellar_stats(
             vintages.append({"year": cut - 1, "count": sum(n for y, n in years.items() if y < cut), "older": True})
         vintages += [{"year": y, "count": years.get(y, 0), "older": False} for y in range(cut or low, high + 1)]
 
+    # Valeur de la cave : prix d'achat des bouteilles en cave (entamées comptées entières),
+    # par groupe et par emplacement. Les cadeaux n'ont pas de prix.
+    value_groups: dict[str, list] = {}
+    value_places: dict[int | None, list] = {}
+    for i, b in present:
+        for table, key in ((value_groups, _group(i["type"], details[i["id"]].get("color"))), (value_places, b["place_id"])):
+            row = table.setdefault(key, [0.0, 0, 0])
+            row[1] += 1
+            if b["price"] is not None:
+                row[0] += b["price"]
+                row[2] += 1
+    place_names = {
+        row["id"]: {"room": row["room"], "name": row["name"]}
+        for row in conn.execute("SELECT id, room, name FROM cellar_places WHERE household_id = ?", (household_id,))
+    }
+
+    def value_rows(table: dict, describe) -> list[dict]:
+        rows = [{**describe(key), "value": round(v, 2), "bottles": n, "priced": priced} for key, (v, n, priced) in table.items()]
+        return sorted(rows, key=lambda r: (-r["value"], -r["bottles"]))
+
+    # Dépenses : prix d'achat des bouteilles entrées sur la période, au mois (ou à l'année) de leur achat.
+    spent = Counter()
+    for b in entered:
+        if b["price"] is not None:
+            spent[_key(bought_on[b["id"]], unit)] += b["price"]
+
     # Prix d'achat.
     bands = [0] * (len(PRICE_BANDS) + 1)
     for price in prices:
@@ -225,10 +251,16 @@ def cellar_stats(
         "window_unknown": unknown,
         "timeline": {
             "unit": unit,
-            "columns": [{"key": k, "bought": buys.get(k, 0), "out": outs_by.get(k, 0)} for k in keys],
+            "columns": [{"key": k, "bought": buys.get(k, 0), "out": outs_by.get(k, 0), "spent": round(spent.get(k, 0), 2)} for k in keys],
             "bought": sum(buys.values()),
+            "spent": round(sum(spent.values()), 2),
+            "spent_bottles": sum(b["price"] is not None for b in entered),
             "gifts": sum(bool(b["gift"]) for b in entered),
             "out": len(outs),
+        },
+        "value": {
+            "groups": value_rows(value_groups, lambda g: {"group": g}),
+            "places": value_rows(value_places, lambda p: {"place_id": p, **place_names.get(p, {"room": None, "name": None})}),
         },
         "countries": [{"name": name, "count": n} for name, n in countries],
         "no_country": no_country,

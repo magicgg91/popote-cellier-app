@@ -82,8 +82,10 @@ def test_cellar_figures(conn, stocked):
     assert timeline["unit"] == "month" and len(timeline["columns"]) == 12
     assert timeline["columns"][0]["key"] == "2026-01" and timeline["columns"][-1]["key"] == "2026-12"
     by_key = {c["key"]: c for c in timeline["columns"]}
-    assert by_key["2026-09"]["bought"] == 2 and by_key["2026-10"] == {"key": "2026-10", "bought": 1, "out": 1}
-    assert (timeline["bought"], timeline["out"]) == (6, 2)
+    assert by_key["2026-09"]["bought"] == 2 and by_key["2026-10"] == {"key": "2026-10", "bought": 1, "out": 1, "spent": 95}
+    # Dépenses : prix des bouteilles achetées dans la période (la bouteille sans prix ne compte pas).
+    assert by_key["2026-09"]["spent"] == 24 and by_key["2026-11"]["spent"] == 0
+    assert (timeline["bought"], timeline["out"], timeline["spent"], timeline["spent_bottles"]) == (6, 2, 194, 5)
     # Par pays : le rouge et le blanc sont français ; l'effervescent et le whisky n'ont pas de pays.
     assert data["countries"] == [{"name": "France", "count": 2}]
     assert data["no_country"] == 2
@@ -97,6 +99,38 @@ def test_cellar_figures(conn, stocked):
     assert [b["id"] for b in data["best"]] == [ids["whisky"], ids["red"]]
     assert data["best"][1]["rating"] == 4 and data["best"][1]["ratings"] == 2
     assert data["most_drunk"] == [{**data["most_drunk"][0], "id": ids["red"], "count": 2}]
+
+
+def test_cellar_value(conn, stocked):
+    """Valeur de la cave : prix d'achat des bouteilles en cave, par type et par emplacement."""
+    hid, p, ids = stocked
+    a = p["Alix"]
+    cellar_room = cellar.add_place(conn, hid, a, {"room": "Cave", "name": "Casier", "kind": "shelf"})
+    bar = cellar.add_place(conn, hid, a, {"room": "Cuisine", "name": "Bar", "kind": "shelf"})
+    red, white = bottle_ids(conn, ids["red"])[2], bottle_ids(conn, ids["white"])[1]
+    whisky = bottle_ids(conn, ids["whisky"])[0]
+    for bottle, place in ((red, cellar_room), (white, cellar_room), (whisky, bar)):
+        row = conn.execute("SELECT * FROM cellar_bottles WHERE id = ?", (bottle,)).fetchone()
+        cellar.update_bottle(conn, bottle, a, {**dict(row), "place_id": place})
+    # Un cadeau (sans prix) et une bouteille entamée (comptée entière).
+    cellar.add_bottles(conn, ids["bubbles"], a, [{"gift": True, "gift_from": "Paul", "purchased_on": "2026-12-03"}])
+    cellar.open_bottle(conn, whisky, a, date(2026, 12, 5))
+    value = stats.cellar_stats(conn, a, None, "12m", None, TODAY)["value"]
+    assert value["groups"] == [
+        {"group": "sparkling", "value": 95, "bottles": 2, "priced": 1},
+        {"group": "spirits", "value": 45, "bottles": 1, "priced": 1},
+        {"group": "red", "value": 30, "bottles": 1, "priced": 1},
+        {"group": "white", "value": 0, "bottles": 1, "priced": 0},
+    ]
+    assert value["places"] == [
+        {"place_id": None, "room": None, "name": None, "value": 95, "bottles": 2, "priced": 1},
+        {"place_id": bar, "room": "Cuisine", "name": "Bar", "value": 45, "bottles": 1, "priced": 1},
+        {"place_id": cellar_room, "room": "Cave", "name": "Casier", "value": 30, "bottles": 2, "priced": 1},
+    ]
+    # Basile ne voit que les vins : ni le whisky ni le bar.
+    seen = stats.cellar_stats(conn, p["Basile"], hid, "12m", None, TODAY)["value"]
+    assert [g["group"] for g in seen["groups"]] == ["sparkling", "red", "white"]
+    assert [pl["place_id"] for pl in seen["places"]] == [None, cellar_room]
 
 
 def test_cellar_countries_grouped(conn, stocked):
