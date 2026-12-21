@@ -3423,5 +3423,20 @@
   "stats.value.more": "Show all {n}",
   "stats.value.note": "Purchase price of the bottles in the cellar, opened ones included.",
   "stats.value.unpriced.one": "{n} bottle without a price (gift or price not entered) is not counted.",
-  "stats.value.unpriced.other": "{n} bottles without a price (gifts or price not entered) are not counted."
+  "stats.value.unpriced.other": "{n} bottles without a price (gifts or price not entered) are not counted.",
+  "print.menu": "Print",
+  "print.title": "Print the recipe",
+  "print.servings": "Serves {n}, as shown on the recipe.",
+  "print.servings.drink.one": "{n} glass, as shown on the recipe.",
+  "print.servings.drink.other": "{n} glasses, as shown on the recipe.",
+  "print.photo": "Photo",
+  "print.nutrition": "Nutrition facts",
+  "print.nutrition.hint": "Calories and nutrients per person",
+  "print.nutrition.title": "Per person",
+  "print.notes": "My notes",
+  "print.notes.hint": "Your rating and comments on the recipe",
+  "print.hint": "Your browser opens its print dialog: pick a printer or “Save as PDF”.",
+  "print.button": "Print",
+  "print.rating": "My rating: {n}/5",
+  "print.footer": "Popote & Cellier · Printed on {date}"
 }

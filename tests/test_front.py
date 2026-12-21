@@ -964,6 +964,50 @@ def test_recipe_nutrition_card(server, seeded, axe_source):
         page.close()
 
 
+def test_recipe_print_sheet_and_page(server, seeded, axe_source):
+    """Imprimer : menu ⋯, feuille de choix (notes absentes par défaut), page imprimée seule,
+    au nombre de personnes affiché, avec les notes choisies, retirée en quittant la recette."""
+    page = seeded["context"].new_page()
+    errors = watch(page)
+    recipe = page.request.post(f"{server}/api/recipes", headers={"Origin": server}, data={
+        "title": "Tarte d'essai", "servings": 4,
+        "ingredients": [{"quantity": 200, "unit": "g", "name": "farine"}, {"quantity": 3, "unit": "", "name": "pommes"}],
+        "steps": [{"text": "Étaler la pâte."}, {"text": "Cuire 30 minutes.", "timer_minutes": 30}],
+    }).json()["id"]
+    page.request.patch(f"{server}/api/recipes/{recipe}/me", headers={"Origin": server}, data={"rating": 4, "comment": "Avec de la cannelle."})
+    try:
+        show(page, server, f"/recettes/{recipe}")
+        # Fonction (et non expression) : Playwright appellerait la fonction renvoyée.
+        page.evaluate("() => { window.print = () => { window.__printed = (window.__printed || 0) + 1; }; }")
+        page.get_by_role("button", name=LABELS["recipe.servings.more"]).click()
+        page.get_by_role("button", name=LABELS["recipe.actions"]).click()
+        page.get_by_role("menuitem", name=LABELS["print.menu"]).click()
+        dialog = page.get_by_role("dialog")
+        dialog.get_by_text(LABELS["print.servings"].replace("{n}", "5")).wait_for()
+        notes = dialog.get_by_role("switch", name=LABELS["print.notes"])
+        assert notes.get_attribute("aria-checked") == "false"
+        # Pas de photo sur cette recette : pas d'interrupteur Photo.
+        assert dialog.get_by_role("switch", name=LABELS["print.photo"]).count() == 0
+        assert not serious_violations(page, axe_source)
+        notes.click()
+        dialog.get_by_role("button", name=LABELS["print.button"]).click()
+        sheet = page.locator(".print-recipe")
+        sheet.wait_for(state="attached")
+        assert page.evaluate("window.__printed") == 1
+        assert sheet.count() == 1 and not sheet.is_visible()
+        page.emulate_media(media="print")
+        assert sheet.is_visible() and not page.locator("#view").is_visible()
+        text = sheet.inner_text()
+        assert "Tarte d'essai" in text and "250 g" in text and "Avec de la cannelle." in text
+        assert sheet.locator("ol li").count() == 2
+        page.emulate_media(media="screen")
+        page.evaluate("location.hash = '#/recettes'")
+        sheet.wait_for(state="detached")
+        assert not errors
+    finally:
+        page.close()
+
+
 def test_planning_kcal(server, seeded, axe_source):
     """Calories prévues : rien sans le réglage ; avec, la valeur de chaque repas, le total du
     jour et sa feuille (repas libre non compté), sur téléphone puis sur ordinateur."""

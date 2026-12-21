@@ -93,6 +93,7 @@ Le crayon, en haut de la fiche, ouvre la recette en modification (pour toute la 
 
 - **Traduire en français** (ou en anglais), et pour une recette déjà traduite **Voir l'original**, **Modifier la traduction** et **Retraduire** : voir la partie suivante.
 - **Partager** : voir [Partager une recette ou une bouteille](partage.md). Absent si l'administrateur a coupé les liens publics.
+- **Imprimer** : voir « Imprimer une recette », plus bas.
 - **Voir la recette d'origine** : si elle vient d'un site, l'ouvre dans un nouvel onglet.
 - **Créer une variante** : une nouvelle recette reliée à l'originale (sans gluten, pour 2, version de mamie…). L'originale ne change pas, et chacune affiche le lien vers l'autre.
 - **Supprimer la recette** : pour toute la famille, avec les notes et commentaires de chacun. Une confirmation est demandée.
@@ -114,3 +115,17 @@ Le menu ⋯ d'une recette traduite propose :
 ![Le menu ⋯ d'une recette traduite](images/recette-traduite-menu.webp)
 
 Si l'original change après la traduction, la ligne devient « Traduction à refaire » avec un bouton **Retraduire** : la traduction reste affichée jusque-là. Si la recette a gagné ou perdu des ingrédients ou des étapes, l'original s'affiche jusqu'à la nouvelle traduction.
+
+## Imprimer une recette
+
+**Imprimer**, dans le menu ⋯ de la fiche, prépare une page à imprimer ou à garder en PDF.
+
+![La feuille Imprimer la recette et la page imprimée](images/recette-impression.webp)
+
+- **Pour combien** : la page reprend le nombre de personnes affiché sur la fiche. Changez-le avec − et + avant d'imprimer.
+- **Photo** : imprimée en bandeau, si la recette en a une. Décochez-la pour économiser l'encre.
+- **Valeurs nutritionnelles** : les calories et nutriments par personne, sous les ingrédients. Proposé seulement si la nutrition est activée dans vos réglages ; non coché au départ.
+- **Mes notes** : votre note et votre commentaire, après les étapes. Proposé seulement si vous en avez ; non coché au départ.
+- **Imprimer** ouvre la fenêtre d'impression du navigateur : choisissez une imprimante, ou « Enregistrer en PDF » pour garder un fichier.
+
+La page est en noir sur blanc, quel que soit le thème : le titre et les temps, la photo, les ingrédients encadrés à gauche, les étapes numérotées à droite, et la date d'impression en bas.

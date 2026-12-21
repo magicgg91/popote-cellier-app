@@ -3423,5 +3423,20 @@
   "stats.value.more": "Voir les {n}",
   "stats.value.note": "Prix d'achat des bouteilles en cave, entamées comprises.",
   "stats.value.unpriced.one": "{n} bouteille sans prix (cadeau ou prix non saisi) n'est pas comptée.",
-  "stats.value.unpriced.other": "{n} bouteilles sans prix (cadeaux ou prix non saisi) ne sont pas comptées."
+  "stats.value.unpriced.other": "{n} bouteilles sans prix (cadeaux ou prix non saisi) ne sont pas comptées.",
+  "print.menu": "Imprimer",
+  "print.title": "Imprimer la recette",
+  "print.servings": "Pour {n} pers., comme affiché sur la fiche.",
+  "print.servings.drink.one": "Pour {n} verre, comme affiché sur la fiche.",
+  "print.servings.drink.other": "Pour {n} verres, comme affiché sur la fiche.",
+  "print.photo": "Photo",
+  "print.nutrition": "Valeurs nutritionnelles",
+  "print.nutrition.hint": "Calories et nutriments par personne",
+  "print.nutrition.title": "Par personne",
+  "print.notes": "Mes notes",
+  "print.notes.hint": "Votre note et vos remarques sur la recette",
+  "print.hint": "Votre navigateur s'ouvre sur l'impression : choisissez une imprimante ou « Enregistrer en PDF ».",
+  "print.button": "Imprimer",
+  "print.rating": "Ma note : {n}/5",
+  "print.footer": "Popote & Cellier · Imprimé le {date}"
 }

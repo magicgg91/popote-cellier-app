@@ -93,6 +93,7 @@ The pencil at the top of the recipe page opens the recipe for editing (for the w
 
 - **Translate into English** (or into French), and for a recipe already translated **See the original**, **Edit the translation** and **Translate again**: see the next part.
 - **Share**: see [Share a recipe or a bottle](partage.md). Missing if the administrator has turned public links off.
+- **Print**: see “Printing a recipe”, further down.
 - **See the original recipe**: if it comes from a website, opens it in a new tab.
 - **Create a variant**: a new recipe linked to the original (gluten-free, for 2, Grandma's version…). The original doesn't change, and each one shows the link to the other.
 - **Delete the recipe**: for the whole family, along with everyone's ratings and comments. You're asked to confirm.
@@ -114,3 +115,17 @@ The ⋯ menu of a translated recipe offers:
 ![The ⋯ menu of a translated recipe](images/recette-traduite-menu.webp)
 
 If the original changes after the translation, the line becomes “Translation out of date” with a **Translate again** button: the translation stays shown until then. If the recipe gained or lost ingredients or steps, the original is shown until the new translation.
+
+## Printing a recipe
+
+**Print**, in the ⋯ menu of the recipe page, prepares a page to print or to keep as a PDF.
+
+![The Print the recipe sheet and the printed page](images/recette-impression.webp)
+
+- **For how many**: the page uses the number of people shown on the recipe. Change it with − and + before printing.
+- **Photo**: printed as a banner, if the recipe has one. Untick it to save ink.
+- **Nutrition facts**: calories and nutrients per person, under the ingredients. Offered only if nutrition is turned on in your settings; unticked at first.
+- **My notes**: your rating and comment, after the steps. Offered only if you have some; unticked at first.
+- **Print** opens the browser's print window: pick a printer, or “Save as PDF” to keep a file.
+
+The page is black on white whatever the theme: the title and times, the photo, the ingredients boxed on the left, the numbered steps on the right, and the print date at the bottom.

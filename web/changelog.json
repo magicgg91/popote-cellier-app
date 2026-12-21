@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "version": 124,
+      "date": "2026-12-21",
+      "items": [
+        { "kind": "new", "fr": "Recettes : imprimer une recette ou l'enregistrer en PDF, avec ou sans photo, nutrition et notes", "en": "Recipes: print a recipe or save it as a PDF, with or without the photo, nutrition and notes" }
+      ]
+    },
+    {
       "version": 123,
       "date": "2026-12-21",
       "items": [
