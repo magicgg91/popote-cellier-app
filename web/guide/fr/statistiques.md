@@ -25,10 +25,14 @@ En haut, le foyer (touchez-le pour en choisir un autre si vous en avez plusieurs
 ![La garde, les entrées et les sorties par mois](images/statistiques-garde.webp)
 
 - **Garde** : les bouteilles à boire vite, prêtes à boire, à garder ou dont la garde est passée, selon la période de garde de chaque vin et l'alerte « Bientôt passé » des réglages de la cave. Touchez une ligne pour ouvrir la cave filtrée sur ces bouteilles.
-- **Entrées et sorties** : les entrées sont les bouteilles achetées et celles reçues en cadeau (leur nombre est indiqué sous le graphique), à la date d'achat ou de réception, sinon le jour où elles ont été ajoutées dans l'application.
+- **Entrées et sorties** : les entrées sont les bouteilles achetées et celles reçues en cadeau (leur nombre est indiqué sous le graphique), à la date d'achat ou de réception, sinon le jour où elles ont été ajoutées dans l'application. Le choix **Bouteilles / Euros** montre à la place les dépenses : le prix d'achat des bouteilles entrées, mois par mois (année par année sur « Depuis le début »), avec le total de la période et la moyenne ; les cadeaux et les bouteilles sans prix n'y comptent pas.
 - **Pays** : les bouteilles en cave par pays, celui de la fiche du vin ou du spiritueux ; **Voir les N pays** déplie la liste. Les bouteilles dont la fiche n'indique pas de pays sont comptées à part, sous la liste.
 - **Millésimes** : une colonne par année ; au-delà de quinze ans, les plus anciens sont regroupés.
 - **Prix d'achat** : moyenne, médiane, la bouteille la plus chère et la répartition par tranche. C'est le prix que vous avez payé, pas une cote ; les bouteilles offertes n'y comptent pas.
+- **Valeur de la cave** : ce que vous avez payé pour les bouteilles en cave (entamées comprises), **par type** ou **par emplacement** (« Sans emplacement » pour celles qui ne sont pas rangées). Les bouteilles sans prix, dont les cadeaux, sont comptées à part sous les barres.
+
+![La valeur de la cave par emplacement](images/statistiques-valeur.webp)
+
 - **Les mieux notées** et **les plus bues** sur la période : touchez une ligne pour ouvrir la fiche.
 
 ## L'onglet Recettes

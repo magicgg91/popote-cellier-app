@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "version": 123,
+      "date": "2026-12-21",
+      "items": [
+        { "kind": "new", "fr": "Statistiques de la cave : valeur de la cave par type ou par emplacement", "en": "Cellar statistics: cellar value by type or by place" },
+        { "kind": "new", "fr": "Statistiques de la cave : les entrées et sorties se lisent aussi en euros (dépenses par mois)", "en": "Cellar statistics: bottles in and out can also be read in euros (spending per month)" }
+      ]
+    },
+    {
       "version": 121,
       "date": "2026-12-17",
       "items": [
