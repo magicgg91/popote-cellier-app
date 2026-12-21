@@ -3,9 +3,10 @@ import { addCooked, deleteCooked, deleteRecipe, getRecipe, photoUrl, updatePerso
 import { h, icon, replaceChildren } from "../dom.js";
 import { t, tn } from "../i18n.js";
 import { formatMinutes, scaleIngredient } from "../quantities.js";
-import { confirmAction, formatDay, isUrl, loadMeta, recipePhoto, sheet, servingsText as portions, sourceLabel, starRating, todayIso } from "../recipe-ui.js";
+import { confirmAction, formatDay, isUrl, loadMeta, recipePhoto, seasonTitle, sheet, servingsText as portions, sourceLabel, starRating, todayIso } from "../recipe-ui.js";
 import { showPhoto } from "../components.js";
 import { nutritionCard } from "./recipe-nutrition.js";
+import { printRecipeSheet } from "../recipe-print.js";
 import { actionMenu } from "../menu.js";
 import { shareControls } from "../share.js";
 import { shoppingActions } from "../shopping.js";
@@ -85,6 +86,8 @@ export async function recipeView({ params, profile, toast, rerender, pane = fals
       ...translationMenuItems(translation, id, translationContext, { edit: () => editTranslation(translation, original, translationContext) }),
       !share.button.hidden && { icon: "send", text: t("share.button"), onSelect: () => share.button.click() },
       // Le site d'où vient la recette, dans un nouvel onglet.
+      // Imprimer (ou enregistrer en PDF) : une page noir sur blanc, au nombre de personnes affiché.
+      { icon: "printer", text: t("print.menu"), onSelect: () => printRecipeSheet(recipe, { servings, me, profile, subtitle: subtitle.join(" · "), toast }) },
       isUrl(recipe.source) && { icon: "link", text: t("recipe.source.open"), href: recipe.source, external: true },
       { icon: "copy", text: t("recipe.variant"), href: `#/recettes/${id}/variante` },
       canDelete && { icon: "trash", text: t("recipe.delete"), onSelect: removeRecipe, danger: true },
@@ -316,6 +319,9 @@ export async function recipeView({ params, profile, toast, rerender, pane = fals
         {},
         h("h1", { class: "display" }, recipe.title),
         h("p", { class: "muted small" }, subtitle.join(" · ")),
+        // De saison ce mois-ci : la ligne nomme les fruits et légumes qui le sont.
+        recipe.season?.in_season && h("p", { class: "season-line" }, icon("leaf", "icon--sm"),
+          h("span", {}, h("strong", {}, seasonTitle(recipe.season.month)), " · ", recipe.season.fresh.join(", "))),
         translationNote(translation, id, translationContext),
       ),
       times.length > 0 && h("p", { class: "recipe-meta" }, times),

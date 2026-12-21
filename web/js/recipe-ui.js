@@ -77,6 +77,15 @@ export function todayIso() {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 }
 
+// « De saison en décembre » : mois (1 à 12) en toutes lettres dans la langue de l'interface.
+export function seasonTitle(month) {
+  return t("season.in", { month: new Intl.DateTimeFormat(getLocale(), { month: "long" }).format(new Date(2000, month - 1, 1)) });
+}
+
+export function seasonChip() {
+  return h("span", { class: "chip chip--season" }, icon("leaf", "icon--sm"), t("season.chip"));
+}
+
 export function chip(text, className = "chip") {
   return h("span", { class: className }, text);
 }

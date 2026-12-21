@@ -7,7 +7,7 @@ import { segmentedChoice } from "../components.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { attachMenu, householdItems } from "../menu.js";
 import { t, tn } from "../i18n.js";
-import { formatDay, recipePhoto, sheet, todayIso } from "../recipe-ui.js";
+import { formatDay, recipePhoto, seasonTitle, sheet, todayIso } from "../recipe-ui.js";
 import { recipeTabs } from "../recipe-tabs.js";
 import { settingsHead } from "./settings.js";
 import { shoppingHref, shoppingParams, shoppingSummary } from "./planning-shopping.js";
@@ -177,6 +177,8 @@ function pickButton(recipe, sub, selected, onPick) {
   selected && h("span", { class: "pick__check" }, icon("check"))));
 }
 
+const capitalized = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+
 function sinceText(day, today) {
   if (!day) return t("planning.ideas.never");
   const days = Math.round((parse(today) - parse(day)) / 86400000);
@@ -243,8 +245,10 @@ function addSheet({ day, moment, household, today, profile, toast, onDone, meal 
     }
     const stock = section(t("planning.ideas.stock"), ideas.stock, (r) => (r.missing.length ? t("planning.ideas.missing", { names: r.missing.join(", ") }) : t("planning.ideas.ready")));
     const forgotten = section(t("planning.ideas.favorites"), ideas.favorites, (r) => sinceText(r.last_cooked, today));
-    const recent = !stock && !forgotten && section(t("planning.ideas.recent"), ideas.recent, () => "");
-    replaceChildren(picks, stock, forgotten, recent, !stock && !forgotten && !recent && h("p", { class: "muted small" }, t("planning.ideas.empty")));
+    // De saison d'abord, avec les fruits et légumes de saison de chaque recette.
+    const season = section(seasonTitle(Number(today.slice(5, 7))), ideas.season, (r) => capitalized(r.fresh.join(", ")));
+    const recent = !stock && !forgotten && !season && section(t("planning.ideas.recent"), ideas.recent, () => "");
+    replaceChildren(picks, season, stock, forgotten, recent, !stock && !forgotten && !season && !recent && h("p", { class: "muted small" }, t("planning.ideas.empty")));
   }
 
   function drawSubmit() {

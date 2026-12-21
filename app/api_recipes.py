@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from . import cellar, equipment, households, nutrition, photos, planning, provenance, recipes, translation, units, users, vision
+from . import cellar, equipment, households, nutrition, photos, planning, provenance, recipes, seasons, translation, units, users, vision
 from .auth import current_user_id, module_user, refuse
 from .db import get_db
 
@@ -173,19 +173,28 @@ def list_recipes(
     equipment_with: str = Query("", alias="with", max_length=200),
     equipment_without: str = Query("", alias="without", max_length=200),
     can_make: bool = False,
+    season: bool = False,
+    month: int | None = Query(None, ge=1, le=12),
     user_id: int = Depends(current_user_id),
     conn=Depends(get_db),
 ) -> dict:
     """`with` et `without` : clés d'équipement séparées par des virgules ; `can_make` :
     seulement les recettes faisables avec l'équipement déclaré de mes foyers. Nutrition
     affichée : chaque recette porte `kcal` (par personne), et `light` trie de la plus
-    légère à la plus riche ; sinon `light` revient au tri par titre."""
+    légère à la plus riche ; sinon `light` revient au tri par titre. Chaque recette porte
+    `in_season` (fruits et légumes de saison ce mois-ci, `month` par défaut le mois en cours) ;
+    `season` ne garde que celles-là."""
     shown = planning.show_nutrition(conn, user_id)
     items = recipes.list_recipes(
         conn, user_id, q=q, category=category, tag=tag, favorite=favorite, sort="title" if sort == "light" else sort,
         with_equipment=equipment_with.split(","), without_equipment=equipment_without.split(","),
         owned_equipment=equipment.mine(conn, user_id) if can_make else None,
     )
+    fresh = seasons.in_season_ids(conn, month or seasons.this_month())
+    for item in items:
+        item["in_season"] = item["id"] in fresh
+    if season:
+        items = [item for item in items if item["in_season"]]
     if shown:
         nutrition.add_list_kcal(conn, items)
         if sort == "light":
@@ -229,8 +238,16 @@ def create_recipe(recipe: RecipeIn, request: Request, user_id: int = Depends(cur
 
 
 @router.get("/recipes/{recipe_id}")
-def get_recipe(recipe_id: int, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
-    return _translated(conn, _found(conn, user_id, recipe_id))
+def get_recipe(
+    recipe_id: int, request: Request, month: int | None = Query(None, ge=1, le=12),
+    user_id: int = Depends(current_user_id), conn=Depends(get_db),
+) -> dict:
+    """`season` : la recette est-elle de saison ce mois-ci (`month`, par défaut le mois en cours),
+    avec ses fruits et légumes de saison et hors saison, dans la langue de la personne."""
+    recipe = _translated(conn, _found(conn, user_id, recipe_id))
+    lang = users.language(conn, user_id, request.headers.get("accept-language", ""))
+    recipe["season"] = seasons.of_recipe(conn, recipe_id, month or seasons.this_month(), lang)
+    return recipe
 
 
 @router.post("/recipes/{recipe_id}/translation")

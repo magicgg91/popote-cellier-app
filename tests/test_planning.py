@@ -173,7 +173,7 @@ def test_ideas(home):
     users.set_module(conn, alix, "stock", False)
     assert planning.ideas(conn, alix, THURSDAY)["stock"] is None
     users.set_module(conn, alix, "recipes", False)
-    assert planning.ideas(conn, alix, THURSDAY) == {"stock": None, "favorites": None}
+    assert planning.ideas(conn, alix, THURSDAY) == {"stock": None, "season": None, "favorites": None}
 
 
 # --- API

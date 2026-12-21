@@ -20,7 +20,7 @@ The days of the week that have already gone by are folded into one line (“Mond
 
 Tap **Add a meal** in an empty slot, then choose:
 
-- **A recipe**: search for it by name, or pick one of the ideas. **With my stock** (with the Stock module) suggests the recipes you can make with what's at home, and says what's missing. **Favourites not made for a while** reminds you of favourites you haven't made for three weeks or more. Then choose the number of people and tap “Add”.
+- **A recipe**: search for it by name, or pick one of the ideas. **In season in …** comes first: your recipes in season not made for three weeks, favourites first, with their seasonal fruit and vegetables (see [Recipes](recettes.md)). **With my stock** (with the Stock module) suggests the recipes you can make with what's at home, and says what's missing. **Favourites not made for a while** reminds you of favourites you haven't made for three weeks or more. Then choose the number of people and tap “Add”.
 - **Free meal**: a meal without a recipe. Type what's planned or tap an idea (Leftovers, Restaurant, Homemade pizza, At friends', Picnic, TV dinner). A free meal counts neither for shopping nor for the stock.
 
 You can also plan a meal from a recipe's page: **Plan this meal** suggests the first free slot, and you can choose another day or another meal. If the slot is already taken, the app tells you.

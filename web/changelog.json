@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "version": 124,
+      "date": "2026-12-21",
+      "items": [
+        { "kind": "new", "fr": "Recettes : imprimer une recette ou l'enregistrer en PDF, avec ou sans photo, nutrition et notes", "en": "Recipes: print a recipe or save it as a PDF, with or without the photo, nutrition and notes" },
+        { "kind": "new", "fr": "Recettes : les recettes de saison repérées dans la liste et sur leur fiche, un filtre « De saison », et des idées de saison dans le planning", "en": "Recipes: recipes in season marked in the list and on their page, an “In season” filter, and seasonal ideas in the planner" }
+      ]
+    },
+    {
       "version": 123,
       "date": "2026-12-21",
       "items": [

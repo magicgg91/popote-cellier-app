@@ -16,7 +16,7 @@ import sqlite3
 from contextlib import contextmanager
 from datetime import date, timedelta
 
-from . import households, nutrition, recipes, stock_recipe, users
+from . import households, nutrition, recipes, seasons, stock_recipe, users
 from . import meals as shared_meals
 
 MOMENTS = ("breakfast", "lunch", "snack", "dinner")
@@ -235,7 +235,7 @@ def ideas(conn: sqlite3.Connection, user_id: int, today: date) -> dict:
     """Idées pour une case : recettes faisables avec le stock, favorites oubliées.
 
     Chaque section n'existe que si les modules qu'elle demande sont actifs."""
-    result: dict = {"stock": None, "favorites": None}
+    result: dict = {"stock": None, "season": None, "favorites": None}
     if not enabled(conn, user_id, "recipes"):
         return result
     if enabled(conn, user_id, "stock"):
@@ -246,6 +246,7 @@ def ideas(conn: sqlite3.Connection, user_id: int, today: date) -> dict:
                 for r in [*found["ready"], *found["almost"]][:IDEAS]
             ]
     limit = (today - timedelta(days=FORGOTTEN_DAYS)).isoformat()
+    result["season"] = _season_ideas(conn, user_id, today, limit)
     rows = conn.execute(
         "SELECT r.id, r.title, r.photo_id, r.servings,"
         " (SELECT max(c.cooked_on) FROM recipe_cooked c WHERE c.recipe_id = r.id AND c.user_id = ?) AS last_cooked"
@@ -256,6 +257,29 @@ def ideas(conn: sqlite3.Connection, user_id: int, today: date) -> dict:
     forgotten.sort(key=lambda r: (r["last_cooked"] or "", r["title"].casefold()))
     result["favorites"] = forgotten[:IDEAS]
     return result
+
+
+def _season_ideas(conn: sqlite3.Connection, user_id: int, today: date, limit: str) -> list[dict]:
+    """Recettes de saison pas cuisinées depuis trois semaines : favorites d'abord, avec leurs
+    fruits et légumes de saison."""
+    fresh = seasons.in_season_ids(conn, today.month)
+    if not fresh:
+        return []
+    marks = ",".join("?" * len(fresh))
+    rows = conn.execute(
+        "SELECT r.id, r.title, r.photo_id, r.servings, coalesce(ru.favorite, 0) AS favorite,"
+        " (SELECT max(c.cooked_on) FROM recipe_cooked c WHERE c.recipe_id = r.id AND c.user_id = ?) AS last_cooked"
+        f" FROM recipes r LEFT JOIN recipe_user ru ON ru.recipe_id = r.id AND ru.user_id = ? WHERE r.id IN ({marks})",  # noqa: S608 — marques « ? »
+        (user_id, user_id, *fresh),
+    ).fetchall()
+    lang = users.language(conn, user_id)
+    found = [r for r in rows if r["last_cooked"] is None or r["last_cooked"] <= limit]
+    found.sort(key=lambda r: (not r["favorite"], r["title"].casefold()))
+    return [
+        {"id": r["id"], "title": r["title"], "photo_id": r["photo_id"], "servings": r["servings"],
+         "fresh": [seasons.label(slug, lang) for slug in fresh[r["id"]]]}
+        for r in found[:IDEAS]
+    ]
 
 
 # --- Validation

@@ -964,6 +964,89 @@ def test_recipe_nutrition_card(server, seeded, axe_source):
         page.close()
 
 
+def test_recipe_print_sheet_and_page(server, seeded, axe_source):
+    """Imprimer : menu ⋯, feuille de choix (notes absentes par défaut), page imprimée seule,
+    au nombre de personnes affiché, avec les notes choisies, retirée en quittant la recette."""
+    page = seeded["context"].new_page()
+    errors = watch(page)
+    recipe = page.request.post(f"{server}/api/recipes", headers={"Origin": server}, data={
+        "title": "Tarte d'essai", "servings": 4,
+        "ingredients": [{"quantity": 200, "unit": "g", "name": "farine"}, {"quantity": 3, "unit": "", "name": "pommes"}],
+        "steps": [{"text": "Étaler la pâte."}, {"text": "Cuire 30 minutes.", "timer_minutes": 30}],
+    }).json()["id"]
+    page.request.patch(f"{server}/api/recipes/{recipe}/me", headers={"Origin": server}, data={"rating": 4, "comment": "Avec de la cannelle."})
+    try:
+        show(page, server, f"/recettes/{recipe}")
+        # Fonction (et non expression) : Playwright appellerait la fonction renvoyée.
+        page.evaluate("() => { window.print = () => { window.__printed = (window.__printed || 0) + 1; }; }")
+        page.get_by_role("button", name=LABELS["recipe.servings.more"]).click()
+        page.get_by_role("button", name=LABELS["recipe.actions"]).click()
+        page.get_by_role("menuitem", name=LABELS["print.menu"]).click()
+        dialog = page.get_by_role("dialog")
+        dialog.get_by_text(LABELS["print.servings"].replace("{n}", "5")).wait_for()
+        notes = dialog.get_by_role("switch", name=LABELS["print.notes"])
+        assert notes.get_attribute("aria-checked") == "false"
+        # Pas de photo sur cette recette : pas d'interrupteur Photo.
+        assert dialog.get_by_role("switch", name=LABELS["print.photo"]).count() == 0
+        assert not serious_violations(page, axe_source)
+        notes.click()
+        dialog.get_by_role("button", name=LABELS["print.button"]).click()
+        sheet = page.locator(".print-recipe")
+        sheet.wait_for(state="attached")
+        assert page.evaluate("window.__printed") == 1
+        assert sheet.count() == 1 and not sheet.is_visible()
+        page.emulate_media(media="print")
+        assert sheet.is_visible() and not page.locator("#view").is_visible()
+        text = sheet.inner_text()
+        assert "Tarte d'essai" in text and "250 g" in text and "Avec de la cannelle." in text
+        assert sheet.locator("ol li").count() == 2
+        page.emulate_media(media="screen")
+        page.evaluate("location.hash = '#/recettes'")
+        sheet.wait_for(state="detached")
+        assert not errors
+    finally:
+        page.close()
+
+
+def test_recipe_season(server, seeded, axe_source):
+    """De saison : pastille et feuille sur la carte, filtre « De saison », ligne sur la fiche.
+    Les ingrédients sont pris dans le calendrier selon le mois en cours."""
+    from datetime import date
+
+    from app import seasons
+
+    month = date.today().month
+    fresh = [item["fr"] for item in seasons.produce().values() if month in item["months"]][:3]
+    out = [item["fr"] for item in seasons.produce().values() if month not in item["months"]][:3]
+    page = seeded["context"].new_page()
+    errors = watch(page)
+
+    def add(title, names):
+        return page.request.post(f"{server}/api/recipes", headers={"Origin": server}, data={
+            "title": title, "servings": 4, "ingredients": [{"name": name} for name in names]}).json()["id"]
+
+    inside = add("Poêlée de saison d'essai", fresh)
+    add("Poêlée hors saison d'essai", out)
+    try:
+        show(page, server, "/recettes")
+        card = page.locator(".recipe-card", has_text="Poêlée de saison d'essai")
+        assert card.locator(".chip--season").inner_text().strip() == LABELS["season.chip"]
+        assert card.locator(".recipe-card__season").count() == 1
+        assert page.locator(".recipe-card", has_text="Poêlée hors saison d'essai").locator(".chip--season").count() == 0
+        page.locator(".search-row button").last.click()
+        page.get_by_role("dialog").get_by_role("button", name=LABELS["recipes.filter.season"]).click()
+        page.keyboard.press("Escape")
+        page.locator(".recipe-card", has_text="Poêlée hors saison d'essai").wait_for(state="detached")
+        assert page.locator(".recipe-card", has_text="Poêlée de saison d'essai").count() == 1
+        assert not serious_violations(page, axe_source)
+        show(page, server, f"/recettes/{inside}")
+        line = page.locator(".season-line")
+        assert fresh[0] in line.inner_text()
+        assert not errors
+    finally:
+        page.close()
+
+
 def test_planning_kcal(server, seeded, axe_source):
     """Calories prévues : rien sans le réglage ; avec, la valeur de chaque repas, le total du
     jour et sa feuille (repas libre non compté), sur téléphone puis sur ordinateur."""

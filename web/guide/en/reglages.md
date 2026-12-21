@@ -72,7 +72,7 @@ The server encrypts its secrets (sessions, provider secret, API keys, two-factor
 
 ## Help and About
 
-**Help** opens this guide. **About** gives the version running (a link to its code) and says whether an update is available: the check happens on its own, at most every six hours, and the button next to it runs it again straight away. For the administrator, a blue dot on **Settings** (bottom bar, or left menu on a computer) flags a new version; it stays until it is installed. To update, pull the new image and restart the container. The page also links to the project on GitHub, and gives the licence and the source of scanned product data (Open Food Facts).
+**Help** opens this guide. **About** gives the version running (a link to its code) and says whether an update is available: the check happens on its own, at most every six hours, and the button next to it runs it again straight away. For the administrator, a blue dot on **Settings** (bottom bar, or left menu on a computer) flags a new version; it stays until it is installed. To update, pull the new image and restart the container. The page also links to the project on GitHub, and gives the licence and the data sources: scanned products (Open Food Facts), recipe nutrition (Anses Ciqual table), seasonal fruit and vegetables (ADEME, Impact CO2).
 
 Once the server is updated, the app picks up the new version by itself: it looks for it when you come back to it and every hour, then reloads at the next change of screen (never in the middle of typing or in cooking mode). If a screen still seems stuck on the old version, **Clear the app cache**, at the bottom of **About**, fetches everything again from the server and reloads the app; your settings and pending changes are kept.
 

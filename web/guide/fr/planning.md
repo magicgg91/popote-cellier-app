@@ -20,7 +20,7 @@ Les jours déjà passés de la semaine sont repliés en une ligne (« Lundi à m
 
 Touchez **Ajouter un repas** dans une case libre, puis choisissez :
 
-- **Une recette** : cherchez-la par son nom, ou prenez-en une parmi les idées. **Avec mon stock** (avec le module Stock) propose les recettes que vous pouvez faire avec ce qu'il y a à la maison, et dit ce qui manque. **Favorites pas faites depuis longtemps** rappelle vos favorites oubliées depuis trois semaines ou plus. Choisissez ensuite le nombre de personnes, puis « Ajouter ».
+- **Une recette** : cherchez-la par son nom, ou prenez-en une parmi les idées. **De saison en …** vient en premier : vos recettes de saison pas faites depuis trois semaines, favorites d'abord, avec leurs fruits et légumes de saison (voir [Les recettes](recettes.md)). **Avec mon stock** (avec le module Stock) propose les recettes que vous pouvez faire avec ce qu'il y a à la maison, et dit ce qui manque. **Favorites pas faites depuis longtemps** rappelle vos favorites oubliées depuis trois semaines ou plus. Choisissez ensuite le nombre de personnes, puis « Ajouter ».
 - **Repas libre** : un repas sans recette. Écrivez ce qui est prévu ou touchez une idée (Restes, Resto, Pizza maison, Chez des amis, Pique-nique, Plateau télé). Un repas libre ne compte ni dans les courses ni dans le stock.
 
 Vous pouvez aussi prévoir un repas depuis la fiche d'une recette : **Prévoir ce repas** propose la première case libre, et vous pouvez choisir un autre jour ou un autre repas. Si la case est déjà prise, l'application le dit.

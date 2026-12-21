@@ -12,7 +12,7 @@ from datetime import UTC, date, datetime
 
 from fastapi import APIRouter, Depends, Query, Request
 
-from . import cellar, home, recipes, stock, translation, units, users
+from . import cellar, home, recipes, seasons, stock, translation, units, users
 from .api_home import _day as home_day
 from .api_home import get_tiles
 from .api_recipes import recipes_meta
@@ -79,14 +79,17 @@ def _stock(conn, user_id: int, today: date, language: str, entries: dict, thumbs
     return products
 
 
-def _recipes(conn, user_id: int, entries: dict, thumbs: set, full: set) -> int:
+def _recipes(conn, user_id: int, today: date, language: str, entries: dict, thumbs: set, full: set) -> int:
     """Toutes les recettes. La liste complète porte en plus, pour les filtres faits sur
     l'appareil sans réseau, la date de création et les mots cherchables (titre,
     ingrédients, étiquettes) sous leur forme de comparaison."""
     items = recipes.list_recipes(conn, user_id)
     created = dict(conn.execute("SELECT id, created_at FROM recipes"))
+    fresh = seasons.in_season_ids(conn, today.month)
     for summary in items:
         recipe = translation.with_view(conn, "recipe", recipes.get_recipe(conn, user_id, summary["id"]))
+        recipe["season"] = seasons.of_recipe(conn, summary["id"], today.month, language)
+        summary["in_season"] = summary["id"] in fresh
         entries[f"/api/recipes/{summary['id']}"] = recipe
         words = [summary["title"], *summary["tags"], *(i["name"] for i in recipe["ingredients"])]
         summary["created_at"] = created.get(summary["id"])
@@ -130,7 +133,7 @@ def get_offline(
     if "stock" in done:
         counts["stock"] = _stock(conn, user_id, today, language, entries, thumbs)
     if "recipes" in done:
-        counts["recipes"] = _recipes(conn, user_id, entries, thumbs, full)
+        counts["recipes"] = _recipes(conn, user_id, today, language, entries, thumbs, full)
     return {
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "parts": done,
