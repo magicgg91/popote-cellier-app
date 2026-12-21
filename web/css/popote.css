@@ -2137,3 +2137,16 @@ a.stepper__btn[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
 .recipe-card__season .icon { width: 15px; height: 15px; }
 .season-line { display: flex; gap: 6px; align-items: flex-start; margin: 6px 0 0; font-size: var(--text-sm); color: var(--color-success-ink); }
 .season-line .icon { flex: none; margin-top: 2px; }
+
+/* Cave › Importer un tableur : étapes numérotées, colonnes, entrées à garder. */
+.import-steps { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; font-size: var(--text-sm); color: var(--color-text-2); }
+.import-steps li { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+.import-steps__n { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--color-border); font-weight: 600; }
+.import-steps .is-current { color: var(--color-text); font-weight: 600; }
+.import-steps .is-current .import-steps__n { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
+.import-steps .is-done .import-steps__n { background: var(--color-success-soft); border-color: transparent; color: var(--color-success-ink); }
+.import-col { width: auto; max-width: 150px; }
+.import-sample { overflow-wrap: anywhere; }
+.import-entry { cursor: pointer; }
+.import-entry input { width: 22px; height: 22px; flex: none; accent-color: var(--color-accent); }
+.import-total { font-size: 22px; font-weight: 700; margin: 0; }

@@ -27,6 +27,7 @@ const preparationsView = lazy(() => import("./views/preparations.js"), "preparat
 const restoreView = lazy(() => import("./views/restore.js"), "restoreView");
 const cellarItemView = lazy(() => import("./views/cellar-item.js"), "cellarItemView");
 const cellarSettingsView = lazy(() => import("./views/cellar-settings.js"), "cellarSettingsView");
+const cellarImportView = lazy(() => import("./views/cellar-import.js"), "cellarImportView");
 const cellarView = lazy(() => import("./views/cellar.js"), "cellarView");
 const cellarAddView = lazy(() => import("./views/cellar-form.js"), "cellarAddView");
 const cellarEditView = lazy(() => import("./views/cellar-form.js"), "cellarEditView");
@@ -130,6 +131,7 @@ const ROUTES = [
   { path: /^reglages\/compte\/double-authentification$/, view: totpView, nav: "settings", title: "security.totp" },
   { path: /^reglages\/modules$/, view: modulesView, nav: "settings", title: "settings.modules" },
   { path: /^reglages\/modules\/cave$/, view: cellarSettingsView, nav: "settings", module: "cellar", title: "module.cellar" },
+  { path: /^reglages\/modules\/cave\/importer$/, view: cellarImportView, nav: "settings", module: "cellar", title: "cellar.import.title" },
   { path: /^reglages\/modules\/planning$/, view: planningSettingsView, nav: "settings", module: "planning", title: "module.planning" },
   { path: /^reglages\/apropos$/, view: aboutView, nav: "settings", title: "about.title" },
   { path: /^reglages\/apropos\/nouveautes$/, view: changelogView, nav: "settings", title: "changelog.title" },

@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "version": 125,
+      "date": "2026-12-21",
+      "items": [
+        { "kind": "new", "fr": "Cave : importer une cave depuis un tableur (CSV ou Excel, ou l'export d'une autre application), avec le choix des colonnes et une vérification avant l'import", "en": "Cellar: import a cellar from a spreadsheet (CSV or Excel, or another app's export), choosing the columns and checking before the import" }
+      ]
+    },
+    {
       "version": 124,
       "date": "2026-12-21",
       "items": [

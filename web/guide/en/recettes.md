@@ -75,7 +75,7 @@ With nutrition shown, the recipe list also shows the calories per person of each
 A recipe is **in season** when at least three out of four of its fruit and vegetables are in season this month. Popote recognises fresh fruit and vegetables in ingredient names (“leeks”, “butternut squash”, “tomates cerises”); dried, frozen or canned products, those found all year round (banana, avocado…) and seasonings (garlic, onion, shallot, lemon) don't count. A recipe with no recognised fruit or vegetable is never marked.
 
 - **In the list**, a recipe in season has the “In season” chip and a small leaf on its photo. **Filters › Show › In season** keeps only those.
-- **On the recipe**, a line under the title says “In season in December” and names the seasonal fruit and vegetables it contains.
+- **On the recipe**, a line under the title says “In season in” followed by the current month (for example “In season in March”) and names the seasonal fruit and vegetables it contains.
 - **In the planner**, the ideas in “Add a meal” start with the recipes in season: see [Meal planning](planning.md).
 
 The months come from the seasonal fruit and vegetable calendar of ADEME, the French environment agency (Impact CO2), for mainland France.
