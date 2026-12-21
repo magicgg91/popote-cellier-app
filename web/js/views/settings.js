@@ -355,6 +355,11 @@ export async function aboutView({ profile }) {
           { class: "row" },
           h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, t("about.nutrition")), h("span", { class: "muted small" }, t("about.nutrition.data"))),
         ),
+        h(
+          "div",
+          { class: "row" },
+          h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, t("about.seasons")), h("span", { class: "muted small" }, t("about.seasons.data"))),
+        ),
       ),
       h(
         "div",

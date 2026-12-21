@@ -57,7 +57,9 @@ def test_create_and_read(logged_client):
     assert ingredients[3]["quantity_max"] is None  # pas de maximum sans minimum
     assert [s["timer_minutes"] for s in recipe["steps"]] == [None, 45]
     assert recipe["me"] == {"favorite": False, "rating": None, "comment": "", "cooked": []}
-    assert logged_client.get(f"/api/recipes/{recipe['id']}").json() == recipe
+    read = logged_client.get(f"/api/recipes/{recipe['id']}").json()
+    assert read.pop("season")["month"] in range(1, 13)
+    assert read == recipe
 
 
 def test_validation(logged_client):

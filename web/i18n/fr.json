@@ -3438,5 +3438,7 @@
   "print.hint": "Votre navigateur s'ouvre sur l'impression : choisissez une imprimante ou « Enregistrer en PDF ».",
   "print.button": "Imprimer",
   "print.rating": "Ma note : {n}/5",
-  "print.footer": "Popote & Cellier · Imprimé le {date}"
+  "print.footer": "Popote & Cellier · Imprimé le {date}",
+  "about.seasons": "Fruits et légumes de saison",
+  "about.seasons.data": "Données : ADEME, Impact CO2, calendrier des fruits et légumes de saison"
 }

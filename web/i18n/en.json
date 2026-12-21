@@ -3438,5 +3438,7 @@
   "print.hint": "Your browser opens its print dialog: pick a printer or “Save as PDF”.",
   "print.button": "Print",
   "print.rating": "My rating: {n}/5",
-  "print.footer": "Popote & Cellier · Printed on {date}"
+  "print.footer": "Popote & Cellier · Printed on {date}",
+  "about.seasons": "Seasonal fruit and vegetables",
+  "about.seasons.data": "Data: ADEME, Impact CO2, seasonal fruit and vegetable calendar"
 }
