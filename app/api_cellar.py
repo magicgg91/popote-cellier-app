@@ -7,9 +7,10 @@ from datetime import UTC, date, datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from . import cellar, grapeminds, importer, openfoodfacts, pairing, photos, recipe_cellar, sites, sources, translation, users, vision
+from . import cellar, cellar_import, grapeminds, importer, openfoodfacts, pairing, photos, recipe_cellar, sites, sources, translation, users, vision
 from .auth import current_user_id, module_user, refuse
 from .cellar import CellarError
 from .db import get_db
@@ -901,3 +902,62 @@ def remember_bottle(body: CellarLinkIn, user_id: int = Depends(current_user_id),
 @pairing_router.delete("/cellar/links", status_code=204)
 def forget_bottle(household: int, ingredient: str = Query(min_length=1, max_length=500), user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> None:
     _pairing(lambda: recipe_cellar.forget(conn, user_id, household, ingredient))
+
+
+# --- Import d'un tableur (CSV ou Excel) : lu, vérifié, puis enregistré sur confirmation.
+
+
+class ImportIn(Strict):
+    household_id: int
+    rows: list[Annotated[list[Annotated[str, StringConstraints(max_length=cellar_import.MAX_CELL)]], Field(max_length=cellar_import.MAX_COLUMNS)]] = Field(
+        min_length=1, max_length=cellar_import.MAX_ROWS,
+    )
+    lines: list[int] = Field(max_length=cellar_import.MAX_ROWS)
+    mapping: dict[str, int | None] = Field(max_length=len(cellar_import.FIELDS))
+    default_type: Literal[cellar.TYPES]  # type: ignore[valid-type]
+    place_id: int | None = None
+    # Entrées de l'aperçu que la personne a décochées.
+    exclude: list[int] = Field(default_factory=list, max_length=cellar_import.MAX_ROWS)
+
+
+async def _body(request: Request, limit: int) -> bytes:
+    declared = request.headers.get("content-length")
+    if declared and declared.isdigit() and int(declared) > limit:
+        refuse("import_too_big", 413)
+    content = bytearray()
+    async for chunk in request.stream():
+        content += chunk
+        if len(content) > limit:
+            refuse("import_too_big", 413)
+    return bytes(content)
+
+
+async def _import_body(request: Request) -> ImportIn:
+    raw = await _body(request, cellar_import.MAX_BYTES * 3)
+    try:
+        return ImportIn.model_validate_json(raw)
+    except ValueError:
+        refuse("import_invalid", 422)
+
+
+@router.post("/import/read")
+async def import_read(request: Request, user_id: int = Depends(current_user_id)) -> dict:
+    """Fichier envoyé tel quel (CSV ou .xlsx), lu en mémoire et jamais gardé."""
+    content = await _body(request, cellar_import.MAX_BYTES)
+    return await run_in_threadpool(_run, lambda: cellar_import.read(content))
+
+
+@router.post("/import/preview")
+async def import_preview(request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    body = await _import_body(request)
+    return await run_in_threadpool(_run, lambda: cellar_import.preview(
+        conn, user_id, body.household_id, body.rows, body.lines, body.mapping, body.default_type, body.place_id,
+    ))
+
+
+@router.post("/import")
+async def import_run(request: Request, user_id: int = Depends(current_user_id), conn=Depends(get_db)) -> dict:
+    body = await _import_body(request)
+    return await run_in_threadpool(_run, lambda: cellar_import.run(
+        conn, user_id, body.household_id, body.rows, body.lines, body.mapping, body.default_type, body.place_id, body.exclude,
+    ))
