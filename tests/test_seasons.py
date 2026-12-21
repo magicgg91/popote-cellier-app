@@ -10,10 +10,11 @@ import pytest
 
 from app import planning, recipes, seasons
 from app.db import connect, migrate
-
 from tests.conftest import add_user
 
-I = lambda name: {"name": name}  # noqa: E731
+
+def ingredient(name):
+    return {"name": name}
 
 
 @pytest.mark.parametrize(("name", "slug"), [
@@ -31,6 +32,9 @@ I = lambda name: {"name": name}  # noqa: E731
     ("belles tomates", "tomate"),
     ("red bell pepper", "poivron"),
     ("Pêches", "peche"),
+    ("large ripe tomatoes", "tomate"),
+    ("cooked chestnuts", "chataigne"),
+    ("châtaignes cuites", "chataigne"),
 ])
 def test_match_recognises_fresh_produce(name, slug):
     assert seasons.match(name) == slug
@@ -79,7 +83,7 @@ def home(tmp_path):
     migrate(conn)
     alix = add_user(conn, "alix", "Alix")
     ids = {
-        title: recipes.save_recipe(conn, alix, {"title": title, "servings": 4, "ingredients": [I(n) for n in names]})
+        title: recipes.save_recipe(conn, alix, {"title": title, "servings": 4, "ingredients": [ingredient(n) for n in names]})
         for title, names in {
             "Soupe d'hiver": ["poireaux", "pommes de terre", "carottes"],
             "Ratatouille": ["tomates", "courgettes", "aubergine", "poivron"],
@@ -106,7 +110,7 @@ def test_planning_ideas_in_season(home):
 
 def test_api_list_and_recipe(logged_client):
     def add(title, names):
-        return logged_client.post("/api/recipes", json={"title": title, "ingredients": [I(n) for n in names]}).json()["id"]
+        return logged_client.post("/api/recipes", json={"title": title, "ingredients": [ingredient(n) for n in names]}).json()["id"]
 
     soup = add("Soupe d'hiver", ["poireaux", "pommes de terre", "carottes"])
     add("Ratatouille", ["tomates", "courgettes", "aubergine", "poivron"])

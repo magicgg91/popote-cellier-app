@@ -228,6 +228,7 @@ const LAZY = [
   "/guide/fr/images/tout-traduire.webp",
   "/guide/fr/images/foyer-traduction.webp",
   "/guide/fr/images/mon-compte.webp",
+  "/guide/fr/images/recette-saison.webp",
   "/guide/fr/images/recette-impression.webp",
   "/guide/fr/images/recette.webp",
   "/guide/fr/images/recettes-ordinateur.webp",
@@ -323,6 +324,7 @@ const LAZY = [
   "/guide/en/images/tout-traduire.webp",
   "/guide/en/images/foyer-traduction.webp",
   "/guide/en/images/mon-compte.webp",
+  "/guide/en/images/recette-saison.webp",
   "/guide/en/images/recette-impression.webp",
   "/guide/en/images/recette.webp",
   "/guide/en/images/recettes-ordinateur.webp",
@@ -539,6 +541,7 @@ async function filteredRecipes(url) {
     (!p.get("category") || r.category === p.get("category")) &&
     (!tag || r.tags.some((x) => fold(x) === tag)) &&
     (p.get("favorite") !== "true" || r.favorite) &&
+    (p.get("season") !== "true" || r.in_season) &&
     withKeys.every((key) => (r.equipment ?? []).includes(key)) &&
     !withoutKeys.some((key) => (r.equipment ?? []).includes(key)) &&
     (!owned || (r.equipment ?? []).every((key) => owned.includes(key))) &&

@@ -25,7 +25,8 @@ _COMPLEMENT = {"de", "d", "du", "des", "a", "au", "aux", "of"}
 # Après le nom : un produit qui se garde, sans saison.
 _NOT_FRESH = {"sec", "seche", "seches", "secs", "deshydrate", "confit", "surgele", "congele", "conserve", "sirop", "dried", "frozen", "canned", "tinned", "candied"}
 # Devant le nom : ignorés (« fresh spinach », « belles tomates ») ou produit qui se garde.
-_LEADING = {"fresh", "ripe", "large", "small", "medium", "big", "baby", "organic", "beau", "belle", "gros", "grosse", "petite", "jeune", "frais", "fraiche", "red", "green", "yellow"}
+_LEADING = {"fresh", "ripe", "large", "small", "medium", "big", "baby", "organic", "beau", "belle", "gros", "grosse", "petite", "jeune", "frais", "fraiche", "red", "green", "yellow",
+            "cooked", "chopped", "sliced", "diced", "peeled", "whole", "cuit", "cuite"}
 _LEADING_NOT_FRESH = {"dried", "frozen", "canned", "tinned", "candied"}
 
 
@@ -51,19 +52,20 @@ def _names() -> list[tuple[tuple[str, ...], str]]:
 def match(name: str) -> str | None:
     """Identifiant du fruit ou légume frais que désigne un nom d'ingrédient, sinon None."""
     words = nutrition.key(name).split()
-    if words and words[0] in _LEADING_NOT_FRESH:
-        return None
-    for start in (0, 1):
-        if start and not (len(words) > 1 and words[0] in _LEADING):
-            break
-        rest = words[start:]
+    # Mots de devant passés un à un (« large ripe tomatoes ») ; un produit qui se garde, jamais.
+    while words:
+        if words[0] in _LEADING_NOT_FRESH:
+            return None
         for head, slug in _names():
-            if tuple(rest[:len(head)]) != head:
+            if tuple(words[:len(head)]) != head:
                 continue
-            following = rest[len(head)] if len(rest) > len(head) else None
+            following = words[len(head)] if len(words) > len(head) else None
             if following in _COMPLEMENT or following in _NOT_FRESH:
                 return None
             return slug
+        if words[0] not in _LEADING:
+            return None
+        words = words[1:]
     return None
 
 

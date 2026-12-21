@@ -1008,6 +1008,45 @@ def test_recipe_print_sheet_and_page(server, seeded, axe_source):
         page.close()
 
 
+def test_recipe_season(server, seeded, axe_source):
+    """De saison : pastille et feuille sur la carte, filtre « De saison », ligne sur la fiche.
+    Les ingrédients sont pris dans le calendrier selon le mois en cours."""
+    from datetime import date
+
+    from app import seasons
+
+    month = date.today().month
+    fresh = [item["fr"] for item in seasons.produce().values() if month in item["months"]][:3]
+    out = [item["fr"] for item in seasons.produce().values() if month not in item["months"]][:3]
+    page = seeded["context"].new_page()
+    errors = watch(page)
+
+    def add(title, names):
+        return page.request.post(f"{server}/api/recipes", headers={"Origin": server}, data={
+            "title": title, "servings": 4, "ingredients": [{"name": name} for name in names]}).json()["id"]
+
+    inside = add("Poêlée de saison d'essai", fresh)
+    add("Poêlée hors saison d'essai", out)
+    try:
+        show(page, server, "/recettes")
+        card = page.locator(".recipe-card", has_text="Poêlée de saison d'essai")
+        assert card.locator(".chip--season").inner_text().strip() == LABELS["season.chip"]
+        assert card.locator(".recipe-card__season").count() == 1
+        assert page.locator(".recipe-card", has_text="Poêlée hors saison d'essai").locator(".chip--season").count() == 0
+        page.locator(".search-row button").last.click()
+        page.get_by_role("dialog").get_by_role("button", name=LABELS["recipes.filter.season"]).click()
+        page.keyboard.press("Escape")
+        page.locator(".recipe-card", has_text="Poêlée hors saison d'essai").wait_for(state="detached")
+        assert page.locator(".recipe-card", has_text="Poêlée de saison d'essai").count() == 1
+        assert not serious_violations(page, axe_source)
+        show(page, server, f"/recettes/{inside}")
+        line = page.locator(".season-line")
+        assert fresh[0] in line.inner_text()
+        assert not errors
+    finally:
+        page.close()
+
+
 def test_planning_kcal(server, seeded, axe_source):
     """Calories prévues : rien sans le réglage ; avec, la valeur de chaque repas, le total du
     jour et sa feuille (repas libre non compté), sur téléphone puis sur ordinateur."""

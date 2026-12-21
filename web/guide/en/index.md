@@ -17,7 +17,7 @@ This guide matches the installed version of the app and can also be read offline
 
 ## Recipes
 
-- [Recipes](recettes.md): searching, adjusting the number of people, rating, the wines that go with it, the equipment needed and its filter, adding (a single + button, by hand or by importing), editing, creating a variant, printing, reading a translated recipe, calories and nutrition, the lightest recipes.
+- [Recipes](recettes.md): searching, adjusting the number of people, rating, the wines that go with it, the equipment needed and its filter, adding (a single + button, by hand or by importing), editing, creating a variant, printing, reading a translated recipe, calories and nutrition, the lightest recipes, seasonal fruit and vegetables.
 - [Import a recipe](importer.md): by searching websites, from a link, copied text, a photo or a PDF.
 - [Cooking mode](mode-cuisine.md): the steps one by one, timers, a screen that stays on.
 - [Meal planning](planning.md): the week's meals, shared by the household, ideas from the stock, moving a meal, shopping for the week, planned calories, the “On the menu” tile.

@@ -3,7 +3,7 @@ import { addCooked, deleteCooked, deleteRecipe, getRecipe, photoUrl, updatePerso
 import { h, icon, replaceChildren } from "../dom.js";
 import { t, tn } from "../i18n.js";
 import { formatMinutes, scaleIngredient } from "../quantities.js";
-import { confirmAction, formatDay, isUrl, loadMeta, recipePhoto, sheet, servingsText as portions, sourceLabel, starRating, todayIso } from "../recipe-ui.js";
+import { confirmAction, formatDay, isUrl, loadMeta, recipePhoto, seasonTitle, sheet, servingsText as portions, sourceLabel, starRating, todayIso } from "../recipe-ui.js";
 import { showPhoto } from "../components.js";
 import { nutritionCard } from "./recipe-nutrition.js";
 import { printRecipeSheet } from "../recipe-print.js";
@@ -319,6 +319,9 @@ export async function recipeView({ params, profile, toast, rerender, pane = fals
         {},
         h("h1", { class: "display" }, recipe.title),
         h("p", { class: "muted small" }, subtitle.join(" · ")),
+        // De saison ce mois-ci : la ligne nomme les fruits et légumes qui le sont.
+        recipe.season?.in_season && h("p", { class: "season-line" }, icon("leaf", "icon--sm"),
+          h("span", {}, h("strong", {}, seasonTitle(recipe.season.month)), " · ", recipe.season.fresh.join(", "))),
         translationNote(translation, id, translationContext),
       ),
       times.length > 0 && h("p", { class: "recipe-meta" }, times),

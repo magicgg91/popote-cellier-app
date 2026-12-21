@@ -3440,5 +3440,8 @@
   "print.rating": "My rating: {n}/5",
   "print.footer": "Popote & Cellier · Printed on {date}",
   "about.seasons": "Seasonal fruit and vegetables",
-  "about.seasons.data": "Data: ADEME, Impact CO2, seasonal fruit and vegetable calendar"
+  "about.seasons.data": "Data: ADEME, Impact CO2, seasonal fruit and vegetable calendar",
+  "season.in": "In season in {month}",
+  "season.chip": "In season",
+  "recipes.filter.season": "In season"
 }

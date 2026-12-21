@@ -5,7 +5,7 @@ Recipes are shared by the whole family. Favourites, ratings, comments and histor
 ## Finding a recipe
 
 - **Search**: the title, an ingredient or a tag. Search is also on the home page and in the Search tab; with the Stock module, these two also show matching products from the stock, before the recipes. Under the results, “Search … online” looks for what you typed on the recipe websites (Marmiton, 750g, CuisineAZ, Ptitchef, Cookomix, Papilles et Pupilles): see [Import a recipe](importer.md).
-- **Filters**: the button right of the search opens a sheet. **Show**: all recipes, or just your favourites; with the Stock module, "With my stock" shows what you can cook with the household's stock: see [Recipes and stock](recettes-et-stock.md). Then a **category** (starters, mains, desserts…), the **sort** (by title, by date added or by your rating), the **equipment** and a **tag**. For equipment, a first tap keeps recipes **with** that appliance, a second those **without** it ("Without oven"), a third removes the filter. If your household has set its kitchen equipment (see [Households](foyers.md)), "Only what I can make at home" hides recipes that need an appliance you don't have; a recipe with no equipment set always stays visible. Active filters show below the search, each with a cross to remove it, and the button shows how many there are.
+- **Filters**: the button right of the search opens a sheet. **Show**: all recipes, just your favourites, or those **in season** (see below); with the Stock module, "With my stock" shows what you can cook with the household's stock: see [Recipes and stock](recettes-et-stock.md). Then a **category** (starters, mains, desserts…), the **sort** (by title, by date added or by your rating), the **equipment** and a **tag**. For equipment, a first tap keeps recipes **with** that appliance, a second those **without** it ("Without oven"), a third removes the filter. If your household has set its kitchen equipment (see [Households](foyers.md)), "Only what I can make at home" hides recipes that need an appliance you don't have; a recipe with no equipment set always stays visible. Active filters show below the search, each with a cross to remove it, and the button shows how many there are.
 
 ![Equipment filters: without oven, and only what I can make at home](images/recettes-equipement.webp)
 
@@ -69,6 +69,18 @@ A recipe imported from a site that gives its nutrition values keeps them: the ca
 With nutrition shown, the recipe list also shows the calories per person of each recipe. In **Filters › Sort by**, **Lightest first** lists the recipes from the lightest to the richest; those with no calories counted come last, under “Calories not counted”. The chosen sort shows under the search box: its cross goes back to sorting by title.
 
 ![The list sorted from the lightest to the richest](images/recettes-plus-leger.webp)
+
+## Seasonal fruit and vegetables
+
+A recipe is **in season** when at least three out of four of its fruit and vegetables are in season this month. Popote recognises fresh fruit and vegetables in ingredient names (“leeks”, “butternut squash”, “tomates cerises”); dried, frozen or canned products, those found all year round (banana, avocado…) and seasonings (garlic, onion, shallot, lemon) don't count. A recipe with no recognised fruit or vegetable is never marked.
+
+- **In the list**, a recipe in season has the “In season” chip and a small leaf on its photo. **Filters › Show › In season** keeps only those.
+- **On the recipe**, a line under the title says “In season in December” and names the seasonal fruit and vegetables it contains.
+- **In the planner**, the ideas in “Add a meal” start with the recipes in season: see [Meal planning](planning.md).
+
+The months come from the seasonal fruit and vegetable calendar of ADEME, the French environment agency (Impact CO2), for mainland France.
+
+![A recipe in season in the list and on its page](images/recette-saison.webp)
 
 ## Adding a recipe
 

@@ -2126,3 +2126,14 @@ a.stepper__btn[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
   .print-recipe__small { font-size: 9pt; color: #444; }
   .print-recipe__foot { margin-top: 6mm; padding-top: 2mm; border-top: 0.2mm solid #ccc; font: 8pt system-ui, sans-serif; color: #666; }
 }
+
+/* Fruits et légumes de saison : pastille et feuille sur la carte, ligne sur la fiche. */
+.chip--season { display: inline-flex; align-items: center; gap: 3px; background: var(--color-success-soft); color: var(--color-success-ink); font-weight: 600; }
+.chip--season .icon { width: 13px; height: 13px; }
+.recipe-card__season {
+  position: absolute; left: 70px; top: 70px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--color-success-soft); color: var(--color-success-ink); box-shadow: 0 0 0 2px var(--color-surface);
+}
+.recipe-card__season .icon { width: 15px; height: 15px; }
+.season-line { display: flex; gap: 6px; align-items: flex-start; margin: 6px 0 0; font-size: var(--text-sm); color: var(--color-success-ink); }
+.season-line .icon { flex: none; margin-top: 2px; }

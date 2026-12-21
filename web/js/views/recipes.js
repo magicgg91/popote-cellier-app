@@ -3,7 +3,7 @@ import { listRecipes, searchCellar, searchStock } from "../api.js";
 import { h, icon, replaceChildren } from "../dom.js";
 import { getLocale, t, tn } from "../i18n.js";
 import { formatMinutes } from "../quantities.js";
-import { chip, loadMeta, recipePhoto, setSplitWanted, sheet, sourceLabel, servingsText, splitWanted, todayIso } from "../recipe-ui.js";
+import { chip, loadMeta, recipePhoto, seasonChip, setSplitWanted, sheet, sourceLabel, servingsText, splitWanted, todayIso } from "../recipe-ui.js";
 import { recipeTabs } from "../recipe-tabs.js";
 import { activeChip, activeRow, filterButton, filterChip, filterSection } from "../filters.js";
 
@@ -48,10 +48,13 @@ function card(recipe) {
       h(
         "span",
         { class: "chips" },
+        recipe.in_season && seasonChip(),
         recipe.category && chip(t(`category.${recipe.category}`)),
         recipe.tags.slice(0, 2).map((tag) => chip(tag)),
       ),
     ),
+    // Feuille sur la photo : repère visuel ; la pastille « De saison » porte le texte.
+    recipe.in_season && h("span", { class: "recipe-card__season", "aria-hidden": "true" }, icon("leaf")),
     recipe.favorite && h("span", { class: "recipe-card__fav", role: "img", "aria-label": t("recipe.favorite.on") }, icon("heart", "icon--sm")),
   );
 }
@@ -108,6 +111,7 @@ export async function recipesView({ search = false, query, pane = false, profile
   if (query.has("q")) filters.q = query.get("q");
   if (query.get("filtre") === "favorites") filters.show = "favorites";
   if (query.get("filtre") === "stock") filters.show = "stock";
+  if (query.get("filtre") === "season") filters.show = "season";
   const meta = await loadMeta({ refresh: true });
   const results = h("div", { class: "stack stack--sm recipe-results", "aria-live": "polite" });
   const count = h("span", { class: "muted count" });
@@ -115,7 +119,7 @@ export async function recipesView({ search = false, query, pane = false, profile
   let latest = 0;
 
   // « Avec mon stock » : seulement avec le module Stock, et pas dans la recherche globale.
-  const shows = ["all", stockEnabled && !search && "stock", "favorites"].filter(Boolean);
+  const shows = ["all", stockEnabled && !search && "stock", "favorites", "season"].filter(Boolean);
   const categories = meta.categories.filter((c) => meta.category_counts[c]);
   if (!shows.includes(filters.show)) filters.show = "all";
   if (filters.category && !categories.includes(filters.category)) filters.category = "";
@@ -129,7 +133,8 @@ export async function recipesView({ search = false, query, pane = false, profile
   // « Sans four », « Without oven » : le nom en minuscule initiale après « Sans ».
   const withoutName = (key) => t("recipes.filter.without", { name: equipmentName(key).charAt(0).toLowerCase() + equipmentName(key).slice(1) });
   const equipmentLabel = (key) => (filters.equipment[key] === "without" ? withoutName(key) : equipmentName(key));
-  const showLabel = (show) => (show === "stock" ? [icon("basket", "icon--sm"), " ", t("recipes.filter.stock")] : t(`recipes.filter.${show}`));
+  const showIcons = { stock: "basket", season: "leaf" };
+  const showLabel = (show) => (showIcons[show] ? [icon(showIcons[show], "icon--sm"), " ", t(`recipes.filter.${show}`)] : t(`recipes.filter.${show}`));
   const chipsBox = h("div");
   const filtersBtn = filterButton(() => openFilters());
   let sheetBody = null;
@@ -245,6 +250,7 @@ export async function recipesView({ search = false, query, pane = false, profile
       sort: filters.sort,
       tag: filters.tag,
       favorite: filters.show === "favorites",
+      season: filters.show === "season",
       category: filters.category,
       with: Object.keys(filters.equipment).filter((key) => filters.equipment[key] === "with").join(","),
       without: Object.keys(filters.equipment).filter((key) => filters.equipment[key] === "without").join(","),

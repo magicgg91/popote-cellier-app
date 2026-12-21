@@ -5,7 +5,7 @@ Les recettes sont communes à toute la famille. Les favoris, les notes, les comm
 ## Trouver une recette
 
 - **Chercher** : le titre, un ingrédient ou une étiquette. La recherche est aussi sur l'accueil et dans l'onglet Chercher ; avec le module Stock, ces deux-là montrent aussi les produits du stock qui correspondent, avant les recettes. Sous les résultats, « Chercher … en ligne » reprend votre saisie sur les sites de recettes (Marmiton, 750g, CuisineAZ, Ptitchef, Cookomix, Papilles et Pupilles) : voir [Importer une recette](importer.md).
-- **Filtres** : le bouton à droite de la recherche ouvre une feuille. **Afficher** : toutes les recettes, ou seulement vos favorites ; avec le module Stock, « Avec mon stock » montre ce que vous pouvez cuisiner avec le stock du foyer : voir [Recettes et stock](recettes-et-stock.md). Puis une **catégorie** (entrées, plats, desserts…), le **tri** (par titre, par date d'ajout ou par votre note), l'**équipement** et une **étiquette**. Pour l'équipement, un premier appui garde les recettes **avec** cet appareil, un deuxième celles **sans** (« Sans four »), un troisième retire le filtre. Si votre foyer a indiqué l'équipement de sa cuisine (voir [Les foyers](foyers.md)), « Seulement ce que je peux faire chez moi » écarte les recettes qui demandent un appareil que vous n'avez pas ; une recette sans équipement indiqué reste toujours visible. Les filtres en cours s'affichent sous la recherche, chacun avec une croix pour l'enlever, et le bouton porte leur nombre.
+- **Filtres** : le bouton à droite de la recherche ouvre une feuille. **Afficher** : toutes les recettes, seulement vos favorites, ou celles **de saison** (voir plus bas) ; avec le module Stock, « Avec mon stock » montre ce que vous pouvez cuisiner avec le stock du foyer : voir [Recettes et stock](recettes-et-stock.md). Puis une **catégorie** (entrées, plats, desserts…), le **tri** (par titre, par date d'ajout ou par votre note), l'**équipement** et une **étiquette**. Pour l'équipement, un premier appui garde les recettes **avec** cet appareil, un deuxième celles **sans** (« Sans four »), un troisième retire le filtre. Si votre foyer a indiqué l'équipement de sa cuisine (voir [Les foyers](foyers.md)), « Seulement ce que je peux faire chez moi » écarte les recettes qui demandent un appareil que vous n'avez pas ; une recette sans équipement indiqué reste toujours visible. Les filtres en cours s'affichent sous la recherche, chacun avec une croix pour l'enlever, et le bouton porte leur nombre.
 
 ![Les filtres de l'équipement : sans four, et seulement ce que je peux faire chez moi](images/recettes-equipement.webp)
 
@@ -69,6 +69,18 @@ Une recette importée d'un site qui donne ses valeurs nutritionnelles les garde 
 Avec la nutrition affichée, la liste des recettes montre aussi les calories par personne de chacune. Dans **Filtres › Trier par**, **Plus léger d'abord** classe les recettes de la plus légère à la plus riche ; celles dont aucune calorie n'est comptée viennent à la fin, sous « Calories non comptées ». Le tri choisi s'affiche sous la recherche : sa croix revient au tri par titre.
 
 ![La liste triée de la plus légère à la plus riche](images/recettes-plus-leger.webp)
+
+## Les fruits et légumes de saison
+
+Une recette est **de saison** quand au moins trois de ses fruits et légumes sur quatre le sont ce mois-ci. Popote reconnaît les fruits et légumes frais dans le nom des ingrédients (« poireaux », « courge butternut », « cherry tomatoes ») ; les produits secs, surgelés ou en conserve, ceux qu'on trouve toute l'année (banane, avocat…) et les condiments (ail, oignon, échalote, citron) ne comptent pas. Une recette sans fruit ni légume reconnu n'est jamais marquée.
+
+- **Dans la liste**, une recette de saison porte la pastille « De saison » et une petite feuille sur sa photo. **Filtres › Afficher › De saison** ne garde qu'elles.
+- **Sur sa fiche**, une ligne sous le titre dit « De saison en décembre » et nomme les fruits et légumes de saison qu'elle contient.
+- **Dans le planning**, les idées de « Ajouter un repas » commencent par les recettes de saison : voir [Le planning des repas](planning.md).
+
+Les mois de saison viennent du calendrier des fruits et légumes de l'ADEME (Impact CO2), pour la France métropolitaine.
+
+![Une recette de saison dans la liste et sur sa fiche](images/recette-saison.webp)
 
 ## Ajouter une recette
 
