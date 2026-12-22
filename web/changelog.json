@@ -1,20 +1,14 @@
 {
   "entries": [
     {
-      "version": 127,
-      "date": "2026-12-22",
-      "items": [
-        { "kind": "new", "fr": "Cave : après un import, « Compléter les fiches » les cherche en ligne une par une ; vous choisissez ce qui est repris", "en": "Cellar: after an import, “Complete entries” looks them up online one by one; you choose what is taken" },
-        { "kind": "new", "fr": "Cave : filtre « À compléter » pour les fiches importées encore sans photo ni lien vers un site", "en": "Cellar: “To complete” filter for imported entries still without a photo or link to a site" }
-      ]
-    },
-    {
       "version": 126,
       "date": "2026-12-22",
       "items": [
         { "kind": "better", "fr": "Accueil : les raccourcis (ajouter, importer, scanner) réunis dans un bouton « Ajouter » en haut", "en": "Home: shortcuts (add, import, scan) gathered in an “Add” button at the top" },
         { "kind": "better", "fr": "Accueil : les tuiles sans rien à montrer regroupées dans une carte « Rien à signaler »", "en": "Home: tiles with nothing to show grouped in a “Nothing to report” card" },
-        { "kind": "better", "fr": "Accueil sur ordinateur : deux colonnes (trois sur grand écran), chaque carte à sa hauteur", "en": "Home on a computer: two columns (three on a large screen), each card at its own height" }
+        { "kind": "better", "fr": "Accueil sur ordinateur : deux colonnes (trois sur grand écran), chaque carte à sa hauteur", "en": "Home on a computer: two columns (three on a large screen), each card at its own height" },
+        { "kind": "new", "fr": "Cave : après un import, « Compléter les fiches » les cherche en ligne une par une ; vous choisissez ce qui est repris", "en": "Cellar: after an import, “Complete entries” looks them up online one by one; you choose what is taken" },
+        { "kind": "new", "fr": "Cave : filtre « À compléter » pour les fiches importées encore sans photo ni lien vers un site", "en": "Cellar: “To complete” filter for imported entries still without a photo or link to a site" }
       ]
     },
     {
