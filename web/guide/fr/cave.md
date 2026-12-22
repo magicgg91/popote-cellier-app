@@ -19,7 +19,7 @@ En haut, le bouton à côté des emplacements passe de la **liste** aux **vignet
 
 ![La cave en vignettes](images/cave-grille.webp)
 
-« Chercher » trouve un vin par son nom, son domaine, sa région ou son appellation. Le bouton **Filtres**, à droite de la recherche, ouvre tous les filtres : le type, l'état (« Entamées » : les fiches qui ont une bouteille ouverte ; « Goûtés ailleurs » et « À acheter », voir plus bas), la période de garde, la couleur, l'emplacement et « Plus en cave » (les fiches dont toutes les bouteilles sont sorties). La liste suit vos choix à mesure ; « Voir n fiches » referme la feuille, « Effacer » enlève tout. Les filtres en cours s'affichent sous la recherche, chacun avec une croix pour l'enlever, et le bouton porte leur nombre.
+« Chercher » trouve un vin par son nom, son domaine, sa région ou son appellation. Le bouton **Filtres**, à droite de la recherche, ouvre tous les filtres : le type, l'état (« Entamées » : les fiches qui ont une bouteille ouverte ; « Goûtés ailleurs » et « À acheter », voir plus bas ; « À compléter » : les fiches importées à compléter, voir plus bas), la période de garde, la couleur, l'emplacement et « Plus en cave » (les fiches dont toutes les bouteilles sont sorties). La liste suit vos choix à mesure ; « Voir n fiches » referme la feuille, « Effacer » enlève tout. Les filtres en cours s'affichent sous la recherche, chacun avec une croix pour l'enlever, et le bouton porte leur nombre.
 
 ![Les filtres de la cave](images/cave-filtres.webp)
 
@@ -221,7 +221,19 @@ Pour reprendre une cave tenue ailleurs : [Réglages](reglages.md) › Modules �
 
 ![Le choix des colonnes, puis la vérification avant l'import](images/cave-import.webp)
 
-Les lignes d'un même vin ne font qu'une fiche. Le fichier n'est pas gardé. Les champs importés portent la source « tableur importé » ; vous pouvez ensuite compléter chaque fiche (photo, description…) avec **Compléter depuis…** ou GrapeMinds.
+Les lignes d'un même vin ne font qu'une fiche. Le fichier n'est pas gardé. Les champs importés portent la source « tableur importé ».
+
+### Compléter les fiches importées
+
+Une fiche venue d'un tableur n'a ni photo ni description. À la fin de l'import, **Compléter les N fiches** les reprend une par une :
+
+- Popote cherche d'office la fiche sur les sites de la cave (V and B, whisky.fr…, selon le type) ; la recherche se modifie comme dans **Compléter depuis…**.
+- Touchez le bon résultat : la feuille « Compléter la fiche » montre ce qui peut être repris, coché d'office pour les champs vides. **Reprendre N champs · suivante** enregistre et passe à la fiche suivante. Rien n'est écrit sans ce bouton.
+- **Passer** laisse la fiche telle quelle ; **Arrêter** revient à la cave. « Fiche 3 sur 21 » et la barre disent où vous en êtes.
+
+Plus tard, le filtre **À compléter** de la cave montre les fiches importées encore sans photo ni lien vers un site ; son bandeau **Compléter** relance la file. Une fiche reliée à un site ou qui a une photo n'y est plus. Chaque fiche se complète aussi seule, avec **Compléter depuis…** ou GrapeMinds.
+
+![À la fin de l'import, puis la file « Compléter les fiches »](images/cave-completer.webp)
 
 ## Réglages de la cave
 

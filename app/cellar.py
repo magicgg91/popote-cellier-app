@@ -617,7 +617,7 @@ def _volumes(bottles: list) -> list[dict]:
     return [{"volume_ml": ml, "count": n} for ml, n in sorted(counts.items(), key=lambda kv: (kv[0] is None, kv[0] or 0))]
 
 
-def _summary(row, bottles: list, access: dict, today: date, alert_months: int, ratings: dict, tasted: dict | None = None) -> dict:
+def _summary(row, bottles: list, access: dict, today: date, alert_months: int, ratings: dict, tasted: dict | None = None, imported: frozenset | set = frozenset()) -> dict:
     details = json.loads(row["details"])
     visible = [b for b in bottles if _place_allowed(access, b["place_id"])]
     present = [b for b in visible if b["status"] in IN_CELLAR]
@@ -671,6 +671,8 @@ def _summary(row, bottles: list, access: dict, today: date, alert_months: int, r
         "elsewhere": not bottles,
         "tasted": (tasted or {}).get(row["id"]) if not bottles else None,
         "bought_at": bought[-1]["purchased_at"] if bought else "",
+        # Fiche venue d'un tableur, encore sans photo ni lien vers un site : « À compléter ».
+        "to_complete": row["id"] in imported and not row["photo_id"] and not details.get("source_url"),
         "updated_at": row["updated_at"],
     }
 
@@ -696,13 +698,25 @@ def _visible_items(conn: sqlite3.Connection, household_id: int, access: dict, us
     bottles = _bottles_by_item(conn, [r["id"] for r in rows])
     ratings = _ratings(conn, household_id, user_id)
     tasted = _tasted(conn, household_id) if any(not bottles[r["id"]] for r in rows) else {}
+    imported = _imported(conn, household_id)
     result = []
     for row in rows:
         mine = bottles[row["id"]]
         if access["cellar_places"] is not None and not any(_place_allowed(access, b["place_id"]) for b in mine):
             continue
-        result.append(_summary(row, mine, access, today, alert_months, ratings, tasted))
+        result.append(_summary(row, mine, access, today, alert_months, ratings, tasted, imported))
     return result
+
+
+def _imported(conn: sqlite3.Connection, household_id: int) -> set[int]:
+    """Fiches du foyer dont au moins un champ vient d'un tableur importé."""
+    return {
+        row["item_id"] for row in conn.execute(
+            "SELECT DISTINCT p.item_id FROM cellar_provenance p JOIN cellar_items i ON i.id = p.item_id"
+            " WHERE i.household_id = ? AND p.source = 'spreadsheet'",
+            (household_id,),
+        )
+    }
 
 
 def overview(conn: sqlite3.Connection, user_id: int, requested: int | None, today: date) -> dict:
@@ -735,7 +749,11 @@ def item(conn: sqlite3.Connection, item_id: int, user_id: int, today: date) -> d
     row, access = _item_access(conn, item_id, user_id)
     alert_months = settings(conn, user_id)["alert_months"]
     bottles = [b for b in _bottles_by_item(conn, [item_id])[item_id] if _place_allowed(access, b["place_id"])]
-    result = _summary(row, bottles, access, today, alert_months, _ratings(conn, row["household_id"], user_id), _tasted(conn, row["household_id"]))
+    spreadsheet = conn.execute("SELECT 1 FROM cellar_provenance WHERE item_id = ? AND source = 'spreadsheet' LIMIT 1", (row["id"],)).fetchone()
+    result = _summary(
+        row, bottles, access, today, alert_months, _ratings(conn, row["household_id"], user_id), _tasted(conn, row["household_id"]),
+        {row["id"]} if spreadsheet else set(),
+    )
     result["details"] = json.loads(row["details"])
     places = {p["id"]: p for p in _places(conn, row["household_id"])}
     result["bottles"] = [

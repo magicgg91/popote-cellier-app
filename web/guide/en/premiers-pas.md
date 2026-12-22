@@ -19,9 +19,15 @@ The navigation bar (at the bottom on a phone, at the side on a tablet or compute
 
 With a keyboard, the first Tab offers “Skip to content” and “Skip to menu”, to jump straight to the page or the navigation. Short messages (saved, sent…) are read out by screen readers and stay on screen while the pointer or focus is on them.
 
-The home page is made of tiles: recipe of the day, favourites, recent, search, adding or importing a recipe; with the Stock module, products to use soon, those below threshold and a shortcut to the scanner. You choose which ones, in what order, how wide and with what content (see [Settings](reglages.md)).
+The home page is made of tiles: recipe of the day, favourites, recent, search; with the Stock module, products to use soon and those below threshold; with the Cellar, bottles to drink and to buy. You choose which ones, in what order, how wide and with what content (see [Settings](reglages.md)).
+
+- Shortcuts (adding or importing a recipe, scanning a product, adding a bottle) are gathered in the **Add** button at the top: a **+** on a phone. It lists them in the order of your tiles.
+- A tile with nothing to show takes no room: its name joins the **Nothing to report** card at the bottom, and it comes back as soon as there is something.
+- On a computer, tiles are arranged in two columns (three on a large screen), each at its own height.
 
 ![The home page on a phone](images/accueil.webp)
+
+![The home page on a computer, with the Add menu open](images/accueil-ordinateur.webp)
 
 ## Installing the app
 

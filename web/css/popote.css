@@ -793,12 +793,6 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 34px; 
 .tile--hero.tile--half .tile__photo { height: 120px; }
 .tile--hero.tile--half .tile__title { font-size: var(--text-item); }
 .tile__meta { display: flex; flex-wrap: wrap; gap: 0 12px; }
-.tile--action {
-  display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-2); min-height: 120px; padding: var(--space-2);
-  background: var(--color-accent); color: var(--color-on-accent);
-}
-.tile--action.tile--full { min-height: 0; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; }
-.tile__action-label { font-size: var(--text-item); font-weight: 650; line-height: var(--lh-tight); }
 .tile__heading { display: flex; align-items: center; gap: var(--space-1); margin-bottom: 12px; font-size: var(--text-lg); font-weight: 650; }
 .tile__heading .icon { color: var(--color-accent-ink); }
 .tile__more { display: inline-flex; align-items: center; min-height: var(--tap-min); font-weight: 600; }
@@ -858,6 +852,7 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 34px; 
 .home-preview__tile span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-preview__tile .icon { flex: none; color: var(--color-accent-ink); }
 .home-preview__tile--full { grid-column: span 2; }
+.home-preview__tile--add { background: var(--color-accent-soft); color: var(--color-accent-ink); }
 
 /* ---------- 17. Mode cuisine ---------- */
 .view--full { max-width: none; padding: 0; }
@@ -2150,3 +2145,42 @@ a.stepper__btn[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
 .import-entry { cursor: pointer; }
 .import-entry input { width: 22px; height: 22px; flex: none; accent-color: var(--color-accent); }
 .import-total { font-size: 22px; font-weight: 700; margin: 0; }
+
+/* Accueil : menu « Ajouter » (rond + sur téléphone, « + Ajouter » sur ordinateur), carte « Rien à signaler »,
+   et sur ordinateur des colonnes où chaque carte garde sa hauteur. */
+.home-add__label { display: none; }
+.home-calm__list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 8px; }
+.home-calm__item {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px 0 10px;
+  border-radius: var(--radius-pill); background: var(--color-neutral-soft); color: var(--color-text-2); font-size: var(--text-sm);
+}
+@media (min-width: 1024px) {
+  .home-add { width: auto; display: inline-flex; gap: 6px; padding: 0 18px 0 14px; font-weight: 650; }
+  .home-add__label { display: inline; }
+  .tiles { display: block; columns: 2; column-gap: var(--space-2); }
+  .tiles > .tile { display: block; break-inside: avoid; margin-bottom: var(--space-2); }
+  .tiles > .tile.search { column-span: all; display: flex; }
+  .tiles > .tile--row { display: flex; }
+  .tile--hero.tile--full { display: block; }
+  .tile--hero.tile--full .tile__photo { height: 180px; }
+  .tile--hero.tile--full .tile__text { padding: 12px var(--space-2) var(--space-2); }
+  .tile--section.tile--full .mini-list { display: block; }
+  .tile--section.tile--full .mini-list li:nth-child(2) { border-top: 1px solid var(--color-border); }
+  .tile--section.tile--full .mini-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1500px) { .tiles { columns: 3; } }
+
+/* Cave › Compléter les fiches : bandeau du filtre, avancement, fiche en cours, barre du bas. */
+.complete-band { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: var(--radius-lg); background: var(--color-accent-soft); }
+.complete-band > span { flex: 1; }
+.complete-band > .icon { color: var(--color-accent-ink); }
+.complete-run { padding-bottom: 88px; }
+.complete-progress p { margin: 0 0 6px; }
+.complete-progress__bar { height: 6px; border-radius: 3px; background: var(--color-neutral-soft); overflow: hidden; }
+.complete-progress__bar > span { display: block; height: 100%; background: var(--color-accent); }
+.complete-item { display: flex; gap: 12px; align-items: flex-start; }
+.complete-item__name { color: inherit; text-decoration: none; }
+.complete-item__src { display: inline-flex; align-items: center; gap: 4px; color: var(--color-text-2); margin-top: 4px; }
+.complete-bar { position: sticky; bottom: calc(var(--nav-h, 0px) + 12px); z-index: 5; }
+.complete-bar .btn { box-shadow: var(--shadow-pop); }
+.import-done { display: flex; align-items: center; gap: 8px; color: var(--color-success-ink); }

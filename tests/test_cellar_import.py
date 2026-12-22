@@ -222,6 +222,15 @@ def test_preview_and_import(logged_client, settings):
     # Bouteilles ajoutées à la fiche existante ; l'avis déjà donné reste.
     assert silex["count"] == 4 and next(r for r in silex["reviews"] if r["mine"])["comment"] == "Mon avis"
     assert not any(i["name"] == "Brut Réserve" for i in c.get("/api/cellar").json()["items"])
+    # « À compléter » : la fiche venue du tableur, pas celle saisie à la main.
+    summary = {i["name"]: i for i in c.get("/api/cellar").json()["items"]}
+    assert summary["Les Terrasses"]["to_complete"] is True and summary["Cuvée Silex"]["to_complete"] is False
+    assert terrasses["to_complete"] is True
+    # Reliée à un site : plus à compléter.
+    details = {**terrasses["details"], "source_url": "https://www.vandb.fr/vin-essai"}
+    fields = {k: terrasses[k] for k in ("subtype", "name", "producer", "country", "region", "vintage", "abv")}
+    assert c.put(f"/api/cellar/items/{terrasses['id']}", json={**fields, "details": details}).status_code == 200
+    assert c.get(f"/api/cellar/items/{terrasses['id']}").json()["to_complete"] is False
 
 
 def test_import_refusals(logged_client, settings):

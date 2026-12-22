@@ -28,6 +28,7 @@ const restoreView = lazy(() => import("./views/restore.js"), "restoreView");
 const cellarItemView = lazy(() => import("./views/cellar-item.js"), "cellarItemView");
 const cellarSettingsView = lazy(() => import("./views/cellar-settings.js"), "cellarSettingsView");
 const cellarImportView = lazy(() => import("./views/cellar-import.js"), "cellarImportView");
+const cellarCompleteView = lazy(() => import("./views/cellar-complete.js"), "cellarCompleteView");
 const cellarView = lazy(() => import("./views/cellar.js"), "cellarView");
 const cellarAddView = lazy(() => import("./views/cellar-form.js"), "cellarAddView");
 const cellarEditView = lazy(() => import("./views/cellar-form.js"), "cellarEditView");
@@ -113,6 +114,7 @@ const ROUTES = [
   { path: /^cave$/, view: cellarView, nav: "cellar", module: "cellar", wide: true },
   { path: /^cave\/ajouter$/, view: cellarAddView, nav: "cellar", module: "cellar", title: "cellar.add", wide: true },
   { path: /^cave\/reglages$/, redirect: "#/reglages/modules/cave" },
+  { path: /^cave\/completer$/, view: cellarCompleteView, nav: "cellar", module: "cellar", title: "cellar.todo.title" },
   { path: /^cave\/emplacements$/, view: cellarPlacesView, nav: "cellar", module: "cellar", title: "cellar.places.title" },
   { path: /^cave\/emplacements\/(\d+)$/, view: cellarPlaceView, nav: "cellar", module: "cellar", wide: true, title: "cellar.places.title" },
   { path: /^cave\/(\d+)$/, view: cellarItemView, nav: "cellar", module: "cellar", wide: true, title: "cellar.title" },

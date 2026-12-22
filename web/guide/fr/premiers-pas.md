@@ -19,9 +19,15 @@ La barre de navigation (en bas sur le téléphone, sur le côté sur une tablett
 
 Au clavier, la première touche Tab propose « Aller au contenu » et « Aller au menu », pour sauter directement à la page ou à la navigation. Les messages brefs (enregistré, envoyé…) sont lus par les lecteurs d'écran et restent affichés tant que le pointeur ou le focus est dessus.
 
-L'accueil se compose de tuiles : recette du jour, favorites, récentes, recherche, ajout ou import d'une recette ; avec le module Stock, les produits bientôt périmés, ceux sous le seuil et un raccourci vers le scanner. Vous choisissez lesquelles, dans quel ordre, sur quelle largeur et avec quel contenu (voir [Réglages](reglages.md)).
+L'accueil se compose de tuiles : recette du jour, favorites, récentes, recherche ; avec le module Stock, les produits bientôt périmés et ceux sous le seuil ; avec la Cave, les bouteilles à boire et à acheter. Vous choisissez lesquelles, dans quel ordre, sur quelle largeur et avec quel contenu (voir [Réglages](reglages.md)).
+
+- Les raccourcis (ajouter ou importer une recette, scanner un produit, ajouter une bouteille) sont réunis dans le bouton **Ajouter**, en haut : un **+** sur le téléphone. Il les propose dans l'ordre de vos tuiles.
+- Une tuile qui n'a rien à montrer ne prend pas de place : son nom rejoint la carte **Rien à signaler**, en bas, et elle revient dès qu'il y a quelque chose.
+- Sur un ordinateur, les tuiles se rangent en deux colonnes (trois sur un grand écran), chacune à sa hauteur.
 
 ![L'accueil sur un téléphone](images/accueil.webp)
+
+![L'accueil sur un ordinateur, menu Ajouter ouvert](images/accueil-ordinateur.webp)
 
 ## Installer l'application
 
