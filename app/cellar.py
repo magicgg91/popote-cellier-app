@@ -35,7 +35,7 @@ MAX_BOTTLES = 120
 MAX_GUESTS = 20
 TASTING_PLACE_MAX = 120
 CONFIDENCES = ("high", "medium", "low")
-SOURCES = ("label", "openfoodfacts", "grapeminds", "lmdw", "untappd", "vandb", "wdm", "assistant")
+SOURCES = ("label", "openfoodfacts", "grapeminds", "lmdw", "untappd", "vandb", "wdm", "assistant", "spreadsheet")
 METHODS = ("read", "deduced")
 # Champs d'une fiche (colonnes) et détails propres à chaque type (JSON).
 ITEM_FIELDS = ("subtype", "name", "producer", "country", "region", "vintage", "abv")

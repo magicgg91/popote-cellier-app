@@ -100,6 +100,22 @@ export async function importFromPdf(file) {
   return data;
 }
 
+// Import d'un tableur dans la cave : le fichier est envoyé tel quel, lu en mémoire et jamais gardé.
+export async function readCellarFile(file) {
+  const response = await fetch("/api/cellar/import/read", {
+    method: "POST",
+    signal: timeoutSignal(WRITE_TIMEOUT),
+    credentials: "same-origin",
+    headers: { Accept: "application/json", "Content-Type": file.type || "application/octet-stream" },
+    body: file,
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) throw new ApiError(response.status, data?.detail);
+  return data;
+}
+export const previewCellarImport = (body) => api("/api/cellar/import/preview", { method: "POST", body });
+export const importCellar = (body) => api("/api/cellar/import", { method: "POST", body });
+
 // --- Photos : le fichier est envoyé tel quel, le serveur le redimensionne.
 export async function uploadPhoto(file) {
   const response = await fetch("/api/photos", {

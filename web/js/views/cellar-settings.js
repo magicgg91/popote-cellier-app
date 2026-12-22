@@ -1,4 +1,4 @@
-// Réglages › Modules › Cave : types affichés, alerte, lecture par IA.
+// Réglages › Modules › Cave : types affichés, alerte, lecture par IA, import d'un tableur.
 import { getAiService, getCellarSettings, saveCellarSettings } from "../api.js";
 import { attempt } from "../cellar-ui.js";
 import { segmentedChoice } from "../components.js";
@@ -63,6 +63,15 @@ export async function cellarSettingsView({ profile, toast }) {
         h("p", { class: "muted small section-help" }, t("cellar.settings.alert.help")),
       ),
       readingSection(),
+      h(
+        "section",
+        { class: "stack stack--sm", "aria-labelledby": "cs-import" },
+        h("h2", { class: "section-title", id: "cs-import" }, t("cellar.import.section")),
+        h("div", { class: "group" }, h("a", { class: "row row--link", href: "#/reglages/modules/cave/importer" },
+          h("span", { class: "module-icon module-icon--on" }, icon("import")),
+          h("span", { class: "row__main row__main--col" }, h("span", { class: "row__title" }, t("cellar.import.title")), h("span", { class: "muted small" }, t("cellar.import.row"))),
+          icon("chev-r", "muted"))),
+      ),
     );
     if (focused) box.querySelector(`[data-focus-key="${CSS.escape(focused)}"]`)?.focus();
   }

@@ -46,7 +46,7 @@ Affichez ou masquez Recettes, Planning, Repas partagés, Stock et Cave. Un modul
 
 Seuls les modules que l'administrateur vous autorise apparaissent ici (voir [Les comptes de la famille](comptes.md)).
 
-Sous « Réglages des modules », **Afficher la nutrition** ajoute les calories et les nutriments sous les ingrédients d'une recette (voir [Les recettes](recettes.md)). **Cave** ouvre les réglages de la cave : types affichés, alerte « Bientôt passé », et un lien vers la lecture par IA (voir [La cave](cave.md)). **Planning** choisit les repas affichés dans la semaine : petit-déjeuner, midi, goûter, soir (voir [Le planning des repas](planning.md)).
+Sous « Réglages des modules », **Afficher la nutrition** ajoute les calories et les nutriments sous les ingrédients d'une recette (voir [Les recettes](recettes.md)). **Cave** ouvre les réglages de la cave : types affichés, alerte « Bientôt passé », un lien vers la lecture par IA et l'import d'un tableur (voir [La cave](cave.md)). **Planning** choisit les repas affichés dans la semaine : petit-déjeuner, midi, goûter, soir (voir [Le planning des repas](planning.md)).
 
 ## Foyers
 

@@ -298,6 +298,7 @@ export async function cellarView({ query, profile, toast, rerender, onLeave, rem
           h("p", {}, t("cellar.empty")),
           canWrite && h("a", { class: "btn btn--primary", href: `#/cave/ajouter?foyer=${household.id}` }, icon("plus"), t("cellar.add")),
           canWrite && !household.places_limited && places.length === 0 && h("a", { class: "btn btn--secondary", href: `#/cave/emplacements?foyer=${household.id}` }, t("cellar.places.first")),
+          canWrite && h("a", { class: "btn btn--ghost", href: `#/reglages/modules/cave/importer?foyer=${household.id}` }, icon("import"), t("cellar.import.title")),
         ),
       );
       return;

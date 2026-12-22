@@ -60,6 +60,7 @@ ROUTES = [
     "/reglages/securite",
     "/reglages/modules",
     "/reglages/modules/cave",
+    "/reglages/modules/cave/importer",
     "/reglages/connexions",
     "/reglages/foyers",
     "/reglages/foyers/{household}",

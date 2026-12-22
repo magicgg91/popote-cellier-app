@@ -211,6 +211,18 @@ A place's page shows its bottles like the cellar list, as rows or tiles (the but
 
 Adding, renaming or deleting a place needs “Edit” access to the cellar. A rack cannot shrink while bottles sit in the slots to remove. Bottles from a deleted place stay in the cellar, with no place.
 
+## Importing a spreadsheet
+
+To bring in a cellar kept elsewhere: [Settings](reglages.md) › Modules › Cellar › **Import a spreadsheet** (or the link under an empty cellar). You need “Edit” access to the cellar. Three steps:
+
+1. **File**: a CSV or Excel (.xlsx) file, kept by hand or exported from another cellar app. One row per wine with its quantity, or one row per bottle; the first row names the columns. Choose the place where all the bottles will go (without a slot: you'll store them afterwards) and the type of rows that don't say. A “Type” or “Colour” column wins: red, white, rosé, champagne… make a wine; whisky, rum, gin, beer, cognac… the matching type.
+2. **Columns**: for each Popote field (name, producer, vintage, colour, quantity, size, price, purchase date, drinking window, rating, comment…), the file column that fills it, with an example. Usual column names, in English or French, are recognised automatically; choose “None” to leave a field empty. Only the name is required.
+3. **Check**: the number of entries and bottles, the rows left out (no name, zero quantity) and the values read differently (“NV”: non-vintage). **Already in the cellar** lists the wines you already have (same type, name, producer and vintage): their bottles are added to the entry, and a rating you already gave stays. **New entries** lists the rest. Untick what you don't want. Nothing is saved before **Import N bottles**.
+
+![Choosing the columns, then checking before the import](images/cave-import.webp)
+
+Rows of the same wine make a single entry. The file isn't kept. Imported fields carry the source “imported spreadsheet”; you can then complete each entry (photo, description…) with **Complete from…** or GrapeMinds.
+
 ## Cellar settings
 
 In [Settings](reglages.md) › Modules › Cellar:

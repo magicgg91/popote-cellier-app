@@ -75,7 +75,7 @@ Avec la nutrition affichée, la liste des recettes montre aussi les calories par
 Une recette est **de saison** quand au moins trois de ses fruits et légumes sur quatre le sont ce mois-ci. Popote reconnaît les fruits et légumes frais dans le nom des ingrédients (« poireaux », « courge butternut », « cherry tomatoes ») ; les produits secs, surgelés ou en conserve, ceux qu'on trouve toute l'année (banane, avocat…) et les condiments (ail, oignon, échalote, citron) ne comptent pas. Une recette sans fruit ni légume reconnu n'est jamais marquée.
 
 - **Dans la liste**, une recette de saison porte la pastille « De saison » et une petite feuille sur sa photo. **Filtres › Afficher › De saison** ne garde qu'elles.
-- **Sur sa fiche**, une ligne sous le titre dit « De saison en décembre » et nomme les fruits et légumes de saison qu'elle contient.
+- **Sur sa fiche**, une ligne sous le titre dit « De saison en » suivi du mois en cours (par exemple « De saison en mars ») et nomme les fruits et légumes de saison qu'elle contient.
 - **Dans le planning**, les idées de « Ajouter un repas » commencent par les recettes de saison : voir [Le planning des repas](planning.md).
 
 Les mois de saison viennent du calendrier des fruits et légumes de l'ADEME (Impact CO2), pour la France métropolitaine.

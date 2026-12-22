@@ -211,6 +211,18 @@ La page d'un emplacement montre ses bouteilles comme la liste de la cave, en lig
 
 Ajouter, renommer ou supprimer un emplacement demande l'accès « Modifier » à la cave. Un casier ne rétrécit pas tant que des bouteilles occupent les cases à retirer. Les bouteilles d'un emplacement supprimé restent en cave, sans emplacement.
 
+## Importer un tableur
+
+Pour reprendre une cave tenue ailleurs : [Réglages](reglages.md) › Modules › Cave › **Importer un tableur** (ou le lien sous une cave vide). Il faut l'accès « Modifier » à la cave. Trois étapes :
+
+1. **Fichier** : un fichier CSV ou Excel (.xlsx), tenu à la main ou exporté d'une autre application de cave. Une ligne par vin avec sa quantité, ou une ligne par bouteille ; la première ligne donne le nom des colonnes. Choisissez l'emplacement où iront toutes les bouteilles (sans case : vous les rangerez ensuite) et le type des lignes qui n'en disent rien. Une colonne « Type » ou « Couleur » l'emporte : rouge, blanc, rosé, champagne… donnent un vin ; whisky, rhum, gin, bière, cognac… le type correspondant.
+2. **Colonnes** : pour chaque champ de Popote (nom, producteur, millésime, couleur, quantité, contenance, prix, date d'achat, garde, note, commentaire…), la colonne du fichier qui le remplit, avec un exemple. Les noms de colonnes habituels, en français ou en anglais, sont reconnus d'office ; choisissez « Aucune » pour un champ à laisser vide. Seul le nom est obligatoire.
+3. **Vérifier** : le nombre de fiches et de bouteilles, les lignes écartées (sans nom, quantité nulle) et les valeurs lues autrement (« NV » : sans millésime). **Déjà en cave** liste les vins que vous avez déjà (même type, nom, producteur et millésime) : leurs bouteilles s'ajoutent à la fiche, et une note déjà donnée reste. **Nouvelles fiches** liste le reste. Décochez ce que vous ne voulez pas. Rien n'est enregistré avant **Importer N bouteilles**.
+
+![Le choix des colonnes, puis la vérification avant l'import](images/cave-import.webp)
+
+Les lignes d'un même vin ne font qu'une fiche. Le fichier n'est pas gardé. Les champs importés portent la source « tableur importé » ; vous pouvez ensuite compléter chaque fiche (photo, description…) avec **Compléter depuis…** ou GrapeMinds.
+
 ## Réglages de la cave
 
 Dans [Réglages](reglages.md) › Modules › Cave :
