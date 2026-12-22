@@ -7,7 +7,7 @@ import { h, icon, replaceChildren } from "../dom.js";
 import { t } from "../i18n.js";
 import { sheet } from "../recipe-ui.js";
 import { moveItem, reorderHandle } from "../reorder.js";
-import { TILE_ICONS } from "./home.js";
+import { ACTIONS, TILE_ICONS } from "./home.js";
 
 export async function homeEditView({ toast }) {
   let { tiles, catalog } = await getTiles();
@@ -93,8 +93,12 @@ export async function homeEditView({ toast }) {
     const drawChoices = () =>
       replaceChildren(
         box,
-        h("p", { class: "section-title" }, t("home.width")),
-        h("div", { "data-group": "width" }, choice("home.width", WIDTHS, (w) => t(`home.width.${w}`), "width")),
+        // Tuile d'action : une entrée du menu « Ajouter », sans largeur.
+        ACTIONS[tile.id] && h("p", { class: "muted" }, t("home.edit.in_add.help")),
+        !ACTIONS[tile.id] && [
+          h("p", { class: "section-title" }, t("home.width")),
+          h("div", { "data-group": "width" }, choice("home.width", WIDTHS, (w) => t(`home.width.${w}`), "width")),
+        ],
         isShopping(tile.id) && [h("p", { class: "section-title" }, t("home.shopping.list")), listChoice()],
         contentsOf(tile.id).length > 0 && [
           h("p", { class: "section-title" }, t("home.content")),
@@ -156,7 +160,7 @@ export async function homeEditView({ toast }) {
   // Nom de la tuile et, pour une tuile affichée, « Moitié · 3 recettes ».
   function label(id, tile) {
     const content = tile && (isShopping(id) ? listName(tile.content) : tile.content && contentText(id, tile.content));
-    const summary = tile && [t(`home.width.${tile.width}`), content].filter(Boolean).join(" · ");
+    const summary = tile && (ACTIONS[id] ? t("home.edit.in_add") : [t(`home.width.${tile.width}`), content].filter(Boolean).join(" · "));
     return h(
       "span",
       { class: "row__main row__main--col" },
@@ -168,9 +172,12 @@ export async function homeEditView({ toast }) {
   function draw() {
     const focused = root.contains(document.activeElement) ? document.activeElement.dataset.focusKey : null;
 
+    // Les tuiles d'action ne font qu'une ligne « Ajouter » en tête : le menu de l'en-tête.
+    const actions = tiles.filter((tile) => ACTIONS[tile.id]);
     replaceChildren(
       preview,
-      tiles.map((tile) =>
+      actions.length > 0 && h("div", { class: "home-preview__tile home-preview__tile--full home-preview__tile--add" }, icon("plus", "icon--sm"), h("span", {}, t("home.edit.add_preview", { n: actions.length }))),
+      tiles.filter((tile) => !ACTIONS[tile.id]).map((tile) =>
         h("div", { class: `home-preview__tile home-preview__tile--${tile.width}` }, icon(TILE_ICONS[tile.id] ?? "plus", "icon--sm"), h("span", {}, name(tile.id))),
       ),
     );

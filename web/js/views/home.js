@@ -2,6 +2,7 @@
 import { ApiError, getHome, listoQueue, listoTile, notificationCount } from "../api.js";
 import { changelogNews, rememberChangelog } from "../changelog.js";
 import { h, icon } from "../dom.js";
+import { attachMenu } from "../menu.js";
 import { getLocale, t, tn } from "../i18n.js";
 import { listoAvailable } from "../listo.js";
 import { formatMinutes } from "../quantities.js";
@@ -19,6 +20,11 @@ const MEAL_PASSED_AT = { breakfast: 10, lunch: 14, snack: 17, dinner: 24 };
 
 function details(recipe) {
   return [formatMinutes(recipe.total_minutes), servingsText("recipe.servings.count", recipe.servings, recipe.category), recipe.category && t(`category.${recipe.category}`)].filter(Boolean);
+}
+
+// Tuile sans contenu : elle ne prend pas de place, son nom va dans la carte « Rien à signaler ».
+function emptyTile(tile, title) {
+  return { empty: true, id: tile.id, title };
 }
 
 function tileClass(tile, extra = "") {
@@ -49,9 +55,7 @@ function searchTile(tile, withStock, withCellar) {
 
 function recipeOfDayTile(tile, recipe) {
   const label = h("p", { class: "tile__eyebrow" }, t("home.tile.recipe_of_day"));
-  if (!recipe) {
-    return h("div", { class: tileClass(tile, "tile--card") }, label, h("p", { class: "muted small" }, t("home.recipe_of_day.empty")));
-  }
+  if (!recipe) return emptyTile(tile, t("home.tile.recipe_of_day"));
   if (tile.content === "photo") {
     return h(
       "a",
@@ -70,8 +74,31 @@ function recipeOfDayTile(tile, recipe) {
   );
 }
 
-function addTile(tile) {
-  return h("a", { class: tileClass(tile, "tile--action"), href: "#/recettes/ajouter" }, icon("plus", "icon--lg"), h("span", { class: "tile__action-label" }, t("recipes.add")));
+// Tuiles d'action : rassemblées dans le menu « Ajouter » de l'en-tête, dans l'ordre choisi.
+export const ACTIONS = {
+  add_recipe: { icon: "plus", text: "recipes.add", href: "#/recettes/ajouter" },
+  import_recipe: { icon: "import", text: "import.title", href: "#/importer" },
+  scan_product: { icon: "barcode", text: "stock.scan.title", href: "#/stock/scanner" },
+  add_bottle: { icon: "bottle", text: "cellar.add", href: "#/cave/ajouter" },
+};
+
+function addButton(tiles) {
+  const items = tiles.filter((tile) => ACTIONS[tile.id]).map((tile) => ({ icon: ACTIONS[tile.id].icon, text: t(ACTIONS[tile.id].text), href: ACTIONS[tile.id].href }));
+  if (!items.length) return null;
+  // Téléphone : un rond « + » ; ordinateur : « + Ajouter ».
+  const trigger = h("button", { type: "button", class: "icon-btn icon-btn--accent home-add", "aria-label": t("home.add") }, icon("plus"), h("span", { class: "home-add__label", "aria-hidden": "true" }, t("home.add")));
+  return attachMenu(trigger, { label: t("home.add"), items });
+}
+
+// Carte « Rien à signaler » : les tuiles sans contenu, nommées en pastilles.
+function calmTile(empties) {
+  if (!empties.length) return null;
+  return h(
+    "section",
+    { class: "tile tile--full tile--card tile--section home-calm", "aria-label": t("home.calm") },
+    h("h2", { class: "tile__heading" }, h("span", { class: "spacer" }, t("home.calm"))),
+    h("ul", { class: "home-calm__list" }, empties.map((empty) => h("li", { class: "home-calm__item" }, icon(TILE_ICONS[empty.id], "icon--sm"), h("span", {}, empty.title)))),
+  );
 }
 
 function sectionTile(tile, title, body, more) {
@@ -93,8 +120,8 @@ function favoritesTile(tile, data) {
           h("li", {}, h("a", { class: "mini-card", href: `#/recettes/${recipe.id}` }, recipePhoto(recipe.photo_id, { className: "mini-card__photo" }), h("span", { class: "mini-card__title" }, recipe.title))),
         ),
       )
-    : h("p", { class: "muted small" }, t("home.favorites.empty"));
-  return sectionTile(tile, t("home.tile.favorites"), body, more);
+    : null;
+  return body ? sectionTile(tile, t("home.tile.favorites"), body, more) : emptyTile(tile, t("home.tile.favorites"));
 }
 
 function recentTile(tile, items) {
@@ -115,8 +142,8 @@ function recentTile(tile, items) {
           ),
         ),
       )
-    : h("p", { class: "muted small" }, t("home.recent.empty"));
-  return sectionTile(tile, t("home.tile.recent"), body);
+    : null;
+  return body ? sectionTile(tile, t("home.tile.recent"), body) : emptyTile(tile, t("home.tile.recent"));
 }
 
 // « Au menu » : les trois prochains repas du planning du foyer (ce midi, ce soir, demain…).
@@ -177,8 +204,8 @@ function stockTile(tile, data) {
           ),
         ),
       )
-    : h("p", { class: "muted small" }, t(`home.${tile.id}.empty`));
-  return sectionTile(tile, title, body, more);
+    : null;
+  return body ? sectionTile(tile, title, body, more) : emptyTile(tile, title);
 }
 
 // Tuile « Avec mon stock » : recettes faisables avec le stock du foyer, puis presque.
@@ -208,8 +235,8 @@ function stockRecipesTile(tile, data) {
           ),
         ),
       )
-    : h("p", { class: "muted small" }, t("home.stock_recipes.empty"));
-  return sectionTile(tile, title, body, more);
+    : null;
+  return body ? sectionTile(tile, title, body, more) : emptyTile(tile, title);
 }
 
 // Tuiles de la cave : à boire maintenant (fenêtre ouverte, passée ou bientôt finie), dernières dégustations.
@@ -223,8 +250,8 @@ function cellarNowTile(tile, data) {
           itemDot(item),
           h("span", { class: "row__main" }, h("span", { class: "mini-row__title" }, itemTitle(item)), h("span", { class: "muted small" }, [typeText(item), item.count > 1 && t("cellar.count.other", { n: item.count })].filter(Boolean).join(" · "))),
           windowBadge(item.window, item.type)))))
-    : h("p", { class: "muted small" }, t("home.cellar_now.empty"));
-  return sectionTile(tile, title, body, more);
+    : null;
+  return body ? sectionTile(tile, title, body, more) : emptyTile(tile, title);
 }
 
 // « À racheter » : les fiches marquées du foyer, avec le dernier lieu d'achat (sinon le producteur).
@@ -236,8 +263,8 @@ function cellarRebuyTile(tile, data) {
     ? h("ul", { class: "mini-list" }, data.items.map((item) =>
         h("li", {}, h("a", { class: "mini-row", href: `#/cave/${item.id}` },
           h("span", { class: "row__main" }, h("span", { class: "mini-row__title" }, itemTitle(item)), h("span", { class: "muted small" }, item.bought_at || item.producer || typeText(item)))))))
-    : h("p", { class: "muted small" }, t("home.cellar_rebuy.empty"));
-  return sectionTile(tile, title, body, more);
+    : null;
+  return body ? sectionTile(tile, title, body, more) : emptyTile(tile, title);
 }
 
 function cellarTastingsTile(tile, data) {
@@ -248,8 +275,8 @@ function cellarTastingsTile(tile, data) {
           h("span", { class: "row__main" },
             h("span", { class: "mini-row__title" }, tasting.vintage ? `${tasting.item_name} ${tasting.vintage}` : tasting.item_name),
             h("span", { class: "muted small" }, [formatDay(tasting.tasted_on, { day: "numeric", month: "short" }), tasting.name, tasting.rating != null && t("rating.value", { value: number(tasting.rating) })].filter(Boolean).join(" · ")))))))
-    : h("p", { class: "muted small" }, t("home.cellar_tastings.empty"));
-  return sectionTile(tile, t("home.tile.cellar_tastings"), body);
+    : null;
+  return body ? sectionTile(tile, t("home.tile.cellar_tastings"), body) : emptyTile(tile, t("home.tile.cellar_tastings"));
 }
 
 function eventText(recipe) {
@@ -370,16 +397,17 @@ export async function homeView({ profile }) {
     getHome(todayIso()), loadMeta(), listoAvailable(profile) ? listoQueue().catch(() => null) : null,
   ]);
   const today = new Intl.DateTimeFormat(getLocale(), { weekday: "long", day: "numeric", month: "long" }).format(new Date());
-  const tiles = data.tiles.map((tile) => {
+  const built = data.tiles.map((tile) => {
     switch (tile.id) {
       case "search":
         return searchTile(tile, profile.modules.some((module) => module.id === "stock" && module.enabled), profile.modules.some((module) => module.id === "cellar" && module.enabled));
       case "recipe_of_day":
         return recipeOfDayTile(tile, data.data.recipe_of_day);
       case "add_recipe":
-        return addTile(tile);
       case "import_recipe":
-        return h("a", { class: tileClass(tile, "tile--action"), href: "#/importer" }, icon("import", "icon--lg"), h("span", { class: "tile__action-label" }, t("import.title")));
+      case "scan_product":
+      case "add_bottle":
+        return null;
       case "favorites":
         return favoritesTile(tile, data.data.favorites);
       case "recent":
@@ -395,20 +423,18 @@ export async function homeView({ profile }) {
         return cellarRebuyTile(tile, data.data.cellar_rebuy);
       case "cellar_tastings":
         return cellarTastingsTile(tile, data.data.cellar_tastings);
-      case "add_bottle":
-        return h("a", { class: tileClass(tile, "tile--action"), href: "#/cave/ajouter" }, icon("bottle", "icon--lg"), h("span", { class: "tile__action-label" }, t("cellar.add")));
       case "shopping_1":
       case "shopping_2":
       case "shopping_3":
         return shoppingTile(tile);
       case "planning_menu":
         return planningMenuTile(tile, data.data.planning_menu, profile);
-      case "scan_product":
-        return h("a", { class: tileClass(tile, "tile--action"), href: "#/stock/scanner" }, icon("barcode", "icon--lg"), h("span", { class: "tile__action-label" }, t("stock.scan.title")));
       default:
         return null;
     }
   });
+  const empties = built.filter((tile) => tile?.empty);
+  const tiles = [...built.filter((tile) => tile && !tile.empty), calmTile(empties)].filter(Boolean);
   return [
     newsBanner(profile),
     h(
@@ -423,6 +449,7 @@ export async function homeView({ profile }) {
       h(
         "div",
         { class: "home-actions" },
+        addButton(data.tiles),
         bell(),
         // Barre du bas sans « Chercher » sur téléphone : la loupe y mène.
         profile.modules.some((module) => module.id === "recipes" && module.enabled) &&
@@ -430,8 +457,9 @@ export async function homeView({ profile }) {
       ),
     ),
     listoBanner(queue),
-    data.tiles.length
+    tiles.length
       ? h("div", { class: "tiles" }, tiles)
-      : h("div", { class: "card empty" }, icon("home", "icon--lg"), h("p", {}, t("home.empty")), h("a", { class: "btn btn--secondary", href: "#/reglages/accueil" }, t("home.edit"))),
+      // Seules des tuiles d'action : tout est dans « Ajouter ».
+      : !data.tiles.length && h("div", { class: "card empty" }, icon("home", "icon--lg"), h("p", {}, t("home.empty")), h("a", { class: "btn btn--secondary", href: "#/reglages/accueil" }, t("home.edit"))),
   ];
 }
