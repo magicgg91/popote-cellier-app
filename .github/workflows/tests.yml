@@ -22,7 +22,10 @@ jobs:
       - run: pip install --require-hashes -r requirements-dev.txt
       - run: ruff check app tests
       - run: bandit -q -c pyproject.toml -r app
-      - run: pip-audit --require-hashes -r requirements.txt
+      # GHSA-rr9w-vmjp-9cg9 (Pillow 13.0.0, sans version corrigée au 22 décembre 2026) : touche
+      # seulement ImageMath (division de INT32_MIN par -1), que l'application n'utilise pas.
+      # À retirer dès qu'une version corrigée de Pillow sort.
+      - run: pip-audit --require-hashes -r requirements.txt --ignore-vuln GHSA-rr9w-vmjp-9cg9
 
   tests:
     runs-on: ubuntu-latest
