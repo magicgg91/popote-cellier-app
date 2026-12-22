@@ -321,11 +321,12 @@ export function siteUpdateSheet({ site, item, url = null, onApplied }) {
 
 // Compléter depuis… : les fiches d'une même bouteille (un ou plusieurs sites), fusionnées.
 // Une fiche sans lien vers un site y est reliée, même sans rien cocher.
-export function completeSheet({ item, sources, onApplied }) {
+// `texts` : d'autres libellés du bouton (la file « Compléter les fiches » enchaîne sur la suivante).
+export function completeSheet({ item, sources, onApplied, texts = {} }) {
   const urls = sources.map((source) => source.url);
   return fieldsSheet({
     title: t("cellar.complete.title"), item, linkOnly: !siteOfUrl(item.details.source_url), onApplied,
-    texts: { choose: "cellar.complete.choose", one: "cellar.complete.apply.one", other: "cellar.complete.apply.other" },
+    texts: { choose: "cellar.complete.choose", one: "cellar.complete.apply.one", other: "cellar.complete.apply.other", ...texts },
     intro: (result) => t("cellar.complete.found", { sites: result.sources.map((source) => siteName(source.site)).join(", "), name: result.name }),
     load: () => checkLookupUpdate(item.id, urls),
     apply: (fields, photoId) => applyLookupUpdate(item.id, urls, fields, photoId),

@@ -32,7 +32,7 @@ Ce guide suit la version installée de l'application et se lit aussi sans résea
 
 ## Cave
 
-- [La cave](cave.md) : vins, bières et spiritueux en liste ou en vignettes (en table ou en cartes sur un ordinateur), filtres, ajout en onglets (recherche en ligne, étiquette, code-barres, à la main), bouteilles entamées et niveau, bouteilles et emplacements (avec la case de chaque bouteille d'un casier), dégustations, vins goûtés ailleurs, vins à acheter, GrapeMinds, traduction d'une fiche, import d'un tableur.
+- [La cave](cave.md) : vins, bières et spiritueux en liste ou en vignettes (en table ou en cartes sur un ordinateur), filtres, ajout en onglets (recherche en ligne, étiquette, code-barres, à la main), bouteilles entamées et niveau, bouteilles et emplacements (avec la case de chaque bouteille d'un casier), dégustations, vins goûtés ailleurs, vins à acheter, GrapeMinds, traduction d'une fiche, import d'un tableur et fiches importées à compléter.
 
 ## Pour l'administrateur
 

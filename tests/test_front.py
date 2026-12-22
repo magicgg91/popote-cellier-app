@@ -50,6 +50,7 @@ ROUTES = [
     "/cave",
     "/cave/{item}",
     "/cave/ajouter",
+    "/cave/completer",
     "/cave/emplacements",
     "/cave/emplacements/{place}",
     "/statistiques",
@@ -1188,4 +1189,41 @@ def test_home_add_menu_and_nothing_to_report(server, seeded, axe_source):
         assert not errors
     finally:
         call("DELETE", "/api/me/tiles")
+        page.close()
+
+
+def test_cellar_complete_imported_entries(server, seeded, axe_source):
+    """Fiche venue d'un tableur : filtre « À compléter », bandeau, puis la file (Passer, fin)."""
+    page = seeded["context"].new_page()
+    errors = watch(page)
+    household = seeded["ids"]["household"]
+
+    def call(method, path, data=None, **extra):
+        response = page.request.fetch(server + path, method=method, data=data, headers={"Origin": server, **extra.pop("headers", {})}, **extra)
+        assert response.ok, (path, response.status, response.text())
+        return response.json() if response.text() else None
+
+    found = call("POST", "/api/cellar/import/read", data="Nom;Quantité\nCuvée du Tableur;2\n", headers={"Content-Type": "text/csv"})
+    created = call("POST", "/api/cellar/import", {
+        "household_id": household, "rows": found["rows"], "lines": found["lines"], "mapping": found["mapping"],
+        "default_type": "wine", "place_id": seeded["ids"]["place"],
+    })["item_ids"][0]
+    # Recherche en ligne simulée : aucun site n'est appelé.
+    page.route("**/api/cellar/lookup", lambda route: route.fulfill(json={"query": "Cuvée du Tableur", "results": [], "errors": {}}))
+    try:
+        show(page, server, f"/cave?foyer={household}&filtre=completer")
+        band = page.locator(".complete-band")
+        band.wait_for()
+        assert page.locator(".cellar-row").count() == 1
+        band.get_by_role("link", name=LABELS["cellar.todo.start"]).click()
+        page.locator(".complete-item").wait_for()
+        assert page.locator("#complete-position").text_content() == "Fiche 1 sur 1"
+        assert page.locator(".complete-item__name").text_content() == "Cuvée du Tableur"
+        assert serious_violations(page, axe_source) == []
+        page.get_by_role("button", name=LABELS["cellar.todo.skip"]).click()
+        page.get_by_role("heading", name=LABELS["cellar.todo.end.title"]).wait_for()
+        assert "1 passée" in page.locator(".complete-run").text_content()
+        assert not errors
+    finally:
+        call("DELETE", f"/api/cellar/items/{created}")
         page.close()

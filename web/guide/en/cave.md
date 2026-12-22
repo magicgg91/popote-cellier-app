@@ -19,7 +19,7 @@ At the top, the button next to places switches from the **list** to **tiles** (o
 
 ![The cellar as tiles](images/cave-grille.webp)
 
-“Search” finds a wine by name, producer, region or appellation. The **Filters** button, right of the search, opens all the filters: type, state (“Opened”: entries with an open bottle; “Tasted elsewhere” and “To buy”, see below), drinking window, colour, place and “None left” (entries whose bottles have all been taken out). The list follows your choices as you go; “Show n items” closes the sheet, “Clear” removes everything. Active filters show below the search, each with a cross to remove it, and the button shows how many there are.
+“Search” finds a wine by name, producer, region or appellation. The **Filters** button, right of the search, opens all the filters: type, state (“Opened”: entries with an open bottle; “Tasted elsewhere” and “To buy”, see below; “To complete”: imported entries still to complete, see below), drinking window, colour, place and “None left” (entries whose bottles have all been taken out). The list follows your choices as you go; “Show n items” closes the sheet, “Clear” removes everything. Active filters show below the search, each with a cross to remove it, and the button shows how many there are.
 
 ![The cellar filters](images/cave-filtres.webp)
 
@@ -221,7 +221,19 @@ To bring in a cellar kept elsewhere: [Settings](reglages.md) › Modules › Cel
 
 ![Choosing the columns, then checking before the import](images/cave-import.webp)
 
-Rows of the same wine make a single entry. The file isn't kept. Imported fields carry the source “imported spreadsheet”; you can then complete each entry (photo, description…) with **Complete from…** or GrapeMinds.
+Rows of the same wine make a single entry. The file isn't kept. Imported fields carry the source “imported spreadsheet”.
+
+### Completing imported entries
+
+An entry from a spreadsheet has no photo or description. At the end of the import, **Complete the N entries** goes through them one by one:
+
+- Popote looks the entry up on the cellar's sites (V and B, whisky.fr…, depending on the type); you can change the search as in **Complete from…**.
+- Tap the right result: the “Complete the entry” sheet shows what can be taken, ticked by default for empty fields. **Take N fields · next** saves and moves to the next entry. Nothing is written without that button.
+- **Skip** leaves the entry as it is; **Stop** goes back to the cellar. “Entry 3 of 21” and the bar show where you are.
+
+Later, the cellar's **To complete** filter shows imported entries that still have no photo or link to a site; its **Complete** banner starts the queue again. An entry linked to a site or with a photo leaves it. Each entry can also be completed on its own, with **Complete from…** or GrapeMinds.
+
+![At the end of the import, then the “Complete entries” queue](images/cave-completer.webp)
 
 ## Cellar settings
 

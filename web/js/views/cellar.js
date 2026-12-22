@@ -58,10 +58,11 @@ export async function cellarView({ query, profile, toast, rerender, onLeave, rem
     opened: query.get("entamees") === "1",
     rebuy: query.get("filtre") === "racheter",
     elsewhere: query.get("filtre") === "ailleurs",
+    todo: query.get("filtre") === "completer",
     view: savedView(),
   };
   // Retour arrière : filtres et recherche tels qu'on les avait laissés.
-  const FILTER_KEYS = ["type", "color", "beerColor", "beerStyle", "window", "place", "q", "out", "opened", "rebuy", "elsewhere"];
+  const FILTER_KEYS = ["type", "color", "beerColor", "beerStyle", "window", "place", "q", "out", "opened", "rebuy", "elsewhere", "todo"];
   if (remembered) {
     for (const key of FILTER_KEYS) if (Object.hasOwn(remembered, key)) state[key] = remembered[key];
     if (state.type !== "all" && !presentTypes.includes(state.type)) state.type = "all";
@@ -90,6 +91,8 @@ export async function cellarView({ query, profile, toast, rerender, onLeave, rem
     if (ignore !== "window" && state.window && !windowOf(item, state.window)) return false;
     if (ignore !== "place" && state.place && !item.places.includes(state.place)) return false;
     if (ignore !== "opened" && state.opened && !item.opened) return false;
+    // « À compléter » : fiches venues d'un tableur, encore sans photo ni lien vers un site.
+    if (ignore !== "todo" && state.todo && !item.to_complete) return false;
     if (!state.q) return true;
     return fold(`${item.name} ${item.producer} ${item.region} ${item.appellation} ${item.vintage ?? ""} ${item.subtype}`).includes(fold(state.q));
   }
@@ -120,6 +123,7 @@ export async function cellarView({ query, profile, toast, rerender, onLeave, rem
       out: items.filter((item) => item.count === 0 && !item.elsewhere).length,
       rebuy: items.filter((item) => item.rebuy_at).length,
       elsewhere: items.filter((item) => item.elsewhere).length,
+      todo: items.filter((item) => item.to_complete && matches(item, { ignore: "todo" })).length,
       opened: items.filter((item) => matches(item, { ignore: "opened" })).reduce((sum, item) => sum + item.opened, 0),
     };
   }
@@ -138,9 +142,10 @@ export async function cellarView({ query, profile, toast, rerender, onLeave, rem
     rebuy: () => ({ rebuy: !state.rebuy, out: false, elsewhere: false }),
     elsewhere: () => ({ elsewhere: !state.elsewhere, out: false, rebuy: false, opened: false }),
     opened: () => ({ opened: !state.opened }),
+    todo: () => ({ todo: !state.todo }),
   };
   // Filtres en cours, type compris : leur nombre est porté par le bouton « Filtres ».
-  const activeCount = () => [state.type !== "all", state.opened, state.elsewhere, state.rebuy, state.window, state.color, state.beerColor, state.beerStyle, state.place, state.out].filter(Boolean).length;
+  const activeCount = () => [state.type !== "all", state.opened, state.todo, state.elsewhere, state.rebuy, state.window, state.color, state.beerColor, state.beerStyle, state.place, state.out].filter(Boolean).length;
   const beerColorLabel = (color) => [beerColorDot(color), beerColorText(color) || color];
   const colorLabel = (color) => [h("span", { class: `wine-dot wine-dot--${color}`, "aria-hidden": "true" }), t(`cellar.color.short.${color}`)];
   const placeName = (id) => places.find((place) => place.id === id)?.name ?? "";
@@ -154,6 +159,7 @@ export async function cellarView({ query, profile, toast, rerender, onLeave, rem
     return activeRow([
       state.type !== "all" && one(t(`cellar.type.${state.type}`), toggle.type("all"), "type"),
       state.opened && one(t("cellar.filters.opened"), { opened: false }, "opened"),
+      state.todo && one(t("cellar.filters.todo"), { todo: false }, "todo"),
       state.elsewhere && one(t("cellar.filters.elsewhere"), { elsewhere: false }, "elsewhere"),
       state.rebuy && one(t("cellar.filters.rebuy"), { rebuy: false }, "rebuy"),
       state.window && one(t(`cellar.filter.window.${state.window}`), { window: null }, "window"),
@@ -179,6 +185,7 @@ export async function cellarView({ query, profile, toast, rerender, onLeave, rem
         (o.opened > 0 || state.opened) && chip(t("cellar.filter.opened", { n: o.opened }), state.opened, () => change(toggle.opened()), "opened"),
         (o.elsewhere > 0 || state.elsewhere) && chip(t("cellar.filter.elsewhere", { n: o.elsewhere }), state.elsewhere, () => change(toggle.elsewhere()), "elsewhere"),
         (o.rebuy > 0 || state.rebuy) && chip(t("cellar.filter.rebuy", { n: o.rebuy }), state.rebuy, () => change(toggle.rebuy()), "rebuy"),
+        (o.todo > 0 || state.todo) && chip(t("cellar.filter.todo", { n: o.todo }), state.todo, () => change(toggle.todo()), "todo"),
       ]),
       filterSection(t("cellar.filters.window"), o.windows.map(({ filter }) => chip(t(`cellar.filter.window.${filter}`), state.window === filter, () => change(toggle.window(filter)), `window:${filter}`))),
       filterSection(t("cellar.filters.color"), o.colors.map(({ color }) => chip(colorLabel(color), state.color === color, () => change(toggle.color(color)), `color:${color}`))),
@@ -193,7 +200,7 @@ export async function cellarView({ query, profile, toast, rerender, onLeave, rem
     return [
       list.length ? list : h("p", { class: "muted" }, t("cellar.filters.none")),
       h("div", { class: "sheet__actions" },
-        activeCount() > 0 && h("button", { type: "button", class: "btn btn--secondary", onClick: () => change({ type: "all", window: null, color: null, beerColor: null, beerStyle: null, place: null, out: false, opened: false, rebuy: false, elsewhere: false }) }, t("cellar.filters.clear")),
+        activeCount() > 0 && h("button", { type: "button", class: "btn btn--secondary", onClick: () => change({ type: "all", window: null, color: null, beerColor: null, beerStyle: null, place: null, out: false, opened: false, rebuy: false, elsewhere: false, todo: false }) }, t("cellar.filters.clear")),
         h("button", { type: "button", class: "btn btn--primary", onClick: () => sheetBody?.closest("dialog")?.close() }, tn("cellar.filters.show", shown, { n: shown }))),
     ];
   }
@@ -313,8 +320,13 @@ export async function cellarView({ query, profile, toast, rerender, onLeave, rem
       return;
     }
     const groups = types.map((type) => ({ type, items: shown.filter((item) => item.type === type) })).filter((group) => group.items.length);
+    // « À compléter » : un bandeau mène à la file qui les complète une par une.
+    const todo = state.todo && canWrite && h("div", { class: "complete-band" }, icon("search"),
+      h("span", {}, tn("cellar.todo.band", shown.length, { n: shown.length })),
+      h("a", { class: "btn btn--soft btn--fit", href: `#/cave/completer?foyer=${household.id}` }, t("cellar.todo.start")));
     replaceChildren(
       results,
+      todo,
       groups.map((group) =>
         h("section", { class: "stack stack--sm" },
           groups.length > 1 && h("h2", { class: "group-name" }, t(`cellar.group.${group.type}`)),

@@ -33,6 +33,8 @@ export async function cellarImportView({ query, toast, profile, rerender }) {
     preview: null,
     excluded: new Set(),
     busy: false,
+    // Import fait : la fin propose de compléter les fiches créées.
+    result: null,
   };
 
   const steps = () => h(
@@ -42,8 +44,8 @@ export async function cellarImportView({ query, toast, profile, rerender }) {
       const n = index + 1;
       return h(
         "li",
-        { class: n === state.step ? "is-current" : n < state.step ? "is-done" : "", "aria-current": n === state.step ? "step" : null },
-        h("span", { class: "import-steps__n", "aria-hidden": "true" }, n < state.step ? icon("check", "icon--xs") : String(n)),
+        { class: state.result || n < state.step ? "is-done" : n === state.step ? "is-current" : "", "aria-current": n === state.step && !state.result ? "step" : null },
+        h("span", { class: "import-steps__n", "aria-hidden": "true" }, state.result || n < state.step ? icon("check", "icon--xs") : String(n)),
         t(`cellar.import.step.${key}`),
       );
     }),
@@ -253,8 +255,8 @@ export async function cellarImportView({ query, toast, profile, rerender }) {
         if (!kept.length) return;
         const result = await attempt(() => importCellar(payload({ exclude: [...state.excluded] })), toast);
         if (result) {
-          toast(t("cellar.import.done", { items: tn("cellar.import.items", result.items, { n: result.items }), bottles: tn("cellar.import.bottle_count", result.bottles, { n: result.bottles }) }));
-          location.hash = `#/cave?foyer=${household.id}`;
+          state.result = result;
+          draw();
         }
       }),
       h("button", { type: "button", class: "btn btn--ghost btn--block", onClick: () => {
@@ -264,12 +266,29 @@ export async function cellarImportView({ query, toast, profile, rerender }) {
     ];
   }
 
+  // Fin : ce qui a été importé, puis compléter les fiches créées (sans photo ni description).
+  function doneStep() {
+    const { items, bottles } = state.result;
+    const cave = `#/cave?foyer=${household.id}`;
+    return [
+      h("section", { class: "card stack stack--sm" },
+        h("h2", { class: "card-title import-done" }, icon("check"), t("cellar.import.finished")),
+        h("p", { role: "status" }, t("cellar.import.done", { items: tn("cellar.import.items", items, { n: items }), bottles: tn("cellar.import.bottle_count", bottles, { n: bottles }) }))),
+      items > 0 && h("section", { class: "card stack stack--sm" },
+        h("h2", { class: "card-title" }, t("cellar.todo.title")),
+        h("p", {}, tn("cellar.import.complete.text", items, { n: items })),
+        h("a", { class: "btn btn--primary btn--block", href: `#/cave/completer?foyer=${household.id}` }, icon("search"), tn("cellar.import.complete.action", items, { n: items })),
+        h("p", { class: "muted small" }, t("cellar.import.complete.later"))),
+      h("a", { class: items > 0 ? "btn btn--secondary btn--block" : "btn btn--primary btn--block", href: cave }, t("cellar.todo.back")),
+    ];
+  }
+
   let shownStep = state.step;
   function draw() {
-    const body = state.step === 1 ? fileStep() : state.step === 2 ? columnsStep() : checkStep();
+    const body = state.result ? doneStep() : state.step === 1 ? fileStep() : state.step === 2 ? columnsStep() : checkStep();
     replaceChildren(box, steps(), ...body);
     // Nouvelle étape : on repart du haut de la page.
-    if (state.step !== shownStep) {
+    if (state.step !== shownStep || state.result) {
       shownStep = state.step;
       window.scrollTo(0, 0);
     }
