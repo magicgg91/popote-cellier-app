@@ -122,15 +122,62 @@ export async function recipeView({ params, profile, toast, rerender, pane = fals
     .filter((k) => recipe[`${k}_minutes`])
     .map((k) => h("span", { class: "recipe-meta__item" }, h("span", { class: "muted" }, t(`recipe.time.${k}`)), " ", h("strong", {}, formatMinutes(recipe[`${k}_minutes`]))));
 
-  // --- Note et nombre de fois cuisinée (les dates restent enregistrées, sans liste).
+  // --- Note et nombre de fois cuisinée ; le nombre ouvre la liste des dates, chacune peut être retirée.
   const cookedSummary = h("div", { class: "cooked-summary" });
+  let cookedList = null;
   function drawCooked() {
     const n = me.cooked.length;
+    const lines = [
+      h("span", { class: "muted small" }, n ? tn("recipe.cooked", n, { n }) : t("recipe.cooked.never")),
+      n > 0 && h("span", { class: "small strong" }, t("recipe.cooked.last", { date: formatDay(me.cooked[0].date) })),
+    ];
     replaceChildren(
       cookedSummary,
-      h("p", { class: "muted small" }, n ? tn("recipe.cooked", n, { n }) : t("recipe.cooked.never")),
-      n > 0 && h("p", { class: "small strong" }, t("recipe.cooked.last", { date: formatDay(me.cooked[0].date) })),
+      n ? h("button", { type: "button", class: "cooked-summary__open", "aria-haspopup": "dialog", onClick: openCookedSheet }, lines) : lines,
     );
+    if (cookedList) drawCookedList();
+  }
+
+  function drawCookedList() {
+    replaceChildren(
+      cookedList,
+      me.cooked.map((entry) => {
+        const date = formatDay(entry.date, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+        return h("div", { class: "row row--plain" },
+          h("span", { class: "row__main" }, date),
+          h("button", { type: "button", class: "icon-btn icon-btn--flat", "aria-label": t("recipe.cooked.remove", { date }), onClick: () => removeCooked(entry) }, icon("trash")));
+      }),
+    );
+  }
+
+  function openCookedSheet() {
+    cookedList = h("div", { class: "cooked-list" });
+    drawCookedList();
+    const dialog = sheet(t("recipe.cooked.dates"), cookedList);
+    dialog.addEventListener("close", () => { cookedList = null; });
+  }
+
+  // Retrait d'une date notée par erreur ; « Annuler » la remet (le repas prévu ce jour-là redevient cuisiné).
+  async function removeCooked(entry) {
+    try {
+      me = await deleteCooked(id, entry.id);
+    } catch {
+      toast(t("error.save"));
+      return;
+    }
+    drawCooked();
+    if (cookedList && !me.cooked.length) cookedList.closest("dialog")?.close();
+    toast(t("recipe.cooked.removed"), {
+      label: t("common.undo"),
+      onClick: async () => {
+        try {
+          me = await addCooked(id, entry.date);
+          drawCooked();
+        } catch {
+          toast(t("error.save"));
+        }
+      },
+    });
   }
   drawCooked();
 

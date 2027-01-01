@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "version": 129,
+      "date": "2027-01-01",
+      "items": [
+        { "kind": "fix", "fr": "Recette : « Cuisinée n fois » ouvre la liste des dates ; une date notée par erreur se retire", "en": "Recipe: “Cooked n times” opens the list of dates; a date noted by mistake can be removed" }
+      ]
+    },
+    {
       "version": 126,
       "date": "2026-12-22",
       "items": [

@@ -27,7 +27,7 @@ Sur un ordinateur, le bouton « Ajouter une recette » (+) est en haut de la pag
 - **En bas, sous les étapes**, une carte rien qu'à vous :
   - **Ma note** : de une demi-étoile à cinq étoiles. Elle sert au tri « Mieux notées par moi ». À côté, combien de fois vous l'avez cuisinée, et quand pour la dernière fois.
   - **Mon commentaire** : une astuce, un réglage du four ; vous seul le voyez. Le crayon l'ajoute ou le modifie.
-  - **J'ai cuisiné cette recette** : compte une fois de plus, à la date du jour. Un clic par erreur se corrige avec « Annuler », juste après.
+  - **J'ai cuisiné cette recette** : compte une fois de plus, à la date du jour. Un clic par erreur se corrige avec « Annuler », juste après, ou plus tard : touchez « Cuisinée n fois » pour voir toutes les dates, et la corbeille retire celle de trop. Le repas prévu ce jour-là dans le [planning](planning.md) redevient prévu.
   - **Tout en bas** : qui a ajouté la recette et quand.
 
 ## À boire avec

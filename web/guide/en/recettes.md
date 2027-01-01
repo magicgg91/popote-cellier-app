@@ -27,7 +27,7 @@ On a computer, the “Add a recipe” button (+) is at the top of the page. On a
 - **At the bottom, under the steps**, a card just for you:
   - **My rating**: from half a star to five stars. It's used by the “My highest rated” sort. Next to it, how many times you've cooked it, and when you last did.
   - **My comment**: a tip, an oven setting; only you can see it. The pencil adds or edits it.
-  - **I cooked this recipe**: counts one more time, with today's date. A mistaken tap can be fixed with “Undo”, right after.
+  - **I cooked this recipe**: counts one more time, with today's date. A mistaken tap can be fixed with “Undo”, right after, or later: tap “Cooked n times” to see every date, and the bin removes the extra one. The meal planned that day in the [meal plan](planning.md) goes back to planned.
   - **At the very bottom**: who added the recipe and when.
 
 ## Drink with
