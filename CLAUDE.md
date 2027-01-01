@@ -16,7 +16,7 @@ Toute configuration passe par des variables d'environnement, documentées dans `
 
 | Couche | Choix |
 | --- | --- |
-| Serveur | Python 3.12, FastAPI, uvicorn : un seul processus sert l'API JSON (`/api/…`) et les pages statiques |
+| Serveur | Python 3.15, FastAPI, uvicorn : un seul processus sert l'API JSON (`/api/…`) et les pages statiques |
 | Base | SQLite par le module standard `sqlite3`, sans ORM |
 | Pages | HTML, CSS et JavaScript natifs (modules ES), sans cadriciel ni étape de construction |
 | Tests | pytest (`tests/`) |
@@ -43,7 +43,7 @@ tests/               tests pytest
 ## Commandes
 
 ```bash
-python3.12 -m venv .venv && . .venv/bin/activate
+python3.15 -m venv .venv && . .venv/bin/activate
 pip install --require-hashes -r requirements-dev.txt
 python -m pytest
 ruff check app tests && bandit -q -c pyproject.toml -r app

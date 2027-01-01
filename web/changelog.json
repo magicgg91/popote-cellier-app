@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "version": 130,
+      "date": "2027-01-01",
+      "items": [
+        { "kind": "better", "fr": "Image : Python 3.15 et dépendances à jour", "en": "Image: Python 3.15 and up-to-date dependencies", "admin": true }
+      ]
+    },
+    {
       "version": 129,
       "date": "2027-01-01",
       "items": [

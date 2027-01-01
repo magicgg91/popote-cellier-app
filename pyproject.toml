@@ -3,7 +3,7 @@ name = "popote-cellier"
 version = "0.1.0"
 description = "Application web auto-hébergée : recettes, stock, cave à vin et cave à spiritueux."
 license = "Apache-2.0"
-requires-python = ">=3.12"
+requires-python = ">=3.15"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -12,7 +12,7 @@ addopts = "-q"
 [tool.ruff]
 # Lignes longues acceptées (le code existant en a beaucoup) : 160 au plus.
 line-length = 160
-target-version = "py312"
+target-version = "py315"
 
 [tool.ruff.lint]
 # Erreurs (E, F), pièges courants (B), imports triés (I), modernisations sûres (UP).
