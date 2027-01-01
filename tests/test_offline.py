@@ -42,7 +42,7 @@ def test_offline_bundle(logged_client):
     assert entries[f"/api/cellar/items/{wine['id']}"] == c.get(f"/api/cellar/items/{wine['id']}", params={"day": "2026-12-06"}).json()
     assert entries[f"/api/stock/products/{rice['id']}"]["quantity"] == 2
     assert entries[f"/api/cellar/places/{place}"] == c.get(f"/api/cellar/places/{place}").json()
-    assert entries[f"/api/recipes/{soup['id']}"] == c.get(f"/api/recipes/{soup['id']}").json()
+    assert entries[f"/api/recipes/{soup['id']}"] == c.get(f"/api/recipes/{soup['id']}", params={"month": 12}).json()
     assert entries["/api/recipes/meta"] == c.get("/api/recipes/meta").json()
     # Une vue d'ensemble par foyer ; sans foyer, celui qui était affiché.
     assert {f"/api/cellar?household={first}", f"/api/cellar?household={second}", f"/api/stock?household={first}"} <= set(entries)

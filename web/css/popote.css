@@ -642,6 +642,10 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 34px; 
 .personal-comment { border-top: 1px solid var(--color-border); padding: var(--space-1) 0; }
 .comment-card .icon-btn { margin: -6px -8px 0 0; }
 .cooked-summary { text-align: right; }
+.cooked-summary > span { display: block; }
+.cooked-summary__open { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; min-height: var(--tap-min); padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: right; cursor: pointer; }
+.cooked-summary__open .strong { text-decoration: underline; text-underline-offset: 3px; }
+.cooked-list .row__main { flex: 1; min-width: 0; }
 
 .stars { position: relative; display: inline-block; width: max-content; align-self: flex-start; height: var(--tap-min); }
 .stars__row { display: flex; gap: 2px; height: 100%; align-items: center; pointer-events: none; }

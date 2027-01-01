@@ -16,7 +16,9 @@ TODAY = date(2026, 12, 11)
 
 
 @pytest.fixture
-def party(tmp_path):
+def party(tmp_path, monkeypatch):
+    # Dates fixes : « aujourd'hui » est figé, sinon le repas passe en archive avec le calendrier.
+    monkeypatch.setattr(meals, "today", lambda: TODAY)
     conn = connect(tmp_path / "t.sqlite3")
     migrate(conn)
     alix, basile, chloe, dora = (add_user(conn, n, n.title()) for n in ("alix", "basile", "chloe", "dora"))

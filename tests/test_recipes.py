@@ -153,6 +153,11 @@ def test_cooked_history(logged_client):
     entry = data["cooked"][0]["id"]
     assert [c["date"] for c in logged_client.delete(f"{url}/{entry}").json()["cooked"]] == ["2026-11-28"]
     assert logged_client.delete(f"{url}/{entry}").status_code == 404
+    # Une date plus ancienne notée par erreur se retire de la liste, et « Annuler » la remet.
+    older = logged_client.post(url, json={"date": "2026-10-03"}).json()["cooked"][-1]
+    assert older["date"] == "2026-10-03"
+    assert [c["date"] for c in logged_client.delete(f"{url}/{older['id']}").json()["cooked"]] == ["2026-11-28"]
+    assert [c["date"] for c in logged_client.post(url, json={"date": "2026-10-03"}).json()["cooked"]] == ["2026-11-28", "2026-10-03"]
 
 
 def test_parse_ingredients(logged_client):
