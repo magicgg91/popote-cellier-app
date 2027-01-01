@@ -271,7 +271,7 @@ Seul ce qui est nécessaire part : le code-barres pour Open Food Facts, le domai
 Voir [`CLAUDE.md`](CLAUDE.md) pour la pile, l'arborescence et les conventions. Chaque PR ajoute en tête de [`web/changelog.json`](web/changelog.json) une entrée portant son numéro (vérifié par le workflow `Tests`).
 
 ```bash
-python3.12 -m venv .venv && . .venv/bin/activate
+python3.15 -m venv .venv && . .venv/bin/activate
 pip install --require-hashes -r requirements-dev.txt
 python -m pytest
 ruff check app tests && bandit -q -c pyproject.toml -r app && pip-audit --require-hashes -r requirements.txt
